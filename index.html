@@ -743,6 +743,7 @@
 <link rel="stylesheet" href="command-hud-refresh.css">
     <link rel="stylesheet" href="meta-ui.css">
     <link rel="stylesheet" href="meta-command.css">
+    <link rel="stylesheet" href="battle-themes.css">
     <link rel="stylesheet" href="signal-settings.css">
 </head>
 <body class="h-screen w-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden device-pc color-pastel" id="main-body">
@@ -939,9 +940,9 @@
             <button id="battle-main-menu" type="button" onclick="returnToMainMenu()" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-slate-200 font-tech font-bold text-xs transition flex items-center gap-1" title="Ana Menü" aria-label="Ana Menü">
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg><span class="hidden sm:inline">Ana Menü</span>
             </button>
-            <button onclick="openThemeModal()" class="px-2 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-tech font-bold text-xs transition flex items-center gap-1" title="Tema seç">
-                <i id="ui-theme-icon" class="fa-solid fa-palette text-xs"></i>
-                <span id="ui-theme-name" class="hidden lg:inline">Siber</span>
+            <button id="battle-theme-button" type="button" onclick="openThemeModal(this)" class="px-2 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-tech font-bold text-xs transition flex items-center gap-1" aria-haspopup="dialog" aria-controls="theme-modal">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 1.8 1.8 0 0 1 1.4-3h2.9a2.2 2.2 0 0 0 2.2-2.2C21 7.2 17 3 12 3z M7 11h.01 M10 7.5h.01 M14.5 7.5h.01 M17.5 10.5h.01"/></svg>
+                <span>Tema seç</span>
             </button>
             <button id="btn-speed" aria-label="Oyun hızı 1x" onclick="toggleGameSpeed()" class="px-2 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-300 font-tech font-bold text-xs transition flex items-center gap-1">
                 <i class="fa-solid fa-forward-fast text-xs"></i>
@@ -1052,7 +1053,7 @@
                     </span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button type="button" class="inventory-theme-button" onclick="openThemeModal()">Tema seç</button>
+                    <button type="button" class="inventory-theme-button" onclick="openThemeModal(this)">Tema seç</button>
                     <div class="legacy-upgrade-multipliers flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-800">
                         <button onclick="setBuyMultiplier(1)" id="mult-1" class="px-2.5 py-0.5 rounded text-xs font-tech font-bold bg-blue-600 text-white transition">1x</button>
                         <button onclick="setBuyMultiplier(5)" id="mult-5" class="px-2.5 py-0.5 rounded text-xs font-tech font-bold text-slate-400 hover:text-white transition">5x</button>
@@ -1433,16 +1434,17 @@
         </div>
     </div>
 
-      <div id="theme-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 z-50">
-        <div class="bg-slate-900 border border-indigo-500/40 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div class="flex items-center justify-between border-b border-white/10 pb-3">
-                <h3 class="font-tech font-bold text-xl text-white flex items-center gap-2"><i class="fa-solid fa-wand-magic-sparkles text-indigo-400"></i> Tema Seçimi</h3>
-                <button type="button" onclick="closeThemeModal()" aria-label="Temaları kapat" class="text-slate-400 hover:text-white min-w-[44px] min-h-[44px]"><i class="fa-solid fa-xmark text-lg"></i></button>
+    <div id="theme-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="theme-dialog-title" onclick="if (event.target === this) closeThemeModal()" onkeydown="handleThemeModalKeydown(event)">
+        <div class="theme-picker">
+            <div class="theme-picker-head">
+                <h3 id="theme-dialog-title" class="font-tech">Tema Seçimi</h3>
+                <button id="theme-modal-close" type="button" onclick="closeThemeModal()" aria-label="Kapat">
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                </button>
             </div>
-            <div id="theme-list" class="space-y-2.5"></div>
+            <div id="theme-list"></div>
         </div>
     </div>
-
 
     <div id="settings-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
         <div class="bg-slate-900 border border-white/10 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">

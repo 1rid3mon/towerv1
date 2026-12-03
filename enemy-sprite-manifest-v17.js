@@ -1,5 +1,5 @@
-/* LOST SIGNAL V17 · first raster character prototypes.
- * Art-only opt-in. All unregistered enemies keep their original Canvas look.
+/* LOST SIGNAL V17 · Gemini-painted game sprites.
+ * Art-only registry; Canvas remains the fallback while an image loads or fails.
  */
 (function(root){'use strict';
  const sprites=root.TowerEnemySpritesV17;
@@ -62,10 +62,35 @@
      scale:id==='glacier'||id==='cactus'?1.4:1.28
    });
  }
- sprites.preload(['scout','circuit','drone','shield','raider','amber','redrunner',
-                  ...atlasIds,'tank_boss',...bossVariants.map(([id])=>id)]);
- // Non-invasive side-by-side comparison on mobile: append ?enemyArt=legacy.
- if(root.location && /(?:[?&])enemyArt=legacy(?:&|$)/.test(root.location.search||'')){
+ const query=root.location?.search||'';
+ const artMode=/(?:[?&])enemyArt=(classic|legacy)(?:&|$)/.exec(query)?.[1];
+ if(artMode!=='classic'){
+   // Existing visual IDs only. Source: three Gemini contact sheets, keyed and
+   // fitted separately to preserve silhouettes at phone combat scale.
+   const creatures=[
+     ['scout',1.42],['drone',1.42],['shield',1.43],['raider',1.48],
+     ['amber',1.40],['redrunner',1.58],['violet',1.46],['prism',1.44],
+     ['glacier',1.46],['snowghost',1.58],['sand',1.56],['void',1.50],
+     ['nebula',1.48],['pulse',1.46],['bubble',1.40],['butterfly',1.57],['candy',1.45]
+   ];
+   const bosses=[
+     ['tank_boss',1.22,[1.10,1.22]],['ranged_boss',1.30,[1.13,1.25]],
+     ['speed_boss',1.47,[1.16,1.28]],['frost_boss',1.42,[1.10,1.23]],
+     ['leviathan',1.46,[1.14,1.29]]
+   ];
+   for(const [id,scale,phaseIntensity] of [...creatures,...bosses]){
+     sprites.register({id,body:'assets/enemies/v17/gemini/'+id+'.webp',
+       facing:'down',scale,phaseIntensity,preferred:true});
+   }
+ }
+ if(artMode==='legacy'){
    sprites.setEnabled(false);
+ }else if(artMode==='classic'){
+   sprites.preload(['scout','circuit','drone','shield','raider','amber','redrunner',
+                    ...atlasIds,'tank_boss',...bossVariants.map(([id])=>id)]);
+ }else{
+   // Avoid loading every late-area creature while a phone opens the game.
+   // Unseen families load on first use; their vector still draws that frame.
+   sprites.preload(['scout','circuit','drone','shield','raider','amber','tank_boss']);
  }
 })(typeof window!=='undefined'?window:globalThis);

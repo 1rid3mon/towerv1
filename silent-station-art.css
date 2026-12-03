@@ -326,3 +326,93 @@ body:has(#mode-main-menu:not(.menu-hidden)) :is(#mobilePanelToggleBtn,#battle-sf
 /* Explicit states keep focus and visibility in sync even during CDN style loading. */
 #daily-missions-modal.hidden {display:none;}
 #daily-missions-modal.flex {display:flex;}
+
+/* Observation deck — matte instrument panel with a clear view onto the relay. */
+#mode-main-menu {
+  background:
+    linear-gradient(90deg,#020910 0%,#06121a9c 43%,#050c1308 75%,#050c1344),
+    url("assets/station/relay-keyart.webp") right center / cover no-repeat,
+    url("silent-station-bridge.svg") right center / cover no-repeat #080d16 !important;
+}
+#mode-main-menu .mode-menu-inner {
+  border:1px solid #93bdc24b !important;
+  border-radius:6px 20px 6px 6px !important;
+  background:
+    linear-gradient(90deg,#a2cbd609 1px,transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(#a2cbd609 1px,transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(145deg,#182a35fc,#0c1923fa 54%,#0a131cfc) !important;
+  box-shadow:inset 0 1px #e9fbff20,0 18px 50px #0008 !important;
+}
+#mode-main-menu .mode-menu-inner::before {
+  position:absolute;top:-1px;left:-1px;width:68px;height:3px;margin:0;
+  background:linear-gradient(90deg,#94d3c9 48px,transparent 48px 53px,#94d3c9 53px);
+}
+#mode-main-menu .mode-menu-eyebrow {
+  font:650 11px/1.5 Inter,system-ui,sans-serif;
+  color:#b5d5d5 !important;
+}
+#mode-main-menu .mode-menu-title {
+  letter-spacing:.045em !important;
+  color:#f0f7f8 !important;
+  -webkit-text-fill-color:currentColor !important;
+}
+#mode-main-menu .ls-command-status {
+  border:1px solid #deb17d33;
+  border-radius:4px;
+  background:#131c23;
+  padding:6px 9px;
+}
+#mode-main-menu .ls-command-status .ls-status-detail { color:#aac0c7; }
+#mode-main-menu .mode-menu-card {
+  --entry-accent:#a4dcd2;
+  background:
+    radial-gradient(ellipse at 0% 28%,#79b2ac30,transparent 64%),
+    linear-gradient(137deg,#213943,#142630) !important;
+  border-color:#83b7b959 !important;
+  border-radius:5px 12px 5px 5px !important;
+  box-shadow:inset 0 1px #e9fbff15,0 4px 8px #0004 !important;
+}
+#mode-main-menu #mode-story-button {
+  --entry-accent:#ebc696;
+  background:
+    radial-gradient(ellipse at 0% 28%,#d8a76b24,transparent 64%),
+    linear-gradient(137deg,#303237,#18232c) !important;
+  border-color:#a58b6b72 !important;
+}
+#mode-main-menu .mode-menu-card::before { background:var(--entry-accent) !important; }
+#mode-main-menu .mode-menu-card:hover:not(:disabled),
+#mode-main-menu .mode-menu-card:focus-visible {
+  border-color:var(--entry-accent) !important;
+  box-shadow:inset 0 0 20px #abdedd15,0 4px 8px #0006 !important;
+}
+#mode-main-menu .mode-menu-card .mode-menu-icon {
+  color:var(--entry-accent) !important;
+  border:1px solid color-mix(in srgb,var(--entry-accent) 45%,transparent) !important;
+  background:#101c25 !important;
+  border-radius:4px 10px 4px 4px !important;
+}
+#mode-main-menu .mode-menu-card .mode-menu-card-desc { color:#c0cfd5 !important; }
+#mode-main-menu .mode-menu-card .mode-menu-card-action {
+  color:var(--entry-accent) !important;
+  font:650 11px/1.35 Inter,system-ui,sans-serif !important;
+  letter-spacing:.025em !important;
+}
+#mode-main-menu .mode-menu-tool {
+  background:linear-gradient(180deg,#21313b,#15232d) !important;
+  border-color:#84a9b44a !important;
+  color:#d2e1e7 !important;
+  font:650 11px/1.2 Inter,system-ui,sans-serif !important;
+}
+#mode-main-menu .mode-menu-tool:hover,
+#mode-main-menu .mode-menu-tool:focus-visible {
+  background:#294651 !important;
+  border-color:#a4dcd2 !important;
+}
+#mode-main-menu .mode-menu-footer { color:#a0b6c0 !important; }
+
+@media (orientation:landscape) and (max-height:470px) and (min-width:561px) {
+  #mode-main-menu .mode-menu-inner { padding:12px 16px !important; }
+  #mode-main-menu .mode-menu-title { font-size:clamp(34px,7vw,46px) !important; }
+  #mode-main-menu .mode-menu-card { min-height:86px !important; }
+  #mode-main-menu .mode-menu-card-title { font-size:21px !important; }
+}

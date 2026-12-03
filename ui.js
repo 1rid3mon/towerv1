@@ -1542,19 +1542,71 @@ function syncPlaybackControls() {
 function toggleRangeCircle() { game.settings.showRange = !game.settings.showRange; saveGame(true); }
 function toggleDamageText() { game.settings.showDamageText = !game.settings.showDamageText; saveGame(true); }
 
-function openThemeModal() {
-    const listEl = document.getElementById('theme-list');
-    if (listEl && typeof THEME_DEFS !== 'undefined') {
-        listEl.innerHTML = Object.values(THEME_DEFS).map(t => {
-            const unlocked = game.highestWave >= t.reqWave, active = game.settings.activeTheme === t.id;
-            return `<div onclick="${unlocked ? `selectTheme('${t.id}')` : ''}" class="${unlocked ? 'cursor-pointer hover:border-indigo-400' : 'opacity-50 cursor-not-allowed'} premium-card p-3 flex items-center justify-between"><div class="flex items-center gap-3"><i class="${t.icon} text-lg ${t.color}"></i><div><div class="font-tech font-bold text-sm text-white">${localizeGameContent(t.name)}</div><div class="text-[11px] text-slate-400">${localizeGameContent(t.desc)}</div></div></div><span class="text-xs font-tech font-bold ${active ? 'text-indigo-300' : 'text-slate-400'}">${active ? 'AKTİF' : (unlocked ? 'SEÇ' : `Dalga ${t.reqWave}`)}</span></div>`;
-        }).join('');
-    }
-    const m = document.getElementById('theme-modal');
-    if (m) m.classList.remove('hidden');
+let themePickerOpener = null;
+function openThemeModal(opener = document.activeElement) {
+    const modal = document.getElementById('theme-modal');
+    const list = document.getElementById('theme-list');
+    if (!modal || !list || typeof THEME_DEFS === 'undefined') return;
+    const wasHidden = modal.classList.contains('hidden');
+    if (wasHidden) themePickerOpener = opener;
+    const focusedTheme = document.activeElement?.dataset.theme;
+    const scrollTop = list.scrollTop;
+    const labels = ({
+        tr: ['AKTİF', 'SEÇ', 'Dalga'],
+        en: ['ACTIVE', 'SELECT', 'Wave'],
+        es: ['ACTIVO', 'ELEGIR', 'Oleada'],
+        de: ['AKTIV', 'WÄHLEN', 'Welle']
+    })[getGameLanguage()] || ['AKTİF', 'SEÇ', 'Dalga'];
+    const choices = Object.values(THEME_DEFS).map(theme => {
+        const active = game.settings.activeTheme === theme.id;
+        const unlocked = game.highestWave >= theme.reqWave;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'theme-choice';
+        button.dataset.theme = theme.id;
+        button.disabled = !unlocked;
+        button.setAttribute('aria-pressed', String(active));
+        button.innerHTML = '<span class="theme-swatch" aria-hidden="true"><i></i></span><span class="theme-choice-copy"><span class="theme-choice-name"></span><span class="theme-choice-desc"></span></span><span class="theme-choice-state"></span>';
+        button.querySelector('i').className = theme.icon;
+        button.querySelector('.theme-choice-name').textContent = localizeGameContent(theme.name);
+        button.querySelector('.theme-choice-desc').textContent = localizeGameContent(theme.desc);
+        button.querySelector('.theme-choice-state').textContent = active ? labels[0] : unlocked ? labels[1] : labels[2] + ' ' + theme.reqWave;
+        button.addEventListener('click', () => selectTheme(theme.id));
+        return button;
+    });
+    list.replaceChildren(...choices);
+    modal.classList.remove('hidden');
+    list.scrollTop = wasHidden ? 0 : scrollTop;
+    if (wasHidden) document.getElementById('theme-modal-close')?.focus();
+    else if (focusedTheme) choices.find(choice => choice.dataset.theme === focusedTheme)?.focus({preventScroll:true});
 }
-function closeThemeModal() { const m = document.getElementById('theme-modal'); if (m) m.classList.add('hidden'); }
-function selectTheme(id) { const def = THEME_DEFS[id]; if (!def || game.highestWave < def.reqWave) return; game.settings.activeTheme = id; setElText('ui-theme-name', def.name.split(' ')[0]); openThemeModal(); saveGame(true); }
+function closeThemeModal() {
+    const modal = document.getElementById('theme-modal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    modal.classList.add('hidden');
+    if (themePickerOpener?.isConnected) themePickerOpener.focus({preventScroll:true});
+    themePickerOpener = null;
+}
+function handleThemeModalKeydown(event) {
+    if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        closeThemeModal();
+    } else if (event.key === 'Tab') {
+        const buttons = Array.from(event.currentTarget.querySelectorAll('button:not(:disabled)'));
+        const from = event.shiftKey ? buttons[0] : buttons.at(-1);
+        if (document.activeElement !== from) return;
+        event.preventDefault();
+        (event.shiftKey ? buttons.at(-1) : buttons[0])?.focus();
+    }
+}
+function selectTheme(id) {
+    const def = Object.hasOwn(THEME_DEFS,id) ? THEME_DEFS[id] : null;
+    if (!def || game.highestWave < def.reqWave) return;
+    game.settings.activeTheme = id;
+    saveGame(true);
+    openThemeModal();
+}
 
 function openSettingsModal() {
     if (window.SignalSettings) { window.SignalSettings.open(); return; }

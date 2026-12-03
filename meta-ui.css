@@ -295,3 +295,75 @@ html[data-meta-reduced=true] .meta-radio-card{animation:none!important}
 #meta-center .meta-footer .meta-raid-move[data-move="strike"] { border-color: #b87a58; background: #52382f; }
 #meta-center .meta-raid-active .meta-boss-briefing { justify-content: flex-start; }
 #meta-center .meta-raid-active .meta-boss-reward { margin-top: 8px; }
+
+/* Archive and rewards share the same material hierarchy as the field console. */
+#meta-center,#meta-overlay{
+  --meta-cyan:#a1d9cf;
+  --meta-amber:#edc494;
+  --meta-line:#92afb843;
+  color:#e6f0f5;
+  border:1px solid #accad457;
+  border-radius:6px 16px 6px 6px;
+  background:
+    radial-gradient(ellipse at 16% 0%,#26444b 0%,transparent 52%),
+    #101d27;
+  box-shadow:inset 0 1px #c4e6ee29,0 20px 68px #0009;
+}
+#meta-center .meta-header,#meta-overlay .meta-header {
+  background:linear-gradient(110deg,#28434a,#172933 74%);
+  border-bottom-color:var(--meta-line);
+}
+#meta-center h2,#meta-overlay h2 {
+  color:#f5fafb;
+  font-size:clamp(18px,2.2vw,23px);
+  font-weight:700;
+}
+#meta-center p,#meta-overlay p { color:#b7cad4; }
+#meta-center .meta-nav { background:#0d1922; }
+#meta-center .meta-nav button {
+  border:1px solid transparent;
+  color:#c0d4de;
+  border-radius:4px 9px 4px 4px;
+}
+#meta-center .meta-nav button[aria-pressed=true] {
+  color:#eefbf8;
+  background:linear-gradient(90deg,#38625d,#20393e);
+  border-color:#86c3b46b;
+  box-shadow:inset 3px 0 var(--meta-cyan);
+}
+#meta-center .meta-wallet span {
+  background:#12222b;
+  border-color:#90b3bb47;
+  color:#e2edf3;
+}
+#meta-center .meta-footer,#meta-overlay .meta-overlay-footer {
+  background:#12212c; border-top-color:var(--meta-line);
+}
+#meta-center button.meta-primary,#meta-overlay button.meta-primary {
+  color:#fff0d8;
+  background:linear-gradient(155deg,#735332,#422e25);
+  border-color:#ceab748c;
+}
+#meta-center .meta-card,#meta-overlay .meta-card {
+  background:linear-gradient(145deg,#233a44,#172a36 58%,#14242e);
+  border-radius:5px 12px 5px 5px;
+  box-shadow:inset 0 1px #c0e0ed18,0 4px 13px #0003;
+}
+#meta-center .meta-season-summary,#meta-center .meta-boss-briefing {
+  background:radial-gradient(ellipse at 12% 0%,#b691561e,transparent 56%),linear-gradient(140deg,#343837,#192b35);
+}
+#meta-center .meta-nav button:focus-visible,
+#meta-center .meta-close:focus-visible,#meta-overlay .meta-close:focus-visible {
+  outline:2px solid var(--meta-amber);
+  outline-offset:-3px;
+}
+@media (orientation:landscape) and (max-height:500px) {
+  #meta-center .meta-header,#meta-overlay .meta-header { min-height:48px; }
+  #meta-center h2,#meta-overlay h2 { font-size:18px; }
+}
+@media (orientation:landscape) and (max-height:400px) {
+  #meta-center .meta-streak-number { font-size:46px; }
+  #meta-center .meta-piko-line { min-height:40px; }
+  #meta-center .meta-piko-line img { width:40px; height:40px; }
+  #meta-center .meta-three-rewards { gap:6px; margin-block:5px; }
+}

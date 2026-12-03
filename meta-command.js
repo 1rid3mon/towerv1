@@ -9,6 +9,7 @@ const iconPaths={
  event:'M4 18 9 13l4 2 7-10 M14 5h6v6 M4 4v4 M2 6h4',
  season:'M8 3h8l4 6-3 10-5 3-5-3L4 9z M8 3l4 8 4-8 M4 9l8 2 8-2 M12 11v11',
  supply:'M4 8h16v12H4z M7 8V4h10v4 M4 12h16 M10 12v3h4v-3',
+ theme:'M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 1.8 1.8 0 0 1 1.4-3h2.9a2.2 2.2 0 0 0 2.2-2.2C21 7.2 17 3 12 3z M7 11h.01 M10 7.5h.01 M14.5 7.5h.01 M17.5 10.5h.01',
  home:'M3 11 12 3l9 8 M5 10v10h14V10 M9 20v-6h6v6',
  settings:'M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1z M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
  gold:'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18 M12 7l4 5-4 5-4-5z',
@@ -151,6 +152,12 @@ function mount(){
  inventory.dataset.view = 'inventory';
  inventory.innerHTML = '<span class="command-nav-icon">'+icon('supply')+'</span><span>Envanter</span>';
  rail.insertBefore(inventory, rail.children[1]);
+ const theme = btn('', () => openThemeModal(theme));
+ theme.id = 'command-theme-button';
+ theme.setAttribute('aria-haspopup','dialog');
+ theme.setAttribute('aria-controls','theme-modal');
+ theme.innerHTML = '<span class="command-nav-icon">'+icon('theme')+'</span><span>Tema seç</span>';
+ rail.insertBefore(theme, inventory);
  const shortcuts = document.createElement('div');
  shortcuts.id = 'meta-command-shortcuts';
  const sectorBoss = document.createElement('div');
@@ -221,7 +228,10 @@ function mount(){
  prestigePane.setAttribute('aria-label', 'Prestij');
  const loadoutLinks = document.createElement('footer');
  loadoutLinks.className = 'workshop-loadout-links';
- loadoutLinks.append(btn('Eşya ve kostüm', openLoadout), btn('Tema seç', openThemeModal));
+ const workshopTheme = btn('Tema seç', () => openThemeModal(workshopTheme));
+ workshopTheme.setAttribute('aria-haspopup','dialog');
+ workshopTheme.setAttribute('aria-controls','theme-modal');
+ loadoutLinks.append(btn('Eşya ve kostüm', openLoadout), workshopTheme);
  drawer.append(head,categories,rows,prestigePane,loadoutLinks);document.body.append(bar,rail,shortcuts,skills,shelf,drawer);chooseCategory(workshopCategory);
  window.addEventListener('keydown',e=>{if(opened&&!e.defaultPrevented&&e.key==='Escape'&&!document.querySelector('dialog[open], #confirm-modal:not(.hidden), #theme-modal:not(.hidden)')&&!document.body.classList.contains('signal-settings-open')){e.preventDefault();openUpgrades();}});
  window.addEventListener('blur',stop);document.addEventListener('visibilitychange',stop);

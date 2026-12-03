@@ -67,6 +67,7 @@ const atlasBytes=fs.readFileSync(repoFile('assets/enemies/v17/atlas/late-eras.we
 assert.equal(atlasBytes.subarray(0,4).toString('ascii'),'RIFF');
 assert.equal(atlasBytes.subarray(8,12).toString('ascii'),'WEBP');
 assert.equal(atlasBytes.readUInt32LE(4)+8,atlasBytes.length,'atlas RIFF size');
+root.location={search:'?enemyArt=classic'};
 vm.runInNewContext(manifest,{window:root,globalThis:root});
 assert.equal(sprites.getState().registered,26,'21 normal variants and all 5 boss sprites');
 const atlasImages=art.filter(img=>img.src==='assets/enemies/v17/atlas/late-eras.webp');
@@ -151,4 +152,31 @@ for(const [id,type] of Object.entries(replacements)){
 assert.equal(sprites.renderPreferred(tileCtx,{type:'tank',variantId:'candy',radius:13}),false,
  'non-replaced variant retains its existing renderer order');
 assert.match(render,/!texturedEnemyDrawn && !unifiedEnemyDrawn && window.TowerUnifiedEnemyFamiliesV17/);
+// Default mode opts every existing identity into the Gemini artwork without
+// loading all late-area assets during menu startup.
+const modern={Image:FakeImage,location:{search:''}};modern.window=modern;
+const oldCount=art.length;
+vm.runInNewContext(source,{window:modern,globalThis:modern});
+vm.runInNewContext(manifest,{window:modern,globalThis:modern});
+const painted=modern.TowerEnemySpritesV17;
+assert.equal(painted.getState().registered,26);
+assert.equal(painted.getState().cacheSize,7,'first screen only preloads early art');
+let total=0;
+for(const id of [...painted.VARIANTS,...painted.BOSSES]){
+ const boss=painted.BOSSES.includes(id);
+ const file='assets/enemies/v17/gemini/'+id+'.webp';
+ const bytes=fs.readFileSync(repoFile(file));
+ total+=bytes.length;
+ assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X',id+' is extended WebP');
+ assert(bytes[20]&0x10,id+' has a transparent background');
+ assert(bytes.length<45*1024,id+' is a small game asset');
+ const e=boss?{type:'boss',subType:id,radius:32}:{type:'green',variantId:id,radius:13};
+ assert.equal(painted.renderPreferred(tileCtx,e),false,id+' safe before image load');
+ const image=art.slice(oldCount).find(a=>a.src===file);
+ assert(image,id+' resolves to distinct local art');
+ image.naturalWidth=image.naturalHeight=boss?256:224;image.onload();
+ assert.equal(painted.renderPreferred(tileCtx,e),true,id+' painted body draws when ready');
+}
+assert(total<550*1024,'all painted enemies fit within half a MiB-ish budget');
+assert.match(render,/bossFamilyDrawn = !texturedEnemyDrawn && window.TowerBossFamiliesV17/);
 console.log('V17 sprite registry/loader/fallback and raster assets checks passed');

@@ -2855,17 +2855,13 @@ function renderGame() {
             const label='BOSS / FAZ '+e.v12Combat.phase;
             ctx.strokeText(label,0,-e.radius-29);ctx.fillText(label,0,-e.radius-29);ctx.restore();
         }
-        // V17: either a complete sprite or the complete legacy body stack; never both.
-        // Stage 1.5: all five existing bosses get distinct body/phase art first.
-        // Their combat warning rings, HP labels and projectiles remain outside this path.
-        const bossFamilyDrawn = window.TowerBossFamiliesV17 &&
+        // Use the new textured body first. Old painted Canvas families remain
+        // the fallback; health bars, warnings and projectiles are separate.
+        const texturedEnemyDrawn = window.TowerEnemySpritesV17?.renderPreferred(ctx, e, tx, ty, nowCompTime);
+        const bossFamilyDrawn = !texturedEnemyDrawn && window.TowerBossFamiliesV17 &&
             window.TowerBossFamiliesV17.drawEnemy(ctx, e, tx, ty, nowCompTime);
-        const texturedEnemyDrawn = !bossFamilyDrawn && window.TowerEnemySpritesV17?.renderPreferred(ctx, e, tx, ty, nowCompTime);
         const unifiedEnemyDrawn = !bossFamilyDrawn && !texturedEnemyDrawn && window.TowerUnifiedCharactersV17 &&
             window.TowerUnifiedCharactersV17.drawEnemy(ctx, e, tx, ty, nowCompTime);
-        // Stage 1.3: all remaining registered normal families get distinct shared-world
-        // Canvas silhouettes; dedicated Scout and Titan references take priority.
-        // A false return preserves V17 WebP and complete legacy fallbacks.
         const unifiedFamilyDrawn = !bossFamilyDrawn && !texturedEnemyDrawn && !unifiedEnemyDrawn && window.TowerUnifiedEnemyFamiliesV17 &&
             window.TowerUnifiedEnemyFamiliesV17.drawEnemy(ctx, e, tx, ty, nowCompTime);
         const v17SpriteDrawn = bossFamilyDrawn || texturedEnemyDrawn || unifiedEnemyDrawn || unifiedFamilyDrawn ||

@@ -254,17 +254,164 @@ body.meta-command-active:has(#upgrade-drawer:not(.-translate-x-full)) :is(#meta-
   body.meta-command-active #upgrade-drawer > nav button { min-height: 44px; padding-block: 4px; }
 }
 
-/* Short landscape phones: keep the center clear and share the lower edge. */
-@media (min-width:700px) and (max-width:1049px) and (max-height:500px) and (orientation:landscape) {
-  body.meta-command-active #meta-command-shelf {
-    bottom:max(10px,env(safe-area-inset-bottom));
-  }
-  body.meta-command-active #meta-command-skills {
-    max-width:calc(100vw - 88px - 374px - max(10px,env(safe-area-inset-right)) - 12px);
-  }
-}
-
 #command-sector-reward{grid-column:1 / -1;justify-self:start;max-width:min(280px, calc(100vw - 100px))}
 #meta-command-shortcuts #command-sector-reward [hidden],#command-sector-reward[hidden]{display:none!important}
 #command-sector-reward [data-sector-preview]{display:block;padding:4px 8px;border:1px solid #79cdb54d;border-radius:8px;background:#102925df;color:#b4efd8;font-size:12px}
 #meta-command-shortcuts #command-sector-reward button{border-color:#6fb8a66a;color:#c2f2e2;background:#17342f}
+
+/* Field console — the hull, resource readouts and active controls have distinct materials. */
+:root{
+  --cmd-plate:linear-gradient(155deg,#263b48,#182a37 47%,#101c27);
+  --cmd-instrument:linear-gradient(155deg,#192c36,#12222e 46%,#0e1922);
+  --cmd-frame:#a2c8d04d;
+  --cmd-reading:#e7f1f7;
+  --cmd-cyan:#9cdbd0;
+  --cmd-copper:#ebc392;
+}
+body.meta-command-active #meta-command-bar {
+  background:linear-gradient(180deg,#1d3440,#14252f 58%,#0e1923);
+  border-bottom:1px solid #86b7bf57;
+  box-shadow:inset 0 1px #c0e5ed31,0 5px 16px #05101a65;
+}
+.signal-sector { border-right-color:#92b5bc50; }
+.command-sector-caption { color:#b1c6d1; font-size:11px; }
+.signal-sector strong { color:var(--cmd-reading); }
+.signal-health {
+  color:#e2f6ed; background:#102b2d; border-color:#7caba366;
+  box-shadow:inset 0 2px 5px #071619a6;
+}
+.signal-pill { background:#0d1c25; border-color:#86aebb41; }
+.signal-pill b { color:var(--cmd-reading); }
+#meta-command-bar>button {
+  color:#d0e5ed; background:#08131b44; border:1px solid #9cc6cf28;
+  border-radius:5px 10px 5px 5px;
+}
+body.meta-command-active #meta-command-rail,
+body.meta-command-active #meta-command-skills {
+  background:var(--cmd-instrument);
+  border:1px solid var(--cmd-frame);
+  border-radius:6px 13px 6px 6px;
+  box-shadow:inset 0 1px #c9e7f122,0 7px 24px #0007;
+}
+body.meta-command-active>#meta-command-rail>button {
+  color:#ccdae2; border-radius:4px 8px 4px 4px;
+}
+body.meta-command-active>#meta-command-rail>button:hover,
+body.meta-command-active>#meta-command-rail>button[aria-pressed=true] {
+  background:linear-gradient(110deg,#376661,#203d44);
+  color:#f1fffa;
+}
+#meta-command-shortcuts button,
+#meta-command-skills button {
+  background:var(--cmd-plate); border-color:var(--cmd-frame);
+  color:#e3eef3; border-radius:5px 10px 5px 5px;
+}
+#meta-command-shortcuts #signal-sector-boss,
+#meta-command-shortcuts #command-boss-retry {
+  background:linear-gradient(150deg,#503930,#232a33);
+  border-color:#e1aa7688; color:#ffdfb5;
+}
+#meta-command-shortcuts #signal-sector-boss[data-state=cleared] {
+  background:linear-gradient(150deg,#294b48,#172e35);
+  border-color:#8fcbb87a; color:#beefdc;
+}
+#meta-command-skills button[data-state=ready] {
+  background:radial-gradient(ellipse at 50% 0%,#42766e,#1b393d 74%);
+  border-color:#92d5c57a;
+}
+#meta-command-shelf button[data-upgrade],
+#meta-command-shelf .command-all-upgrades {
+  border-radius:5px 11px 5px 5px;
+  border-color:#d1ac7860;
+  background:linear-gradient(150deg,#3e3c35,#212e35 63%,#17252e);
+}
+#meta-command-shelf .command-all-upgrades {
+  background:linear-gradient(150deg,#315353,#1a333a);
+  border-color:#83beb479; color:#d5ede8;
+}
+.command-upgrade-name { color:#dce7ee; }
+.command-upgrade-price { color:#ffe1b3; }
+#meta-command-shelf button[data-affordable=false] .command-upgrade-price { color:#bdcbd4; }
+
+body.meta-command-active #meta-command-upgrades:not([hidden]) {
+  border:1px solid var(--cmd-frame); border-radius:6px 16px 6px 6px;
+  background:var(--cmd-instrument);
+  box-shadow:inset 0 1px #d0f7ff24,0 12px 34px #0008;
+}
+#meta-command-upgrades .workshop-header {
+  background:linear-gradient(90deg,#27424a,#162631 72%);
+  border-bottom-color:#a7ced043;
+}
+#meta-command-upgrades .workshop-categories {
+  background:#0d1923; border-bottom-color:#86aab631;
+}
+#meta-command-upgrades .workshop-categories button { color:#b7cbd7; }
+#meta-command-upgrades .workshop-categories button[aria-pressed=true] { color:#e4fbf7; }
+#meta-command-upgrades .workshop-card {
+  background:linear-gradient(105deg,var(--workshop-tint),transparent 54%),var(--cmd-plate);
+  border-color:#89aeb045; border-left:2px solid var(--workshop-accent);
+  border-radius:4px 10px 4px 4px;
+}
+#meta-command-upgrades .workshop-art {
+  background:radial-gradient(ellipse,#647e8637,transparent 72%),#0917215e;
+}
+.workshop-description { color:#b5c8d3; }
+
+/* On short phones the upgrade cards and horizontally scrollable skills share one dock.
+   The dock never takes up a second row, keeping the central battle path visible. */
+@media (orientation:landscape) and (max-height:500px) and (max-width:1049px) {
+  body.meta-command-active {
+    --field-dock-gap:8px;
+    --field-dock-left:max(76px,calc(env(safe-area-inset-left) + 76px));
+    --field-dock-right:max(8px,env(safe-area-inset-right));
+    --field-quick-width:clamp(80px,13vw,122px);
+    --field-shelf-span:calc(2 * var(--field-quick-width) + 59px);
+    --workshop-width:min(clamp(325px,54vw,440px),calc(100vw - var(--field-dock-left) - var(--field-dock-right) - 12px));
+  }
+  body.meta-command-active #meta-command-rail { width:62px; }
+  body.meta-command-active #meta-command-shortcuts,
+  body.meta-command-active #meta-command-upgrades:not([hidden]),
+  body.meta-command-active #upgrade-drawer:not(.-translate-x-full) { left:var(--field-dock-left); }
+  body.meta-command-active #meta-command-shelf {
+    gap:4px; right:var(--field-dock-right);
+    bottom:max(8px,env(safe-area-inset-bottom));
+    max-width:var(--field-shelf-span);
+  }
+  #meta-command-shelf button[data-upgrade] {
+    width:var(--field-quick-width); min-height:49px;
+    gap:3px; padding:4px;
+  }
+  #meta-command-shelf .command-upgrade-icon,
+  #meta-command-shelf .command-upgrade-icon :is(svg,.station-sprite) { width:24px; height:24px; }
+  #meta-command-shelf .command-all-upgrades { width:51px; min-height:49px; }
+  #meta-command-shelf .command-upgrade-arrow { display:none; }
+  .command-upgrade-copy { gap:3px; }
+  .command-upgrade-name { font-size:11px; }
+  .command-upgrade-price { font-size:12px; }
+  body.meta-command-active #meta-command-skills {
+    left:var(--field-dock-left); bottom:max(8px,env(safe-area-inset-bottom));
+    gap:4px; padding:2px;
+    max-width:calc(100% - var(--field-dock-left) - var(--field-shelf-span) - var(--field-dock-right) - var(--field-dock-gap));
+  }
+  #meta-command-skills button { height:44px; min-height:44px; }
+  body.command-workshop-open.meta-command-active #canvas-container {
+    left:calc(var(--field-dock-left) + var(--workshop-width) + var(--field-dock-gap)) !important;
+  }
+}
+@media (orientation:landscape) and (max-height:500px) and (max-width:660px) {
+  body.meta-command-active #meta-command-bar { gap:2px; }
+  #meta-command-status { gap:3px; }
+  .signal-sector { width:70px; padding-right:3px; }
+  .signal-health { width:64px; gap:3px; }
+  .signal-pill { min-width:0; padding:0 4px; gap:3px; }
+}
+@media (orientation:landscape) and (max-height:360px) {
+  #meta-command-upgrades .meta-upgrade-rows { padding:5px 6px; }
+  #meta-command-upgrades .workshop-card {
+    grid-template-columns:48px minmax(0,1fr) 78px;
+    min-height:76px; padding:5px;
+  }
+  #meta-command-upgrades .workshop-art { width:48px; height:54px; }
+  #meta-command-upgrades .workshop-art :is(svg,.station-sprite) { width:54px; height:54px; }
+  #meta-command-upgrades .workshop-description { -webkit-line-clamp:1; }
+}
