@@ -16,6 +16,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('**/*',route=>{
      const u=new URL(route.request().url()),file=path.resolve(root,'.'+u.pathname);
+     if(u.protocol==='data:'||u.protocol==='blob:')return route.continue();
      if(u.origin!==origin||!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();
      return route.fulfill({path:file,contentType:mime[path.extname(file)]||'application/octet-stream'});
     });
@@ -34,10 +35,16 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
       const card=el.querySelector('[data-item-id="weapon_'+i+'"]');
       const svg=card.querySelector('svg'), icon=svg.parentElement.getBoundingClientRect();
       sizes.push({width:icon.width,height:icon.height,wide:card.getBoundingClientRect().width});
-      const url=URL.createObjectURL(new Blob([renderer.serializeToString(svg)],{type:'image/svg+xml'}));
-      try{
-       const img=new Image();img.src=url;await img.decode();
-       ctx.clearRect(0,0,drawSize,drawSize);ctx.drawImage(img,0,0,drawSize,drawSize);
+      // Inline the same live DOM SVG rather than a blob URL. WebKit's
+      // appassets request interceptor can block separately decoded blobs.
+      const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(renderer.serializeToString(svg));
+      const img=await new Promise((resolve,reject)=>{
+       const el=new Image();
+       el.onload=()=>resolve(el);
+       el.onerror=()=>reject(new Error('Could not decode Archive item '+i));
+       el.src=url;
+      });
+      ctx.clearRect(0,0,drawSize,drawSize);ctx.drawImage(img,0,0,drawSize,drawSize);
        const data=ctx.getImageData(0,0,drawSize,drawSize).data, outline=[], face=[];
        let visible=0, contrasting=0;
        for(let k=0;k<data.length;k+=4){
@@ -48,7 +55,6 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
         if(solid){visible++;if(luma>=93)contrasting++;}
        }
        masks.push(outline);lightFaces.push(face);colors.push({visible,contrasting});
-      }finally{URL.revokeObjectURL(url);}
      }
      let minDistance=1,minContour=1,minPair=[],pairs=[];
      for(let i=0;i<masks.length;i++)for(let j=i+1;j<masks.length;j++){
