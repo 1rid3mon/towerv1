@@ -52,3 +52,15 @@ test('all 28 new items can be earned from real draws, copied, equipped and reloa
  assert.equal(loaded.archive.equipment[newest.id].level,2);
  assert.equal(M.arsenalDamage(loaded).equipped,newest.equippedPerLevel*2);
 });
+
+test('first crate hint reflects real affordability and never reappears for owned equipment',()=>{
+ const m=blank();
+ m.currencies.kristal=99;
+ assert.equal(M.firstEquipmentCrateReady(m),false);
+ m.currencies.kristal=100;
+ assert.equal(M.firstEquipmentCrateReady(m),true);
+ m.archive.skills.ark.level=1;
+ assert.equal(M.firstEquipmentCrateReady(m),true,'protocol is not equipment');
+ m.archive.equipment.weapon_59.level=1;
+ assert.equal(M.firstEquipmentCrateReady(m),false);
+});

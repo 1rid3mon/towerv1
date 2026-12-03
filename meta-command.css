@@ -526,3 +526,13 @@ body[data-game-mode="endless"].meta-command-active #meta-command-rail button::be
 body[data-game-mode="endless"].meta-command-active #signal-sector-boss:not([data-state=active]):not([data-state=preparing]) {
   background:#292b24; border-color:#656655; color:#e1d6b8; box-shadow:none;
 }
+
+#meta-command-rail .command-first-crate:not([hidden]){
+ order:-1;display:grid;place-items:center;min-height:18px;max-width:calc(100% - 4px);
+ background:#34372d;color:#dfd4b3;border-radius:3px;padding:0 3px;
+ font:700 10px/1.25 Inter,system-ui,sans-serif;pointer-events:none
+}
+#meta-command-rail [data-view='archive']:has(.command-first-crate:not([hidden])) .command-nav-icon{display:none}
+#meta-command-rail .command-first-crate[hidden],#inventory-open-archive [data-first-crate][hidden]{display:none!important}
+#inventory-open-archive:not(:has([data-first-crate][hidden])){flex-wrap:wrap}
+#inventory-open-archive [data-first-crate]{color:#e1d6b7;font-size:12px;line-height:1.3}

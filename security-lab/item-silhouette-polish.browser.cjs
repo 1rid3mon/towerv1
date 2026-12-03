@@ -99,7 +99,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
      }
     }
     await page.evaluate(()=>{Math.random=()=>0;});
-    await page.getByRole('button',{name:'Çağır ×1 · 100',exact:true}).tap();
+    await page.getByRole('button',{name:'Sandık aç · 100',exact:true}).tap();
     const overlay=page.locator('#meta-overlay[open] .meta-result .meta-painted-item');
     await overlay.waitFor();
     assert.equal(await overlay.locator('svg').getAttribute('data-station-art'),'weapon_0');

@@ -1399,6 +1399,14 @@ function selectCompanionSkin(skinId) {
     buildInventoryUI(); buildCompanionsUI(); saveGame(true);
 }
 
+function firstCrateCopy(language) {
+    return ({
+        tr:{short:'Sandık',ready:'İlk sandığını açabilirsin.'},
+        en:{short:'Crate',ready:'You can open your first crate.'},
+        de:{short:'Kiste',ready:'Du kannst deine erste Kiste öffnen.'},
+        es:{short:'Caja',ready:'Ya puedes abrir tu primera caja.'}
+    })[language] || {short:'Crate',ready:'You can open your first crate.'};
+}
 function openArchiveFromInventory() {
     if (GameModeRuntime.isStoryActive() || !window.MetaRuntime) return;
     if (isDrawerOpen) toggleUpgradeDrawer();
@@ -1490,6 +1498,12 @@ function getRarityBadge(rarity) {
 }
 
 function buildInventoryUI() {
+    const starterCrate=document.querySelector('#inventory-open-archive [data-first-crate]');
+    if(starterCrate){
+        const ready=!GameModeRuntime.isStoryActive()&&window.MetaModel?.firstEquipmentCrateReady(window.MetaRuntime?.getState());
+        starterCrate.hidden=!ready;
+        if(ready)starterCrate.textContent=firstCrateCopy(getGameLanguage()).ready;
+    }
     if (typeof game === 'undefined') return;
     if (!Array.isArray(game.equippedItems)) game.equippedItems = [];
     if (!Array.isArray(game.inventory)) game.inventory = [];

@@ -207,6 +207,10 @@ const delta={kredi:(BigInt(draft.currencies.kredi)-BigInt(before.kredi)).toStrin
 draft.receipts[id]=true;draft.ledger.push({id,ts:timestamp(now),reason:typeof reason==='string'?reason.slice(0,160):'',delta});draft.ledger=draft.ledger.slice(-C.limits.ledger);return {ok:true,state:draft,result,message:result.message||'Tamam'};
 }catch{return fail('İşlem tamamlanamadı');}}
 function addParts(m,n){if(!Number.isSafeInteger(n)||n<0||m.currencies.parca>C.limits.maxCurrency-n)return false;m.currencies.parca+=n;return true;}
+function firstEquipmentCrateReady(m){
+ return (m?.currencies?.kristal??0)>=C.summon.equipment.one&&
+  !Object.values(m?.archive?.equipment||{}).some(item=>item.level>0);
+}
 function summon(m,type,count,rng=Math.random){return drawArchive(m,type,count,rng,false);}
 function openPassCrate(m,rng=Math.random){
  if(m.passStock.crate<1)return fail('Pass sandığı yok.');
@@ -339,5 +343,5 @@ function createNoticeQueue(seen = {},build=2) {
   get pending(){return pending.length;}
  });
 }
-return Object.freeze({sanitizeFx,noticeEligible,createNoticeQueue,welcomeSignals,sanitizeMeta,migrateLegacy,transaction,summon,fuse,equip,arsenalDamage,equippedItemDamage,weaponAttachment,localDay,claimFirstDuelSignal,starterOptions,claimStarterProtocol,claimDaily,accrueOffline,claimOffline,touchReturn,claimReturn,seasonCalendar,seasonPeriod,needsSeasonSync,rollSeason,addSeasonXp,settlePassCarry,seasonRewardAt,seasonCosmetics,seasonSummary,claimSeason,openPassCrate,activatePassGold,passGoldMultiplier});
+return Object.freeze({sanitizeFx,noticeEligible,createNoticeQueue,welcomeSignals,sanitizeMeta,migrateLegacy,transaction,summon,firstEquipmentCrateReady,fuse,equip,arsenalDamage,equippedItemDamage,weaponAttachment,localDay,claimFirstDuelSignal,starterOptions,claimStarterProtocol,claimDaily,accrueOffline,claimOffline,touchReturn,claimReturn,seasonCalendar,seasonPeriod,needsSeasonSync,rollSeason,addSeasonXp,settlePassCarry,seasonRewardAt,seasonCosmetics,seasonSummary,claimSeason,openPassCrate,activatePassGold,passGoldMultiplier});
 });

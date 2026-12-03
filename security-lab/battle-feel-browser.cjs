@@ -138,7 +138,7 @@ async function main() {
                 assert.ok(upgraded>before[1]);
                 await page.locator('#meta-command-shelf .command-all-upgrades').tap();
                 await page.locator('#meta-command-rail [data-view="archive"]').tap();
-                await page.getByRole('button',{name:'Çağır ×1 · 100',exact:true}).tap();
+                await page.getByRole('button',{name:'Sandık aç · 100',exact:true}).tap();
                 await page.locator('#meta-overlay').getByRole('button',{name:'Devam',exact:true}).tap();
                 assert.equal(await page.locator('.meta-item[data-owned="true"]').count(),1);
                 await page.locator('#meta-center .meta-close').tap();

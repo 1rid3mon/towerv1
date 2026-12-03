@@ -168,16 +168,17 @@ function showResults(results,kind,priorOwned,cost){
  if(!rendered.length)grid.append(el('p',t('claimed')));
  const fuse=rendered.find(r=>!r.isNew&&received[r.item.id]?.copies>=r.item.fuseCopies&&received[r.item.id]?.level<C().fusion?.maxLevel);
  const found=fuse||rendered.find(r=>r.isNew)||rendered[0];
+ const preview=!skillMode?rendered.map(r=>R().compareWeapon?.(r.item.id))
+   .filter(r=>r&&r.id!==r.active).sort((a,b)=>b.delta-a.delta)[0]:null;
  if(found){
-  const hint=fuse?copy[3]:found.isNew?copy[5]:copy[6];
+  const fitNow=({tr:'Aşağıdaki Tak düğmesiyle hemen kuşanabilirsin.',en:'Use Equip below to fit it now.',de:'Mit Ausrüsten gleich einbauen.',es:'Usa Equipar para colocarlo ahora.'})[locale]||'Use Equip below to fit it now.';
+  const hint=fuse?copy[3]:found.isNew?(preview?.id===found.item.id&&preview.delta>1e-10?fitNow:copy[5]):copy[6];
   const rec=received[found.item.id];
   const maxed=!found.isNew&&!fuse&&rec?.level>=C().fusion?.maxLevel;
   const stat=!found.isNew&&!maxed?' · '+(rec?.copies||0)+'/'+found.item.fuseCopies:'';
   const step=el('p',found.item.name+stat+' · '+(maxed?copy[4]:hint),'meta-crate-next');
   content.append(step);
  }
- const preview=!skillMode?rendered.map(r=>R().compareWeapon?.(r.item.id))
-   .filter(r=>r&&r.id!==r.active).sort((a,b)=>b.delta-a.delta)[0]:null;
  if(preview)content.append(weaponPreview(preview,locale,true));
  const actions=[];
  if(!motionReduced())actions.push(button(t('skip'),(event)=>{
@@ -376,8 +377,10 @@ function renderArchive(m){
  }
  body.append(detail,collection);
  const prices=C().summon?.[skillMode?'skill':type]||{};
- footerAction(t('summonOne')+' · '+n(prices.one),()=>action('summon',{type,count:1}),true);
- footerAction(t('summonTen')+' · '+n(prices.ten),()=>action('summon',{type,count:10}));
+ const [crateOne,crateTen]=({tr:['Sandık aç','10 sandık aç'],en:['Open crate','Open 10 crates'],
+  de:['Kiste öffnen','10 Kisten öffnen'],es:['Abrir caja','Abrir 10 cajas']})[language]||['Open crate','Open 10 crates'];
+ footerAction((skillMode?t('summonOne'):crateOne)+' · '+n(prices.one),()=>action('summon',{type,count:1}),true);
+ footerAction((skillMode?t('summonTen'):crateTen)+' · '+n(prices.ten),()=>action('summon',{type,count:10}));
  footerAction(t('fuseAll'),()=>action('fuse',{type,id:null}));footerAction(t('probability'),probabilities);
 }
 const afkLabels={

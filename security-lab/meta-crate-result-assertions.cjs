@@ -37,7 +37,7 @@ async function verifyCrateResults(page){
  assert.equal(await overlay.locator('.meta-result[data-result="duplicate"]').count(),9);
  const copyRows=await overlay.locator('[data-copy-before][data-copy-after]').evaluateAll(rows=>rows.map(row=>[+row.dataset.copyBefore,+row.dataset.copyAfter,row.textContent]));
  assert.deepEqual(copyRows,Array.from({length:9},(_,idx)=>[idx,idx+1,idx+' → '+(idx+1)+' / 15']),'each actual copy is credited once in draw order');
- assert.ok(await overlay.locator('.meta-crate-next').textContent().then(x=>x.includes('Takmak')));
+ assert.ok(await overlay.locator('.meta-crate-next').textContent().then(x=>x.includes('Tak')));
  const first=await read();
  assert.deepEqual(first.currencies,expectedCurrency(before.currencies,900));
  assert.equal(first.weapons.weapon_0.level,1);

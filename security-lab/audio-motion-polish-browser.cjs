@@ -81,7 +81,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
 
     await page.evaluate(()=>MetaUI.open('archive'));
     await resetNotes();
-    await page.getByRole('button',{name:'Çağır ×1 · 100',exact:true}).tap();
+    await page.getByRole('button',{name:'Sandık aç · 100',exact:true}).tap();
     await page.locator('#meta-overlay[open] .meta-crate').waitFor();
     got=await notes();
     for(const f of [164,440,622,831])assert.equal(count(got,f),1,'crate plays exactly one note at '+f);

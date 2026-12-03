@@ -168,6 +168,9 @@ function mount(){
  const progress=document.createElement('div');progress.id='signal-season-progress';progress.setAttribute('role','progressbar');progress.setAttribute('aria-label',t('season'));progress.setAttribute('aria-valuemin','0');progress.setAttribute('aria-valuemax','100');bar.append(progress);
  rail=document.createElement('nav');rail.id='meta-command-rail';rail.setAttribute('aria-label','Komuta şeridi');
  for(const [name,view]of[['Arşiv','archive'],['İstasyon','station'],['Sezon','season'],['Depo','supply']]){const b=btn(name,()=>R().route(view));b.dataset.view=view;b.innerHTML='<span class="command-nav-icon">'+icon(view)+'</span><span>'+name+'</span>';b.addEventListener('click',()=>{rail.querySelectorAll('[data-view]').forEach(other=>other.setAttribute('aria-pressed',String(other===b)));});rail.append(b);}
+ const archiveCommand=rail.querySelector('[data-view="archive"]');
+ const crateHint=document.createElement('span');crateHint.className='command-first-crate';crateHint.dataset.firstCrate='';crateHint.hidden=true;
+ crateHint.setAttribute('aria-hidden','true');archiveCommand.append(crateHint);
  if(window.FieldSurvey){
   const scan=btn('',()=>R().route('field'));
   scan.dataset.view='field';
@@ -384,7 +387,15 @@ function refresh(force=false){
    refreshPrestige();
   }
  }
- rail.querySelector('[data-view="archive"]').dataset.badge=String(Object.entries(m.archive.equipment).some(([id,v])=>v.level&&(!v.seen||v.copies>=MetaConfig.equipment.find(x=>x.id===id).fuseCopies)));
+ const archiveCommand=rail.querySelector('[data-view="archive"]');
+ const archiveTip=archiveCommand.querySelector('[data-first-crate]');
+ const firstCrate=window.MetaModel.firstEquipmentCrateReady(m);
+ const crateWord=firstCrateCopy(lang);
+ if(archiveTip.textContent!==crateWord.short)archiveTip.textContent=crateWord.short;
+ archiveTip.hidden=!firstCrate;
+ if(firstCrate)archiveCommand.setAttribute('aria-description',crateWord.ready);
+ else archiveCommand.removeAttribute('aria-description');
+ archiveCommand.dataset.badge=String(!firstCrate&&Object.entries(m.archive.equipment).some(([id,v])=>v.level&&(!v.seen||v.copies>=MetaConfig.equipment.find(x=>x.id===id).fuseCopies)));
  rail.querySelector('[data-view="camp"]').dataset.badge=String(m.offline.pending>0);
  rail.querySelector('[data-view="supply"]').dataset.badge=String(m.offline.pending>0||R().pending().length>0);
  const pass=window.MetaModel.seasonSummary(m);

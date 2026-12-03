@@ -49,7 +49,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
     await openSprite('camp','enkaz-yoldasi'); await close();
     await openSprite('streak','gunluk-odul-rozeti'); await close();
     await openSprite('archive','kapali-sandik');
-    await page.getByRole('button',{name:'Çağır ×1 · 100',exact:true}).tap();
+    await page.getByRole('button',{name:'Sandık aç · 100',exact:true}).tap();
     await visibleSprite('#meta-overlay[open]','acik-sandik');
     await page.locator('#meta-overlay').getByRole('button',{name:'Devam',exact:true}).tap();
     await close();
