@@ -515,6 +515,7 @@ html[data-meta-reduced=true] #meta-overlay .meta-crate-ledger::after{animation:n
 #meta-overlay .meta-pass-preview-facts dd{margin:2px 0 0;font-size:12px;color:#b8d0da}
 #meta-center .meta-pass-track-heading{display:grid;align-content:center;gap:3px}
 #meta-center .meta-pass-track-heading small{font-size:12px;color:#a2bac8}
+#meta-center .meta-season-copy [data-pass-calendar]{font-size:12px;line-height:1.3;color:#f1e4cb;overflow-wrap:anywhere}
 #meta-center .meta-season-page .meta-reward-cell[data-status=empty]{background:#0d1925;border-color:#58748640;justify-content:flex-end}
 #meta-center .meta-season-page .meta-pass-cosmetic{font-size:12px;line-height:1.1;color:#f2cf92;text-align:center}
 #meta-center .meta-pass-notice,#meta-overlay .meta-pass-notice{color:#c2d3dd;font-size:12px;margin:5px 0}

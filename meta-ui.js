@@ -687,7 +687,6 @@ function renderSeason(m){
  const end=summary.endsAt?new Intl.DateTimeFormat(language,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(summary.endsAt):'';
  const date=el('small',end?(summary.daysLeft<=7?calendar.late+' · ':'')+calendar.end+' '+end+' · '+number(summary.daysLeft)+' '+calendar.days:summary.phase==='preview'?calendar.preview:calendar.between);
  date.dataset.passCalendar='';date.dataset.period=String(s.period);date.dataset.days=String(summary.daysLeft);date.dataset.phase=summary.phase;
- date.style.cssText='font-size:11px;color:#f1e4cb;line-height:1.2';
  copy.append(el('strong',calendar.season+' '+number(s.period)),el('span',words.tier+' '+tier+' / '+config.tiers),date);
  const nextTier=el('strong',full?words.done:words.next+' · '+words.tier+' '+(tier+1));
  const remaining=el('small',full?number(config.tiers)+' / '+number(config.tiers):number(step)+' / '+number(config.xpPerTier)+' XP · '+number(config.xpPerTier-step)+' '+words.needed);

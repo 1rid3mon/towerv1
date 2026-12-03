@@ -224,7 +224,7 @@ async function main() {
             const ids=['default_tech','origami_crane','cyber_prism','ghost_wisp',
               'shadow_kunai','crimson_sand','drama_mask','valkyrie_halo',
               'eclipse_crescent','kurt_spirit','pass_companion_ash','pass_companion_frost',
-              'pass_companion_horizon'];
+              'pass_companion_horizon','pass_companion_salt','pass_companion_gully','pass_companion_zenith'];
             if(!first||!Array.isArray(more?.IDS))throw new Error('Stage 1.4 costume renderer missing');
             if(more.IDS.length!==ids.length-2 || !more.IDS.every(id=>ids.includes(id) && id!=='default_tech' && id!=='ghost_wisp'))
               throw new Error('Stage 1.4 costume registry differs from the render fixtures');
@@ -265,7 +265,7 @@ async function main() {
             }
             return {png:sheet.toDataURL('image/png').split(',')[1],result};
           });
-          assert.equal(companionArt.result.length,26,'13 base and season companion skins across two contrasting arenas');
+          assert.equal(companionArt.result.length,32,'16 base and season companion skins across two contrasting arenas');
           fs.writeFileSync(path.join(evidence,'v17-stage-14-companion-skins.png'),
             Buffer.from(companionArt.png,'base64'));
           results.push({target,browser:browserName,viewport:'tablet-stage-14-companions',
