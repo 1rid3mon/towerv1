@@ -124,7 +124,9 @@ async function verifyCrateResults(page){
  });
  await carousel.locator('.meta-collection [data-item-id="weapon_18"]').tap();
  const swap=await page.evaluate(()=>MetaRuntime.compareWeapon('weapon_18'));
- assert.deepEqual(await carousel.locator('.meta-detail .loadout-stat-row').evaluateAll(rows=>rows.map(row=>row.dataset.loadoutStat)),['range','speed']);
+ const previewRows=carousel.locator('.meta-detail [data-gear-metric="range"], .meta-detail [data-gear-metric="speed"]');
+ assert.deepEqual(await previewRows.evaluateAll(rows=>rows.map(row=>[row.dataset.gearMetric,row.dataset.change])),
+  [['speed','up'],['range','down']],'equipment forecast leads with fire-rate gain and shows displaced range loss');
  await carousel.locator('.meta-detail-actions').getByRole('button',{name:'Tak',exact:true}).tap();
  const applied=await page.evaluate(()=>[getTowerRange(),getTowerFireRate()]);
  assert.deepEqual(applied.map(v=>v.toFixed(8)),swap.attachmentStats.map(row=>row.after.toFixed(8)));

@@ -79,7 +79,7 @@ test('boss feedback leaves simulation time unchanged and haptics remain gesture 
     assert.doesNotThrow(() => createDirector({ vibrate: () => { throw Error(); } }).haptic(8));
 });
 
-test('collection pitch increases by semitones, caps at seven and resets at 600ms', () => {
+test('coin timing variation caps at seven and resets at 600ms', () => {
     const { nextCollectStep } = require('../command-sounds.js');
     assert.deepEqual(Array.from({length: 10}, (_, i) => nextCollectStep(i * 100)), [0,1,2,3,4,5,6,7,7,7]);
     assert.equal(nextCollectStep(1500), 0);

@@ -2,27 +2,48 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm'),fs=require('node:fs');
+const {playFoley,stopBattleFoley,makeMaterial}=require('../command-sounds.js');
 const ui=fs.readFileSync(require.resolve('../ui.js'),'utf8').split('function toggleBattleSfx()')[0];
 
-test('battle sounds respect a zero clock and do not pile up while suspended',async()=>{
- let oscillator=0,noise=0,resume=0,release;
- const level=()=>({value:0,setValueAtTime(){},exponentialRampToValueAtTime(){}});
- const node=()=>({connect(){},disconnect(){},start(){},stop(){}});
- const audio={state:'running',currentTime:0,
-  createOscillator(){oscillator++;return {...node(),frequency:level()};},
-  createBufferSource(){noise++;return node();},
-  createGain(){return {...node(),gain:level()};},
-  createBiquadFilter(){return {...node(),frequency:level(),Q:level()};},
+test('battle textures respect clock zero, have a global voice ceiling and do not queue suspended cues',async()=>{
+ let started=0,stopped=0,buffers=0,resume=0,release;
+ const seen=[];
+ const node=()=>({connect(){},disconnect(){},start(){started++;seen.push(this);},stop(){stopped++;}});
+ const audio={state:'running',sampleRate:48000,currentTime:0,
+  createBufferSource(){return {...node(),playbackRate:{value:1}};},
+  createBuffer(ch,n){buffers++;const data=new Float32Array(n);return {length:n,getChannelData:()=>data};},
   resume(){resume++;return new Promise(resolve=>{release=resolve;});}};
- const sandbox=vm.createContext({audio,document:{addEventListener(){}},localStorage:{getItem(){return null;}}});
- vm.runInContext(ui+'\nbattleAudioContext=audio;battleAudioUnlocked=true;battleMasterGain={};battleNoiseBuffer={};',sandbox);
- const fire=(kind,times)=>{for(let i=0;i<times;i++) sandbox.playBattleCue(kind);};
- fire('shot',100);
- assert.deepEqual([oscillator,noise,resume],[2,1,0]);
- audio.currentTime=.02;fire('shot',10);assert.equal(oscillator,2);
- audio.state='suspended';fire('shot',100);fire('bossKill',100);
- assert.deepEqual([oscillator,noise,resume],[2,1,1]);
- audio.state='running';release();await new Promise(setImmediate);
- audio.currentTime=.08;fire('shot',1);
- assert.deepEqual([oscillator,noise,resume],[4,2,1]);
+ const sandbox=vm.createContext({audio,window:{TowerCommandSounds:{playFoley}},document:{addEventListener(){}},
+  localStorage:{getItem(){return null;}}});
+ vm.runInContext(ui+'\nbattleAudioContext=audio;battleAudioUnlocked=true;battleMasterGain={};',sandbox);
+ const fire=(kind,times)=>{for(let i=0;i<times;i++)sandbox.playBattleCue(kind);};
+ try{
+  fire('shot',100);assert.deepEqual([started,buffers,resume],[1,1,0]);
+  audio.currentTime=.02;fire('shot',10);assert.equal(started,1);
+  audio.state='suspended';fire('shot',100);fire('bossKill',100);
+  assert.deepEqual([started,buffers,resume],[1,1,1]);
+  audio.state='running';release();await new Promise(setImmediate);
+  audio.currentTime=.10;fire('shot',1);
+  assert.deepEqual([started,buffers,resume],[2,1,1],'repeated shots reuse the same baked material');
+  for(let i=0;i<20;i++){audio.currentTime+=.1;fire('shot',1);}
+  assert.equal(started,10,'ten live foley voices maximum');
+  fire('boss',100);assert.deepEqual([started,stopped],[11,1],'boss takes a slot from a short cue');
+  sandbox.document.hidden=true;fire('impact',1);
+  assert.equal(started,11,'does not add sounds in a background tab');
+  stopBattleFoley();assert.equal(stopped,11,'mute stops live textures across contexts');
+ }finally{for(const source of seen)source.onended?.();}
+});
+
+test('industrial foley has distinct short events without clipping or nonfinite samples',()=>{
+ const rate=48000,keys=['shot','impact','critical','criticalWave','towerHit','boss','bossKill','crate','crateRare','collect'];
+ const pcm=keys.map(k=>makeMaterial(k,rate));
+ const lengths=pcm.map(b=>b.length);
+ assert.ok(lengths[0]<lengths[1]&&lengths[1]<lengths[2]&&lengths[2]<lengths[3]);
+ assert.ok(lengths[7]<lengths[8]&&Math.max(...lengths)<rate*.6);
+ for(const buffer of pcm){
+  assert.equal(buffer[0],0);assert.equal(buffer.at(-1),0);
+  assert.ok(buffer.every(Number.isFinite));
+  assert.ok(Math.max(...buffer)>.017&&Math.max(...buffer)<.5);
+ }
+ assert.deepEqual(makeMaterial('shot',rate),pcm[0],'variation does not depend on simulation RNG');
 });

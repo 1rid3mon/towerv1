@@ -15,6 +15,55 @@ const paintedFamily=new Map([
 const registry=new Map([...ids].map(id=>[id,Object.freeze({id,body:null,hit:null,phases:null,pivot:[0.5,0.5],scale:1,facing:'up'})]));
 const images=new Map();
 const MAX_CACHE=64;
+// Bake each painted body once with matte edges, keeping one scene draw per
+// creature; no live shadow, filter or pixel read.
+const paintedBodies=new Map();
+const EDGE_RES=160;
+const EDGE_PAD=8;
+const edgeOffsets=[[-1,0],[1,0],[0,-1],[0,1],[-0.707,-0.707],[-0.707,0.707],[0.707,-0.707],[0.707,0.707]];
+function mattePaintedBody(def,img){
+ const frame=def.frame;
+ if(paintedBodies.has(def))return paintedBodies.get(def);
+ if(paintedBodies.size>=MAX_CACHE||!root.document?.createElement)return null;
+ if(frame&&(frame[0]+frame[2]>img.naturalWidth||frame[1]+frame[3]>img.naturalHeight))return null;
+ let body=null;
+ try{
+  const tile=root.document.createElement('canvas');
+  tile.width=tile.height=EDGE_RES+EDGE_PAD*2;
+  const ink=tile.getContext('2d');
+  if(ink){
+   const stamp=(x,y)=>{
+    if(frame)ink.drawImage(img,...frame,x,y,EDGE_RES,EDGE_RES);
+    else ink.drawImage(img,x,y,EDGE_RES,EDGE_RES);
+   };
+   // Warm stone against dark ground, charcoal next to the body on pale ground.
+   // The two matte tones follow the sprite alpha rather than drawing a halo.
+   for(const [x,y] of edgeOffsets)stamp(EDGE_PAD+x*6.6,EDGE_PAD+y*6.6);
+   ink.globalCompositeOperation='source-in';
+   ink.fillStyle='rgba(217,203,173,0.88)';
+   ink.fillRect(0,0,tile.width,tile.height);
+   const core=root.document.createElement('canvas');
+   core.width=core.height=tile.width;
+   const charcoal=core.getContext('2d');
+   if(charcoal){
+    for(const [x,y] of edgeOffsets){
+     if(frame)charcoal.drawImage(img,...frame,EDGE_PAD+x*3.3,EDGE_PAD+y*3.3,EDGE_RES,EDGE_RES);
+     else charcoal.drawImage(img,EDGE_PAD+x*3.3,EDGE_PAD+y*3.3,EDGE_RES,EDGE_RES);
+    }
+    charcoal.globalCompositeOperation='source-in';
+    charcoal.fillStyle='#21201c';
+    charcoal.fillRect(0,0,core.width,core.height);
+    ink.globalCompositeOperation='source-over';
+    ink.drawImage(core,0,0);
+    stamp(EDGE_PAD,EDGE_PAD);
+    if(tile.dataset)tile.dataset.enemySpriteSource=img.src;
+    body=tile;
+   }
+  }
+ }catch(_){/* Original sprite remains usable if the composite cannot be made. */}
+ paintedBodies.set(def,body);
+ return body;
+}
 let enabled=true;
 function safeAsset(src){
  return typeof src==='string' && /^assets\/enemies\/v17\/[a-z0-9_-]+\/[a-z0-9_-]+\.(?:webp|png)$/.test(src);
@@ -144,7 +193,7 @@ function render(ctx,enemy,tx,ty,timeMs){
      }
     }finally{ctx.restore();}
    }
-   // Explicit atlas crop: one WebP shared by several enemies, drawn once per frame.
+   // The original bitmap remains available for fallback and the brief hit overlay.
    const drawBody=()=>{
     if(def.frame&&chosenSrc===def.body){
       const [sx,sy,sw,sh]=def.frame;
@@ -154,7 +203,12 @@ function render(ctx,enemy,tx,ty,timeMs){
       ctx.drawImage(img,-size*def.pivot[0],-size*def.pivot[1],size,size);
     }
    };
-   drawBody();
+   // Boss cues, explicit hit frames, and classic vector art keep their own treatment.
+   const matte=def.preferred&&!boss&&chosenSrc===def.body ? mattePaintedBody(def,img) : null;
+   if(matte){
+    const pad=size*EDGE_PAD/EDGE_RES;
+    ctx.drawImage(matte,-size*def.pivot[0]-pad,-size*def.pivot[1]-pad,size+2*pad,size+2*pad);
+   }else drawBody();
    if(animation&&motion.over){
     // Restore the boss material filter after drawing FX, even in lightweight test contexts.
     const materialFilter=boss&&typeof ctx.filter==='string'&&ctx.filter!=='none'?ctx.filter:null;

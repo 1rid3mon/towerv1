@@ -260,6 +260,43 @@ function starterProtocolPicker(m,locale) {
  }
  box.append(choices);return box;
 }
+// Decision card for equipment only. The crate comparison and skill dossier
+// retain their own layouts; all values come from the existing live forecast.
+function foundryWords(locale){
+ const all={
+  tr:['Takınca ne değişir?','Şu an takılı','Bonus ayrıntıları','Birleştirme kopyaları','Vuruş hasarı','sn','Maks. seviye'],
+  en:['Tower after equipping','Currently equipped','Bonus details','Copies to fuse','Damage per hit','s','Max level'],
+  de:['Turm nach dem Ausrüsten','Aktiv ausgerüstet','Bonusdetails','Kopien zum Kombinieren','Schaden pro Treffer','s','Maximalstufe'],
+  es:['Torre al equipar','Equipado ahora','Detalles del bono','Copias para fusionar','Daño por golpe','s','Nivel máximo']
+ };
+ return all[locale]||all.en;
+}
+function foundryDecision(comp,mainStat,locale,equipped){
+ if(!comp)return null;
+ const w=foundryWords(locale),view=el('section',null,'meta-gear-decision');
+ view.append(el('h4',equipped?w[1]:w[0]));
+ const damage={id:'damage',label:w[4],before:comp.currentDamage,after:comp.nextDamage};
+ const values=[damage,...(comp.attachmentStats||[]).map(r=>({
+  id:r.stat,label:attachmentName(r.stat,locale),before:r.before,after:r.after
+ }))];
+ values.sort((a,b)=>Number(b.id===mainStat)-Number(a.id===mainStat));
+ const rows=el('dl');
+ for(const item of values){
+  if(!Number.isFinite(item.before)||!Number.isFinite(item.after))continue;
+  if(equipped&&item.id!==mainStat)continue;
+  const fmt=new Intl.NumberFormat(locale,{maximumFractionDigits:item.id==='speed'||item.id==='range'?2:0});
+  const unit=item.id==='speed'?' / '+w[5]:'';
+  const before=fmt.format(item.before)+unit,after=fmt.format(item.after)+unit;
+  if(item.id!==mainStat&&before===after)continue;
+  const row=el('div'),value=el('dd');row.dataset.gearMetric=item.id;
+  row.dataset.change=item.after<item.before?'down':item.after>item.before?'up':'same';
+  if(!equipped&&before!==after)value.append(el('span',before),el('span',' → '));
+  value.append(el('strong',after));
+  row.append(el('dt',item.label),value);rows.append(row);
+ }
+ if(!rows.childElementCount)return null;
+ view.append(rows);return view;
+}
 function renderArchive(m){
  body.classList.add('meta-archive');
  const a=m.archive||{},catalog=C()[type]||[],owned=a[type]||{},skillMode=type==='skills';
@@ -272,7 +309,7 @@ function renderArchive(m){
  const quickValue=(item,level)=>skillMode?(item.duration?sec(item.duration):(item.id==='ark'?'×'+multiplier(item.power*level):'+'+copy.roles.signal[0])):'+'+percent(window.MetaModel?.weaponAttachment(m,item.id,level)?.amount??window.MetaModel.equippedItemDamage(item,level));
  const detail=el('section',null,'meta-detail'),collection=el('section',null,'meta-collection');
  detail.setAttribute('aria-label',t('choose'));collection.setAttribute('aria-label',t(type));
- if(!skillMode)detail.dataset.foundryDetail='';
+ if(!skillMode){detail.dataset.foundryDetail='';body.classList.add('meta-equipment-archive');}
  const source=acquisitionWords(), walletBalance=m.currencies?.kristal||0;
  const cost=C().summon?.[skillMode?'skill':type]?.one||0;
  const earn=el('section',null,'archive-earn');
@@ -326,9 +363,12 @@ function renderArchive(m){
    b.setAttribute('aria-label',item.name+' · '+name+' · '+status);b.title=item.name+' · '+status;
    const appearance=glyph(item,type);
    const heading=el('span',item.name,'meta-item-name');
-   const identity=el('span',null,'meta-item-identity');identity.append(heading,el('span',name,'meta-item-role'),el('strong',quickValue(item,has?rec.level:1),'meta-item-effect'));
-   const record=el('span',null,'meta-item-record');record.append(el('span',status,'meta-item-level'),el('small',(rec?.copies||0)+'/'+item.fuseCopies,'meta-item-count'));
-   b.append(appearance,identity,record);progress(b,rec?.copies||0,item.fuseCopies,item.name);
+   const identity=el('span',null,'meta-item-identity');identity.append(heading,el('span',name,'meta-item-role'));
+   if(skillMode)identity.append(el('strong',quickValue(item,has?rec.level:1),'meta-item-effect'));
+   const record=el('span',null,'meta-item-record');record.append(el('span',status,'meta-item-level'));
+   if(skillMode)record.append(el('small',(rec?.copies||0)+'/'+item.fuseCopies,'meta-item-count'));
+   b.append(appearance,identity,record);
+   if(skillMode)progress(b,rec?.copies||0,item.fuseCopies,item.name);
    if(equipped)b.append(badge(t('equipped')));else if(has&&!rec.seen)b.append(badge(t('newRecord')));else if(has&&rec.copies>=item.fuseCopies)b.append(badge(t('ready')));
    grid.append(b);
   }
@@ -336,44 +376,60 @@ function renderArchive(m){
  }
  if(selectedItem){
   const item=selectedItem,rec=owned[item.id],has=rec?.level>0,rarity=C().rarities?.[item.rarity];
+  const equipped=skillMode?a.skillSlots?.[slot]===item.id:a.equippedWeapon===item.id;
   const treatment=el('div',null,'meta-archive-treatment'),intro=el('div',null,'meta-archive-intro');
   const heading=el('h3',item.name);heading.tabIndex=-1;
-  intro.append(el('span',role(item)[0],'meta-archive-role'),heading,el('p',(rarity?.name||'')+' '+ '◆'.repeat((item.rarity||0)+1)));
+  intro.append(el('span',role(item)[0],'meta-archive-role'),heading);
+  if(skillMode)intro.append(el('p',(rarity?.name||'')+' '+ '◆'.repeat((item.rarity||0)+1)));
+  else intro.append(el('p',[rarity?.name,has?t('level')+' '+rec.level:t('locked')].filter(Boolean).join(' · ')));
   treatment.append(glyph(item,type),intro);detail.append(treatment);
   const values=el('dl',null,'meta-archive-values');
-  function row(label,value){const group=el('div');group.append(el('dt',label),el('dd',value));values.append(group);}
+  const row=(label,value)=>{const group=el('div');group.append(el('dt',label),el('dd',value));values.append(group);};
+  const actions=el('div',null,'meta-detail-actions');
+  const equipButton=button(equipped?t('remove'):t('equip'),()=>action('equip',{type,id:equipped?null:item.id,slot}));
+  const fuseButton=button(t('fuse'),()=>action('fuse',{type,id:item.id}));
+  equipButton.disabled=!has||Boolean(skillMode&&(m.offline?.cleared||legacy().cleared||0)<(C().skillUnlockSectors||[])[slot]&&!equipped);
+  fuseButton.disabled=!has||(rec?.copies||0)<item.fuseCopies||rec.level>=C().fusion.maxLevel;
+  actions.append(equipButton,fuseButton);
   if(!skillMode){
-   const value=item.bonus*(has?rec.level:1);
-   if(!has)detail.append(el('p',copy.lockedPreview,'meta-archive-description'));
-   row(copy.owned,'+'+percent(value));row(copy.equip,'+'+percent(window.MetaModel.equippedItemDamage(item,has?rec.level:1)));
-   const mod=window.MetaModel?.weaponAttachment(m,item.id,1);
-   if(mod)row((copy.equip+': '+attachmentName(mod.stat,language)),'+'+percent(mod.amount));
+   const w=foundryWords(language),level=has?rec.level:1,stat=item.attachment?.stat||'damage';
+   const equippedDamage=window.MetaModel.equippedItemDamage(item,level);
+   const attachment=window.MetaModel.weaponAttachment(m,item.id,level);
+   const forecast=has?foundryDecision(R().compareWeapon?.(item.id),stat,language,equipped):null;
+   if(forecast)detail.append(forecast);
+   else if(!has){
+    const preview=el('section',null,'meta-gear-decision meta-gear-preview');
+    preview.append(el('h4',copy.lockedPreview),el('strong','+'+percent(attachment?.amount??equippedDamage)+' '+role(item)[0]));
+    detail.append(preview);
+   }
+   if(has){
+    const copies=el('div',null,'meta-gear-fusion'),line=el('p');
+    line.append(el('span',rec.level>=C().fusion.maxLevel?w[6]:w[3]),el('strong',(rec.copies||0)+' / '+item.fuseCopies));
+    copies.append(line);progress(copies,rec.copies||0,item.fuseCopies,item.name);
+    detail.append(actions,copies);
+   }
+   const extra=el('details',null,'meta-gear-extra');
+   row(copy.owned,'+'+percent(item.bonus*level));
+   row(copy.equip+' · '+copy.damage,'+'+percent(equippedDamage));
+   if(attachment)row(copy.equip+' · '+attachmentName(attachment.stat,language),'+'+percent(attachment.amount));
    row(copy.total,'+'+percent(catalog.reduce((sum,i)=>sum+i.bonus*(owned[i.id]?.level||0),0)));
-   const comparison=has&&a.equippedWeapon!==item.id?weaponPreview(R().compareWeapon?.(item.id),language):null;
-   if(comparison)detail.append(comparison);
-   if(has&&a.equippedWeapon===item.id)detail.append(el('p',loadoutWords(language)[5],'meta-archive-description'));
+   extra.append(el('summary',w[2]),values);
+   if(has)extra.append(el('p',item.fuseCopies+' '+t('fusionNote'),'meta-note'));
+   detail.append(extra);
   }else{
    detail.append(el('p',role(item)[1],'meta-archive-description'));
    if(item.duration)row(role(item)[0],sec(item.duration));
    row(t('cooldown'),sec(item.cooldown));
-  }
-  detail.append(values,el('p',has?t('level')+' '+rec.level+' · '+t('copies')+' '+(rec.copies||0)+'/'+item.fuseCopies:t('empty')));
-  progress(detail,rec?.copies||0,item.fuseCopies,item.name);
-  if(skillMode){
+   detail.append(values,el('p',has?t('level')+' '+rec.level+' · '+t('copies')+' '+(rec.copies||0)+'/'+item.fuseCopies:t('empty')));
+   progress(detail,rec?.copies||0,item.fuseCopies,item.name);
    const slots=el('div',null,'meta-slot-grid');slots.setAttribute('aria-label',t('slots'));
    (C().skillUnlockSectors||[]).forEach((unlock,index)=>{
     const id=a.skillSlots?.[index],skill=C().skills?.find(s=>s.id===id),isLocked=(m.offline?.cleared||legacy().cleared||0)<unlock;
     const b=button((index+1)+'. '+(isLocked?t('sector')+' '+unlock:skill?.name||t('emptySlot')),()=>{slot=index;if(isLocked)notify(t('sector')+' '+unlock+' · '+t('locked'));refresh();});
     b.setAttribute('aria-pressed',String(slot===index));slots.append(b);
    });
-   detail.append(slots);
+   detail.append(slots,actions,el('p',item.fuseCopies+' '+t('fusionNote'),'meta-note'));
   }
-  const actions=el('div',null,'meta-detail-actions'),equipped=skillMode?a.skillSlots?.[slot]===item.id:a.equippedWeapon===item.id;
-  const equipButton=button(equipped?t('remove'):t('equip'),()=>action('equip',{type,id:equipped?null:item.id,slot}));
-  const fuseButton=button(t('fuse'),()=>action('fuse',{type,id:item.id}));
-  equipButton.disabled=!has||Boolean(skillMode&&(m.offline?.cleared||legacy().cleared||0)<(C().skillUnlockSectors||[])[slot]&&!equipped);
-  fuseButton.disabled=!has||(rec?.copies||0)<item.fuseCopies||rec.level>=C().fusion.maxLevel;
-  actions.append(equipButton,fuseButton);detail.append(actions,el('p',item.fuseCopies+' '+t('fusionNote'),'meta-note'));
  }
  body.append(detail,collection);
  const prices=C().summon?.[skillMode?'skill':type]||{};

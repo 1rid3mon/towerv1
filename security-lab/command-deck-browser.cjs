@@ -62,7 +62,7 @@ async function testSector46Enemies(page) {
         const draw = CanvasRenderingContext2D.prototype.drawImage;
         CanvasRenderingContext2D.prototype.drawImage = function(img,...args) {
             const result=draw.call(this,img,...args);
-            const match=img?.src?.match(/\/v17\/(gemini|repaint)\/([a-z]+)\.webp$/);
+            const match=(img?.src||img?.dataset?.enemySpriteSource)?.match(/\/v17\/(gemini|repaint)\/([a-z]+)\.webp$/);
             if(this.canvas===canvas&&match)drawn.add(match[1]+"/"+match[2]);
             return result;
         };

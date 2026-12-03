@@ -200,4 +200,52 @@ for(const id of [...painted.VARIANTS,...painted.BOSSES]){
 }
 assert(total<550*1024,'all painted enemies fit within half a MiB-ish budget');
 assert.match(render,/bossFamilyDrawn = !texturedEnemyDrawn && window.TowerBossFamiliesV17/);
+
+// Preferred ordinary sprites bake the matte contour once and keep their
+// original bitmap, rotation and game radius. A boss never draws this layer.
+const layers=[];
+root.document={createElement(tag){
+ assert.equal(tag,'canvas');
+ const layer={dataset:{},stamps:[],getContext(){return {
+  drawImage(...args){layer.stamps.push(args);},
+  fillRect(){}
+ };}};
+ layers.push(layer);
+ return layer;
+}};
+const markArtReady=(src,w=128,h=128)=>{
+ const img=art.find(img=>img.src.endsWith(src));
+ assert.ok(img,src+' expected in the loader');
+ img.naturalWidth=w;img.naturalHeight=h;img.complete=true;img.onload();
+ return img;
+};
+const tracedActions=[];
+const battle={save(){},restore(){},drawImage(...args){tracedActions.push(args);}};
+assert.equal(sprites.register({id:'circuit',body:'assets/enemies/v17/test/edge.webp',preferred:true,frame:[64,0,64,64]}),true);
+const paintedEnemy={type:'green',variantId:'circuit',radius:12};
+assert.equal(sprites.renderPreferred(battle,paintedEnemy),false);
+const paintedImage=markArtReady('/test/edge.webp');
+assert.equal(sprites.renderPreferred(battle,paintedEnemy),true);
+assert.equal(sprites.renderPreferred(battle,paintedEnemy),true);
+assert.equal(layers.length,2,'warm draws reuse the baked contour');
+assert.deepEqual(layers[0].stamps[0].slice(1,5),[64,0,64,64],'contour cannot sample neighbouring atlas tiles');
+assert.equal(tracedActions.length,2,'ordinary enemies use one cached draw per frame');
+assert.equal(tracedActions[0][0],layers[0]);
+assert.equal(layers[0].stamps.at(-1)[0],paintedImage,'full-detail original bitmap is drawn above matte edges');
+assert.equal(layers[0].dataset.enemySpriteSource,paintedImage.src,'composite retains source attribution');
+assert.equal(tracedActions[1][0],layers[0],'same composite is reused');
+assert.equal(paintedEnemy.radius,12);
+assert.equal(sprites.register({id:'tank_boss',body:'assets/enemies/v17/tank_boss/body.webp',preferred:true}),true);
+assert.equal(sprites.renderPreferred(battle,{type:'boss',subType:'tank_boss',radius:25}),true);
+assert.equal(tracedActions.length,3,'boss incurs only its existing sprite draw');
+assert.equal(layers.length,2,'no boss canvas allocation');
+
+const withAlternateHit={...paintedEnemy,hitFlash:1};
+assert.equal(sprites.register({id:'circuit',body:'assets/enemies/v17/test/edge.webp',hit:'assets/enemies/v17/test/hit.webp',preferred:true}),true);
+assert.equal(sprites.renderPreferred(battle,withAlternateHit),true,'base body still available while alternate hit bitmap loads');
+const alternateHit=markArtReady('/test/hit.webp');
+const preHitDraws=tracedActions.length;
+assert.equal(sprites.renderPreferred(battle,withAlternateHit),true);
+assert.equal(tracedActions.length,preHitDraws+1,'alternate hit frame draws once without old silhouette');
+assert.equal(tracedActions.at(-1)[0],alternateHit);
 console.log('V17 sprite registry/loader/fallback and raster assets checks passed');

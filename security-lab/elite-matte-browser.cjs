@@ -21,7 +21,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
     const e={type:'green',subType:'green',variantId:'scout',name:'Elite test',radius:13,hp:90,maxHp:100,x:tower.x+120,y:tower.y+40,isElite:true,hitFlash:0};
     const before=JSON.stringify(e);
     ctxProto.stroke=function(...v){if(this===ctx&&/251,\s*191,\s*36/.test(this.strokeStyle))gold.push(this.strokeStyle);return stroke.apply(this,v);};
-    ctxProto.drawImage=function(...v){if(this===ctx&&/scout/.test(v[0]?.src||''))images++;return draw.apply(this,v);};
+    ctxProto.drawImage=function(...v){if(this===ctx&&/scout/.test(v[0]?.src||v[0]?.dataset?.enemySpriteSource||''))images++;return draw.apply(this,v);};
     try{enemies=[e];renderGame();}finally{ctxProto.stroke=stroke;ctxProto.drawImage=draw;enemies=preserved;}
     return {gold:gold.length,images,unchanged:JSON.stringify(e)===before};
    });

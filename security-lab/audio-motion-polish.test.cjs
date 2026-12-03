@@ -1,25 +1,29 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {createDirector}=require('../fx-director.js');
-const {createSoundMixer}=require('../command-sounds.js');
+const {createSoundMixer,stopBattleFoley}=require('../command-sounds.js');
 
 function fixture(){
  const log=new Map();
- const notes=[];
+ const notes=[],buffers=[];
  const doc={hidden:false,addEventListener:(name,fn)=>log.set(name,fn)};
  let count=0, time=0,battle=true;
  class Audio {
-  constructor(){count++;this.currentTime=1;this.state='running';this.destination={};}
+  constructor(){count++;this.currentTime=1;this.state='running';this.sampleRate=48000;this.destination={};}
   createGain(){return {gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){},disconnect(){}};}
+  createBuffer(c,n){const samples=new Float32Array(n);return {n,getChannelData:()=>samples};}
+  createBufferSource(){
+   return {connect(){},disconnect(){},start(){buffers.push(this.buffer.n);},stop(){}};
+  }
   createOscillator(){
    return {frequency:{},connect(){},disconnect(){},start(at){notes.push({f:this.frequency.value,at,type:this.type});},stop(){}};
   }
  }
  const mixer=createSoundMixer({host:{document:doc,AudioContext:Audio},now:()=>time,battleAllowed:()=>battle});
- return {doc,log,mixer,notes,advance:ms=>time+=ms,battle:value=>battle=value,contextCount:()=>count};
+ return {doc,log,mixer,notes,buffers,advance:ms=>time+=ms,battle:value=>battle=value,contextCount:()=>count};
 }
 test('opt-in navigation and gameplay sounds require a gesture, with separate toggles',()=>{
- const {doc,log,mixer,notes,advance,battle,contextCount}=fixture();
+ const {doc,log,mixer,notes,buffers,advance,battle,contextCount}=fixture();
  mixer.setEnabled(true);
  assert.equal(mixer.play('tap'),false);
  assert.equal(mixer.play('crate'),false);
@@ -35,27 +39,31 @@ test('opt-in navigation and gameplay sounds require a gesture, with separate tog
  assert.equal(mixer.play('tap'),false);
  advance(410);
  assert.equal(mixer.play('crate',{rare:true}),true);
- assert.deepEqual(notes.slice(-5).map(x=>x.f),[164,440,622,831,1109]);
- assert.ok(notes.at(-1).at-notes.at(-5).at<.25);
+ assert.deepEqual(buffers,[25920],'rare crate uses one layered stereo-safe buffer');
+ assert.deepEqual(notes.map(x=>x.f),[460,460]);
  doc.hidden=true;
  advance(900);
  assert.equal(mixer.play('crate'),false);
  assert.equal(contextCount(),1);
+ stopBattleFoley();
 });
-test('high-density coin attempts emit at most three short tones in the first second',()=>{
- const {log,mixer,notes,advance}=fixture();
+test('high-density coin attempts emit at most three short clicks in the first second',()=>{
+ const {log,mixer,notes,buffers,advance}=fixture();
  log.get('keydown')();
  for(let i=0;i<100;i++){mixer.play('collect');advance(10);}
- assert.equal(notes.length,3);
- assert.ok(notes.every(n=>n.type==='sine'&&n.f>=740&&n.f<890));
+ assert.equal(notes.length,0);
+ assert.deepEqual(buffers,[2784,2784,2784]);
+ stopBattleFoley();
 });
 test('crate sound has its own reveal even immediately after a coin or tap',()=>{
- const {log,mixer,notes,advance}=fixture();
+ const {log,mixer,notes,buffers,advance}=fixture();
  log.get('pointerdown')();mixer.setEnabled(true);
  assert.equal(mixer.play('collect'),true);
  advance(5);assert.equal(mixer.play('crate'),true);
  advance(30);assert.equal(mixer.play('tap'),false);
- assert.deepEqual(notes.slice(-4).map(n=>n.f),[164,440,622,831]);
+ assert.deepEqual(notes,[]);
+ assert.deepEqual(buffers,[2784,19824]);
+ stopBattleFoley();
 });
 test('one arrival frame credits every drop, but draws one ripple and one sound',()=>{
  let now=0;

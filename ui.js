@@ -3,7 +3,7 @@
 // ==========================================
 
 
-/* V2.7: original synthesized sci-fi SFX. Audio is cosmetic and never changes gameplay. */
+/* Local, deterministic tactile SFX. Audio never changes gameplay. */
 let battleSfxEnabled = true;
 try { battleSfxEnabled = localStorage.getItem('lostSignal:battleSfx') !== 'off'; } catch {}
 let battleAudioUnlocked = false;
@@ -11,7 +11,6 @@ let battleAudioContext = null;
 let battleAudioResumePending = false;
 let battleMasterGain = null;
 let battleCompressor = null;
-let battleNoiseBuffer = null;
 let battleCueLastAt = Object.create(null);
 let battleMomentHideTimer = null;
 let battleMomentBossTimer = null;
@@ -44,96 +43,32 @@ function unlockBattleAudio() {
         battleCompressor.release.value = 0.18;
         battleMasterGain.connect(battleCompressor);
         battleCompressor.connect(battleAudioContext.destination);
-        battleNoiseBuffer = battleAudioContext.createBuffer(1, Math.floor(battleAudioContext.sampleRate * 0.45), battleAudioContext.sampleRate);
-        const samples = battleNoiseBuffer.getChannelData(0);
-        for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * (1 - i / samples.length * 0.35);
         resumeBattleAudio(battleAudioContext);
     } catch (error) {
         battleAudioContext = null;
         battleMasterGain = null;
         battleCompressor = null;
-        battleNoiseBuffer = null;
     }
 }
 document.addEventListener('pointerdown', unlockBattleAudio, { once: true, passive: true });
+document.addEventListener('keydown', unlockBattleAudio, { once: true });
 
-function playBattleNoise(at, duration, peak, frequency) {
-    const audio = battleAudioContext;
-    if (!audio || !battleMasterGain || !battleNoiseBuffer) return;
-    const source = audio.createBufferSource();
-    const filter = audio.createBiquadFilter();
-    const gain = audio.createGain();
-    source.buffer = battleNoiseBuffer;
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(frequency, at);
-    filter.Q.value = 0.7;
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), at + Math.min(0.012, duration * 0.22));
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
-    source.connect(filter);
-    filter.connect(gain);
-    gain.connect(battleMasterGain);
-    source.start(at);
-    source.stop(at + duration + 0.015);
-    source.onended = () => { try { source.disconnect(); filter.disconnect(); gain.disconnect(); } catch (error) {} };
-}
-
+const BATTLE_FOLEY_GAPS = Object.freeze({
+    shot: .09, impact: .072, critical: .155, criticalWave: .72, ui: .11,
+    towerHit: .21, wave: .34, clear: .36, reward: .39, boss: .85,
+    bossKill: .55, upgrade: .16, lootbox: .56
+});
 function playBattleCue(kind) {
-    if (!battleSfxEnabled || !battleAudioUnlocked || !battleAudioContext || !battleMasterGain) return;
+    if (!battleSfxEnabled || !battleAudioUnlocked || !battleAudioContext || !battleMasterGain || document.hidden) return;
+    if (!Object.hasOwn(BATTLE_FOLEY_GAPS, kind)) return;
     const audio = battleAudioContext;
     if (audio.state !== 'running') {
         resumeBattleAudio(audio);
-        return; // Do not queue a burst before the audio clock starts moving.
+        return; // Never queue a burst while the Web Audio clock is suspended.
     }
     const now = audio.currentTime;
-    const cooldowns = { shot: 0.075, impact: 0.055, critical: 0.085, ui: 0.035, towerHit: 0.18 };
-    const cooldown = cooldowns[kind] || 0;
-    if (cooldown && now - (battleCueLastAt[kind] ?? -Infinity) < cooldown) return;
-    battleCueLastAt[kind] = now;
-    const patterns = {
-        wave: [{ f: 392, t: 'sine', d: .14, at: 0, v: .035 }, { f: 587.33, t: 'triangle', d: .23, at: .085, v: .03 }, { f: 783.99, t: 'sine', d: .28, at: .17, v: .018 }],
-        critical: [{ f: 196, t: 'square', d: .16, at: 0, v: .018 }, { f: 293.66, t: 'triangle', d: .19, at: .13, v: .032 }, { f: 440, t: 'sine', d: .24, at: .31, v: .028 }],
-        reward: [{ f: 659.25, t: 'sine', d: .13, at: 0, v: .025 }, { f: 880, t: 'triangle', d: .16, at: .12, v: .029 }, { f: 1174.66, t: 'sine', d: .25, at: .25, v: .024 }],
-        clear: [{ f: 523.25, t: 'triangle', d: .16, at: 0, v: .032 }, { f: 659.25, t: 'sine', d: .18, at: .1, v: .032 }, { f: 783.99, t: 'sine', d: .28, at: .2, v: .027 }],
-        boss: [{ f: 92.5, t: 'sawtooth', d: .42, at: 0, v: .034 }, { f: 138.59, t: 'triangle', d: .36, at: .16, v: .03 }, { f: 207.65, t: 'sine', d: .26, at: .32, v: .023 }],
-        bossKill: [{ f: 392, t: 'triangle', d: .14, at: 0, v: .032 }, { f: 523.25, t: 'sine', d: .18, at: .1, v: .034 }, { f: 783.99, t: 'triangle', d: .32, at: .2, v: .03 }, { f: 1046.5, t: 'sine', d: .25, at: .32, v: .02 }],
-        shot: [{ f: 760, t: 'triangle', d: .045, at: 0, v: .012 }, { f: 310, t: 'sine', d: .065, at: .008, v: .009 }],
-        impact: [{ f: 175, t: 'triangle', d: .075, at: 0, v: .013 }, { f: 92, t: 'sine', d: .085, at: .012, v: .008 }],
-        towerHit: [{ f: 110, t: 'sawtooth', d: .19, at: 0, v: .025 }, { f: 73.4, t: 'sine', d: .22, at: .035, v: .027 }],
-        upgrade: [{ f: 440, t: 'sine', d: .12, at: 0, v: .026 }, { f: 659.25, t: 'triangle', d: .15, at: .075, v: .028 }, { f: 880, t: 'sine', d: .2, at: .15, v: .024 }],
-        ui: [{ f: 620, t: 'sine', d: .035, at: 0, v: .007 }],
-        lootbox: [{ f: 330, t: 'triangle', d: .12, at: 0, v: .022 }, { f: 494, t: 'sine', d: .13, at: .08, v: .024 }, { f: 740, t: 'triangle', d: .19, at: .17, v: .027 }, { f: 988, t: 'sine', d: .23, at: .26, v: .02 }]
-    };
-    const notes = patterns[kind];
-    if (!notes) return;
-    try {
-        notes.forEach(note => {
-            const osc = audio.createOscillator();
-            const gain = audio.createGain();
-            const start = now + note.at;
-            const finish = start + note.d;
-            osc.type = note.t;
-            osc.frequency.setValueAtTime(note.f, start);
-            if (kind === 'boss') osc.frequency.exponentialRampToValueAtTime(Math.max(35, note.f * .72), finish);
-            if (kind === 'shot') osc.frequency.exponentialRampToValueAtTime(Math.max(80, note.f * .58), finish);
-            gain.gain.setValueAtTime(0.0001, start);
-            gain.gain.exponentialRampToValueAtTime(note.v, start + Math.min(.018, note.d * .28));
-            gain.gain.exponentialRampToValueAtTime(0.0001, finish);
-            osc.connect(gain);
-            gain.connect(battleMasterGain);
-            osc.start(start);
-            osc.stop(finish + .02);
-            osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (error) {} };
-        });
-        if (kind === 'shot') playBattleNoise(now, .055, .006, 2800);
-        else if (kind === 'impact') playBattleNoise(now, .085, .012, 1250);
-        else if (kind === 'towerHit') playBattleNoise(now, .19, .022, 520);
-        else if (kind === 'boss') playBattleNoise(now, .34, .018, 260);
-        else if (kind === 'bossKill') playBattleNoise(now, .18, .009, 1800);
-        else if (kind === 'lootbox') playBattleNoise(now + .12, .16, .006, 3200);
-    } catch (error) {
-        // Sound is optional; browser audio limitations must never interrupt gameplay.
-    }
+    if (now - (battleCueLastAt[kind] ?? -Infinity) < BATTLE_FOLEY_GAPS[kind]) return;
+    if (window.TowerCommandSounds?.playFoley?.(audio, battleMasterGain, kind, true)) battleCueLastAt[kind] = now;
 }
 function toggleBattleSfx() {
     battleSfxEnabled = !battleSfxEnabled;
@@ -145,6 +80,7 @@ function toggleBattleSfx() {
         button.setAttribute('aria-label', battleSfxEnabled ? 'Savaş ses efektlerini kapat' : 'Savaş ses efektlerini aç');
     }
     if (label) label.textContent = battleSfxEnabled ? 'SFX AÇIK' : 'SFX KAPALI';
+    if (!battleSfxEnabled) window.TowerCommandSounds?.stopBattleFoley?.();
     if (battleSfxEnabled) {
         unlockBattleAudio();
         playBattleCue('wave');
@@ -249,7 +185,7 @@ function renderBattleMoment(kind, data) {
         if (criticalWave) addBattleReward('TEHDİT: KRİTİK');
         else if (bossWave) addBattleReward('BOSS SİNYALİ');
         else if (swarmWave) addBattleReward('SÜRÜ HAREKETİ');
-        playBattleCue(criticalWave ? 'critical' : 'wave');
+        playBattleCue(criticalWave ? 'criticalWave' : 'wave');
     }
     root.classList.remove('is-visible');
     // Restart the entrance transition even when two moments occur in the same frame.

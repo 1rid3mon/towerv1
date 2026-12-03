@@ -18,7 +18,18 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
      const Audio=window.AudioContext||window.webkitAudioContext;
      if(!Audio)return;
      window.scheduledNotes=[];
+     window.scheduledTextures=[];
      class TracedAudio extends Audio{
+      createBufferSource(){
+       const src=super.createBufferSource(),start=src.start.bind(src);
+       src.start=(...args)=>{
+        const pcm=src.buffer.getChannelData(0);
+        const energy=pcm.subarray(0,Math.min(2048,pcm.length)).reduce((sum,x)=>sum+x*x,0);
+        scheduledTextures.push({length:pcm.length,rate:src.buffer.sampleRate,energy});
+        return start(...args);
+       };
+       return src;
+      }
       createOscillator(){
        const osc=super.createOscillator();
        const start=osc.start.bind(osc),setAt=osc.frequency.setValueAtTime.bind(osc.frequency);
@@ -48,14 +59,15 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
     });
     if(portrait)await page.locator('header button[onclick="toggleUpgradeDrawer()"]').tap();
     const notes=()=>page.evaluate(()=>[...scheduledNotes]);
-    const resetNotes=()=>page.evaluate(()=>scheduledNotes.length=0);
+    const resetNotes=()=>page.evaluate(()=>{scheduledNotes.length=0;scheduledTextures.length=0;});
+    const textures=(...keys)=>page.evaluate(keys=>scheduledTextures.filter(v=>
+     keys.some(key=>TowerCommandSounds.makeMaterial(key,v.rate).length===v.length)&&v.energy>.004),keys);
     const near=(actual,expected)=>Math.abs(actual-expected)<.08;
     const count=(arr,f)=>arr.filter(v=>near(v,f)).length;
     await resetNotes();
     const upgrade=portrait?page.locator('#upg-btn-damage'):page.locator('#meta-command-shelf [data-upgrade="damage"]');
     await upgrade.tap();
-    assert.deepEqual((await notes()).slice(0,3).map(v=>Math.round(v)),[440,659,880]);
-    assert.equal(count(await notes(),440),1,'upgrade cue plays once');
+    assert.equal((await textures('upgrade')).length,1,'upgrade cue plays one tactile sound');
     assert.equal(count(await notes(),588),0,'legacy confirmation no longer doubles the upgrade');
     if(portrait)await page.evaluate(()=>toggleUpgradeDrawer());
 
@@ -64,16 +76,16 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
      game.wave=5;game.highestWave=5;game.holdWave=false;enemies=[];projectiles=[];
      resetSectorBoss();window._syncShadow?.();ensureSectorBoss();
     });
-    await page.waitForFunction(()=>scheduledNotes.some(v=>v===92.5));
+    await page.waitForFunction(()=>scheduledTextures.some(v=>v.length===Math.ceil(.44*v.rate)),null,{timeout:4000});
+    assert.equal((await textures('boss')).length,1,'one audible boss entry cue');
     let got=await notes();
-    assert.equal(count(got,92.5),1,'one boss entry cue');
     assert.equal(count(got,132),0,'legacy entry cue is not layered over main score');
     assert.equal(count(got,115),0,'radio entry cue is not layered over main score');
 
     await resetNotes();
     await page.evaluate(()=>killEnemy(enemies.find(e=>e.type==='boss')));
     got=await notes();
-    assert.equal(count(got,1046.5),1,'one boss victory cue');
+    assert.equal((await textures('bossKill')).length,1,'one audible boss victory cue');
     assert.equal(count(got,588),0,'legacy victory cue is not layered over main score');
     assert.equal(count(got,300),0,'radio victory cue is not layered over main score');
     assert.equal(await page.evaluate(()=>Fx.simulationScale()),1);
@@ -84,9 +96,18 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
     await page.getByRole('button',{name:'Sandık aç · 100',exact:true}).tap();
     await page.locator('#meta-overlay[open] .meta-crate').waitFor();
     got=await notes();
-    for(const f of [164,440,622,831])assert.equal(count(got,f),1,'crate plays exactly one note at '+f);
+    assert.equal((await textures('crate','crateRare')).length,1,'crate latch and reveal are one tactile sound');
     assert.equal(count(got,460),0,'the initiating tap does not pile on top of the crate reveal');
-    await page.evaluate(()=>toggleBattleSfx());
+    await page.evaluate(()=>MetaUI.close());
+    await page.locator('#meta-overlay[open]').waitFor({state:'hidden'});
+    await page.evaluate(()=>MetaUI.close());
+    await page.locator('#meta-center[open]').waitFor({state:'hidden'});
+    await page.evaluate(()=>openSettingsModal());
+    const effects=page.locator('#settings-modal .signal-settings-section').first().getByRole('switch');
+    assert.equal(await effects.getAttribute('aria-checked'),'true');
+    await effects.tap();
+    assert.equal(await effects.getAttribute('aria-checked'),'false');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('lostSignal:battleSfx')),'off');
     assert.equal(await page.evaluate(()=>TowerCommandSounds.play('crate')),false,'battle mute silences crate');
     await resetNotes();
     await page.evaluate(()=>LostSignalAtmosphereV5.handleMoment('boss'));
