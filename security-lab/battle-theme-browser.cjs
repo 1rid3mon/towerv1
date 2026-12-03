@@ -117,6 +117,25 @@ async function main() {
                     fs.mkdirSync(process.env.DECK_SCREENSHOTS,{recursive:true});
                     await page.screenshot({path:path.join(process.env.DECK_SCREENSHOTS,'theme-picker-'+width+'x'+height+'.png')});
                 }
+                if(width<height&&width<=480){
+                    await modal.locator('#theme-modal-close').tap();
+                    const toggle=page.locator('#mobilePanelToggleBtn');
+                    assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+                    await toggle.tap();
+                    assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+                    await page.locator('#tab-btn-items').tap();
+                    await page.locator('#inv-sub-skins').tap();
+                    assert.ok(await page.locator('#inv-panel-skins').isVisible());
+                    await page.locator('#inv-sub-compskins').tap();
+                    assert.ok(await page.locator('#inv-panel-compskins').isVisible());
+                    await page.locator('#inv-sub-gear').tap();
+                    assert.ok(await page.locator('#inv-panel-gear').isVisible());
+                    await page.locator('#inventory-open-archive').tap();
+                    assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+                    const archive=page.locator('#meta-center[open]');
+                    assert.equal(await archive.locator('[data-item-id^="weapon_"]').count(),32);
+                    await archive.locator('.meta-close').tap();
+                }
                 assert.deepEqual(errors,[]);
                 console.log('PASS',engine,width+'x'+height,'theme access, touch, gated selection and save/reload');
             } finally { await context.close(); }

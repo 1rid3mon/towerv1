@@ -370,3 +370,12 @@ body[data-game-mode=endless] #meta-radio.meta-radio-card{animation:field-radio-i
 body[data-game-mode=endless] #meta-radio.meta-radio-card[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){body[data-game-mode=endless] #meta-radio.meta-radio-card{animation:none}}
 @media(orientation:landscape) and (min-width:1051px){#meta-radio.meta-radio-card{top:max(64px,calc(env(safe-area-inset-top) + 58px));}}
+
+#inventory-open-archive{
+    display:flex;align-items:center;gap:8px;min-height:44px;width:100%;
+    padding:6px 10px;border:1px solid #78aaa574;border-radius:8px;
+    background:linear-gradient(130deg,#193946,#15303d);color:#def7f1;
+    text-align:left;font:700 13px/1.25 Inter,system-ui,sans-serif;
+}
+#inventory-open-archive:focus-visible{outline:2px solid #adf4ec;outline-offset:2px}
+body[data-game-mode=story] #inventory-open-archive{display:none}

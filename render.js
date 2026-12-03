@@ -2530,7 +2530,8 @@ function renderGame() {
     }
 
     if (game.settings.showRange) {
-        const r = getTowerRange(); ctx.beginPath(); ctx.arc(tx, ty, r, 0, Math.PI * 2);
+        const r = typeof effectiveCombatRange === 'function' ? effectiveCombatRange() : getTowerRange();
+        ctx.beginPath(); ctx.arc(tx, ty, r, 0, Math.PI * 2);
         ctx.strokeStyle = 'rgba(199, 210, 254, 0.25)';
         ctx.lineWidth = 1.5; ctx.setLineDash([8, 6]); ctx.stroke(); ctx.setLineDash([]);
         ctx.fillStyle = 'rgba(199, 210, 254, 0.025)'; ctx.fill();
@@ -3130,18 +3131,26 @@ function renderGame() {
         if (!document.getElementById('mobilePanelToggleBtn')) {
             const btn = document.createElement('button');
             btn.id = 'mobilePanelToggleBtn';
-            let isCollapsed = false;
-            btn.innerHTML = '🔽 Paneli Gizle';
+            btn.type = 'button';
+            btn.setAttribute('aria-controls','upgrade-drawer');
+            const hasDrawer = !!document.getElementById('upgrade-drawer');
+            const expanded = hasDrawer ? Boolean(typeof isDrawerOpen !== 'undefined' && isDrawerOpen) : true;
+            btn.setAttribute('aria-expanded',String(expanded));
+            let isCollapsed = !expanded;
+            btn.textContent = expanded ? '🔽 Paneli Gizle' : '🔼 Yükseltmeleri Aç';
 
             btn.addEventListener('click', (e) => {
-                // ui_8.js bu butona kendi onclick'ini bağladıysa (çekmece sistemi) çift tetiklenmesin
-                if (typeof btn.onclick === 'function') return;
                 e.stopPropagation();
+                if (typeof toggleUpgradeDrawer === 'function' && document.getElementById('upgrade-drawer')) {
+                    toggleUpgradeDrawer();
+                    return;
+                }
                 scanAndTagMobileElements();
                 const panel = document.querySelector('.mobile-upgrade-scrollable');
                 if (!panel) return;
 
                 isCollapsed = !isCollapsed;
+                btn.setAttribute('aria-expanded',String(!isCollapsed));
                 if (isCollapsed) {
                     panel.classList.add('mobile-panel-collapsed');
                     btn.innerHTML = '🔼 Yükseltmeleri Aç';

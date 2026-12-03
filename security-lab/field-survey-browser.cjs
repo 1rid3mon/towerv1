@@ -75,6 +75,34 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
      await page.locator('#upgrade-drawer:not(.-translate-x-full)').waitFor();
      await page.evaluate(()=>toggleUpgradeDrawer());
     }
+    const standoff=await page.evaluate(()=>{
+     game.upgrades.range=22;
+     window._syncShadow();
+     enemies=[];projectiles=[];
+     // Use the real caster, forcing the disposable fixture's type roll to frost.
+     const rng=Math.random;Math.random=()=>.2;
+     try{spawnEnemy(false);}finally{Math.random=rng;}
+     const frost=enemies[0], base=getTowerRange(), ranged=effectiveCombatRange();
+     frost.x=tower.x+ranged+4;frost.y=tower.y;
+     spawnTimer=999;isPaused=false;tower.fireCooldown=0;
+     const start=Math.hypot(frost.x-tower.x,frost.y-tower.y);
+     for(let i=0;i<20;i++)updateGame(1/60);
+     const moved=Math.hypot(frost.x-tower.x,frost.y-tower.y);
+     const returnedFire=projectiles.some(p=>p.fromTower);
+     const visibleTime=game.stats.playTimeSeconds;
+     const original=Object.getOwnPropertyDescriptor(document,'hidden');
+     Object.defineProperty(document,'hidden',{value:true,configurable:true});
+     try{for(let i=0;i<20;i++)updateGame(.1);}
+     finally{if(original)Object.defineProperty(document,'hidden',original);else delete document.hidden;}
+     isPaused=true;
+     return {base,ranged,start,moved,returnedFire,shorthand:frost.type==='frost',
+         frozenTime:visibleTime===game.stats.playTimeSeconds};
+    });
+    assert.ok(standoff.shorthand);
+    assert.ok(Math.abs(standoff.ranged-standoff.base*.82)<1e-6);
+    assert.ok(standoff.moved<standoff.ranged && standoff.start>standoff.ranged);
+    assert.equal(standoff.frozenTime,true);
+    assert.equal(standoff.returnedFire,true);
     await jump(8);
     assert.equal(await fog.isVisible(),false);
     await page.evaluate(()=>MetaUI.open('archive'));

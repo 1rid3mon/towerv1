@@ -524,6 +524,16 @@ function addFloatingText(x, y, text, color = '#ffffff', size = 12) {
     floatingTexts.push({ x: x + (Math.random() * 12 - 6), y: y - 8, text, color, size, alpha: 1, vy: -28 });
 }
 
+// One definition for what the tower can reach and what its ring advertises.
+function effectiveCombatRange(weather, field) {
+    const story = GameModeRuntime.isStoryActive();
+    const activeWeather = weather === undefined && !story
+        ? window.TowerStationSystemsV14?.anomalyFor(game.wave, false) : weather;
+    const interference = field === undefined && !story
+        ? window.TowerCombatDirectorV12?.interference(enemies) : field;
+    return getTowerRange() * (story ? 1 : (activeWeather?.range ?? 1) * (interference?.range ?? 1));
+}
+
 function updateGame(dt) {
     // Narrative objectives are player actions, never additional combat waves.
     if (GameModeRuntime.isStoryActive() && !GameModeRuntime.isStoryCombatActive()) {
@@ -533,7 +543,8 @@ function updateGame(dt) {
         }
         return;
     }
-    if (isPaused || document.querySelector?.('#meta-center[open], #endless-operations[open]')) return;
+    if (isPaused || (!GameModeRuntime.isStoryActive() && document.hidden) ||
+        document.querySelector?.('#meta-center[open], #endless-operations[open]')) return;
 
     playTimeAccum += dt;
     if (playTimeAccum >= 1) { game.stats.playTimeSeconds += Math.floor(playTimeAccum); playTimeAccum %= 1; }
@@ -663,7 +674,7 @@ function updateGame(dt) {
     const fireRateFactor = baseFrostFactor * overdriveFactor;
     tower.fireCooldown -= simDt * fireRateFactor * (v14Anomaly ? v14Anomaly.rate : 1) * v14BossField.rate;
 
-    const range = getTowerRange() * (v14Anomaly ? v14Anomaly.range : 1) * v14BossField.range;
+    const range = effectiveCombatRange(v14Anomaly, v14BossField);
     if (tower.freezeTimer <= 0 && tower.fireCooldown <= 0 && enemies.length > 0) {
         const multishot = getEffectiveMultishot();
         const inRange = getNearestEnemiesInRange(enemies, tower.x, tower.y, range, multishot);
@@ -795,8 +806,10 @@ function updateGame(dt) {
         if (e.type === 'boss' && window.TowerCombatDirectorV12) window.TowerCombatDirectorV12.tick(e, simDt, {rings, text:addFloatingText, piko:()=>{if(window.TowerFourSystemsV12)window.TowerFourSystemsV12.bossCue(e);}});
 
         let targetStopDist = e.stopDistOverride || (e.isRanged ? Math.max(95, currentTowerRange - 15) : 30);
-        if (bossDuel && e.type === 'boss' && e.isRanged) {
-            // A ranged duel must never stall just outside the tower's current effective range.
+        if (e.isRanged && ((bossDuel && e.type === 'boss') ||
+            (v14Anomaly?.id === 'fog' && e.type !== 'boss'))) {
+            // Once a ranged enemy reaches its firing distance it stays there.
+            // Use effective range so fog cannot put it permanently beyond retaliation.
             targetStopDist = Math.min(targetStopDist,Math.max(35,range-12));
         }
 

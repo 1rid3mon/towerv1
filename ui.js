@@ -440,6 +440,11 @@ function toggleUpgradeDrawer() {
         drawer.classList.add('-translate-x-full');
     }
     syncHudPositionsWithDrawer();
+    const toggle = document.getElementById('mobilePanelToggleBtn');
+    if (toggle) {
+        toggle.setAttribute('aria-expanded',String(isDrawerOpen));
+        toggle.textContent = isDrawerOpen ? '🔽 Paneli Gizle' : '🔼 Yükseltmeleri Aç';
+    }
 }
 
 function syncHudPositionsWithDrawer() {
@@ -1293,6 +1298,11 @@ function selectCompanionSkin(skinId) {
     buildInventoryUI(); buildCompanionsUI(); saveGame(true);
 }
 
+function openArchiveFromInventory() {
+    if (GameModeRuntime.isStoryActive() || !window.MetaRuntime) return;
+    if (isDrawerOpen) toggleUpgradeDrawer();
+    window.MetaRuntime.route('archive');
+}
 function switchInventorySubTab(sub) {
     const gP = document.getElementById('inv-panel-gear'), sP = document.getElementById('inv-panel-skins'), cP = document.getElementById('inv-panel-compskins');
     if (gP) gP.classList.toggle('hidden', sub !== 'gear');
@@ -3790,14 +3800,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }, { passive: false });
         }
 
-        const toggleBtn = document.getElementById('mobilePanelToggleBtn');
-        if (toggleBtn) {
-            toggleBtn.onclick = (e) => {
-                e.stopPropagation();
-                toggleUpgradeDrawer();
-                toggleBtn.innerHTML = isDrawerOpen ? '🔽 Paneli Gizle' : '🔼 Yükseltmeleri Aç';
-            };
-        }
+
     }
 
     if (document.readyState === 'loading') {
