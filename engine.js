@@ -171,15 +171,14 @@ function spawnCargoDrone() {
         qteTimer: 0
     });
 
-    if (typeof showToast === 'function') {
-        showToast(`🛸 ${label} göründü! İlk dokunuş QTE'yi başlatır; bonus için 1,25 sn içinde tekrar dokun!`);
-    }
+    if (typeof announceCargo==='function')announceCargo(cargoDrones[0]);
 }
 
 function collectCargoDrone(index, reflexBonus = false) {
     const d = cargoDrones[index];
     if (!d) return;
     cargoDrones.splice(index, 1);
+    if(typeof announceCargo==='function')announceCargo(null);
 
     createParticles(d.x, d.y, d.color, 20, 110);
     createParticles(d.x, d.y, '#ffffff', 10, 75);
@@ -240,7 +239,7 @@ function handleCanvasPointerDown(e) {
                 // Immediate confirmation ring makes the first tap unambiguous on touch screens.
                 rings.push({ x: d.x, y: d.y, radius: d.radius + 8, color: '#a3e635', life: 0.4 });
                 if (window.TowerCommandSounds?.isEnabled()) window.TowerCommandSounds.play('confirm');
-                if (typeof showToast === 'function') showToast('⚡ REFLEKS TESTİ! 1,25 saniye içinde drona tekrar dokun: %50 daha fazla ganimet!');
+                if(typeof announceCargo==='function')announceCargo(d);
             } else if (d.qteActive && d.qteTimer > 0) {
                 collectCargoDrone(i, true);
             } else {
@@ -633,7 +632,7 @@ function updateGame(dt) {
                 d.qteTimer = Math.max(0, d.qteTimer - dt);
                 if (d.qteTimer <= 0) {
                     d.qteActive = false;
-                    if (typeof showToast === 'function') showToast('⏱️ Bonus süresi doldu. Drona dokunarak normal ganimeti alabilirsin.');
+                    if(typeof announceCargo==='function')announceCargo(d,'expired');
                 }
             }
             d.trailTick = (d.trailTick || 0) + dt;
@@ -653,6 +652,7 @@ function updateGame(dt) {
             const outOfBounds = d.x < -80 || d.x > canvas.width + 80 || d.y < -80 || d.y > canvas.height + 80;
             if (d.life <= 0 || outOfBounds) {
                 cargoDrones.splice(i, 1);
+                if(typeof announceCargo==='function')announceCargo(null);
             }
         }
     }

@@ -81,9 +81,9 @@ async function main(){await new Promise((resolve,reject)=>{server.once('error',r
  assert.deepEqual(starterOffers,['damage','maxHp'],'first boss preparation keeps familiar upgrades in place');
  await page.locator('#meta-command-bar button[aria-label="Ses ve ayarlar"]').click();
  await page.locator('#settings-modal').waitFor({state:'visible'});
- await page.waitForFunction(()=>{const p=document.querySelector('.signal-settings-shell'),r=p.getBoundingClientRect();return r.right<=innerWidth+.5;});
+ await page.waitForFunction(()=>{const p=document.querySelector('.signal-settings-shell'),r=p.getBoundingClientRect();return !p.getAnimations().some(animation=>animation.playState==='running')&&r.right<=innerWidth+.5;});
  assert.equal(await page.evaluate(()=>isPaused),true,'settings pauses battle');
- const settings=await page.evaluate(()=>{const p=document.querySelector('.signal-settings-shell'),r=p.getBoundingClientRect();return{overflow:p.scrollWidth>p.clientWidth+1,outside:r.right>innerWidth+1,small:[...p.querySelectorAll('button,select,summary')].filter(e=>e.getClientRects().length).filter(e=>{const r=e.getBoundingClientRect();return r.height<44||r.width<44;}).map(e=>e.textContent)};});
+ const settings=await page.evaluate(()=>{const p=document.querySelector('.signal-settings-shell'),r=p.getBoundingClientRect();return{overflow:p.scrollWidth>p.clientWidth+1,outside:r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5,small:[...p.querySelectorAll('button,select,summary')].filter(e=>e.getClientRects().length).filter(e=>{const r=e.getBoundingClientRect();return r.height<44||r.width<44;}).map(e=>e.textContent)};});
  assert.equal(settings.overflow,false,'settings horizontal overflow '+JSON.stringify(settings));assert.equal(settings.outside,false,'settings outside viewport '+JSON.stringify(settings));assert.deepEqual(settings.small,[],'settings touch targets');
  const audioRows=await page.evaluate(()=>[...document.querySelectorAll('.signal-settings-section:first-child button')].map(e=>{const r=e.getBoundingClientRect();return r.top>=52&&r.bottom<=innerHeight;}));
  assert.deepEqual(audioRows,[true,true,true],'first three audio controls visible');

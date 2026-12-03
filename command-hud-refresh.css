@@ -379,3 +379,5 @@ body[data-game-mode=endless] #meta-radio.meta-radio-card[hidden]{display:none}
 }
 #inventory-open-archive:focus-visible{outline:2px solid #adf4ec;outline-offset:2px}
 body[data-game-mode=story] #inventory-open-archive{display:none}
+
+#toast-msg[data-parked]{visibility:hidden;transition:none}

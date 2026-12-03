@@ -154,6 +154,7 @@ function renderBattleMoment(kind, data) {
     if (!root || !kicker || !title || !subtitle || !rewards) return;
 
     clearTimeout(battleMomentHideTimer);
+    clearTimeout(battleToastResumeTimer);battleToastResumeTimer=null;
     root.dataset.kind = kind;
     const sectorClear = kind === 'clear' && data.sector;
     root.dataset.sectorClear = String(Boolean(sectorClear));
@@ -253,8 +254,13 @@ function renderBattleMoment(kind, data) {
     // Restart the entrance transition even when two moments occur in the same frame.
     void root.offsetWidth;
     root.classList.add('is-visible');
+    holdBattleToast();
     const duration = kind === 'boss' ? 3300 : (kind === 'bossKill' ? 2850 : (kind === 'clear' ? (sectorClear || duelVictory ? 3100 : 2250) : 1650));
-    battleMomentHideTimer = setTimeout(() => root.classList.remove('is-visible'), duration);
+    battleMomentHideTimer = setTimeout(() => {
+        root.classList.remove('is-visible');
+        clearTimeout(battleToastResumeTimer);
+        battleToastResumeTimer = setTimeout(() => {battleToastResumeTimer=null;resumeBattleToast();}, 260);
+    }, duration);
 }
 
 function addBattleReward(label, amount = null) {
@@ -1981,11 +1987,65 @@ function openHardResetConfirm() {
     });
 }
 
-let toastTimeout = null;
+let toastTimeout = null, battleToastResumeTimer = null;
+let parkedBattleToast = null, activeBattleToast = null;
+function battleToastApplies(){
+    return document.body.dataset.gameMode==='endless'&&
+        document.getElementById('mode-main-menu')?.classList.contains('menu-hidden');
+}
 function showToast(msg) {
     const el = document.getElementById('toast-msg'), txt = document.getElementById('toast-text');
     if (!el || !txt) return;
-    txt.textContent = typeof localizeGameMessage === 'function' ? localizeGameMessage(msg) : msg; el.classList.remove('opacity-0'); clearTimeout(toastTimeout); toastTimeout = setTimeout(() => el.classList.add('opacity-0'), 2600);
+    if(battleToastApplies()&&(battleToastResumeTimer||document.getElementById('battle-moment')?.classList.contains('is-visible'))){
+        parkedBattleToast={msg,expiry:Date.now()+5500};
+        return;
+    }
+    parkedBattleToast=null;
+    activeBattleToast=battleToastApplies()?{msg,expiry:Date.now()+5500}:null;
+    txt.textContent = typeof localizeGameMessage === 'function' ? localizeGameMessage(msg) : msg;
+    el.classList.remove('opacity-0');el.removeAttribute('data-parked');
+    clearTimeout(toastTimeout);toastTimeout = setTimeout(() => {
+        el.classList.add('opacity-0');activeBattleToast=null;
+    }, 2600);
+}
+function holdBattleToast(){
+    if(!battleToastApplies()||!activeBattleToast)return;
+    parkedBattleToast=activeBattleToast;activeBattleToast=null;
+    clearTimeout(toastTimeout);clearTimeout(battleToastResumeTimer);
+    const el=document.getElementById('toast-msg');
+    el?.setAttribute('data-parked','');el?.classList.add('opacity-0');
+}
+function resumeBattleToast(){
+    const parked=parkedBattleToast;
+    if(!parked)return;
+    if(!battleToastApplies()||parked.expiry<Date.now()){parkedBattleToast=null;return;}
+    if(!document.getElementById('battle-moment')?.classList.contains('is-visible'))showToast(parked.msg);
+}
+function clearBattleNotices(){
+    parkedBattleToast=null;activeBattleToast=null;
+    for(const timer of [toastTimeout,battleToastResumeTimer,battleMomentHideTimer,battleMomentBossTimer,battleMomentClearTimer])clearTimeout(timer);
+    battleToastResumeTimer=null;
+    const toast=document.getElementById('toast-msg');
+    toast?.classList.add('opacity-0');toast?.removeAttribute('data-parked');
+    document.getElementById('battle-moment')?.classList.remove('is-visible');
+    const cue=document.getElementById('cargo-live');if(cue)cue.textContent='';
+    battleIntroWaveShown=null;
+}
+const CARGO_CUE={
+    tr:{gold:'Altın',crystal:'Kristal',overdrive:'Takviye',first:'DOKUN',again:'TEKRAR DOKUN!',base:'TOPLA',bonus:'+%50',miss:'Bonus süresi doldu. Drona dokunarak normal ganimeti alabilirsin.'},
+    en:{gold:'Gold',crystal:'Crystals',overdrive:'Overdrive',first:'TAP',again:'TAP AGAIN!',base:'COLLECT',bonus:'+50%',miss:'Bonus expired. Tap to collect the regular cargo.'},
+    de:{gold:'Gold',crystal:'Kristalle',overdrive:'Boost',first:'TIPPEN',again:'NOCH MAL!',base:'SAMMELN',bonus:'+50 %',miss:'Bonus abgelaufen. Tippe für die normale Fracht.'},
+    es:{gold:'Oro',crystal:'Cristales',overdrive:'Impulso',first:'TOCA',again:'¡TOCA OTRA VEZ!',base:'RECOGE',bonus:'+50 %',miss:'El bono venció. Toca para recoger la carga normal.'}
+};
+function cargoCue(d){
+    const w=CARGO_CUE[getGameLanguage()]||CARGO_CUE.tr;
+    return {name:w[d.rewardType],hint:d.qteActive?w.again:d.qteAttempted?w.base:w.first,bonus:w.bonus,miss:w.miss};
+}
+function announceCargo(d,state){
+    const el=document.getElementById('cargo-live');if(!el)return;
+    if(!d){el.textContent='';return;}
+    const cue=cargoCue(d);
+    el.textContent=state==='expired'?cue.miss:cue.name+' · '+cue.hint+(d.qteActive?' · '+cue.bonus:'');
 }
 
 // =======================================================
@@ -4474,6 +4534,7 @@ function openDailyMissionsFromMainMenu() {
 }
 
 function returnToMainMenu() {
+    clearBattleNotices();
     if (typeof clearBattleUpgradeReceipt === 'function') clearBattleUpgradeReceipt();
     if (GameModeRuntime.isStoryActive() && typeof exitStoryBattle === 'function') { exitStoryBattle(true); return; }
     if (typeof saveGame === 'function') saveGame(true);

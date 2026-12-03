@@ -1695,9 +1695,11 @@
     <!-- Bildirim (Toast) Kutusu -->
     <div id="toast-msg" class="fixed bottom-14 left-1/2 -translate-x-1/2 bg-slate-900/95 border border-blue-500/40 text-slate-100 px-4 py-2 rounded-xl shadow-2xl pointer-events-none opacity-0 transition-opacity duration-300 z-50 flex items-center gap-2 text-xs font-tech font-bold">
         <i class="fa-solid fa-circle-info text-blue-400"></i>
-        <span id="toast-text">Bildirim</span>
+        <span id="toast-text" aria-live="polite">Bildirim</span>
     </div>
 
+
+    <span id="cargo-live" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></span>
 
     <!-- Interactive cosmetic companion; draggable and independent from the game simulation. -->
     <div id="game-mascot-bubble" role="status" aria-live="polite"></div>

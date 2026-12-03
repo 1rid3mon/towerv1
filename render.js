@@ -2136,9 +2136,19 @@ function drawCargoDrone(c, d, nowTime) {
     const iconTxt = d.rewardType === 'overdrive' ? '⚡' : (d.rewardType === 'crystal' ? '💎' : '🪙');
     c.fillText(iconTxt, 0, 0);
 
-    c.font = "bold 9.5px 'Rajdhani', sans-serif";
-    c.fillStyle = d.qteActive ? '#ffffff' : (d.qteAttempted ? '#cbd5e1' : (d.secColor || '#fef08a'));
-    c.fillText(d.qteActive ? 'TEKRAR DOKUN!' : (d.qteAttempted ? 'TOPLA' : 'DOKUN!'), 0, -d.radius - 11);
+    const cue=typeof cargoCue==='function'?cargoCue(d):{name:'',hint:d.qteActive?'TEKRAR DOKUN!':d.qteAttempted?'TOPLA':'DOKUN',bonus:'+%50'};
+    const cueText=d.qteActive?cue.hint+' · '+cue.bonus:cue.name+' · '+cue.hint;
+    c.font = "600 11px 'Inter', sans-serif";
+    const width=Math.ceil(c.measureText(cueText).width)+12;
+    const lift=d.radius+33;
+    const labelY=d.y-lift<52?d.radius+14:-lift;
+    const labelX=Math.min(Math.max(d.x,width/2+4),Math.max(width/2+4,c.canvas.width-width/2-4))-d.x;
+    c.fillStyle='rgba(12,24,36,.94)';
+    c.fillRect(labelX-width/2,labelY,width,17);
+    c.strokeStyle=d.qteActive?'#9cd25b':d.color;
+    c.lineWidth=1;c.strokeRect(labelX-width/2,labelY,width,17);
+    c.fillStyle=d.qteActive?'#e6f8c9':'#e6edf4';
+    c.fillText(cueText,labelX,labelY+8.5);
 
     if (d.qteActive && d.qteTimer > 0) {
         const progress = Math.max(0, Math.min(1, d.qteTimer / 1.25));
@@ -2150,7 +2160,7 @@ function drawCargoDrone(c, d, nowTime) {
         c.stroke();
         c.font = "bold 10px 'Rajdhani', sans-serif";
         c.fillStyle = '#d9f99d';
-        c.fillText(d.qteTimer.toFixed(1) + 's', 0, d.radius + 20);
+        c.fillText(d.qteTimer.toFixed(1) + 's', 0, labelY>0 ? -d.radius - 15 : d.radius + 20);
     }
 
     c.restore();
