@@ -68,3 +68,8 @@
 .companion-console-action button:disabled{border-color:#62788660;color:#bdc9cf;background:#293a46}
 .companion-console-action button:focus-visible{outline:2px solid #abedf4;outline-offset:2px}
 #tab-companions .premium-card button{min-height:44px}
+
+#companions-list .companion-console-intro .companion-console-gate {
+  margin:2px 0 0;padding:6px 8px;border-inline-start:2px solid #d1a163;
+  border-radius:4px;background:#2c2b25;color:#ffdfaa;
+}

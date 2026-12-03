@@ -7,6 +7,8 @@ async function verifyCrateResults(page){
   MetaRuntime.prepare();
   const fixture=EndlessOperations.transactMeta('qa:crate-fixture','disposable crate fixture',d=>{
    d.currencies.kristal=4000;
+   // Earlier scenarios can leave weapon_0 equipped. Keep the disposable seed internally valid.
+   if(d.archive.equippedWeapon==='weapon_0')d.archive.equippedWeapon=null;
    d.archive.equipment.weapon_0={level:0,copies:0,seen:false};
    d.archive.equipment.weapon_1={level:1,copies:14,seen:true};
    return {ok:true};

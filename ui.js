@@ -631,6 +631,11 @@ function renderCompanionStars(starCount) {
     return html;
 }
 
+// Existing companions stay active, but new field recruits are late-sector progression.
+const COMPANION_RECRUIT_AFTER_WAVE = 40;
+function isCompanionRecruitmentOpen(state = game) {
+    return (Number(state?.highestWave) || 1) > COMPANION_RECRUIT_AFTER_WAVE;
+}
 function buildCompanionsUI() {
     const list = document.getElementById('companions-list');
     if (!list || typeof COMPANION_DEFS === 'undefined') return;
@@ -659,6 +664,14 @@ function buildCompanionsUI() {
     const wallet = Math.max(0, Number(game.crystals) || 0);
     const intro = make('header',undefined,'companion-console-intro');
     intro.append(make('h3',l[0]),make('p',l[1]),make('strong',num.format(wallet)+' ◆ '+l[2],'companion-console-wallet'));
+    const recruitmentOpen = isCompanionRecruitmentOpen();
+    const recruitCopy = ({
+        tr:['Yeni yoldaş alımı 40. dalga boss’undan sonra açılır. Açılmış yoldaşların kalır.','40. dalgadan sonra'],
+        en:['Recruiting companions unlocks after the wave 40 boss. Already unlocked companions stay.','After wave 40'],
+        de:['Neue Begleiter gibt es nach dem Boss in Welle 40. Freigeschaltete Begleiter bleiben.','Nach Welle 40'],
+        es:['Recluta compañeros tras vencer al jefe de la oleada 40. Conservas los ya desbloqueados.','Tras la oleada 40']
+    })[lang] || ['Recruiting unlocks after the wave 40 boss.','After wave 40'];
+    if (!recruitmentOpen) intro.append(make('p',recruitCopy[0],'companion-console-gate'));
     const cards = [intro];
     const roleKeys = ['laserDrone','frostOrb','missileBot','repairDrone','plasmaSatellite'];
     const artKeys = ['critChance','slow','overload','hpRegen','bounce'];
@@ -681,6 +694,7 @@ function buildCompanionsUI() {
         const st = game.companions?.[key];
         const star = st?.unlocked ? Math.min(5, Math.max(1, Number(st.level) || 1)) : 0;
         const max = star >= 5;
+        const sectorLocked = !star && !recruitmentOpen;
         const cost = max ? 0 : def.starCosts[star];
         const panel = make('article',undefined,'companion-console-unit');
         panel.dataset.companion=key;
@@ -699,10 +713,10 @@ function buildCompanionsUI() {
         if (star) comparison.append(make('dt',l[5]+' · '+star+'★'),make('dd',effect(key,def,star)));
         if (!max) comparison.append(make('dt',l[6]+' · '+(star+1)+'★'),make('dd',effect(key,def,star+1)));
         const footer = make('footer',undefined,'companion-console-action');
-        if (!max) footer.append(make('span',wallet<cost ? l[10]+': '+num.format(cost-wallet)+' ◆' : '◆ '+l[2]));
-        const action = make('button',max ? l[9] : (star ? l[8] : l[7])+' · '+num.format(cost)+' ◆');
+        if (!max) footer.append(make('span',sectorLocked ? num.format(cost)+' ◆ '+l[2] : wallet<cost ? l[10]+': '+num.format(cost-wallet)+' ◆' : '◆ '+l[2]));
+        const action = make('button',max ? l[9] : sectorLocked ? recruitCopy[1] : (star ? l[8] : l[7])+' · '+num.format(cost)+' ◆');
         action.type='button';
-        action.disabled=max || wallet<cost;
+        action.disabled=max || sectorLocked || wallet<cost;
         action.onclick=()=>buyCompanion(key);
         footer.append(action);
         panel.append(header,comparison,footer);
@@ -723,7 +737,7 @@ function buyCompanion(key) {
     const st = game.companions[key];
     if (!def || !st || !Array.isArray(def.starCosts)) return;
     const star = st.unlocked ? Math.min(5, Math.max(1, Number(st.level) || 1)) : 0;
-    if (star >= 5) return;
+    if (star >= 5 || (star === 0 && !isCompanionRecruitmentOpen())) return;
 
     const cost = def.starCosts[star];
     if (!Number.isFinite(cost) || cost < 0 || game.crystals < cost) return;

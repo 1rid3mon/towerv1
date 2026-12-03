@@ -37,9 +37,18 @@ assert.ok(fs.existsSync(path.join(root,'qa/offline.js')),'Pass staged APK assets
                 assert.equal(await laser.getAttribute('data-active'),'false');
                 assert.match(await laser.innerText(),/30\s*%/);
                 assert.equal(await laser.locator('button').isDisabled(),true);
-                // A disposable fixture for a player who has earned 750 battle crystals.
-                await page.evaluate(()=>{game.crystals=750;window._syncShadow();buildCompanionsUI();});
+                // A disposable profile can afford a pet, but must still clear wave 40.
+                await page.evaluate(()=>{game.crystals=750;game.highestWave=40;window._syncShadow();buildCompanionsUI();});
+                assert.equal(await laser.locator('button').isDisabled(),true);
+                await page.evaluate(()=>buyCompanion('laserDrone'));
+                assert.deepEqual(await page.evaluate(()=>[game.crystals,game.companions.laserDrone.level]),[750,0]);
+                await page.evaluate(()=>{game.highestWave=41;window._syncShadow();buildCompanionsUI();});
+                assert.equal(await laser.locator('button').isEnabled(),true);
                 await laser.locator('button').tap();
+                // Previously unlocked companions must not lose their rank or access on an old save.
+                await page.evaluate(()=>{game.highestWave=12;window._syncShadow();buildCompanionsUI();});
+                assert.equal(await list.locator('[data-companion=frostOrb] button').isDisabled(),true);
+                assert.equal(await laser.locator('button').isEnabled(),true);
                 assert.equal(await laser.getAttribute('data-active'),'true');
                 assert.match(await laser.innerText(),/55\s*%/);
                 assert.deepEqual(await page.evaluate(()=>[game.crystals,game.companions.laserDrone.level]),[600,1]);
