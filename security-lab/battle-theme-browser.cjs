@@ -41,6 +41,15 @@ async function main() {
     try {
         browser = await playwright[engine].launch({headless:true,executablePath});
         const url = 'http://127.0.0.1:'+server.address().port+'/';
+        // The closed overlay must not intercept the game if the utility CDN is slow or unreachable.
+        const offline = await browser.newContext({viewport:{width:844,height:390},hasTouch:true});
+        try {
+            await offline.route('**/*', route => route.request().url().startsWith(url) ? route.continue() : route.abort());
+            const page = await offline.newPage();
+            await page.goto(url,{waitUntil:'domcontentloaded'});
+            const modal = page.locator('#theme-modal');
+            assert.equal(await modal.evaluate(el => getComputedStyle(el).display),'none');
+        } finally { await offline.close(); }
         for (const [width,height] of [[1376,975],[975,1376],[844,390],[740,360],[568,320],[390,780]]) {
             const context = await browser.newContext({viewport:{width,height},hasTouch:true});
             await context.route('**/*',route => {

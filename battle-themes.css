@@ -3,6 +3,7 @@
 #main-body > header #battle-theme-button {flex-shrink:0!important;min-width:44px!important}
 #battle-theme-button > span {display:inline!important;overflow:visible}
 #meta-command-rail > #command-theme-button .command-nav-icon {color:#8ee1de}
+#theme-modal.hidden {display:none}
 #theme-modal:not(.hidden) {display:grid}
 #theme-modal {
   position:fixed;inset:0;z-index:190;place-items:center;
