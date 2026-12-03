@@ -75,8 +75,10 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
    if(width>height){
     await page.locator('#meta-command-rail').waitFor({state:'visible'});
     const fit=await page.evaluate(()=>[...document.querySelectorAll('#meta-command-rail > button:is([data-view],#command-theme-button)')].filter(b=>b.getClientRects().length).map(b=>{
-     const label=b.lastElementChild,rail=b.parentElement.getBoundingClientRect(),r=label.getBoundingClientRect(),k=b.getBoundingClientRect();
-     return {label:label.textContent,ok:k.height>=44&&k.width>=44&&r.left>=rail.left&&r.right<=rail.right&&label.scrollWidth<=label.clientWidth+1,width:k.width,height:k.height};
+     const label=b.lastElementChild,rail=b.parentElement.getBoundingClientRect(),k=b.getBoundingClientRect();
+     const fits=node=>{const r=node.getBoundingClientRect();return r.width>0&&r.left>=rail.left&&r.right<=rail.right&&node.scrollWidth<=node.clientWidth+1;};
+     const hint=b.querySelector('[data-first-crate]:not([hidden])');
+     return {label:label.textContent,ok:k.height>=44&&k.width>=44&&fits(label)&&(!hint||fits(hint)),width:k.width,height:k.height};
     }));
     assert.ok(fit.length>=7&&fit.every(f=>f.ok),'rail touch areas and labels all fit: '+JSON.stringify(fit));
    }

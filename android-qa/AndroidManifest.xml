@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="dev.lostsignal.towerv1.qa" android:versionCode="23" android:versionName="0.23.0-qa">
+    package="dev.lostsignal.towerv1.qa" android:versionCode="24" android:versionName="0.24.0-qa">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
     <application android:label="Lost Signal QA" android:icon="@drawable/ic_app"
         android:allowBackup="false" android:usesCleartextTraffic="false"

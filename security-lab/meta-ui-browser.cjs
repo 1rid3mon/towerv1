@@ -32,8 +32,8 @@ async function main(){await new Promise((resolve,reject)=>{server.once('error',r
  await page.evaluate(()=>MetaRuntime.route('archive'));
  // Cards describe real roles even before discovery and equip still uses the original item ID.
  const weapon=page.locator('.meta-item[data-item-id="weapon_0"]');
- assert.equal(await page.locator('.meta-item[data-item-id^="weapon_"]').count(),32);
- assert.match(await weapon.innerText(),/Bakır Yankı[\s\S]*Hasar[\s\S]*1[,.]5/);
+ assert.equal(await page.locator('.meta-item[data-item-id^="weapon_"]').count(),60,'visible Archive catalog includes all 60 equipment cards');
+ assert.match(await weapon.innerText(),/Bakır Yankı[\s\S]*Hasar[\s\S]*4[,.]5/);
  await page.locator('.meta-detail-actions').getByRole('button',{name:'Tak',exact:true}).click();
  assert.equal(await page.evaluate(()=>MetaRuntime.getState().archive.equippedWeapon),'weapon_0');
  await page.locator('.meta-item[data-item-id="weapon_1"]').click();

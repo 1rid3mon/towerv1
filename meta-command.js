@@ -170,7 +170,7 @@ function mount(){
  for(const [name,view]of[['Arşiv','archive'],['İstasyon','station'],['Sezon','season'],['Depo','supply']]){const b=btn(name,()=>R().route(view));b.dataset.view=view;b.innerHTML='<span class="command-nav-icon">'+icon(view)+'</span><span>'+name+'</span>';b.addEventListener('click',()=>{rail.querySelectorAll('[data-view]').forEach(other=>other.setAttribute('aria-pressed',String(other===b)));});rail.append(b);}
  const archiveCommand=rail.querySelector('[data-view="archive"]');
  const crateHint=document.createElement('span');crateHint.className='command-first-crate';crateHint.dataset.firstCrate='';crateHint.hidden=true;
- crateHint.setAttribute('aria-hidden','true');archiveCommand.append(crateHint);
+ crateHint.setAttribute('aria-hidden','true');archiveCommand.insertBefore(crateHint,archiveCommand.lastElementChild);
  if(window.FieldSurvey){
   const scan=btn('',()=>R().route('field'));
   scan.dataset.view='field';
