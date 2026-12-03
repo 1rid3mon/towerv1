@@ -12,7 +12,10 @@ test('v2 season adds a selectable aurora theme without external art assets', () 
   assert.match(data, /aurora:\s*\{\s*id: 'aurora'/);
   assert.match(data, /activeTheme: 'aurora'/);
   assert.match(render, /if \(theme === 'aurora'\)/);
-  assert.match(render, /rgba\(45,212,191,0\.23\)/);
+  const sky = render.slice(render.indexOf("} else if (theme === 'aurora')"), render.indexOf("} else if (theme === 'cengiz')"));
+  assert.match(sky, /drawArenaBase\(ctx, theme/);
+  assert.match(sky, /ctx\.stroke\(\)/);
+  assert.doesNotMatch(sky, /shadowBlur\s*=\s*(?:[1-9]|decorativeGlow)|drawImage|new Image/);
   assert.match(index, /v2\.0\.0/);
 });
 

@@ -156,13 +156,7 @@ function renderBattleMoment(kind, data) {
     clearTimeout(battleMomentHideTimer);
     clearTimeout(battleToastResumeTimer);battleToastResumeTimer=null;
     root.dataset.kind = kind;
-    const sectorClear = kind === 'clear' && data.sector;
-    root.dataset.sectorClear = String(Boolean(sectorClear));
-    const sectorAdvance = sectorClear && data.nextSector;
-    const language = getGameLanguage();
     const reducedMotion = Boolean(window.Fx?.settings?.().reduced || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
-    root.querySelector('.battle-sector-route')?.remove();
-    root.dataset.sectorRoute = sectorAdvance ? data.nextSector.boss : '';
     const duelVictory = kind === 'clear' && typeof data.duelVictory === 'string' && data.duelVictory.trim();
     root.dataset.duelVictory = String(Boolean(duelVictory));
     root.dataset.nextWave = kind === 'clear' && data.nextWave ? String(data.nextWave) : '';
@@ -192,50 +186,16 @@ function renderBattleMoment(kind, data) {
         if (Number(data.crystals) > 0) addBattleReward('KRİSTAL', Number(data.crystals));
         playBattleCue('bossKill');
     } else if (kind === 'clear') {
-        if (sectorAdvance) {
-            const copy = {
-                tr:['HAT GÜVENDE','SEKTÖR GEÇİLDİ','Sektör','Dalga','PARÇA','ALTIN','KRİSTAL','SİNYAL KRİSTALİ'],
-                en:['LINE SECURED','SECTOR CLEARED','Sector','Wave','PARTS','GOLD','CRYSTALS','SIGNAL CRYSTALS'],
-                de:['LINIE GESICHERT','SEKTOR GESCHAFFT','Sektor','Welle','TEILE','GOLD','KRISTALLE','SIGNALKRISTALLE'],
-                es:['LÍNEA ASEGURADA','SECTOR SUPERADO','Sector','Oleada','PIEZAS','ORO','CRISTALES','CRISTALES DE SEÑAL']
-            }[language] || ['LINE SECURED','SECTOR CLEARED','Sector','Wave','PARTS','GOLD','CRYSTALS','SIGNAL CRYSTALS'];
-            kicker.textContent = copy[0] + (duelVictory ? ' · ' + duelVictory : '');
-            title.textContent = copy[1];
-            subtitle.textContent = copy[3] + ' ' + data.nextWave;
-            const route = document.createElement('div');
-            route.className = 'battle-sector-route';
-            [data.sector,data.nextSector].forEach((sector,i) => {
-                if (i) {
-                    const link = document.createElement('span');
-                    link.className = 'battle-sector-link';
-                    link.setAttribute('aria-hidden','true');
-                    route.appendChild(link);
-                }
-                const node = document.createElement('div');
-                node.className = 'battle-sector-node ' + (i ? 'is-next' : 'is-cleared');
-                const marker = document.createElement('span');
-                marker.textContent = copy[2] + ' ' + sector.sector;
-                const name = document.createElement('strong');
-                name.textContent = window.EndlessSectors?.label(sector,language) || sector.name;
-                node.append(marker,name);
-                route.appendChild(node);
-            });
-            subtitle.before(route);
-            if (data.sectorReward?.parts) addBattleReward(copy[4],data.sectorReward.parts,false);
-            else if (data.sectorReward?.item) addBattleReward(data.sectorReward.item);
-            if (Number(data.signalCrystals) > 0) addBattleReward(copy[7],Number(data.signalCrystals),false);
-            if (Number(data.gold) > 0) addBattleReward(copy[5],Number(data.gold),false);
-            if (Number(data.crystals) > 0) addBattleReward(copy[6],Number(data.crystals),false);
-        } else if (duelVictory) {
+        if (duelVictory) {
             const wording = {
-                tr: ['DÜELLO ZAFERİ', 'BOSS YENİLDİ', n => 'SEKTÖR ' + n + ' GEÇİLDİ', n => 'Sırada dalga ' + n, 'PARÇA'],
-                en: ['DUEL VICTORY', 'BOSS DEFEATED', n => 'SECTOR ' + n + ' CLEARED', n => 'Next: wave ' + n, 'PARTS'],
-                de: ['DUELLSIEG', 'BOSS BESIEGT', n => 'SEKTOR ' + n + ' GESCHAFFT', n => 'Als Nächstes: Welle ' + n, 'TEILE'],
-                es: ['VICTORIA DEL DUELO', 'JEFE DERROTADO', n => 'SECTOR ' + n + ' SUPERADO', n => 'Siguiente: oleada ' + n, 'PIEZAS']
-            }[getGameLanguage()] || ['DUEL VICTORY', 'BOSS DEFEATED', n => 'SECTOR ' + n + ' CLEARED', n => 'Next: wave ' + n, 'PARTS'];
+                tr: ['DÜELLO ZAFERİ', 'BOSS YENİLDİ', n => 'Sırada dalga ' + n, 'PARÇA'],
+                en: ['DUEL VICTORY', 'BOSS DEFEATED', n => 'Next: wave ' + n, 'PARTS'],
+                de: ['DUELLSIEG', 'BOSS BESIEGT', n => 'Als Nächstes: Welle ' + n, 'TEILE'],
+                es: ['VICTORIA DEL DUELO', 'JEFE DERROTADO', n => 'Siguiente: oleada ' + n, 'PIEZAS']
+            }[getGameLanguage()] || ['DUEL VICTORY', 'BOSS DEFEATED', n => 'Next: wave ' + n, 'PARTS'];
             kicker.textContent = wording[0] + ' · ' + duelVictory;
-            title.textContent = sectorClear ? wording[2](data.sector.sector) : wording[1];
-            subtitle.textContent = wording[3](data.nextWave) + (data.nextSector ? ' · ' + (window.EndlessSectors?.label(data.nextSector,getGameLanguage()) || data.nextSector.name) : '');
+            title.textContent = wording[1];
+            subtitle.textContent = wording[2](data.nextWave);
             if (Number(data.signalCrystals) > 0) {
                 const signalLabel={tr:'SİNYAL KRİSTALİ',en:'SIGNAL CRYSTALS',de:'SIGNALKRISTALLE',es:'CRISTALES DE SEÑAL'};
                 addBattleReward(signalLabel[getGameLanguage()]||signalLabel.tr, Number(data.signalCrystals));
@@ -244,7 +204,7 @@ function renderBattleMoment(kind, data) {
                     subtitle.textContent += ' · '+(unlock[getGameLanguage()]||unlock.tr);
                 }
             }
-            if (data.sectorReward?.parts) addBattleReward(wording[4], data.sectorReward.parts);
+            if (data.sectorReward?.parts) addBattleReward(wording[3], data.sectorReward.parts);
             else if (data.sectorReward?.item) addBattleReward(data.sectorReward.item);
         } else {
             kicker.textContent = 'BÖLGE GÜVENDE  /  DALGA TAMAMLANDI';
@@ -265,9 +225,9 @@ function renderBattleMoment(kind, data) {
                 subtitle.textContent = 'Savunma hattı ayakta. Sonraki temas için sistemler hazırlanıyor.';
             }
         }
-        if (!sectorAdvance && Number(data.gold) > 0) addBattleReward('ALTIN', Number(data.gold));
-        if (!sectorAdvance && Number(data.crystals) > 0) addBattleReward('KRİSTAL', Number(data.crystals));
-        playBattleCue(duelVictory ? 'bossKill' : sectorClear || Number(data.crystals) > 0 ? 'reward' : 'clear');
+        if (Number(data.gold) > 0) addBattleReward('ALTIN', Number(data.gold));
+        if (Number(data.crystals) > 0) addBattleReward('KRİSTAL', Number(data.crystals));
+        playBattleCue(duelVictory ? 'bossKill' : Number(data.crystals) > 0 ? 'reward' : 'clear');
     } else {
         const wave = Math.max(1, Number(data.wave) || 1);
         const criticalWave = wave % 10 === 0;
@@ -286,7 +246,7 @@ function renderBattleMoment(kind, data) {
     void root.offsetWidth;
     root.classList.add('is-visible');
     holdBattleToast();
-    const duration = kind === 'boss' ? 3300 : (kind === 'bossKill' ? 2850 : (kind === 'clear' ? (sectorClear || duelVictory ? 3100 : 2250) : 1650));
+    const duration = kind === 'boss' ? 3300 : (kind === 'bossKill' ? 2850 : (kind === 'clear' ? (duelVictory ? 3100 : 2250) : 1650));
     battleMomentHideTimer = setTimeout(() => {
         root.classList.remove('is-visible');
         clearTimeout(battleToastResumeTimer);
@@ -341,7 +301,7 @@ function showBattleMoment(kind, data = {}) {
         if (battleIntroWaveShown === wave) return;
         const moment = document.getElementById('battle-moment');
         if (moment?.classList.contains('is-visible') && !GameModeRuntime.isStoryActive() &&
-            (moment.dataset.sectorClear === 'true' || moment.dataset.nextWave === String(wave))) {
+            moment.dataset.nextWave === String(wave)) {
             battleIntroWaveShown = wave;
             return;
         }
@@ -369,7 +329,19 @@ function showBattleMoment(kind, data = {}) {
     if (kind === 'clear') {
         const root = document.getElementById('battle-moment');
         clearTimeout(battleMomentClearTimer);
-        if (data.sector || data.duelVictory) {
+        if (data.quietSector) {
+            clearTimeout(battleMomentBossTimer);
+            clearTimeout(battleMomentHideTimer);
+            clearTimeout(battleToastResumeTimer);
+            battleToastResumeTimer = null;
+            battleIntroWaveShown = Number(data.nextWave);
+            window.TowerBossCinemaV15?.dismiss();
+            root?.classList.remove('is-visible');
+            resumeBattleToast();
+            playBattleCue('bossKill');
+            return;
+        }
+        if (data.duelVictory) {
             clearTimeout(battleMomentBossTimer);
             window.TowerBossCinemaV15?.dismiss();
             renderBattleMoment('clear', data);

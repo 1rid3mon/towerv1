@@ -138,18 +138,15 @@ async function main(){await new Promise((resolve,reject)=>{server.once('error',r
   completeWave();
   const blockedByBoss=game.wave===10;
   killEnemy(enemies.find(enemy=>enemy.type==='boss'));
-  return {blockedByBoss,wave:game.wave,sectorClear:document.getElementById('battle-moment').dataset.sectorClear};
+  return {blockedByBoss,wave:game.wave,visible:document.getElementById('battle-moment').classList.contains('is-visible')};
  });
- assert.deepEqual(sector,{blockedByBoss:true,wave:11,sectorClear:'true'});
- const sectorMoment=page.locator('#battle-moment.is-visible[data-sector-clear="true"]');
- await sectorMoment.waitFor();
- assert.match(await sectorMoment.innerText(),/SEKTÖR 1 GEÇİLDİ/);
- assert.match(await sectorMoment.innerText(),/Kırık Röle/);
+ assert.deepEqual(sector,{blockedByBoss:true,wave:11,visible:false});
+ await page.locator('#signal-sector-label').filter({hasText:'Kırık Röle'}).waitFor();
  assert.equal(await page.locator('#endless-tactics').count(),0);
  await page.waitForFunction(()=>{
   const warning=document.getElementById('boss-cinema-v15');
   const moment=document.getElementById('battle-moment');
-  return Number(getComputedStyle(moment).opacity)>.95
+  return Number(getComputedStyle(moment).opacity)<.05
       && (!warning||Number(getComputedStyle(warning).opacity)<.05);
  });
  assert.equal(await page.evaluate(()=>game.wave),11,'normal save validation keeps the completed sector');

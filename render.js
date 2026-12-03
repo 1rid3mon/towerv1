@@ -2189,11 +2189,11 @@ const arenaBackdropCache = { surface: null, key: '' };
 function paintArenaBase(c, theme, width, height, tx, ty, maxDim) {
     if (theme === 'aurora') {
         const grad = c.createLinearGradient(0, 0, width, height);
-        grad.addColorStop(0, '#061b2b'); grad.addColorStop(0.48, '#0b1630'); grad.addColorStop(1, '#170b2b');
+        grad.addColorStop(0, '#272b28'); grad.addColorStop(0.48, '#1d2424'); grad.addColorStop(1, '#161b1c');
         c.fillStyle = grad; c.fillRect(0, 0, width, height);
 
         const glow = c.createRadialGradient(width * 0.52, height * 0.12, 5, width * 0.52, height * 0.12, maxDim * 0.72);
-        glow.addColorStop(0, 'rgba(45, 212, 191, 0.16)'); glow.addColorStop(0.55, 'rgba(34, 211, 238, 0.06)'); glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        glow.addColorStop(0, 'rgba(165, 158, 129, 0.12)'); glow.addColorStop(0.55, 'rgba(128, 137, 125, 0.045)'); glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
         c.fillStyle = glow; c.fillRect(0, 0, width, height);
     } else {
         // Copper foundry geometry does not depend on wave, time, or selected cosmetics.
@@ -2283,7 +2283,7 @@ function renderGame() {
     } else if (theme === 'aurora') {
         drawArenaBase(ctx, theme, canvas.width, canvas.height, tx, ty, maxDim);
 
-        for (let band = 0; band < 4; band++) {
+        for (let band = 0; band < 2; band++) {
             ctx.beginPath();
             const baseY = canvas.height * (0.12 + band * 0.075);
             ctx.moveTo(0, baseY);
@@ -2292,10 +2292,8 @@ function renderGame() {
                     + Math.sin(x * 0.009 - nowThemeTime * 0.0003) * 7;
                 ctx.lineTo(x, waveY);
             }
-            ctx.strokeStyle = ['rgba(45,212,191,0.23)','rgba(56,189,248,0.18)','rgba(167,139,250,0.16)','rgba(74,222,128,0.12)'][band];
-            ctx.lineWidth = 16 - band * 2;
-            ctx.shadowColor = band % 2 ? '#22d3ee' : '#2dd4bf';
-            ctx.shadowBlur = decorativeGlow ? 18 : 0;
+            ctx.strokeStyle = ['rgba(177,167,139,0.105)','rgba(143,152,141,0.075)'][band];
+            ctx.lineWidth = 5 - band * 2;
             ctx.stroke();
         }
         ctx.shadowBlur = 0;
@@ -2303,7 +2301,7 @@ function renderGame() {
         ctx.save();
         ctx.translate(tx, ty);
         ctx.rotate(nowThemeTime * 0.00008);
-        ctx.strokeStyle = 'rgba(94, 234, 212, 0.10)';
+        ctx.strokeStyle = 'rgba(164, 163, 145, 0.09)';
         ctx.lineWidth = 1.4;
         for (let ring = 0; ring < 5; ring++) {
             ctx.beginPath();
@@ -2317,7 +2315,7 @@ function renderGame() {
             const sx = star.x % canvas.width, sy = star.y % canvas.height;
             const twinkle = 0.35 + 0.65 * Math.sin(nowThemeTime * 0.0015 + i * 1.7) ** 2;
             ctx.globalAlpha = star.alpha * twinkle;
-            ctx.fillStyle = i % 4 === 0 ? '#99f6e4' : (i % 4 === 1 ? '#bae6fd' : '#e2e8f0');
+            ctx.fillStyle = i % 4 === 0 ? '#a5a89e' : '#c2c2b7';
             ctx.beginPath(); ctx.arc(sx, sy, star.size * 1.1, 0, Math.PI * 2); ctx.fill();
         }
         ctx.globalAlpha = 1;

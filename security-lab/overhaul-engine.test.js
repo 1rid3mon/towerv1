@@ -62,6 +62,7 @@ test('sector transition goes directly to the next wave and reports the granted r
  assert.equal(run('game.wave'),11);
  assert.equal(run("sectorMoments.filter(moment=>moment.data.sector).length"),1);
  assert.equal(run("sectorMoments.at(-1).data.nextSector.name"),'Kırık Röle');
+ assert.equal(run("sectorMoments.at(-1).data.quietSector"),true);
  assert.equal(run("sectorMoments.at(-1).data.sectorReward.parts"),8);
  run('completeWave()');
  assert.equal(run("sectorMoments.filter(moment=>moment.data.sector).length"),1);

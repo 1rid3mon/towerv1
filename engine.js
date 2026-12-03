@@ -1235,9 +1235,9 @@ function killEnemy(enemy) {
     }
 
     window.Fx?.emit('enemyKill', { x: enemy.x, y: enemy.y, gold: goldEarned, crystals: visualCrystals, boss: enemy.type === 'boss', receiptOnly:sectorBossLoot });
-    createParticles(enemy.x, enemy.y, enemy.color, enemy.type === 'boss' ? 24 : 10, 85);
-    rings.push({ x: enemy.x, y: enemy.y, radius: enemy.radius * 0.5, color: enemy.color, life: 1.0, isBossDeath: enemy.type === 'boss' });
-    if (enemy.type === 'boss') {
+    createParticles(enemy.x, enemy.y, sectorBossLoot ? '#929188' : enemy.color, sectorBossLoot ? 6 : enemy.type === 'boss' ? 24 : 10, sectorBossLoot ? 42 : 85);
+    if (!sectorBossLoot) rings.push({ x: enemy.x, y: enemy.y, radius: enemy.radius * 0.5, color: enemy.color, life: 1.0, isBossDeath: enemy.type === 'boss' });
+    if (enemy.type === 'boss' && !sectorBossLoot) {
         // V2.6 cinematic boss defeat: mark only the existing cosmetic rings for enhanced rendering.
         // The same ring timing, reward path, and combat outcome are preserved.
         rings.push({ x: enemy.x, y: enemy.y, radius: enemy.radius * 0.9, color: enemy.secColor || '#f8fafc', life: 0.9, isBossDeath: true });
@@ -1389,11 +1389,11 @@ function completeWave(bossDefeated = false, bossReward = null) {
     if (!wasHoldWave) {
         const sectorReward = window.EndlessOperations?.record(completedWaveNumber,bossWon);
         const stationReceipt = window.MetaRuntime?.wave(completedWaveNumber,bossWon);
-        // The route is a first sector clear receipt, not a repeat-boss reward.
+        // Report the first clear to the presentation hook without creating a new overlay.
         const sectorCleared = sectorBossWon && sectorReward ? window.EndlessSectors?.describe(completedWaveNumber) : null;
         if (typeof showBattleMoment === 'function') {
             showBattleMoment('clear', {
-                wave: completedWaveNumber, nextWave: game.wave,
+                wave: completedWaveNumber, nextWave: game.wave, quietSector: sectorBossWon,
                 gold: waveRewardGold + (duel ? bossReward?.gold || 0 : 0),
                 crystals: milestoneCrystalsAwarded + (duel ? bossReward?.crystals || 0 : 0),
                 duelVictory: duel ? bossReward?.name || null : null,

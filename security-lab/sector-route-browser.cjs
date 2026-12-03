@@ -1,4 +1,4 @@
-// Actual offline boss victory into the first sector route; no repeated route payout.
+// Actual offline boss victory quietly updates HUD; no repeated equipment payout.
 const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
 const {chromium,webkit}=require('playwright');
 const root=path.resolve(process.argv[2]), origin='https://appassets.androidplatform.net';
@@ -34,46 +34,35 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
         const boss=enemies.find(e=>e.type==='boss');
         dealDamageToEnemy(boss,boss.maxHp*5);
         const root=document.querySelector('#battle-moment');
-        const card=root.querySelector('.battle-frame').getBoundingClientRect();
+        showBattleMoment('wave',{wave:11});
         return {paused:isPaused,wave:game.wave,noCurrencyScatter:Fx.dropCount===0 && !floatingTexts.some(t=>/🪙|💎/.test(t.text)),
-          route:root.dataset.sectorRoute, title:root.querySelector('.battle-title').textContent,
-          locations:[...root.querySelectorAll('.battle-sector-node')].map(n=>n.textContent),
-          subtitle:root.querySelector('.battle-subtitle').textContent,
-          reduced:root.dataset.reduced, clickthrough:getComputedStyle(root).pointerEvents,
-          arrowMotion:root.querySelector('.battle-sector-link') ? getComputedStyle(root.querySelector('.battle-sector-link')).animationName : '',
-          withinScreen:card.top>=0 && card.left>=0 && card.right<=innerWidth && card.bottom<=innerHeight,
+          visible:root.classList.contains('is-visible'),
+          route:root.querySelector('.battle-sector-route')!==null,
           earned:[game.gold-before.gold,game.crystals-before.crystals,MetaRuntime.getState().currencies.kristal-before.signal],
-          pay:[...root.querySelectorAll('.battle-reward')].map(n=>n.getAttribute('aria-label')||n.textContent),
           clear:EndlessOperations.read().cleared,before:before.owned,after:{...EndlessOperations.read().owned}};
       };
       window.sectorRouteWinFixture = win;
       return win();
     });
+    await page.waitForFunction(()=>!document.getElementById('battle-moment').classList.contains('is-visible') &&
+      Number(getComputedStyle(document.getElementById('battle-moment')).opacity)<.05);
+    const label=page.locator(width>height?'#signal-sector-label':'#ui-sector-name');
+    await label.filter({hasText:'Kırık Röle'}).waitFor();
     if(process.env.SECTOR_ROUTE_EVIDENCE){
-      await page.locator('#battle-moment .battle-sector-route').waitFor();
-      await page.waitForTimeout(420);
       fs.mkdirSync(process.env.SECTOR_ROUTE_EVIDENCE,{recursive:true});
       await page.screenshot({path:path.join(process.env.SECTOR_ROUTE_EVIDENCE,engine+'-'+width+'x'+height+'.png')});
     }
     const repeat=await page.evaluate(()=>window.sectorRouteWinFixture());
-    assert.deepEqual(first.locations,['Sektör 1Kör Kum','Sektör 2Kırık Röle']);
     assert.equal(first.wave,11);
-    assert.equal(first.subtitle,'Dalga 11');
-    assert.equal(first.route,'ranged_boss');
-    assert.equal(first.clickthrough,'none');
-    assert.equal(first.withinScreen,true);
+    assert.equal(first.visible,false);
+    assert.equal(first.route,false);
     assert.equal(first.paused,false);
     assert.equal(first.noCurrencyScatter,true);
     assert.equal(first.clear,1);
     assert.equal(Object.keys(first.after).length,Object.keys(first.before).length+1);
-    assert.equal(first.pay[1],'+'+first.earned[2]+' SİNYAL KRİSTALİ');
-    assert.equal(first.pay[2],'+'+first.earned[0]+' ALTIN');
-    assert.equal(first.pay[3],'+'+first.earned[1]+' KRİSTAL');
-    assert.equal(first.reduced,String(width===390));
-    assert.equal(first.arrowMotion,width===390?'none':'sectorRouteOpen');
-    assert.deepEqual(repeat.locations,[]);
-    assert.equal(repeat.route,'');
-    assert.equal(repeat.title,'BOSS YENİLDİ');
+    assert.ok(first.earned.every(value=>value>0),'all three earned currencies still credit');
+    assert.equal(repeat.visible,false);
+    assert.equal(repeat.route,false);
     assert.deepEqual(repeat.before,repeat.after,'repeat does not award sector gear');
     assert.equal(repeat.wave,11);
     const defeat=await page.evaluate(()=>{
@@ -94,7 +83,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
     assert.deepEqual(defeat.prep,[8,10,true]);
     assert.doesNotMatch(defeat.unknown,/Son darbe/);
     assert.deepEqual(errors,[]);
-    console.log('PASS first-sector route, real gear and currencies, reduced motion, replay',engine,width,height);
+    console.log('PASS quiet sector HUD, loot, replay and retreat',engine,width,height);
    } finally {await context.close();}
   }
  } finally{await browser.close();}

@@ -509,3 +509,20 @@ body.meta-command-active > #meta-command-rail > button{
 #meta-command-rail > button > span:last-child{overflow-wrap:anywhere}
 #meta-command-bar [data-pass-gold=true]{position:relative;border-color:#dfbc78}
 #meta-command-bar [data-pass-gold=true]::after{content:'2×';position:absolute;right:0;top:-6px;padding:0 3px;border-radius:3px;background:#e7bc73;color:#221b11;font:700 10px/1.25 Inter,sans-serif}
+
+
+/* Matte instrument panels over live combat, with color reserved for meaning. */
+body[data-game-mode="endless"].meta-command-active :is(#meta-command-bar,#meta-command-rail,#meta-command-skills) {
+  background:#202320; border-color:#454a43; box-shadow:none;
+}
+body[data-game-mode="endless"].meta-command-active :is(.signal-pill,#meta-command-shortcuts button:not(#command-boss-retry):not(#command-practice-resume),#meta-command-shortcuts #command-sector-reward [data-sector-preview],#meta-command-shelf button,#meta-command-skills button[data-state=ready],#meta-command-skills .command-protocols) {
+  background:#282c26; border-color:#52574d; color:#ece9df; box-shadow:none;
+}
+body[data-game-mode="endless"].meta-command-active :is(.signal-pill>span,.command-nav-icon,#meta-command-shortcuts .command-raid svg) {color:#aea78f}
+body[data-game-mode="endless"].meta-command-active .signal-pill[data-currency=crystal]>span {color:#a2b5b1}
+body[data-game-mode="endless"].meta-command-active .signal-pill[data-currency=power]>span {color:#b6adbd}
+body[data-game-mode="endless"].meta-command-active #meta-command-rail button::after,
+body[data-game-mode="endless"].meta-command-active #meta-command-rail button::before {box-shadow:none}
+body[data-game-mode="endless"].meta-command-active #signal-sector-boss:not([data-state=active]):not([data-state=preparing]) {
+  background:#292b24; border-color:#656655; color:#e1d6b8; box-shadow:none;
+}

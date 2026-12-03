@@ -896,7 +896,10 @@ function radioTick(){
  const account=typeof currentUser!=='undefined'&&currentUser?.uid||'guest';
  if(!radioQueue||account!==radioOwner){radioOwner=account;radioQueue=MetaModel.createNoticeQueue(state().seenNotices,window.MetaBuild||2);radioHistory.clear();radioId='';}
  const now=Date.now(),welcome=welcomeRadio(now),available=new Set(welcome.map(n=>n.id));
- for(const notice of radioNotices(now,welcome))radioQueue.enqueue(notice,now);
+ // Patch notes belong in the radio inbox, not on top of the battlefield.
+ for(const notice of radioNotices(now,welcome)){
+  if(notice.type!=='guncelleme'&&notice.type!=='yenilik')radioQueue.enqueue(notice,now);
+ }
  const meta=state();
  if(window.MetaModel.needsSeasonSync(meta,now))R().action('seasonSync');
  const dates=body?.querySelector('[data-pass-calendar]'),pass=passInfo(state(),now);
