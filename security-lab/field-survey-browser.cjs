@@ -22,6 +22,19 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
     const menu=page.locator('#mode-main-menu');
     await menu.locator('button[onclick="enterGameMode(\'endless\')"]').tap();
     const landscape=width>height;
+    const radio=page.locator('#meta-radio');
+    await radio.waitFor({state:'visible'});
+    const radioGeometry=await radio.evaluate(el=>{
+     const a=el.getBoundingClientRect();
+     const collisions=[...document.querySelectorAll('#meta-command-shortcuts button,#meta-command-shelf button,#meta-command-bar button,#game-mascot')].filter(btn=>{
+      const b=btn.getBoundingClientRect(), style=getComputedStyle(btn);
+      return style.visibility==='visible'&&b.width&&b.height&&a.right>b.left&&a.left<b.right&&a.bottom>b.top&&a.top<b.bottom;
+     }).map(btn=>({id:btn.id,text:btn.textContent,rect:btn.getBoundingClientRect().toJSON()}));
+     return {radio:a.toJSON(),inside:a.bottom<=innerHeight+.5 && a.right<=innerWidth+.5,collisions};
+    });
+    assert.equal(radioGeometry.inside,true,JSON.stringify({width,height,...radioGeometry}));
+    assert.deepEqual(radioGeometry.collisions,[],JSON.stringify({width,height,...radioGeometry}));
+    assert.equal(await page.locator('#meta-center[open]').count(),0,'no modal forced during combat');
     const scan=landscape?page.locator('#meta-command-rail [data-view=field]'):page.locator('#game-mascot');
     const cash=await page.evaluate(()=>MetaRuntime.getState().currencies.kristal);
     await scan.tap();
@@ -34,22 +47,36 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
     if(process.env.FIELD_SCREENSHOTS) await page.screenshot({path:path.join(process.env.FIELD_SCREENSHOTS,width+'-survey.png')});
     assert.equal(await page.evaluate(()=>qaBack()),true);
     await panel.waitFor({state:'hidden'});
-    await page.evaluate(()=>{
+    const fog=page.locator('#field-fog');
+    const jump=wave=>page.evaluate(w=>{
      if(!isPaused)togglePause();
-     game.wave=7;game.highestWave=7;window._syncShadow();
-    });
-    await scan.tap();
+     game.wave=w;game.highestWave=w;window._syncShadow();updateHUD();
+    },wave);
+    await jump(6);
+    await fog.waitFor({state:'visible'});
+    assert.equal(await fog.getAttribute('data-state'),'forecast');
+    await fog.tap();
     const threat=panel.locator('.field-survey-readout');
     await threat.waitFor();
     assert.equal(await threat.getAttribute('data-cue'),'fog');
+    assert.match(await threat.innerText(),/7\. dalgada menzil %18/);
+    await panel.locator('.meta-close').tap();
+    await panel.waitFor({state:'hidden'});
+    await jump(7);
+    assert.equal(await fog.getAttribute('data-state'),'active');
+    await fog.tap();
+    await threat.waitFor();
+    assert.match(await threat.innerText(),/Sinyal sisi/i);
     await panel.getByRole('button',{name:'Menzile bak'}).tap();
     if(landscape){
-     await page.locator('#meta-command-upgrades:not([hidden])').waitFor();
+     await page.locator('#meta-command-upgrades:not([hidden]) [data-upgrade-row=range]:not([hidden])').waitFor();
      await page.locator('#meta-command-upgrades .workshop-close').tap();
     }else{
      await page.locator('#upgrade-drawer:not(.-translate-x-full)').waitFor();
      await page.evaluate(()=>toggleUpgradeDrawer());
     }
+    await jump(8);
+    assert.equal(await fog.isVisible(),false);
     await page.evaluate(()=>MetaUI.open('archive'));
     await panel.getByRole('button',{name:'Nasıl kazanırım?'}).tap();
     const sources=page.locator('#meta-overlay[open] .archive-crystal-sources');

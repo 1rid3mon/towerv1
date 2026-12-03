@@ -1614,9 +1614,26 @@ function refreshFirstUpgradeGuide() {
     }
 }
 
+function refreshFogCue(){
+    const badge=document.getElementById('field-fog');
+    if(!badge||!window.FieldSurvey)return;
+    const inBattle=document.body.dataset.gameMode==='endless'&&!GameModeRuntime.isStoryActive()&&
+        document.getElementById('mode-main-menu')?.classList.contains('menu-hidden')&&!isDefeated;
+    const lang=getGameLanguage();
+    const forecast=inBattle?FieldSurvey.fogBrief(game.wave,lang):null;
+    badge.hidden=!forecast;
+    if(!forecast)return;
+    const stamp=lang+':'+forecast.state;
+    if(badge.dataset.stamp!==stamp){
+        badge.dataset.stamp=stamp;badge.dataset.state=forecast.state;
+        badge.querySelector('[data-field-fog-label]').textContent=forecast.label+' · '+forecast.effect;
+        badge.setAttribute('aria-label',forecast.label+' · '+forecast.effect);
+    }
+}
 function updateHUD() {
     if (typeof game === 'undefined' || typeof tower === 'undefined') return;
     refreshFirstUpgradeGuide();
+    refreshFogCue();
     const card = document.getElementById('portrait-boss-card');
     if (card) {
         const inBattle = document.body.dataset.gameMode === 'endless' && !GameModeRuntime.isStoryActive() &&

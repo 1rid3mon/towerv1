@@ -39,6 +39,18 @@ const copy={
    clear:['Vía despejada','Si los enemigos resisten el avance, sube Daño. Si llegan y golpean fuerte, sube Casco.']
  }}
 };
+const fogCopy={
+ tr:['7. dalgada sis','Sinyal sisi','Menzil −%18','Sırada','Şu an','Sırada sinyal sisi','7. dalgada menzil %18 kısalacak. Menzil yükseltirsen düşmanlara daha erken ateş açarsın.'],
+ en:['Fog in wave 7','Signal fog','−18% range','Next','Now','Signal fog ahead','In wave 7, range is reduced by 18%. Upgrade Range to start firing earlier.'],
+ de:['Nebel in Welle 7','Signalnebel','−18 % Reichweite','Als Nächstes','Aktuell','Signalnebel im Anmarsch','In Welle 7 sinkt die Reichweite um 18 %. Erhöhe die Reichweite, um früher zu feuern.'],
+ es:['Niebla en la oleada 7','Niebla de señal','−18 % de alcance','Después','Ahora','Se acerca la niebla de señal','En la oleada 7 el alcance cae un 18 %. Mejora el Alcance para disparar antes.']
+};
+function fogBrief(wave,lang){
+ if(wave!==6&&wave!==7)return null;
+ const added=fogCopy[lang]||fogCopy.tr, forecast=wave===6;
+ return {state:forecast?'forecast':'active',label:added[forecast?0:1],effect:added[2],when:added[forecast?3:4],
+  title:added[forecast?5:1],advice:forecast?added[6]:labels(lang).lines.fog[1]};
+}
 function labels(lang){return copy[lang]||copy.tr;}
 function assess({boss=false,hull=1,contacts=0,anomaly=''}={}){
  if(boss)return 'boss';
@@ -47,7 +59,7 @@ function assess({boss=false,hull=1,contacts=0,anomaly=''}={}){
  if(contacts>=8)return 'swarm';
  return 'clear';
 }
-const api=Object.freeze({ labels, assess, asset:'assets/operations/kum-feneri.webp' });
+const api=Object.freeze({ labels, assess, fogBrief, asset:'assets/operations/kum-feneri.webp' });
 if(typeof module!=='undefined')module.exports=api;
 root.FieldSurvey=api;
 })(typeof window==='undefined'?globalThis:window);

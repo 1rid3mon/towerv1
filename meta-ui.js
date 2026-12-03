@@ -329,7 +329,8 @@ function renderField(){
  const contacts=typeof enemies==='undefined'?[]:enemies.filter(e=>e.hp>0);
  const anomaly=window.TowerStationSystemsV14?.anomalyFor(wave,false);
  const hull=typeof tower==='undefined'?1:tower.hp/Math.max(1,tower.maxHp);
- const cue=atlas.assess({boss:contacts.some(e=>e.type==='boss'),hull,contacts:contacts.length,anomaly:anomaly?.id});
+ const fog=atlas.fogBrief(wave,lang);
+ const cue=fog?'fog':atlas.assess({boss:contacts.some(e=>e.type==='boss'),hull,contacts:contacts.length,anomaly:anomaly?.id});
  body.classList.add('field-survey');
  const hero=el('section',null,'field-survey-scene'),info=el('div'),sprite=el('img');
  sprite.src=atlas.asset;sprite.alt='';sprite.width=128;sprite.height=128;
@@ -337,9 +338,9 @@ function renderField(){
  hero.append(info,sprite);
  const readout=el('section',null,'field-survey-readout');
  readout.dataset.cue=cue;
- const [headline,advice]=words.lines[cue];
+ const [headline,advice]=fog?[fog.title,fog.advice]:words.lines[cue];
  readout.append(itemArt(cue==='hull'?'armor':cue==='swarm'?'multishot':cue==='boss'?'shield':'range','#efbc74','field-survey-icon'));
- const brief=el('div');brief.append(el('span',words.local),el('h3',headline),el('p',advice));
+ const brief=el('div');brief.append(el('span',fog?.when||words.local),el('h3',headline),el('p',advice));
  readout.append(brief);body.append(hero,readout);
  footerAction(words.back,close);
  footerAction(cue==='fog'?words.range:words.workshop,()=>closeForRoute(()=>{
@@ -465,8 +466,9 @@ function radioNotices(now=Date.now(), welcome=welcomeRadio(now)){
   .filter(n=>MetaModel.noticeEligible(n,now,window.MetaBuild||2));
 }
 function radioBusy(){
+ const legacyDrawer=document.getElementById('upgrade-drawer');
  const settings=document.getElementById('settings-modal'),cinema=document.getElementById('boss-cinema-v15'),moment=document.getElementById('battle-moment');
- return document.hidden||document.body.classList.contains('command-workshop-open')||document.body.dataset.gameMode==='story'||document.getElementById('story-mode-screen')?.getAttribute('aria-hidden')==='false'||
+ return document.hidden||!!(legacyDrawer&&!legacyDrawer.classList.contains('-translate-x-full'))||document.body.classList.contains('command-workshop-open')||document.body.dataset.gameMode==='story'||document.getElementById('story-mode-screen')?.getAttribute('aria-hidden')==='false'||
  !document.getElementById('mode-main-menu')?.classList.contains('menu-hidden')||!!document.querySelector('dialog[open]')||
  !!(settings&&!settings.classList.contains('hidden'))||!!(moment?.classList.contains('is-visible')&&['boss','bossKill','clear','loss','defeat'].includes(moment.dataset.kind))||!!(cinema&&Number(getComputedStyle(cinema).opacity)>.05)||
  (typeof isDefeated!=='undefined'&&isDefeated)||
