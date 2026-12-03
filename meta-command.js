@@ -167,6 +167,15 @@ function mount(){
  retry.id = 'command-boss-retry';
  retry.hidden = true;
  shortcuts.append(retry);
+ const goal=document.createElement('div');
+ goal.id='command-sector-reward';
+ const preview=document.createElement('span');
+ preview.dataset.sectorPreview='';
+ const equip=btn('',()=>R().route('gear'));
+ equip.dataset.sectorEquip='';
+ goal.append(preview,equip);
+ goal.hidden=true;
+ shortcuts.append(goal);
  skills = document.createElement('div');
  skills.id = 'meta-command-skills';
  skills.setAttribute('role', 'group');
@@ -240,6 +249,19 @@ function refresh(force=false){
   : EndlessSectors.firstBossDuel(game,bossActive) ? 'Son hedef · Boss’u yen'
   : 'Sektör Boss’u · ' + bossText[bossState];
  document.getElementById('command-boss-retry').hidden = !preparing;
+ const reward=window.EndlessOperations.firstSectorMilestone(wave);
+ const goal=document.getElementById('command-sector-reward');
+ goal.hidden=!reward;
+ if(reward){
+  const preview=goal.querySelector('[data-sector-preview]'),equip=goal.querySelector('[data-sector-equip]');
+  preview.hidden=reward.ready;equip.hidden=!reward.ready;
+  const language=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+  const [unlock,wear]=({tr:['Sektör ödülü: ','Ekipmanı tak: '],en:['Sector reward: ','Equip: '],
+    de:['Sektorbelohnung: ','Ausrüsten: '],es:['Premio del sector: ','Equipar: ']})[language]||['Sector reward: ','Equip: '];
+  const line=(reward.ready?wear:unlock)+reward.name;
+  const target=reward.ready?equip:preview;
+  if(target.textContent!==line)target.textContent=line;
+ }
  const raid = document.querySelector('.command-raid span');
  const result = window.EndlessOperations.read().rush;
  raid.textContent = result?.day === MetaModel.localDay(Date.now()) && result.result ? 'Akın Sonucu' : 'Günlük Akına Gir';

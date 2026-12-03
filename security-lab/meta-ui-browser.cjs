@@ -148,6 +148,19 @@ async function main(){await new Promise((resolve,reject)=>{server.once('error',r
       && (!warning||Number(getComputedStyle(warning).opacity)<.05);
  });
  assert.equal(await page.evaluate(()=>game.wave),11,'normal save validation keeps the completed sector');
+ const sectorReward = page.locator('#command-sector-reward');
+ const beforeEquip = await page.evaluate(()=>getTowerDamage(12));
+ await sectorReward.getByRole('button',{name:'Ekipmanı tak: Plazma Namlusu',exact:true}).tap();
+ const firstGear = page.locator('#endless-operations[open] article').filter({
+  has:page.getByRole('heading',{name:'Plazma Namlusu',exact:true})
+ });
+ assert.match(await firstGear.innerText(),/\+%2,5 hasar/);
+ await firstGear.getByRole('button',{name:'Tak',exact:true}).tap();
+ assert.ok(await page.evaluate(before=>getTowerDamage(12)>before,beforeEquip),'the sector reward increases real damage when equipped');
+ await sectorReward.waitFor({state:'hidden'});
+ await firstGear.getByRole('button',{name:'Çıkar',exact:true}).tap();
+ await page.locator('#endless-operations[open] form button').tap();
+
  await page.screenshot({path:path.join(evidence,width+'x'+height+'-sector-clear.png')});
  // Verify the late-boss retreat and return through the live HUD.
  await page.evaluate(()=>{

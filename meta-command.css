@@ -263,3 +263,8 @@ body.meta-command-active:has(#upgrade-drawer:not(.-translate-x-full)) :is(#meta-
     max-width:calc(100vw - 88px - 374px - max(10px,env(safe-area-inset-right)) - 12px);
   }
 }
+
+#command-sector-reward{grid-column:1 / -1;justify-self:start;max-width:min(280px, calc(100vw - 100px))}
+#meta-command-shortcuts #command-sector-reward [hidden],#command-sector-reward[hidden]{display:none!important}
+#command-sector-reward [data-sector-preview]{display:block;padding:4px 8px;border:1px solid #79cdb54d;border-radius:8px;background:#102925df;color:#b4efd8;font-size:12px}
+#meta-command-shortcuts #command-sector-reward button{border-color:#6fb8a66a;color:#c2f2e2;background:#17342f}

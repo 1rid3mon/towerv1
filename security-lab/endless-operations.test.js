@@ -47,3 +47,20 @@ test('daily boss patterns rotate and finish only once', () => {
     const miss = rush.turn(start,'strike');
     assert.equal(rush.turn(miss,'guard').result,'lost');
 });
+
+test('the first sector milestone previews existing loot, then guides equipping only until that slot is filled', () => {
+    const {sandbox,storage,ops}=setup();
+    assert.equal(ops.firstSectorMilestone(5),null);
+    assert.equal(ops.firstSectorMilestone(6).name,'Plazma Namlusu');
+    assert.equal(ops.firstSectorMilestone(10).ready,false);
+    assert.equal(ops.firstSectorMilestone(11),null);
+    ops.record(10);
+    assert.equal(ops.firstSectorMilestone(11).ready,true);
+    assert.equal(ops.firstSectorMilestone(16),null);
+    const saved=JSON.parse(storage.get(key));saved.equipped[0]=0;storage.set(key,JSON.stringify(saved));
+    const loaded=setup(storage).ops;
+    assert.equal(loaded.firstSectorMilestone(11),null);
+    assert.equal(loaded.bonus('damage'),.025);
+    sandbox.document.body.dataset.gameMode='story';
+    assert.equal(ops.firstSectorMilestone(11),null);
+});

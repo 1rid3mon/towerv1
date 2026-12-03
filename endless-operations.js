@@ -133,6 +133,21 @@
         if (!active() || !panel) return;
         if (window.MetaRuntime && ['supply','season'].includes(next)) { window.MetaRuntime.route(next); return; }
         tab = next; render(); if (!panel.open) panel.showModal();
+        panel.querySelector('section').scrollTop = 0;
+    }
+    // A read-only hint from actual earned gear. No second claim or save flag.
+    function firstSectorMilestone(wave) {
+        if (!active() || !Number.isInteger(wave) || wave < 6 || wave > 15) return null;
+        const state = load(), first = gear[0];
+        if (blocked) return null;
+        if (wave <= 10 && state.cleared < 1 && !state.owned[first.id]) {
+            return {name:first.name, ready:false};
+        }
+        if (wave >= 11 && state.cleared >= 1 && state.owned[first.id] &&
+            !Number.isInteger(state.equipped[first.group])) {
+            return {name:first.name, ready:true};
+        }
+        return null;
     }
     function periods(state) {
         const day = window.MetaModel ? window.MetaModel.localDay(Date.now()) : Math.floor(Date.now()/DAY);
@@ -170,6 +185,9 @@
         if (panel?.open) render();
         return saved ? sectorReward : undefined;
     }
+    function gearBonus(item,level,setBonus=0) {
+        return Math.min(.18,.025+item.rank*.01+(level-1)*.015+setBonus);
+    }
     function bonus(stat) {
         if (!active()) return 0;
         const state = load();
@@ -177,7 +195,7 @@
         if (!item || !state.owned[item.id]) return window.MetaRuntime?.bonus(stat) || 0;
         const equipped = Object.values(state.equipped).filter(id=>state.owned[id]);
         const set = equipped.filter(id=>gear[id]?.rank===item.rank).length >= 2 ? .02 : 0;
-        return Math.min(.18,.025+item.rank*.01+(state.owned[item.id]-1)*.015+set) + (window.MetaRuntime?.bonus(stat) || 0);
+        return gearBonus(item,state.owned[item.id],set) + (window.MetaRuntime?.bonus(stat) || 0);
     }
     function icon(name) {
         return '<svg class="operations-icon" aria-hidden="true" viewBox="0 0 80 80"><use href="assets/operations/icons.svg#'+name+'"></use></svg>';
@@ -280,6 +298,10 @@
                 target.querySelector('.operations-card-art').innerHTML = icon(['weapon','reactor','armor','radar'][item.group]);
                 target.dataset.owned = String(!!level);
                 if (!level) continue;
+                if (item.id === 0) {
+                    const percent = 100 * gearBonus(item,level);
+                    line('Temel etki: +%'+percent.toLocaleString('tr-TR',{maximumFractionDigits:1})+' hasar');
+                }
                 button(equipped?'Çıkar':'Tak',()=>{
                     if (state.equipped[item.group] === item.id) delete state.equipped[item.group];
                     else state.equipped[item.group] = item.id;
@@ -388,7 +410,7 @@
         window.setInterval(heartbeat,60000);
         window.addEventListener('pagehide',heartbeat);
     }
-    window.EndlessOperations=Object.freeze({record,bonus,eventBriefing,raidMove,open:openTab,read:()=>load(),transactMeta});
+    window.EndlessOperations=Object.freeze({record,bonus,firstSectorMilestone,eventBriefing,raidMove,open:openTab,read:()=>load(),transactMeta});
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mount,{once:true});
     else mount();
 })();
