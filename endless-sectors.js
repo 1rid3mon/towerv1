@@ -56,9 +56,9 @@
         if (firstSector && wave === 6) {
             // Make the first post-duel pack readable, then ramp after a few kills.
             // One active frost unit still teaches a counter without repeated lockdown.
-            const opening = kills < 4;
-            return { cap: opening ? 1.16 : 1.42, interval: opening ? .9 : .75,
-                simultaneousFrost: 1, totalFrost: 3 };
+            const opening = kills < 8;
+            return { cap: opening ? 1.06 : 1.32, interval: opening ? 1.06 : .83,
+                simultaneousFrost: 1, totalFrost: 2 };
         }
         return { cap: 1.8, interval: .5 };
     }

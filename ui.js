@@ -841,6 +841,7 @@ function openPrestigeConfirm() {
         if (window._syncShadow) window._syncShadow(); // büyük ruh kazancı anti-cheat tarafından geri alınmasın
         game.stats.prestiges++;
         game.wave = getStartWaveLevel();
+        game.bossRetryWave = 0;
         if (typeof resetSectorBoss === 'function') resetSectorBoss();
         game.highestWave = Math.max(game.highestWave, game.wave);
         game.waveKills = 0;
@@ -1636,8 +1637,7 @@ function describeEndlessBossGoal(wave, cleared = false) {
     return {...goal,text:labels[goal.kind==='sector'?1:0]+' · '+(goal.remaining ? labels[2](goal.remaining) : labels[3])};
 }
 function hasEndlessBossReturnGoal(wave) {
-    return !game.holdWave && game.highestWave === wave + 1 &&
-        window.EndlessSectors?.describe(wave + 1).bossWave === true;
+    return !game.holdWave && bossRematchTarget(wave) > 0;
 }
 function syncEndlessBossReadout(card, boss, preparing, wave, returning = false, practice = false) {
     if (!card) return;
@@ -1669,9 +1669,10 @@ function syncEndlessBossReadout(card, boss, preparing, wave, returning = false, 
     })[getGameLanguage()] || ['Recovery', 'When ready, clear this wave to advance.', 'Wave '];
     card.querySelector('strong').textContent = boss ? title : preparing ? 'Rövanş hazırlığı' : practice ? practiceCopy[0] : 'Boss’a dönüş';
     card.querySelector('.boss-live-heading span').textContent = boss ? '%' + percent : (practice ? practiceCopy[2] : 'Dalga ') + wave;
+    const rematch = preparing || returning ? bossRematchTarget(wave) : 0;
     detail.textContent = boss ? (rockWarning ? 'Kaya atışı hazırlanıyor' : phase > 1 ? 'Faz ' + phase : '') : preparing
-        ? 'Yükseltmeler duruyor · Boss dalgası ' + (wave + 1)
-        : practice ? practiceCopy[1] : 'Bu dalgayı bitir · Sırada boss';
+        ? 'Yükseltmeler duruyor · Boss dalgası ' + rematch
+        : practice ? practiceCopy[1] : rematch - wave === 2 ? 'İki dalga kaldı · Boss dalgası ' + rematch : 'Bu dalgayı bitir · Sırada boss';
     detail.hidden = boss ? phase <= 1 && !rockWarning : false;
     const track = card.querySelector('.boss-live-track');
     track.hidden = !boss;
@@ -2174,6 +2175,9 @@ function applyParsedGameData(parsed) {
     }
     game.wave = Math.max(1, Math.floor(Number(game.wave) || 1));
     game.highestWave = Math.max(game.wave, Math.floor(Number(game.highestWave) || 1));
+    const retry = game.bossRetryWave;
+    if (!Number.isInteger(retry) || retry < game.wave || retry > game.wave + 2 ||
+        retry > game.highestWave || window.EndlessSectors?.describe(retry).bossWave !== true) game.bossRetryWave = 0;
     // Yüklenen kayıt (bulut / kod / hesap) meşru bir atlayış: anti-cheat gölgesini yeni duruma eşitle,
     // yoksa 400 ms sonra "geçersiz artış" diye dalga ve kristal geri alınır.
     if (typeof window._syncShadow === 'function') window._syncShadow();

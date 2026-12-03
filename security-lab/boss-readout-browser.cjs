@@ -175,15 +175,22 @@ async function main() {
                     window.TowerBossCinemaV15?.dismiss(); updateHUD(); MetaCommand.refresh(true);
                     if(persisting)throw new Error('Boulder visuals persisted into retreat');
                 });
-                assert.deepEqual(await page.evaluate(() => [game.wave,game.highestWave,game.upgrades.damage,game.holdWave]),[209,210,4,true]);
+                assert.deepEqual(await page.evaluate(() => [game.wave,game.highestWave,game.upgrades.damage,game.holdWave]),[208,210,4,true]);
                 await meter.waitFor({state:'hidden'});
                 assert.match(await card.innerText(),/Rövanş hazırlığı/);
                 assert.match(await card.innerText(),/Yükseltmeler duruyor · Boss dalgası 210/);
                 bounds=await retry.boundingBox();
                 assert.ok(bounds.width>=44 && bounds.height>=44 && bounds.x>=0 && bounds.y>=0 && bounds.x+bounds.width<=width && bounds.y+bounds.height<=height);
                 await retry.tap();
-                assert.deepEqual(await page.evaluate(() => [game.wave,game.holdWave]),[209,false]);
+                assert.deepEqual(await page.evaluate(() => [game.wave,game.holdWave]),[208,false]);
                 await retry.waitFor({state:'hidden'});
+                assert.match(await card.innerText(),/İki dalga kaldı · Boss dalgası 210/);
+                await page.evaluate(() => {
+                    if (!isPaused) togglePause();
+                    game.waveKills=game.waveTargetKills;
+                    completeWave(); updateHUD(); MetaCommand.refresh(true);
+                });
+                assert.equal(await page.evaluate(() => game.wave),209);
                 assert.match(await card.innerText(),/Bu dalgayı bitir · Sırada boss/);
                 await page.evaluate(() => {
                     if (!isPaused) togglePause();

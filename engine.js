@@ -1260,6 +1260,7 @@ function completeWave(bossDefeated = false, bossReward = null) {
         enemies = []; projectiles = [];
     }
     const completedWaveNumber = game.wave;
+    if (duel && game.bossRetryWave === completedWaveNumber) game.bossRetryWave = 0;
     const firstDuel = duel && completedWaveNumber === 5 && isFirstEndlessSector();
     const wasHoldWave = game.holdWave;
     const sectorCleared = !wasHoldWave && completedWaveNumber % 10 === 0
@@ -1311,12 +1312,12 @@ function completeWave(bossDefeated = false, bossReward = null) {
         }
     }
     waveFrostSpawns = 0;
-    game.waveKills = 0; game.waveTargetKills = Math.min(45, 14 + Math.floor(game.wave * 0.25)); tower.hp = Math.min(tower.maxHp, tower.hp + tower.maxHp * 0.15);
+    game.waveKills = 0; game.waveTargetKills = endlessWaveKillQuota(game.wave); tower.hp = Math.min(tower.maxHp, tower.hp + tower.maxHp * 0.15);
     // Surviving the first duel should feel like a win, not an instant loss to
     // the arriving swarm. Later encounters retain their existing recovery.
     if (firstDuel) {
-        tower.hp = Math.max(tower.hp,tower.maxHp * .5);
-        spawnTimer = Math.max(spawnTimer,5.4);
+        tower.hp = Math.max(tower.hp,tower.maxHp * .70);
+        spawnTimer = Math.max(spawnTimer,6.2);
     }
     if (window.EndlessSectors) ensureSectorBoss();
     else if (!game.holdWave && game.wave % 5 === 0 && !enemies.some(e => e.type === 'boss')) spawnEnemy(true);
@@ -1344,10 +1345,22 @@ function endlessBossPressure(wave) {
     return window.EndlessSectors?.bossPressure?.(wave);
 }
 
+function endlessWaveKillQuota(wave) {
+    return wave === 1 ? 15 : Math.min(45, 14 + Math.floor(wave * 0.25));
+}
+
+function bossRematchTarget(wave = game.wave) {
+    if (GameModeRuntime.isStoryActive()) return 0;
+    const target = game.bossRetryWave;
+    if (Number.isInteger(target) && target > wave && target - wave <= 2 &&
+        target <= game.highestWave && isEndlessBossDuel(target)) return target;
+    // Existing saves that were already one wave back keep their progress.
+    const next = wave + 1;
+    return !target && game.highestWave === next && isEndlessBossDuel(next) ? next : 0;
+}
+
 function isBossPreparationWave() {
-    if (!game.holdWave || GameModeRuntime.isStoryActive()) return false;
-    const next = game.wave + 1;
-    return game.highestWave >= next && isEndlessBossDuel(next);
+    return game.holdWave && bossRematchTarget() > 0;
 }
 
 function retrySectorBoss() {
@@ -1357,7 +1370,10 @@ function retrySectorBoss() {
     game.consecutiveHoldWins = 0;
     updateHoldWaveButton();
     if (isPaused) togglePause();
-    showToast('Bu dalgayı tamamla. Ardından boss yeniden gelecek.');
+    const target = bossRematchTarget();
+    showToast(target - game.wave === 2
+        ? 'İki dalgayı tamamla. Ardından ' + target + '. dalgada boss yeniden gelecek.'
+        : 'Bu dalgayı tamamla. Ardından boss yeniden gelecek.');
     saveGame(true);
 }
 
@@ -1389,7 +1405,8 @@ function triggerTowerDefeat() {
         const detail = document.getElementById('defeat-detail');
         if (title) title.textContent = bossRetreat ? 'BOSS SAVUNMAYI KIRDI' : 'ÇEKİRDEK AŞIRI YÜKLENDİ!';
         if (detail) detail.textContent = bossRetreat
-            ? 'Bir dalga geri çekiliyorsun. Altın topla, Atölye’de yükselt ve tekrar dene.'
+            ? 'İki dalga geri çekiliyorsun. Altın topla, Atölye’de yükselt ve tekrar dene.'
+            : bossRematchTarget() > 0 ? 'Kule onarılıyor. Aynı hazırlık dalgasında kalacaksın.'
             : 'Kule onarılıyor ve güvenli dalgaya çekiliyor...';
         overlay.classList.remove('hidden');
     } else {
@@ -1421,28 +1438,38 @@ function recoverFromDefeat() {
         return;
     }
     const bossRetreat = !game.holdWave && (isEndlessBossDuel() || Boolean(endlessBossPressure(game.wave)));
+    const stayedInBossPrep = isBossPreparationWave() || (!bossRetreat && bossRematchTarget() > 0);
     resetSectorBoss();
     isDefeated = false; document.getElementById('defeat-overlay').classList.add('hidden'); enemies = []; projectiles = [];
     tower.freezeTimer = 0; tower.freezeImmunityTimer = 0; tower.frostSlowTimer = 0; waveFrostSpawns = 0;
 
     const salvageGold = Math.floor(getWaveBaseGold(game.wave) * getGoldMultiplier() * 8);
     const salvageCrystal = Math.max(1, Math.floor(game.wave / 4));
-    if (!bossRetreat) {
+    if (!bossRetreat && !stayedInBossPrep) {
         game.gold += salvageGold;
         creditGameplayCrystals(salvageCrystal);
     }
 
-    if (game.wave > 1) {
+    if (bossRetreat) {
+        game.bossRetryWave = game.wave;
+        game.wave = Math.max(1, game.wave - 2);
+        game.holdWave = true; game.holdWaveTimer = 0; game.consecutiveHoldWins = 0;
+        showToast('İki dalga geri çekildin. Yükseltmelerin duruyor; hazır olunca Boss’a dön.');
+    } else if (stayedInBossPrep) {
+        game.holdWave = true;
+        game.holdWaveTimer = 0; game.consecutiveHoldWins = 0;
+        showToast('Kule onarıldı. Hazırlık dalgan ve yükseltmelerin duruyor.');
+    } else if (game.wave > 1) {
         game.wave--;
         game.holdWave = true; game.holdWaveTimer = 0; game.consecutiveHoldWins = 0;
-        updateHoldWaveButton();
-        if (isBossPreparationWave()) showToast('Bir dalga geri çekildin. Yükseltmelerin duruyor; hazır olunca Boss’a dön.');
-        else showToast(`💥 Kule Yıkıldı! Enkazdan ${formatNumber(salvageGold)} 🪙 ve ${salvageCrystal} 💎 kurtardın. Güvenli dalgaya çekildin.`);
+        showToast(`💥 Kule Yıkıldı! Enkazdan ${formatNumber(salvageGold)} 🪙 ve ${salvageCrystal} 💎 kurtardın. Güvenli dalgaya çekildin.`);
     } else {
         showToast(`💥 Kule Yıkıldı! Enkazdan ${formatNumber(salvageGold)} 🪙 ve ${salvageCrystal} 💎 kurtardın. Yeniden toparlan!`);
     }
 
-    game.consecutiveDefeats = 0; game.waveKills = 0; tower.hp = getTowerMaxHp(); tower.shield = getTowerMaxShield(); updateHUD();
+    game.consecutiveDefeats = 0; game.waveKills = 0; game.waveTargetKills = endlessWaveKillQuota(game.wave);
+    tower.hp = getTowerMaxHp(); tower.shield = getTowerMaxShield();
+    updateHoldWaveButton(); updateHUD();
     if (isBossPreparationWave()) saveGame(true);
 }
 

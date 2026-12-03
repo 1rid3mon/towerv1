@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const playwright = require('playwright');
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(process.env.TOWER_WEB_ROOT || path.join(__dirname, '..'));
 const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp'};
 const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
@@ -94,8 +94,39 @@ async function main() {
                 });
                 await page.reload({waitUntil:'domcontentloaded'});
                 await page.waitForFunction(() => typeof game !== 'undefined' && game.wave === 2);
+                // Pick up a later save fixture, then drive defeats through the actual
+                // damage/update loop. The retry itself uses the player's touch control.
+                await page.locator("#mode-main-menu button[onclick=\"enterGameMode('endless')\"]").tap();
+                const before = await page.evaluate(() => {
+                    game.wave=20; game.highestWave=20; game.waveTargetKills=19;
+                    game.holdWave=false; game.consecutiveDefeats=0;
+                    _syncShadow(); enemies=[]; projectiles=[]; resetSectorBoss();
+                    const snapshot=[game.highestWave,game.upgrades.damage,game.gold,game.crystals];
+                    tower.hp=1; tower.shield=0; damageTower(10000,null); updateGame(2.6);
+                    return snapshot;
+                });
+                const retry=page.locator('#command-boss-retry');
+                await retry.waitFor();
+                const after=await page.evaluate(() => {
+                    tower.hp=1; tower.shield=0; damageTower(10000,null);
+                    tower.hp=1; tower.shield=0; damageTower(10000,null);
+                    updateGame(2.6);
+                    return {wave:game.wave, quota:game.waveTargetKills, hold:game.holdWave,
+                        snapshot:[game.highestWave,game.upgrades.damage,game.gold,game.crystals]};
+                });
+                assert.deepEqual(after,{wave:18,quota:18,hold:true,snapshot:before});
+                await page.reload({waitUntil:'domcontentloaded'});
+                await page.waitForFunction(() => game.wave===18 && game.holdWave && game.waveTargetKills===18);
+                await page.locator("#mode-main-menu button[onclick=\"enterGameMode('endless')\"]").tap();
+                await retry.tap();
+                await page.waitForFunction(() => game.wave===18 && !game.holdWave);
+                const rematch=await page.evaluate(() => {
+                    for(let i=0;i<36;i++){spawnEnemy(false);killEnemy(enemies.at(-1));}
+                    return {wave:game.wave, types:enemies.map(e=>e.type), damage:game.upgrades.damage};
+                });
+                assert.deepEqual(rematch,{wave:20,types:['boss'],damage:before[1]});
                 assert.deepEqual(errors,[]);
-                console.log('PASS', engine, width+'x'+height, 'live combat impacts, progress, clear and save/reload');
+                console.log('PASS', engine, width+'x'+height, 'first wave, two losses, save/reload and touch rematch');
             } finally { await c.close(); }
         }
     } finally {

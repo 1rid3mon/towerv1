@@ -106,7 +106,7 @@ test('boss pressure starts after sector 20 and scales the real finale boss', () 
  const harder=run('window.EndlessSectors=sectors;spawnEnemy(true);enemies.pop().hp');
  assert.ok(Math.abs(harder/plain-1.65)<1e-10);
 });
-test('first late boss loss falls back one wave, funds upgrades through combat and respawns the same boss', () => {
+test('first late boss loss falls back two waves, funds upgrades through combat and respawns the same boss', () => {
  const {run,sandbox}=setup();
  vm.runInContext(fs.readFileSync(path.join(__dirname,'../endless-sectors.js'),'utf8'),sandbox);
  run('GameModeRuntime.leaveStory();game.wave=210;game.highestWave=210;isPaused=false;ensureSectorBoss();');
@@ -116,7 +116,7 @@ test('first late boss loss falls back one wave, funds upgrades through combat an
  run('tower.hp=1;tower.shield=0;damageTower(100,null)');
  assert.equal(run('isDefeated'),true);
  run('recoverFromDefeat()');
- assert.equal(run('game.wave'),209);
+ assert.equal(run('game.wave'),208);
  assert.equal(run('game.highestWave'),210);
  assert.equal(run('isBossPreparationWave()'),true);
  assert.equal(run('game.gold'),gold);
@@ -124,6 +124,8 @@ test('first late boss loss falls back one wave, funds upgrades through combat an
  run('spawnEnemy(false);killEnemy(enemies[0])');
  assert.ok(run('game.gold')>gold);
  run('retrySectorBoss()');
+ assert.equal(run('game.wave'),208);
+ run('game.waveKills=game.waveTargetKills;completeWave()');
  assert.equal(run('game.wave'),209);
  run('game.waveKills=game.waveTargetKills;completeWave()');
  assert.equal(run('game.wave'),210);
@@ -147,13 +149,15 @@ test('early boss preparation keeps progress and waits until the player chooses t
  run('GameModeRuntime.leaveStory();game.wave=5;game.highestWave=5;game.upgrades.damage=12;isPaused=false;ensureSectorBoss()');
  const boss=run('enemies.find(e=>e.type==="boss").subType');
  run('triggerTowerDefeat();triggerTowerDefeat();recoverFromDefeat()');
- assert.equal(run('game.wave'),4);
+ assert.equal(run('game.wave'),3);
  assert.equal(run('game.upgrades.damage'),12);
  assert.equal(run('isBossPreparationWave()'),true);
  run('for(let i=0;i<5;i++)completeWave()');
- assert.equal(run('game.wave'),4);
+ assert.equal(run('game.wave'),3);
  assert.equal(run('game.holdWave'),true);
  run('retrySectorBoss();game.waveKills=game.waveTargetKills;completeWave()');
+ assert.equal(run('game.wave'),4);
+ run('game.waveKills=game.waveTargetKills;completeWave()');
  assert.equal(run('game.wave'),5);
  assert.equal(run('enemies.find(e=>e.type==="boss").subType'),boss);
 });
@@ -174,4 +178,38 @@ test('a lone Titan ends its wave immediately and clears old mobs and hostile sho
  assert.equal(run('game.wave'),6);
  assert.equal(run('projectiles.length'),0);
  assert.equal(run('game.stats.totalKills'),1);
+});
+
+test('losing during boss preparation keeps the checkpoint and gives no defeat payout', () => {
+ const {run,sandbox}=setup();
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../endless-sectors.js'),'utf8'),sandbox);
+ run('GameModeRuntime.leaveStory();game.wave=20;game.highestWave=20;game.waveTargetKills=19;game.upgrades.damage=12;isPaused=false;ensureSectorBoss();');
+ run('tower.hp=1;tower.shield=0;damageTower(100,null);recoverFromDefeat()');
+ assert.equal(run('game.wave'),18);
+ const quotaAfterRetreat=run('game.waveTargetKills');
+ const before=run('JSON.stringify([game.gold,game.crystals,game.upgrades.damage,game.highestWave])');
+ run('triggerTowerDefeat();triggerTowerDefeat();recoverFromDefeat()');
+ assert.equal(run('game.wave'),18,'losing practice cannot push the player another wave back');
+ assert.equal(run('isBossPreparationWave()'),true);
+ assert.equal(run('game.waveKills'),0);
+ assert.equal(quotaAfterRetreat,18,'preparation inherits the wave-18 quota, not wave 20');
+ assert.equal(run('game.waveTargetKills'),18);
+ assert.equal(run('JSON.stringify([game.gold,game.crystals,game.upgrades.damage,game.highestWave])'),before);
+ run('retrySectorBoss();game.waveKills=game.waveTargetKills;completeWave()');
+ assert.equal(run('game.wave'),19);
+ run('game.waveKills=game.waveTargetKills;completeWave()');
+ assert.equal(run('game.wave'),20);
+ assert.equal(run('enemies.length'),1);
+ assert.equal(run('enemies[0].type'),'boss');
+ run('killEnemy(enemies[0])');
+ assert.equal(run('game.wave'),21);
+ assert.equal(run('game.bossRetryWave'),0);
+});
+
+test('the first regular wave keeps the same quota through a recovery', () => {
+ const {run}=setup();
+ run('GameModeRuntime.leaveStory();game.wave=2;game.waveTargetKills=14;isPaused=false;');
+ run('triggerTowerDefeat();triggerTowerDefeat();recoverFromDefeat()');
+ assert.equal(run('game.wave'),1);
+ assert.equal(run('game.waveTargetKills'),15);
 });
