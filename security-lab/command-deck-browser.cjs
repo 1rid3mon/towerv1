@@ -53,7 +53,10 @@ async function testSector46Enemies(page) {
                 chosen.push(unit);
             });
         } finally { Math.random=originalRandom; }
-        enemies=chosen;
+        // The engine appends/removes entries in its live list. Keep the four
+        // unit references separate so rendering/movement probes follow the same
+        // identities and never pick up later spawns by array index.
+        enemies=[...chosen];
         updateHUD();
         const drawn = new Set();
         const draw = CanvasRenderingContext2D.prototype.drawImage;
@@ -71,10 +74,25 @@ async function testSector46Enemies(page) {
     assert.deepEqual(setup.ids,ids,'existing spawn logic selects each art variant');
     const expectedBodies = ids.map(id => (id === 'ice' ? 'repaint/' : 'gemini/') + id);
     await page.waitForFunction(bodies=>bodies.every(body=>window.sector46Test().drawn.includes(body)),expectedBodies);
-    const original = await page.evaluate(()=>window.sector46Test().positions);
-    await page.evaluate(()=>togglePause());
-    await page.waitForFunction(original=>window.sector46Test().positions.every((xy,i)=>
-        Math.hypot(xy[0]-original[i][0],xy[1]-original[i][1])>=2),original);
+    const sample = await page.evaluate(()=>{
+        const original=window.sector46Test().positions;
+        // Deterministically let the real engine grow the active enemy list
+        // between snapshots, even on a runner that happens to render fast.
+        const liveBefore=enemies.length;
+        spawnEnemy();
+        const liveAfter=enemies.length;
+        const trackedAfter=window.sector46Test().positions.length;
+        togglePause();
+        return {original,liveBefore,liveAfter,trackedAfter};
+    });
+    assert.equal(sample.original.length,ids.length,'initial sample includes only the intended fixtures');
+    assert.ok(sample.liveAfter>sample.liveBefore,'genuine additional spawn exercised the regression');
+    assert.equal(sample.trackedAfter,ids.length,'an extra live enemy does not enter the tracked sample');
+    await page.waitForFunction(original=>{
+        const latest=window.sector46Test().positions;
+        return latest.length===original.length && latest.every((xy,i)=>
+            Math.hypot(xy[0]-original[i][0],xy[1]-original[i][1])>=2);
+    },sample.original);
     assert.equal(await page.evaluate(()=>game.wave),459,'guest remains on the fixture wave');
     if(process.env.DECK_SCREENSHOTS) {
         fs.mkdirSync(process.env.DECK_SCREENSHOTS,{recursive:true});
@@ -108,6 +126,11 @@ async function main() {
                 page.on('pageerror',error=>errors.push(error.message));
                 await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});
                 await page.waitForFunction(() => typeof GameModeRuntime !== 'undefined' && typeof game !== 'undefined' && typeof tailwind !== 'undefined');
+                if (process.env.DECK_SECTOR_ONLY) {
+                    await testSector46Enemies(page);
+                    assert.deepEqual(errors,[]);
+                    continue;
+                }
                 const menu = page.locator('#mode-main-menu'), artwork = await menu.evaluate(async el => {
                     const image = new Image();
                     image.src = 'assets/station/relay-keyart.webp';
