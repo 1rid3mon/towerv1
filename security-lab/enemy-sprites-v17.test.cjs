@@ -105,6 +105,21 @@ assert.equal(sprites.render(bossCtx,{type:'boss',subType:'leviathan',radius:32,h
 assert.equal(sprites.idFor({type:'tank',subType:'tank',isElite:true}),'shield','elite tank uses armored sprite');
 assert.equal(sprites.idFor({type:'runner',subType:'runner',isElite:true}),'redrunner');
 assert.equal(sprites.idFor({type:'unknown',isElite:true}),null,'unknown elite keeps legacy fallback');
+for(const [e,id] of [
+ [{type:'frost',subType:'frost'},'ice'],
+ [{type:'teleporter',subType:'purple'},'amber'],
+ [{type:'green',subType:'normal'},'scout'],
+ [{type:'ranged',subType:'ranged'},'drone'],
+ [{type:'tank',subType:'tank'},'shield'],
+ [{type:'runner',subType:'runner'},'redrunner'],
+ [{type:'frost',subType:'frost',variantId:'ice'},'ice'],
+ [{type:'tank',subType:'tank',variantId:'glacier'},'glacier']
+]){
+ const saved=JSON.stringify(e);
+ assert.equal(sprites.idFor(e),id,'archetype fallback uses painted art without replacing a real themed variant');
+ assert.equal(JSON.stringify(e),saved,'choosing a material never changes gameplay state');
+}
+assert.equal(sprites.idFor({type:'__proto__'}),null,'unknown type keeps Canvas fallback');
 const visualCtx={filter:'none',save(){},restore(){},drawImage(){}};
 assert.equal(sprites.render(visualCtx,{type:'boss',subType:'leviathan',radius:32,
   hp:25,maxHp:100,hitFlash:0,v12Combat:{phase:3}}),true);
@@ -152,7 +167,7 @@ for(const [id,type] of Object.entries(replacements)){
 assert.equal(sprites.renderPreferred(tileCtx,{type:'tank',variantId:'candy',radius:13}),false,
  'non-replaced variant retains its existing renderer order');
 assert.match(render,/!texturedEnemyDrawn && !unifiedEnemyDrawn && window.TowerUnifiedEnemyFamiliesV17/);
-// Default mode opts every existing identity into the Gemini artwork without
+// Default mode opts every existing identity into textured artwork without
 // loading all late-area assets during menu startup.
 const modern={Image:FakeImage,location:{search:''}};modern.window=modern;
 const oldCount=art.length;
@@ -164,7 +179,7 @@ assert.equal(painted.getState().cacheSize,7,'first screen only preloads early ar
 let total=0;
 for(const id of [...painted.VARIANTS,...painted.BOSSES]){
  const boss=painted.BOSSES.includes(id);
- const file='assets/enemies/v17/gemini/'+id+'.webp';
+ const file='assets/enemies/v17/'+(['scout','drone'].includes(id)?'repaint':'gemini')+'/'+id+'.webp';
  const bytes=fs.readFileSync(repoFile(file));
  total+=bytes.length;
  assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X',id+' is extended WebP');

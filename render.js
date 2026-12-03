@@ -752,8 +752,16 @@ function drawCustomTowerSkin(c, skinId, angle, recoil, barrelCount, nowTime) {
             drawBarrels('#916346', '#f4ce98', '#ffe8a7', 21, 8);
             if (typeof TowerLostSignalTowers !== "undefined") TowerLostSignalTowers.drawPassBody(c, skinId);
             break;
+        case 'pass_tower_ash':
+            drawBarrels('#754438', '#efb589', '#ffead1', 21, 8);
+            if (typeof TowerLostSignalTowers !== "undefined") TowerLostSignalTowers.drawPassBody(c, skinId);
+            break;
+        case 'pass_tower_frost':
+            drawBarrels('#395c74', '#b9e4e7', '#e3fffa', 22, 7);
+            if (typeof TowerLostSignalTowers !== "undefined") TowerLostSignalTowers.drawPassBody(c, skinId);
+            break;
         case 'pass_horizon_signal':
-            drawBarrels('#2c576b', '#c0edf2', '#e8fff9', 23, 7, 'cone');
+            drawBarrels('#5b426d', '#e6b585', '#fff2ce', 23, 7, 'cone');
             if (typeof TowerLostSignalTowers !== "undefined") TowerLostSignalTowers.drawPassBody(c, skinId);
             break;
         case 'default_cyber':
@@ -2165,7 +2173,7 @@ function renderGame() {
     const ty = (typeof tower !== 'undefined' && Number.isFinite(tower.y) && tower.y > 0) ? tower.y : canvas.height / 2;
     const maxDim = Math.max(canvas.width, canvas.height, 100);
 
-    const theme = game.settings.activeTheme || 'cyber';
+    const theme = activeOwnedTheme();
     const nowThemeTime = performance.now();
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.save();
@@ -2198,7 +2206,9 @@ function renderGame() {
     }
     const env = window._themeEnvData;
 
-    if (theme === 'aurora') {
+    if (window.TowerPremiumThemes?.draw(ctx, theme, canvas.width, canvas.height)) {
+        // Premium paint is a cosmetic only; combat remains in the shared passes below.
+    } else if (theme === 'aurora') {
         const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
         grad.addColorStop(0, '#061b2b'); grad.addColorStop(0.48, '#0b1630'); grad.addColorStop(1, '#170b2b');
         ctx.fillStyle = grad; ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -2641,7 +2651,7 @@ function renderGame() {
         }
     }
 
-    const activeCompSkin = game.activeCompanionSkin || 'default_tech';
+    const activeCompSkin = activeOwnedCompanionSkin();
     const nowCompTime = performance.now();
 
     // Story-only companion: a powerless maintenance unit, visually separate from owned combat companions.

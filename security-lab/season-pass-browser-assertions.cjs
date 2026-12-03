@@ -19,6 +19,11 @@ async function verifySeasonPass(page){
  assert.equal(await pass.locator('[data-track="free"] [data-reward="true"]').count(),30);
  assert.equal(await pass.locator('[data-track="premium"] [data-reward="true"]').count(),100);
  assert.equal(await pass.locator('[data-track="premium"] [data-status="passLock"]').count(),100);
+ assert.deepEqual(await pass.locator('[data-track="premium"] [data-pass-set]').evaluateAll(cells=>cells.map(c=>[Number(c.dataset.tier),c.querySelectorAll('[data-pass-cosmetic]').length])),[[30,3],[60,3],[100,3]]);
+ assert.deepEqual(await pass.locator('canvas.meta-set-preview').evaluateAll(list=>list.map(c=>c.getContext('2d').getImageData(20,25,1,1).data[3])),[255,255,255]);
+ assert.equal(await pass.locator('[data-equip-pass-set]').count(),0);
+ await pass.locator('[data-pass-jump="60"]').tap();
+ assert.ok(await pass.locator('[data-track="premium"] .meta-track').evaluate(e=>e.scrollLeft>0));
  assert.match(await pass.locator('[data-pass-xp]').textContent(),/6 \/ 18 XP.*12 XP/);
  assert.equal(await pass.locator('[data-track="free"] [data-tier="1"]').getAttribute('data-status'),'unclaimed');
  assert.equal(await pass.locator('[data-track="free"] [data-tier="3"]').getAttribute('data-status'),'empty');
@@ -50,7 +55,8 @@ async function verifySeasonPass(page){
  await claim.tap();await collect();
  const final=await data();
  assert.equal(final.s.claimed,100);assert.equal(final.s.premiumClaimed,100);
- assert.deepEqual(final.skins,['pass_relay_copper','pass_horizon_signal']);
+ assert.deepEqual(final.skins,await page.evaluate(()=>MetaConfig.season.cosmetics.map(c=>c.id)));
+ assert.equal(await pass.locator('[data-equip-pass-set]').count(),3);
  assert.deepEqual(final.currencies,{...before.currencies,parca:before.currencies.parca+585});
  await pass.locator('.meta-close').tap();
  await page.waitForFunction(()=>!document.querySelector('#meta-center')?.open&&!history.state?.metaUI);

@@ -4,9 +4,6 @@ body[data-game-mode=endless] #game-mascot-scout{display:block}
 body[data-game-mode=endless] #game-mascot-face{display:none}
 body[data-game-mode=endless] #game-mascot{border-color:#aa764b;background:linear-gradient(160deg,#3c312a,#17191e);animation:none!important}
 body[data-game-mode=endless] #game-mascot-bubble{visibility:hidden}
-#meta-command-rail [data-view=field] img{width:30px;height:30px;object-fit:contain;filter:drop-shadow(0 1px 2px #000b)}
-#meta-command-rail [data-view=field]{color:#ffe1b6}
-#meta-command-rail [data-view=field] .command-nav-icon{height:30px}
 .signal-sector #signal-sector-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #meta-center .field-survey{padding:9px 12px}
 #meta-center .field-survey-scene{display:flex;align-items:center;justify-content:space-between;overflow:hidden;isolation:isolate;min-height:108px;padding:7px 17px;border:1px solid #c98d5d81;border-radius:11px;

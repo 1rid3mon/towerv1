@@ -41,7 +41,18 @@ returnEvent:{absenceDays:7,durationDays:20,retriggerDays:30,warningHours:48,task
 season:{days:30,tiers:100,xpPerTier:18,
  freeRewards:{1:8,2:6,4:6,6:6,9:5,12:6,15:6,18:6,21:6,24:6,27:6,30:10,33:5,36:5,39:5,42:5,45:5,48:5,51:5,54:5,57:5,60:12,65:5,70:5,75:5,80:5,85:5,90:5,95:5,100:16},
  premiumPartsPerTier:4,
- cosmetics:[{id:'pass_relay_copper',track:'free',tier:30},{id:'pass_horizon_signal',track:'premium',tier:100}]},
+ cosmetics:[
+  {id:'pass_relay_copper',track:'free',tier:30,kind:'tower'},
+  {id:'pass_theme_ash',track:'premium',tier:30,kind:'theme',set:'ash'},
+  {id:'pass_tower_ash',track:'premium',tier:30,kind:'tower',set:'ash'},
+  {id:'pass_companion_ash',track:'premium',tier:30,kind:'companion',set:'ash'},
+  {id:'pass_theme_frost',track:'premium',tier:60,kind:'theme',set:'frost'},
+  {id:'pass_tower_frost',track:'premium',tier:60,kind:'tower',set:'frost'},
+  {id:'pass_companion_frost',track:'premium',tier:60,kind:'companion',set:'frost'},
+  {id:'pass_theme_horizon',track:'premium',tier:100,kind:'theme',set:'horizon'},
+  {id:'pass_horizon_signal',track:'premium',tier:100,kind:'tower',set:'horizon'},
+  {id:'pass_companion_horizon',track:'premium',tier:100,kind:'companion',set:'horizon'}
+ ]},
 
 limits:{maxCounter:1000000000,maxCurrency:Number.MAX_SAFE_INTEGER,maxKrediDigits:120,ledger:200,receipts:20000,maxIdLength:160}
 };

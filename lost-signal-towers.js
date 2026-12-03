@@ -12,7 +12,9 @@ const GROUPS=Object.freeze({
  violet:['black_hole','sofa','bubblegum'],
  gold:['kurt_kaan','dgdvrn','lion','tiger','sunkas_tower'],
 });
-const PASS_COLORS=Object.freeze({pass_relay_copper:'#ebbc7a',pass_horizon_signal:'#acebf2'});
+const PASS_COLORS=Object.freeze({
+ pass_relay_copper:'#ebbc7a',pass_tower_ash:'#fb9876',pass_tower_frost:'#9be9e7',pass_horizon_signal:'#f5c688'
+});
 function accent(id){
  if(Object.hasOwn(PASS_COLORS,id))return PASS_COLORS[id];
  if(GROUPS.violet.includes(id))return '#d1b5ff';
@@ -47,17 +49,41 @@ function passChassis(c,id){
     c.fillStyle='#efe1b7';c.fillRect(x,-20,3,2);c.fillRect(x,20,3,2);
    }
    c.strokeStyle='#303c40';c.lineWidth=4;c.beginPath();c.arc(0,0,17,0,TAU);c.stroke();
+  }else if(id==='pass_tower_ash'){
+   // Swept pressure-bulkheads and paired heat vents echo the swallow companion.
+   polygon(c,[[-33,-25],[-17,-22],[-8,-29],[9,-29],[18,-23],[32,-25],[27,-13],[33,-5],[33,7],[27,14],[32,27],[16,24],[9,29],[-9,29],[-18,24],[-33,27],[-27,14],[-33,7],[-33,-5],[-27,-13]],'#232127','#edd6b7',1.5);
+   for(const flip of [-1,1]){
+    c.save();c.scale(1,flip);
+    polygon(c,[[-29,-23],[-16,-21],[-8,-27],[9,-27],[17,-22],[28,-23],[21,-17],[10,-18],[3,-22],[-4,-22],[-12,-17],[-22,-17]],'#cfb498','#3c3033',1);
+    polygon(c,[[-23,-12],[-14,-17],[-8,-14],[-13,-9],[-22,-7]],'#87443c','#ed916a',1.1);
+    polygon(c,[[15,-17],[23,-11],[22,-7],[13,-9],[10,-14]],'#87443c','#ed916a',1.1);
+    c.fillStyle='#ffae82';c.fillRect(-24,-12,4,2);c.fillRect(19,-11,4,2);
+    c.restore();
+   }
+   c.strokeStyle='#493136';c.lineWidth=4;c.beginPath();c.arc(0,0,17,0,TAU);c.stroke();
+  }else if(id==='pass_tower_frost'){
+   // A four-footed ice seal with large negative spaces between ram blocks.
+   polygon(c,[[-33,0],[-18,-26],[17,-26],[33,0],[17,26],[-18,26]],'#142842','#b8dce1',1.55);
+   polygon(c,[[-28,0],[-15,-21],[14,-21],[28,0],[14,21],[-15,21]],'#243d55','#7ab0b9',1.5);
+   for(const v of [[1,1],[-1,1],[1,-1],[-1,-1]]){
+    c.save();c.scale(v[0],v[1]);
+    polygon(c,[[15,-17],[20,-28],[29,-27],[32,-19],[25,-9],[20,-9]],'#94aab9','#e5f5f7',1.25);
+    polygon(c,[[20,-25],[26,-25],[29,-20],[24,-13],[21,-14]],'#537383','#18283c',1);
+    c.fillStyle=color;c.fillRect(22,-19,5,2);
+    c.restore();
+   }
+   c.strokeStyle='#102337';c.lineWidth=5;c.beginPath();c.arc(0,0,16,0,TAU);c.stroke();
   }else{
    // Broken rangefinder shell with open spaces at three swept arrays.
-   polygon(c,[[0,-28],[11,-17],[25,-17],[31,-5],[23,8],[26,23],[11,26],[0,18],[-14,26],[-29,22],[-26,7],[-33,-4],[-26,-18],[-12,-17]],'#233e4b','#a9d5dd');
+   polygon(c,[[0,-28],[11,-17],[25,-17],[31,-5],[23,8],[26,23],[11,26],[0,18],[-14,26],[-29,22],[-26,7],[-33,-4],[-26,-18],[-12,-17]],'#282b50','#ceb2a9');
    for(let i=0;i<3;i++){
     c.save();c.rotate(i*TAU/3);
-    polygon(c,[[-20,-20],[-10,-25],[-5,-20],[-9,-13],[-18,-12],[-25,-17]],'#a9bdc3','#273b48');
-    polygon(c,[[3,-30],[12,-26],[14,-21],[8,-20],[3,-25]],'#638a9f','#bfdce5');
+    polygon(c,[[-20,-20],[-10,-25],[-5,-20],[-9,-13],[-18,-12],[-25,-17]],'#a697b4','#393151');
+    polygon(c,[[3,-30],[12,-26],[14,-21],[8,-20],[3,-25]],'#60587d','#ead29d');
     c.fillStyle=color;c.fillRect(-19,-18,7,1.5);
     c.restore();
    }
-   c.strokeStyle='#071a27';c.lineWidth=4;c.beginPath();c.arc(0,0,18,0,TAU);c.stroke();
+   c.strokeStyle='#18182f';c.lineWidth=4;c.beginPath();c.arc(0,0,18,0,TAU);c.stroke();
   }
  }finally{c.restore();}
 }
@@ -74,12 +100,22 @@ function drawPassBody(c,id){
    c.fillStyle='#9b6140';c.fillRect(-9,-7,18,3);c.fillRect(-9,4,18,3);
    c.fillStyle='#efac61';c.fillRect(-6,-3,12,5);
    c.fillStyle='#fff1c1';c.fillRect(-4,-2,8,2);
+  }else if(id==='pass_tower_ash'){
+   polygon(c,[[-16,-7],[-10,-15],[8,-13],[17,-7],[17,7],[8,13],[-10,15],[-16,7]],'#4b3033','#e8cdb3',1.7);
+   polygon(c,[[-12,-5],[-6,-11],[7,-10],[12,-5],[9,0],[12,5],[7,10],[-6,11],[-12,5]],'#25252b','#d18d72',1.2);
+   polygon(c,[[-7,-3],[1,-6],[8,0],[1,6],[-7,3],[-3,0]],'#ec6c49','#ffe2bf',1);
+   c.fillStyle='#fff0d5';c.fillRect(-5,-1,8,2);
+  }else if(id==='pass_tower_frost'){
+   polygon(c,[[-16,0],[-8,-14],[8,-14],[16,0],[8,14],[-8,14]],'#233b56','#daeef0',1.65);
+   polygon(c,[[-11,0],[-5,-9],[5,-9],[11,0],[5,9],[-5,9]],'#284f68','#7adbd8',1.2);
+   polygon(c,[[-6,0],[0,-6],[6,0],[0,6]],'#a6eadf','#ecfffa',1.15);
+   c.fillStyle='#d0f4ef';c.fillRect(-13,-1,3,2);c.fillRect(10,-1,3,2);
   }else{
-   polygon(c,[[0,-17],[15,-8],[16,10],[0,16],[-16,10],[-15,-8]],'#263742','#c4e5e7',1.65);
-   polygon(c,[[0,-12],[10,-5],[10,7],[0,12],[-10,7],[-10,-5]],'#263a55','#82d2e2',1.25);
-   polygon(c,[[0,-10],[6,-3],[4,7],[-2,10],[-6,1]],'#b7fff6','#e8fffc');
-   polygon(c,[[0,-10],[-1,-1],[4,7],[6,-3]],'#4bbeca');
-   c.fillStyle='#aedee0';c.fillRect(-13,5,3,2);c.fillRect(10,5,3,2);
+   polygon(c,[[0,-17],[15,-8],[16,10],[0,16],[-16,10],[-15,-8]],'#2f2948','#f1c893',1.65);
+   polygon(c,[[0,-12],[10,-5],[10,7],[0,12],[-10,7],[-10,-5]],'#42335d','#d9a47b',1.25);
+   polygon(c,[[0,-10],[6,-3],[4,7],[-2,10],[-6,1]],'#ffecb8','#fff9de');
+   polygon(c,[[0,-10],[-1,-1],[4,7],[6,-3]],'#c98955');
+   c.fillStyle='#f4d096';c.fillRect(-13,5,3,2);c.fillRect(10,5,3,2);
   }
  }finally{c.restore();}
  return true;

@@ -75,7 +75,7 @@ async function main() {
                 await modal.waitFor({state:'visible'});
                 const panel = await modal.locator('.theme-picker').boundingBox();
                 assert.ok(panel.y >= 0 && panel.y + panel.height <= height, 'picker panel fits the viewport');
-                assert.equal(await modal.locator('[data-theme]').count(),7);
+                assert.equal(await modal.locator('[data-theme]:not([data-theme^="pass_"])').count(),7);
                 assert.ok(await modal.locator(".theme-choice-desc").evaluateAll(nodes => nodes.every(node => node.getBoundingClientRect().bottom <= node.closest(".theme-choice").getBoundingClientRect().bottom)), "descriptions fit their cards");
                 const locked = modal.locator('[data-theme=snow]');
                 assert.ok(await locked.isDisabled());

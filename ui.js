@@ -665,7 +665,7 @@ function buildCompanionsUI() {
     };
     const skinLabel = document.getElementById('comp-tab-active-skin');
     if (skinLabel && typeof COMPANION_SKIN_DATABASE !== 'undefined') {
-        const skin = COMPANION_SKIN_DATABASE[game.activeCompanionSkin || 'default_tech'] || COMPANION_SKIN_DATABASE.default_tech;
+        const skin = COMPANION_SKIN_DATABASE[activeOwnedCompanionSkin()] || COMPANION_SKIN_DATABASE.default_tech;
         if (skin) skinLabel.textContent = skin.emoji + ' ' + localizeGameContent(skin.name);
         const heading = skinLabel.previousElementSibling;
         if (heading) heading.textContent = l[23];
@@ -897,7 +897,7 @@ function boxTowerSkinIds(){
 function hasTowerSkin(id){
     const def=typeof SKIN_DATABASE!=='undefined'?SKIN_DATABASE[id]:null;
     if(!def||typeof game==='undefined')return false;
-    if(def.passOnly)return !!window.MetaRuntime?.ownedPassSkins?.().includes(id);
+    if(def.passOnly)return ownsPassCosmetic(id);
     return game.ownedSkins?.includes(id)===true;
 }
 
@@ -906,6 +906,45 @@ function hasTowerSkin(id){
 function activeOwnedTowerSkin(){
     const saved=typeof game!=='undefined'?game.activeSkin:null;
     return saved&&hasTowerSkin(saved)?saved:'default_cyber';
+}
+
+function ownsPassCosmetic(id){
+    return window.MetaRuntime?.ownsPassCosmetic?.(id)===true;
+}
+function hasCompanionSkin(id){
+    const def=typeof COMPANION_SKIN_DATABASE!=='undefined'?COMPANION_SKIN_DATABASE[id]:null;
+    return !!def&&(def.passOnly?ownsPassCosmetic(id):game?.ownedCompanionSkins?.includes(id)===true);
+}
+function boxCompanionSkinIds(){
+    return Object.keys(COMPANION_SKIN_DATABASE).filter(id=>!COMPANION_SKIN_DATABASE[id].passOnly);
+}
+function activeOwnedCompanionSkin(){
+    const id=game?.activeCompanionSkin;
+    return id&&hasCompanionSkin(id)?id:'default_tech';
+}
+function canSelectTheme(id){
+    const def=typeof THEME_DEFS!=='undefined'&&Object.hasOwn(THEME_DEFS,id)?THEME_DEFS[id]:null;
+    return !!def&&(def.passOnly?ownsPassCosmetic(id):game.highestWave>=def.reqWave);
+}
+function activeOwnedTheme(){
+    const id=game?.settings?.activeTheme;
+    const def=typeof THEME_DEFS!=='undefined'&&Object.hasOwn(THEME_DEFS,id)?THEME_DEFS[id]:null;
+    return def&&(!def.passOnly||ownsPassCosmetic(id))?id:'cyber';
+}
+function cosmeticName(def){
+    return def.localizedNames?.[getGameLanguage()]||localizeGameContent(def.name);
+}
+function equipPassSet(tier){
+    const cosmetics=window.MetaConfig?.season.cosmetics.filter(c=>c.track==='premium'&&c.tier===tier)||[];
+    if(cosmetics.length!==3||cosmetics.some(c=>!ownsPassCosmetic(c.id)))return false;
+    const ids=Object.fromEntries(cosmetics.map(c=>[c.kind,c.id]));
+    if(!canSelectTheme(ids.theme)||!hasTowerSkin(ids.tower)||!hasCompanionSkin(ids.companion))return false;
+    if(typeof GameModeRuntime.isStoryActive==='function'&&GameModeRuntime.isStoryActive())return false;
+    game.settings.activeTheme=ids.theme;
+    game.activeSkin=ids.tower;
+    game.activeCompanionSkin=ids.companion;
+    buildInventoryUI();buildCompanionsUI();saveGame(true);
+    return true;
 }
 
 function seasonSkinLock(skin){
@@ -930,9 +969,11 @@ function updateLootboxCollectionCounters() {
     const boxes=boxTowerSkinIds(), ownedBoxSkins=boxes.filter(hasTowerSkin).length;
     const skinsFull=boxes.length>0&&ownedBoxSkins>=boxes.length;
 
-    const totalCompSkins = Object.keys(typeof COMPANION_SKIN_DATABASE !== 'undefined' ? COMPANION_SKIN_DATABASE : {}).length;
-    const ownedCompSkins = game.ownedCompanionSkins.filter(id => typeof COMPANION_SKIN_DATABASE !== 'undefined' && COMPANION_SKIN_DATABASE[id]).length;
-    const compSkinsFull = totalCompSkins > 0 && ownedCompSkins >= totalCompSkins;
+    const allCompSkins = Object.keys(COMPANION_SKIN_DATABASE);
+    const totalCompSkins = allCompSkins.length;
+    const ownedCompSkins = allCompSkins.filter(hasCompanionSkin).length;
+    const compBoxIds=boxCompanionSkinIds(), ownedCompBox=compBoxIds.filter(hasCompanionSkin).length;
+    const compSkinsFull = compBoxIds.length > 0 && ownedCompBox >= compBoxIds.length;
 
     setElText('owned-items-count', `${ownedItems}/${totalItems}`);
     setElText('inv-gear-header-count', `${ownedItems}/${totalItems}`);
@@ -945,8 +986,8 @@ function updateLootboxCollectionCounters() {
     setElText('lootbox-skin-badge', skinsFull ? 'TAMAMLANDI ✓' : `Koleksiyon: ${ownedBoxSkins}/${boxes.length}`);
     setElText('lootbox-skin-progress-info', skinsFull ? `Kutudaki tüm kule görünümleri açıldı (${ownedBoxSkins} / ${boxes.length})` : `Kutudaki kule görünümleri: ${ownedBoxSkins} / ${boxes.length} (Kalan: ${boxes.length-ownedBoxSkins})`);
 
-    setElText('lootbox-compskin-badge', compSkinsFull ? 'TAMAMLANDI ✓' : `Koleksiyon: ${ownedCompSkins}/${totalCompSkins}`);
-    setElText('lootbox-compskin-progress-info', compSkinsFull ? `🎉 Tüm Yoldaş Skinleri Açıldı! (${ownedCompSkins} / ${totalCompSkins})` : `Açılan Yoldaş Skini: ${ownedCompSkins} / ${totalCompSkins} (Kalan: ${totalCompSkins - ownedCompSkins})`);
+    setElText('lootbox-compskin-badge', compSkinsFull ? 'TAMAMLANDI ✓' : `Koleksiyon: ${ownedCompBox}/${compBoxIds.length}`);
+    setElText('lootbox-compskin-progress-info', compSkinsFull ? `🎉 Tüm Yoldaş Skinleri Açıldı! (${ownedCompBox} / ${compBoxIds.length})` : `Açılan Yoldaş Skini: ${ownedCompBox} / ${compBoxIds.length} (Kalan: ${compBoxIds.length - ownedCompBox})`);
 
     const btnItem1 = document.getElementById('btn-open-item-1'), btnItem5 = document.getElementById('btn-open-item-5');
     if (btnItem1 && btnItem5) {
@@ -1087,8 +1128,8 @@ function openSkinBox(count) {
 function openCompanionSkinBox(count) {
     if (![1, 5].includes(count) || !game || !Number.isFinite(game.crystals)) return;
     if (!Array.isArray(game.ownedCompanionSkins)) game.ownedCompanionSkins = ['default_tech'];
-    const totalCompSkins = Object.keys(COMPANION_SKIN_DATABASE || {}).length;
-    const ownedCompSkins = game.ownedCompanionSkins.filter(id => COMPANION_SKIN_DATABASE && COMPANION_SKIN_DATABASE[id]).length;
+    const boxIds=boxCompanionSkinIds();
+    const totalCompSkins=boxIds.length, ownedCompSkins=boxIds.filter(hasCompanionSkin).length;
     if (totalCompSkins > 0 && ownedCompSkins >= totalCompSkins) {
         showToast(`🎉 Tüm Yoldaş Skinlerini (${ownedCompSkins}/${totalCompSkins}) zaten açtın!`);
         updateLootboxCollectionCounters();
@@ -1101,7 +1142,7 @@ function openCompanionSkinBox(count) {
 
     let droppedEntries = [];
     let refundCrystals = 0;
-    const allCompSkins = Object.values(COMPANION_SKIN_DATABASE).filter(s => s.id !== 'default_tech');
+    const allCompSkins = boxIds.filter(id=>id!=='default_tech').map(id=>COMPANION_SKIN_DATABASE[id]);
 
     for (let i = 0; i < count; i++) {
         const roll = Math.random() * 100;
@@ -1209,8 +1250,8 @@ function revealLootboxCards() {
         const boxIds=boxTowerSkinIds();
         isCollectionMaxed=boxIds.length>0&&boxIds.every(hasTowerSkin);
     } else if (boxType === 'compskin') {
-        const total = Object.keys(COMPANION_SKIN_DATABASE || {}).length;
-        isCollectionMaxed = total > 0 && (game.ownedCompanionSkins || []).length >= total;
+        const boxIds=boxCompanionSkinIds();
+        isCollectionMaxed=boxIds.length>0&&boxIds.every(hasCompanionSkin);
     }
 
     if (reopenBtn) reopenBtn.disabled = isCollectionMaxed;
@@ -1315,7 +1356,7 @@ function selectTowerSkin(skinId) {
         !hasTowerSkin(skinId)) return;
     game.activeSkin = skinId;
     const skin = SKIN_DATABASE[skinId];
-    showToast(localizeGameMessage(`Kule Skini Kuşanıldı: ${skin.emoji} ${skin.name}`));
+    showToast(localizeGameMessage(`Kule Skini Kuşanıldı: ${skin.emoji} ${cosmeticName(skin)}`));
     buildInventoryUI(); saveGame(true);
 }
 
@@ -1324,10 +1365,10 @@ function selectCompanionSkin(skinId) {
     if (!Array.isArray(game.ownedCompanionSkins)) game.ownedCompanionSkins = ['default_tech'];
     if (!COMPANION_SKIN_DATABASE || typeof skinId !== 'string' ||
         !Object.prototype.hasOwnProperty.call(COMPANION_SKIN_DATABASE, skinId) ||
-        !game.ownedCompanionSkins.includes(skinId)) return;
+        !hasCompanionSkin(skinId)) return;
     game.activeCompanionSkin = skinId;
     const cSkin = COMPANION_SKIN_DATABASE[skinId];
-    showToast(localizeGameMessage(`Yoldaş Skini Kuşanıldı: ${cSkin.emoji} ${cSkin.name}`));
+    showToast(localizeGameMessage(`Yoldaş Skini Kuşanıldı: ${cSkin.emoji} ${cosmeticName(cSkin)}`));
     buildInventoryUI(); buildCompanionsUI(); saveGame(true);
 }
 
@@ -1521,7 +1562,7 @@ function buildInventoryUI() {
         if (skinsListEl) {
             skinsListEl.innerHTML = allSkins.map(skin => {
                 const owned=hasTowerSkin(skin.id), isActive=activeId===skin.id, rb = getRarityBadge(skin.rarity);
-                return `<div onclick="${owned ? `selectTowerSkin('${skin.id}')` : ''}" class="${owned ? 'cursor-pointer hover:border-amber-500/50' : 'opacity-45 cursor-not-allowed'} p-2.5 rounded-xl border ${isActive ? 'border-amber-400 bg-amber-500/10' : 'border-slate-800 bg-slate-900/50'} transition flex flex-col justify-between"><div class="flex items-center justify-between mb-1"><span class="px-1.5 py-0.5 rounded text-[8px] font-tech font-bold border ${rb.cls}">${rb.text}</span><span class="text-[9px] font-tech font-bold ${isActive ? 'text-amber-300' : (owned ? 'text-emerald-400' : 'text-slate-500')}">${isActive ? 'AKTİF' : (owned ? 'SAHİP' : seasonSkinLock(skin))}</span></div><div class="flex items-center gap-2 my-1"><canvas id="skin-preview-${skin.id}" width="52" height="52" class="w-[46px] h-[46px] rounded-lg bg-slate-950/80 border border-white/10 shrink-0"></canvas><div class="min-w-0"><div class="font-tech font-bold text-xs text-white truncate">${localizeGameContent(skin.name)}</div><div class="text-[10px] text-slate-400 leading-tight line-clamp-2">${localizeGameContent(skin.desc)}</div></div></div></div>`;
+                return `<div onclick="${owned ? `selectTowerSkin('${skin.id}')` : ''}" class="${owned ? 'cursor-pointer hover:border-amber-500/50' : 'opacity-45 cursor-not-allowed'} p-2.5 rounded-xl border ${isActive ? 'border-amber-400 bg-amber-500/10' : 'border-slate-800 bg-slate-900/50'} transition flex flex-col justify-between"><div class="flex items-center justify-between mb-1"><span class="px-1.5 py-0.5 rounded text-[8px] font-tech font-bold border ${rb.cls}">${rb.text}</span><span class="text-[9px] font-tech font-bold ${isActive ? 'text-amber-300' : (owned ? 'text-emerald-400' : 'text-slate-500')}">${isActive ? 'AKTİF' : (owned ? 'SAHİP' : seasonSkinLock(skin))}</span></div><div class="flex items-center gap-2 my-1"><canvas id="skin-preview-${skin.id}" width="52" height="52" class="w-[46px] h-[46px] rounded-lg bg-slate-950/80 border border-white/10 shrink-0"></canvas><div class="min-w-0"><div class="font-tech font-bold text-xs text-white truncate">${cosmeticName(skin)}</div><div class="text-[10px] text-slate-400 leading-tight line-clamp-2">${localizeGameContent(skin.desc)}</div></div></div></div>`;
             }).join('');
 
             allSkins.forEach(skin => {
@@ -1542,14 +1583,14 @@ function buildInventoryUI() {
     if (typeof COMPANION_SKIN_DATABASE !== 'undefined') {
         const rOrder = typeof RARITY_ORDER !== 'undefined' ? RARITY_ORDER : { rare: 1, super_rare: 2, epic: 3, mythic: 4, legendary: 5 };
         const allCompSkins = Object.values(COMPANION_SKIN_DATABASE).sort((a, b) => (rOrder[b.rarity] || 0) - (rOrder[a.rarity] || 0));
-        const activeCompSkinDef = COMPANION_SKIN_DATABASE[game.activeCompanionSkin] || COMPANION_SKIN_DATABASE.default_tech;
-        if (activeCompSkinDef) setElText('active-compskin-title', `${activeCompSkinDef.emoji} ${activeCompSkinDef.name}`);
+        const activeCompSkinDef = COMPANION_SKIN_DATABASE[activeOwnedCompanionSkin()] || COMPANION_SKIN_DATABASE.default_tech;
+        if (activeCompSkinDef) setElText('active-compskin-title', `${activeCompSkinDef.emoji} ${cosmeticName(activeCompSkinDef)}`);
 
         const compSkinsListEl = document.getElementById('compskins-inventory-list');
         if (compSkinsListEl) {
             compSkinsListEl.innerHTML = allCompSkins.map(cSkin => {
-                const owned = game.ownedCompanionSkins.includes(cSkin.id), isActive = game.activeCompanionSkin === cSkin.id, rb = getRarityBadge(cSkin.rarity);
-                return `<div onclick="${owned ? `selectCompanionSkin('${cSkin.id}')` : ''}" class="${owned ? 'cursor-pointer hover:border-cyan-500/50' : 'opacity-45 cursor-not-allowed'} p-2.5 rounded-xl border ${isActive ? 'border-cyan-400 bg-cyan-500/10' : 'border-slate-800 bg-slate-900/50'} transition flex flex-col justify-between"><div class="flex items-center justify-between mb-1"><span class="px-1.5 py-0.5 rounded text-[8px] font-tech font-bold border ${rb.cls}">${rb.text}</span><span class="text-[9px] font-tech font-bold ${isActive ? 'text-cyan-300' : (owned ? 'text-emerald-400' : 'text-slate-500')}">${isActive ? 'AKTİF' : (owned ? 'SAHİP' : 'KİLİTLİ')}</span></div><div class="flex items-center gap-2 my-1"><canvas id="compskin-preview-${cSkin.id}" width="52" height="52" class="w-[46px] h-[46px] rounded-lg bg-slate-950/80 border border-white/10 shrink-0"></canvas><div class="min-w-0"><div class="font-tech font-bold text-xs text-white truncate">${localizeGameContent(cSkin.name)}</div><div class="text-[10px] text-slate-400 leading-tight line-clamp-2">${localizeGameContent(cSkin.desc)}</div></div></div></div>`;
+                const owned = hasCompanionSkin(cSkin.id), isActive = activeOwnedCompanionSkin() === cSkin.id, rb = getRarityBadge(cSkin.rarity);
+                return `<div onclick="${owned ? `selectCompanionSkin('${cSkin.id}')` : ''}" class="${owned ? 'cursor-pointer hover:border-cyan-500/50' : 'opacity-45 cursor-not-allowed'} p-2.5 rounded-xl border ${isActive ? 'border-cyan-400 bg-cyan-500/10' : 'border-slate-800 bg-slate-900/50'} transition flex flex-col justify-between"><div class="flex items-center justify-between mb-1"><span class="px-1.5 py-0.5 rounded text-[8px] font-tech font-bold border ${rb.cls}">${rb.text}</span><span class="text-[9px] font-tech font-bold ${isActive ? 'text-cyan-300' : (owned ? 'text-emerald-400' : 'text-slate-500')}">${isActive ? 'AKTİF' : (owned ? 'SAHİP' : seasonSkinLock(cSkin))}</span></div><div class="flex items-center gap-2 my-1"><canvas id="compskin-preview-${cSkin.id}" width="52" height="52" class="w-[46px] h-[46px] rounded-lg bg-slate-950/80 border border-white/10 shrink-0"></canvas><div class="min-w-0"><div class="font-tech font-bold text-xs text-white truncate">${cosmeticName(cSkin)}</div><div class="text-[10px] text-slate-400 leading-tight line-clamp-2">${localizeGameContent(cSkin.desc)}</div></div></div></div>`;
             }).join('');
 
             allCompSkins.forEach(cSkin => {
@@ -1864,8 +1905,8 @@ function openThemeModal(opener = document.activeElement) {
         de: ['AKTIV', 'WÄHLEN', 'Welle']
     })[getGameLanguage()] || ['AKTİF', 'SEÇ', 'Dalga'];
     const choices = Object.values(THEME_DEFS).map(theme => {
-        const active = game.settings.activeTheme === theme.id;
-        const unlocked = game.highestWave >= theme.reqWave;
+        const active = activeOwnedTheme() === theme.id;
+        const unlocked = canSelectTheme(theme.id);
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'theme-choice';
@@ -1874,9 +1915,10 @@ function openThemeModal(opener = document.activeElement) {
         button.setAttribute('aria-pressed', String(active));
         button.innerHTML = '<span class="theme-swatch" aria-hidden="true"><i></i></span><span class="theme-choice-copy"><span class="theme-choice-name"></span><span class="theme-choice-desc"></span></span><span class="theme-choice-state"></span>';
         button.querySelector('i').className = theme.icon;
-        button.querySelector('.theme-choice-name').textContent = localizeGameContent(theme.name);
-        button.querySelector('.theme-choice-desc').textContent = localizeGameContent(theme.desc);
-        button.querySelector('.theme-choice-state').textContent = active ? labels[0] : unlocked ? labels[1] : labels[2] + ' ' + theme.reqWave;
+        button.querySelector('.theme-choice-name').textContent = cosmeticName(theme);
+        if (theme.previewColors?.length===2) button.querySelector('.theme-swatch').style.background='linear-gradient(135deg,'+theme.previewColors.join(',')+')';
+        button.querySelector('.theme-choice-desc').textContent = theme.localizedDescriptions?.[getGameLanguage()]||localizeGameContent(theme.desc);
+        button.querySelector('.theme-choice-state').textContent = active ? labels[0] : unlocked ? labels[1] : theme.passOnly ? seasonSkinLock(theme) : labels[2] + ' ' + theme.reqWave;
         button.addEventListener('click', () => selectTheme(theme.id));
         return button;
     });
@@ -1907,8 +1949,7 @@ function handleThemeModalKeydown(event) {
     }
 }
 function selectTheme(id) {
-    const def = Object.hasOwn(THEME_DEFS,id) ? THEME_DEFS[id] : null;
-    if (!def || game.highestWave < def.reqWave) return;
+    if (!canSelectTheme(id)) return;
     game.settings.activeTheme = id;
     saveGame(true);
     openThemeModal();
@@ -2051,7 +2092,7 @@ function applyParsedGameData(parsed) {
     }
     if (typeof COMPANION_SKIN_DATABASE !== 'undefined') {
         game.ownedCompanionSkins = [...new Set(['default_tech', ...game.ownedCompanionSkins.filter(id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(COMPANION_SKIN_DATABASE, id))])];
-        if (!game.ownedCompanionSkins.includes(game.activeCompanionSkin)) game.activeCompanionSkin = 'default_tech';
+        if (!game.ownedCompanionSkins.includes(game.activeCompanionSkin) && !COMPANION_SKIN_DATABASE[game.activeCompanionSkin]?.passOnly) game.activeCompanionSkin = 'default_tech';
     }
     if (typeof COMPANION_DEFS !== 'undefined') {
         for (const key of Object.keys(COMPANION_DEFS)) {

@@ -113,13 +113,13 @@ test('v1 paid ownership and earned rewards migrate without spend, loss, double g
  assert.equal(before.season.legacyFreeCarry,30);assert.equal(before.season.legacyPremiumCarry,72);
  const paid=transact(before,'v2-carry',d=>M.claimSeason(d,now));
 assert.equal(paid.result.parts,102);assert.equal(paid.state.currencies.parca,119);assert.equal(paid.state.currencies.kristal,4250);
- assert.deepEqual(paid.state.passSkins,['pass_relay_copper']);assert.equal(paid.state.season.legacyFreeCarry,0);assert.equal(paid.state.season.legacyPremiumCarry,0);
+ assert.deepEqual(paid.state.passSkins,C.season.cosmetics.filter(c=>c.tier===30).map(c=>c.id));assert.equal(paid.state.season.legacyFreeCarry,0);assert.equal(paid.state.season.legacyPremiumCarry,0);
  assert.deepEqual(M.sanitizeMeta(JSON.parse(JSON.stringify(paid.state)),now),paid.state);
  assert.equal(transact(paid.state,'v2-carry',d=>M.claimSeason(d,now)).ok,false);
  assert.equal(transact(paid.state,'another-attempt',d=>M.claimSeason(d,now)).ok,false);
  assert.equal(M.claimSeason(paid.state,now-40*DAY).ok,false);
  assert.equal(M.rollSeason(paid.state,now+40*DAY),true);
- assert.equal(paid.state.season.premiumUnlocked,false);assert.equal(paid.state.season.xp,0);assert.deepEqual(paid.state.passSkins,['pass_relay_copper']);
+ assert.equal(paid.state.season.premiumUnlocked,false);assert.equal(paid.state.season.xp,0);assert.deepEqual(paid.state.passSkins,C.season.cosmetics.filter(c=>c.tier===30).map(c=>c.id));
 });
 test('both tracks claim once, Premium is entitlement-gated, and cosmetics remain account-scoped',()=>{
  let free=fresh();free.season.xp=1800;
@@ -128,9 +128,32 @@ test('both tracks claim once, Premium is entitlement-gated, and cosmetics remain
  assert.equal(M.claimSeason(first.state,now).ok,false);
  const demo=transact(first.state,'demo-entitlement',d=>{d.season.premiumUnlocked=true;return {ok:true};});assert.equal(demo.ok,true);
  const premium=transact(demo.state,'maxpremium',d=>M.claimSeason(d,now));assert.equal(premium.ok,true);
- assert.equal(premium.state.currencies.parca,585);assert.deepEqual(premium.state.passSkins,['pass_relay_copper','pass_horizon_signal']);
+ assert.equal(premium.state.currencies.parca,585);assert.deepEqual(premium.state.passSkins,C.season.cosmetics.map(c=>c.id));
  assert.equal(M.claimSeason(premium.state,now).ok,false);assert.deepEqual(fresh().passSkins,[]);
  assert.deepEqual(M.sanitizeMeta({passSkins:['unrelated','pass_relay_copper','pass_relay_copper']},now).passSkins,['pass_relay_copper']);
+});
+test('three exact milestone sets are granted atomically, including already claimed Premium saves',()=>{
+ const all=C.season.cosmetics.filter(c=>c.track==='premium');
+ assert.deepEqual([...new Set(all.map(c=>c.tier))],[30,60,100]);
+ let m=fresh();m.season.premiumUnlocked=true;
+ for(const tier of [30,60,100]){
+  const group=all.filter(c=>c.tier===tier);
+  assert.deepEqual(group.map(c=>c.kind),['theme','tower','companion']);
+  m.season.xp=tier*C.season.xpPerTier-1;
+  assert.ok(group.every(c=>!M.seasonSummary(m,now).skins.includes(c.id)));
+  m.season.xp++;
+  const receipt=transact(m,'set:'+tier,d=>M.claimSeason(d,now));
+  assert.equal(receipt.ok,true);
+  assert.ok(group.every(c=>receipt.state.passSkins.includes(c.id)));
+  m=receipt.state;
+ }
+ // Already owned Horizon tower and already redeemed all parts under v0.8.
+ m.passSkins=['pass_relay_copper','pass_horizon_signal'];
+ const recovered=transact(m,'set:existing-player',d=>M.claimSeason(d,now));
+ assert.equal(recovered.ok,true);
+ assert.equal(recovered.result.parts,0,'never duplicate formerly claimed parts');
+ assert.equal(recovered.result.skins.length,8);assert.equal(recovered.state.passSkins.length,10);
+ assert.equal(M.claimSeason(recovered.state,now).ok,false);
 });
 test('browser globals expose same frozen model/config without CommonJS',()=>{
 const window={};const context=vm.createContext({window,Date,BigInt});vm.runInContext(fs.readFileSync(require.resolve('../data/meta-config.js'),'utf8'),context);vm.runInContext(fs.readFileSync(require.resolve('../meta-model.js'),'utf8'),context);assert.equal(window.MetaConfig.equipment.length,32);assert.equal(window.MetaModel.sanitizeMeta(null,now).currencies.kredi,'0');assert.equal(Object.isFrozen(window.MetaConfig),true);

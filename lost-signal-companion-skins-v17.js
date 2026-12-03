@@ -14,7 +14,10 @@ const SKINS=Object.freeze({
  drama_mask:{accent:'#f2c4df',feature:'dual-mask'},
  valkyrie_halo:{accent:'#f4d38e',feature:'guardian-wings'},
  eclipse_crescent:{accent:'#ffd08a',feature:'crescent-sensor'},
- kurt_spirit:{accent:'#9fdcff',feature:'wolf-totem'}
+ kurt_spirit:{accent:'#9fdcff',feature:'wolf-totem'},
+ pass_companion_ash:{accent:'#ff9066',feature:'split-ember-wings',pass:true},
+ pass_companion_frost:{accent:'#9be9e7',feature:'frost-hex-and-skids',pass:true},
+ pass_companion_horizon:{accent:'#f5c688',feature:'open-star-fork',pass:true}
 });
 const ROLE=Object.freeze({laserDrone:'#fb9ea6',frostOrb:'#9adffa',
  missileBot:'#ffc48c',repairDrone:'#83e4bd',plasmaSatellite:'#d1b5ff'});
@@ -139,13 +142,42 @@ function cosmetic(c,id,a,role,t){
  disc(c,-8,0,1.5,role,a,0.7);
  return true;
 }
+function drawPass(c,id,role) {
+ // The outer silhouette, not the hue, differentiates these at field size.
+ if(id==='pass_companion_ash'){
+  // Swept, notched wings frame an ivory heat shield.
+  poly(c,[[-17,-9],[-6,-7],[-3,-3],[7,-5],[16,0],[7,5],[-3,3],[-6,7],[-17,9],[-11,3],[-13,0],[-11,-3]],'#2c262b','#f4dac0',1.35);
+  poly(c,[[-8,-4],[3,-4],[11,0],[3,4],[-8,4],[-4,0]],'#e9d0a8','#181c28',1.0);
+  poly(c,[[-3,-2],[3,-2],[6,0],[3,2],[-3,2],[-1,0]],'#8f473d','#442029',1);
+  mirror(c,[[-15,-6],[-9,-5],[-8,-3],[-12,-3]],'#ff734d','#ff946b',.9);
+  line(c,[[8,-1],[13,0],[8,1]],'#fff2cb',1.3);
+  disc(c,-7,0,1.55,role,'#18151c',.7);
+ }else if(id==='pass_companion_frost'){
+  // Wide hexagon with four detached-looking silver skids and a solid teal lens.
+  mirror(c,[[-11,-10],[-8,-15],[-4,-14],[-3,-10],[-5,-5],[-9,-6]],'#9eabbf','#edfbfd',1);
+  mirror(c,[[6,-8],[10,-13],[13,-11],[12,-5],[9,-4]],'#b7cbd8','#ecfcff',1);
+  poly(c,[[-14,0],[-7,-10],[7,-10],[14,0],[7,10],[-7,10]],'#142b45','#a6dbe7',1.5);
+  poly(c,[[-9,0],[-4,-6],[5,-6],[9,0],[5,6],[-4,6]],'#285868','#6ae8da',1.0);
+  poly(c,[[-4,0],[0,-4],[5,0],[0,4]],'#a3ede6','#fffdf5',.85);
+  line(c,[[-4,-7],[6,-7],[10,-2]],'#dceef5',1.0);
+  disc(c,-9,0,1.45,role,'#111c30',.6);
+ }else{
+  // True open tuning-fork. The backdrop between the prongs remains visible.
+  poly(c,[[-15,-5],[-9,-9],[3,-9],[13,-14],[17,-11],[12,-6],[2,-3],[-4,-2],[-5,0],[-4,2],[2,3],[12,6],[17,11],[13,14],[3,9],[-9,9],[-15,5]],'#343450','#efbd82',1.45);
+  mirror(c,[[5,-8],[13,-13],[16,-11],[11,-7],[7,-6]],'#71648c','#fff0ce',.8);
+  mirror(c,[[10,-10],[15,-11],[13,-8],[10,-8]],'#ffefc4','#f8d898',.85);
+  poly(c,[[-11,0],[-8,-4],[-3,0],[-8,4]],'#fff4db','#c88e62',1);
+  line(c,[[-12,-5],[-8,-7],[-1,-7]],'#a89ccd',1.2);
+  disc(c,-12,0,1.4,role,'#231f33',.65);
+ }
+}
 function drawCompanion(c,skin,key,star,angle,ms){
  if(!c||!Object.prototype.hasOwnProperty.call(SKINS,skin)||
    !Object.prototype.hasOwnProperty.call(ROLE,key))return false;
  const spec=SKINS[skin];
  const level=Math.min(5,Math.max(1,Number(star)||1));
  let t=0;
- try{if(!(root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches))
+ try{if(!(root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches)&&!(spec.pass&&root.Fx?.settings()?.reduced))
    t=Number.isFinite(ms)?ms*.001:0;}catch(_){}
  const direction=Number.isFinite(angle)?angle:0;
  c.save();
@@ -155,8 +187,8 @@ function drawCompanion(c,skin,key,star,angle,ms){
   const scale=1.18*(1+level*.035);
   c.scale(scale,scale);
   c.translate(0,Math.sin(t*2.6)*.45);
-  techPlate(c,spec.accent);
-  cosmetic(c,skin,spec.accent,ROLE[key],t);
+  if(spec.pass){drawPass(c,skin,ROLE[key]);}
+  else {techPlate(c,spec.accent);cosmetic(c,skin,spec.accent,ROLE[key],t);}
   if(level>=4){
    c.strokeStyle=spec.accent;c.lineWidth=.85;c.globalAlpha=.52;
    c.beginPath();c.arc(0,0,17,t*.35,t*.35+PI*.50);c.stroke();

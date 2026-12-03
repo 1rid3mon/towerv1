@@ -5,6 +5,13 @@
 const VARIANTS=['scout','circuit','drone','shield','raider','amber','violet','prism','ice','glacier','snowghost','redrunner','scorpion','cactus','sand','void','nebula','pulse','bubble','butterfly','candy'];
 const BOSSES=['tank_boss','ranged_boss','speed_boss','frost_boss','leviathan'];
 const ids=new Set([...VARIANTS,...BOSSES]);
+// Combat archetypes exist before their first theme-specific art unlock. Route
+// those spawns to a readable painted body instead of the old geometric fallback.
+// Elites use the same mapping; their separate gold rank marker is unchanged.
+const paintedFamily=new Map([
+ ['green','scout'],['tank','shield'],['runner','redrunner'],
+ ['ranged','drone'],['teleporter','amber'],['purple','amber'],['frost','ice']
+]);
 const registry=new Map([...ids].map(id=>[id,Object.freeze({id,body:null,hit:null,phases:null,pivot:[0.5,0.5],scale:1,facing:'up'})]));
 const images=new Map();
 const MAX_CACHE=64;
@@ -50,14 +57,8 @@ function imageFor(src){
 function idFor(enemy){
  if(!enemy)return null;
  if(enemy.type==='boss')return enemy.subType||'leviathan';
- if(enemy.variantId)return enemy.variantId;
- // Elites intentionally skip diversity.decorate(); reuse an existing body sprite,
- // while the gameplay's gold elite marker remains independently visible.
- if(enemy.isElite){
-  const family={green:'scout',tank:'shield',runner:'redrunner',ranged:'drone',teleporter:'amber',frost:'ice'};
-  return family[enemy.subType]||family[enemy.type]||null;
- }
- return null;
+ if(ids.has(enemy.variantId))return enemy.variantId;
+ return paintedFamily.get(enemy.subType)||paintedFamily.get(enemy.type)||null;
 }
 function render(ctx,enemy,tx,ty,timeMs){
  if(!enabled||!ctx||!enemy||!Number.isFinite(enemy.radius)||enemy.radius<=0)return false;

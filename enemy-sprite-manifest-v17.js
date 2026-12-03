@@ -1,4 +1,4 @@
-/* LOST SIGNAL V17 · Gemini-painted game sprites.
+/* LOST SIGNAL V17 · Painted game sprites.
  * Art-only registry; Canvas remains the fallback while an image loads or fails.
  */
 (function(root){'use strict';
@@ -65,10 +65,11 @@
  const query=root.location?.search||'';
  const artMode=/(?:[?&])enemyArt=(classic|legacy)(?:&|$)/.exec(query)?.[1];
  if(artMode!=='classic'){
-   // Existing visual IDs only. Source: three Gemini contact sheets, keyed and
+   // Existing visual IDs only. Contact sheets and individual repaints keyed and
    // fitted separately to preserve silhouettes at phone combat scale.
+   const repaintIds=new Set(['scout','drone']);
    const creatures=[
-     ['scout',1.42],['drone',1.42],['shield',1.43],['raider',1.48],
+     ['scout',1.52],['drone',1.54],['shield',1.43],['raider',1.48],
      ['amber',1.40],['redrunner',1.58],['violet',1.46],['prism',1.44],
      ['glacier',1.46],['snowghost',1.58],['sand',1.56],['void',1.50],
      ['nebula',1.48],['pulse',1.46],['bubble',1.40],['butterfly',1.57],['candy',1.45]
@@ -79,7 +80,8 @@
      ['leviathan',1.46,[1.14,1.29]]
    ];
    for(const [id,scale,phaseIntensity] of [...creatures,...bosses]){
-     sprites.register({id,body:'assets/enemies/v17/gemini/'+id+'.webp',
+     const folder=repaintIds.has(id)?'repaint':'gemini';
+     sprites.register({id,body:'assets/enemies/v17/'+folder+'/'+id+'.webp',
        facing:'down',scale,phaseIntensity,preferred:true});
    }
  }

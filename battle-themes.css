@@ -29,7 +29,10 @@
 .theme-choice[data-theme=desert] {--swatch:#f0c575}
 .theme-choice[data-theme=space] {--swatch:#a792e7}
 .theme-choice[data-theme=bubblegum] {--swatch:#f7a4d9}
-.theme-swatch {display:grid;place-items:center;width:30px;height:33px;color:var(--swatch);border-radius:7px;border:1px solid var(--swatch);background:linear-gradient(145deg,var(--swatch),#0c2236 48%)}
+.theme-choice[data-theme=pass_theme_ash] {--swatch:#c47c67;--swatch-ground:#39282c}
+.theme-choice[data-theme=pass_theme_frost] {--swatch:#8cc8c6;--swatch-ground:#1b4252}
+.theme-choice[data-theme=pass_theme_horizon] {--swatch:#d2ac79;--swatch-ground:#3b3254}
+.theme-swatch {display:grid;place-items:center;width:30px;height:33px;color:var(--swatch);border-radius:7px;border:1px solid var(--swatch);background:linear-gradient(145deg,var(--swatch),var(--swatch-ground,#0c2236) 48%)}
 .theme-choice-copy {display:grid;gap:3px}
 .theme-choice-name {font-size:14px;font-weight:700}
 .theme-choice-desc {color:#aac2d4;font-size:12px;line-height:1.35}

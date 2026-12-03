@@ -103,16 +103,17 @@
         function displayValue(kind, actual) {
             const current = settings();
             if (current.reduced || current.effectiveIntensity === 'low') return actual;
-            return Math.max(0, actual - (pending[kind] || 0));
+            const visible=actual - (pending[kind] || 0);
+            return visible>1e-9?visible:0;
         }
         function reward(kind, value, x, y, boss) {
             const current = settings();
             if (!Number.isFinite(value) || value <= 0 || current.reduced || current.effectiveIntensity === 'low') return;
-            const count = boss ? Math.min(12, Math.ceil(value)) : 1;
+            const count = boss ? Math.min(6, Math.ceil(value)) : 1;
             for (let i = 0; i < count; i++) {
                 const amount = value / count;
-                const merged = drops.size >= 40 ? Array.from(drops).find(d => d.kind === kind) : null;
-                if (merged) { merged.value += amount; merged.size = 1.4; pending[kind] += amount; continue; }
+                const merged = drops.size >= 16 ? Array.from(drops).find(d => d.kind === kind) : null;
+                if (merged) { merged.value += amount; merged.size = 1.2; pending[kind] += amount; continue; }
                 const drop = dropPool.acquire();
                 if (!drop) continue; // At budget: show credited value immediately.
                 const angle = boss ? i / count * Math.PI * 2 : random() * Math.PI * 2;
@@ -182,11 +183,11 @@
             if (settings().reduced) return;
             for (const d of drops) {
                 if (!takeBudget()) break;
-                const size = (d.kind === 'gold' ? 5 : 6) * d.size * Math.min(1, d.age / .12);
+                const size = (d.kind === 'gold' ? 3.5 : 5) * d.size * Math.min(1, d.age / .12);
                 ctx.save(); ctx.translate(d.x, d.y);
                 ctx.fillStyle = d.kind === 'gold' ? '#f6bd66' : '#69e9f1';
                 ctx.strokeStyle = '#e9fdff'; ctx.lineWidth = 1;
-                ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 7;
+                ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 3;
                 ctx.beginPath();
                 if (d.kind === 'gold') ctx.arc(0, 0, size, 0, Math.PI * 2);
                 else { ctx.moveTo(0, -size); ctx.lineTo(size * .8, 0); ctx.lineTo(0, size); ctx.lineTo(-size * .8, 0); ctx.closePath(); }

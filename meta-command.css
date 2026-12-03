@@ -489,3 +489,21 @@ html[data-meta-reduced=true] .signal-wave-track > i {transition:none}
   gap:7px;
   background:#183438;
 }
+
+
+/* Fit label and tap target inside the same quiet instrument panel. */
+body.meta-command-active > #meta-command-rail{
+ background:#12212deb;border-color:#88a0b12e;box-shadow:0 4px 12px #0004;border-radius:10px;overflow-x:hidden;
+}
+body.meta-command-active > #meta-command-rail > button{
+ width:100%;padding-inline:1px;gap:2px;color:#c2d0d8;white-space:normal;line-height:1.08;border-radius:6px;
+}
+#meta-command-rail .command-nav-icon{height:20px;color:#acbdc8}
+#meta-command-rail > #command-theme-button .command-nav-icon{color:#acbdc8}
+#meta-command-rail .command-nav-icon svg{width:19px;height:19px}
+#meta-command-rail > button > span:last-child{max-width:100%;overflow-wrap:normal}
+@media (orientation:landscape) and (max-height:500px) and (max-width:1049px){
+ body.meta-command-active{--field-dock-left:max(82px,calc(env(safe-area-inset-left) + 82px))}
+ body.meta-command-active #meta-command-rail{width:68px}
+}
+#meta-command-rail > button > span:last-child{overflow-wrap:anywhere}

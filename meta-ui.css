@@ -522,3 +522,16 @@ html[data-meta-reduced=true] #meta-overlay .meta-crate-ledger::after{animation:n
  #meta-center .meta-season-page .meta-reward-cell{min-height:76px}
  #meta-overlay.meta-season-preview .meta-season-emblem{width:64px;height:64px;margin-bottom:4px}
 }
+
+/* Milestone sets group the three cosmetics without changing the reward track. */
+#meta-center .meta-reward-cell[data-pass-set]{min-width:156px;border-color:color-mix(in srgb,var(--pass-set-accent),transparent 44%);padding:6px}
+#meta-center .meta-set-title{color:var(--pass-set-accent);text-align:center;line-height:1.15;font-size:13px}
+#meta-center .meta-set-pieces{list-style:none;padding:0;margin:0;width:100%;display:grid;gap:2px}
+#meta-center .meta-set-pieces li{display:grid;grid-template-columns:minmax(40px,auto) 1fr;gap:4px;align-items:baseline;text-align:left;padding:2px 3px;border-top:1px solid #826f6a5e}
+#meta-center .meta-set-pieces li small{color:#b0c6d0;font-size:12px}
+#meta-center .meta-set-pieces li span{font-size:12px;overflow-wrap:anywhere}
+#meta-center .meta-pass-set-jumps{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:4px}
+#meta-center .meta-pass-set-jumps button{min-height:44px;min-width:44px;font-size:12px}
+#meta-center [data-equip-pass-set]{min-height:44px;min-width:44px}
+#meta-center .meta-set-preview{display:block;width:100%;height:auto;max-height:56px;border-radius:4px;border:1px solid #86a2b247;object-fit:cover;background:#0c1a24}
+#meta-center .meta-season-page .meta-reward-cell .meta-set-title{color:var(--pass-set-accent)}

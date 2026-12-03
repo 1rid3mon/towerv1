@@ -553,23 +553,62 @@ const seasonWords={
   earned:'niveles con premio',carry:'Transferido del pase anterior',noCheckout:'Prémium no está a la venta. Se conservan los desbloqueos de esta temporada.',
   active:'Prémium abierto esta temporada',skin:'aspecto de torre',skins:['Relé de cobre','Faro del Horizonte Perdido']}
 };
+const passSetWords={
+ tr:{name:['Kül Hattı','Ayaz İstasyonu','Yitik Ufuk'],kind:{theme:'Tema',tower:'Kule',companion:'Yoldaş'},equip:'Seti tak',equipped:'Set takıldı',count:'görünüm'},
+ en:{name:['Ash Line','Frost Station','Lost Horizon'],kind:{theme:'Theme',tower:'Tower',companion:'Companion'},equip:'Equip set',equipped:'Set equipped',count:'cosmetics'},
+ es:{name:['Línea de ceniza','Estación helada','Horizonte perdido'],kind:{theme:'Tema',tower:'Torre',companion:'Compañero'},equip:'Equipar conjunto',equipped:'Conjunto equipado',count:'aspectos'},
+ de:{name:['Aschelinie','Froststation','Verlorener Horizont'],kind:{theme:'Design',tower:'Turm',companion:'Begleiter'},equip:'Set anlegen',equipped:'Set angelegt',count:'Designs'}
+};
+const passSetStyle={ash:{index:0,accent:'#f58c73'},frost:{index:1,accent:'#8bdbd8'},horizon:{index:2,accent:'#edc478'}};
+function passSetName(c,sets){return sets.name[passSetStyle[c.set].index];}
+function passCosmeticLabel(c,words){
+ const lookup=c.kind==='theme'?(typeof THEME_DEFS!=='undefined'&&THEME_DEFS):c.kind==='companion'?(typeof COMPANION_SKIN_DATABASE!=='undefined'&&COMPANION_SKIN_DATABASE):(typeof SKIN_DATABASE!=='undefined'&&SKIN_DATABASE);
+ const def=lookup?.[c.id];
+ return def&&typeof cosmeticName==='function'?cosmeticName(def):c.track==='free'?words.skins[0]:words.skins[1];
+}
+const passSetPreviews=new Map();
+function passSetPreview(group){
+ const set=group[0].set,ids=Object.fromEntries(group.map(c=>[c.kind,c.id]));
+ const preview=el('canvas',null,'meta-set-preview');preview.width=218;preview.height=84;
+ preview.setAttribute('aria-hidden','true');
+ const c=preview.getContext('2d');
+ if(!c)return preview;
+ let cached=passSetPreviews.get(set);
+ if(!cached){
+  cached=el('canvas');cached.width=preview.width;cached.height=preview.height;
+  const art=cached.getContext('2d');
+  if(!art||!window.TowerPremiumThemes?.draw(art,ids.theme,cached.width,cached.height))return preview;
+  if(typeof drawCustomTowerSkin==='function'){
+   art.save();art.translate(87,48);art.scale(.72,.72);
+   drawCustomTowerSkin(art,ids.tower,-.55,0,1,0);
+   art.restore();
+  }
+  art.save();art.translate(151,37);art.scale(.78,.78);
+  window.TowerCompanionSkinsV17?.drawCompanion(art,ids.companion,'laserDrone',1,-.55,0);
+  art.restore();
+  passSetPreviews.set(set,cached);
+ }
+ c.drawImage(cached,0,0);
+ return preview;
+}
 function passInfo(m,now=Date.now()){
  const config=C().season,language=typeof getGameLanguage==='function'?getGameLanguage():'tr',words=seasonWords[language]||seasonWords.tr;
  const summary=window.MetaModel.seasonSummary(m,now),s=summary.season,tier=summary.level,full=tier>=config.tiers;
  const step=full?config.xpPerTier:s.xp%config.xpPerTier;
  const number=value=>new Intl.NumberFormat(language).format(value||0);
- return {config,words,summary,s,tier,full,step,number};
+ return {config,words,sets:passSetWords[language]||passSetWords.tr,summary,s,tier,full,step,number};
 }
 function showSeasonPreview(){
  mount();if(overlay.open)return;
- const {words,config,summary,number}=passInfo(state());
+ const {words,sets,config,summary,number}=passInfo(state());
  const reward=el('article',null,'meta-season-feature');
  reward.append(itemArt('part','#e6b578','meta-season-emblem meta-painted-item'),el('h3',words.title+' · '+number(config.tiers)));
  const table=el('dl',null,'meta-pass-preview-facts'),free=Object.keys(config.freeRewards).length;
  for(const track of ['free','premium']){
-  const cell=el('div'),cosmetic=config.cosmetics.find(c=>c.track===track),skinIndex=config.cosmetics.indexOf(cosmetic);
+  const cell=el('div'),rewards=config.cosmetics.filter(c=>c.track===track&&(track==='free'||c.kind==='theme'));
   const count=track==='free'?free:config.tiers;
-  cell.append(el('dt',words[track]),el('dd',number(count)+' / '+number(config.tiers)+' '+words.earned),el('dd',words.tier+' '+cosmetic.tier+' · '+words.skins[skinIndex]));
+  cell.append(el('dt',words[track]),el('dd',number(count)+' / '+number(config.tiers)+' '+words.earned));
+  for(const reward of rewards)cell.append(el('dd',words.tier+' '+reward.tier+' · '+(reward.set?passSetName(reward,sets):passCosmeticLabel(reward,words))));
   table.append(cell);
  }
  reward.append(table,el('p',summary.season.premiumUnlocked?words.active:words.noCheckout,'meta-pass-notice'));
@@ -577,7 +616,7 @@ function showSeasonPreview(){
  overlay.classList.add('meta-season-preview');
 }
 function renderSeason(m){
- const {config,s,words,summary,tier,full,step,number}=passInfo(m);
+ const {config,s,words,sets,summary,tier,full,step,number}=passInfo(m);
  const header=el('section',null,'meta-season-summary'),copy=el('div',null,'meta-season-copy'),next=el('div',null,'meta-season-next');
  body.classList.add('meta-season-page');
  copy.append(el('strong',words.title),el('span',words.tier+' '+tier+' / '+config.tiers));
@@ -596,26 +635,62 @@ function renderSeason(m){
   row.dataset.track=track;row.append(heading);
   rail.setAttribute('role','group');rail.setAttribute('aria-label',words[track]);rail.tabIndex=0;
   let anchor=null,upcoming=null,last=null;
-  const cosmetic=config.cosmetics.find(c=>c.track===track);
+  const byTier=new Map();
+  for(const cosmetic of config.cosmetics.filter(c=>c.track===track)){
+   if(!byTier.has(cosmetic.tier))byTier.set(cosmetic.tier,[]);
+   byTier.get(cosmetic.tier).push(cosmetic);
+  }
   for(let i=1;i<=config.tiers;i++){
-   const amount=window.MetaModel.seasonRewardAt(track,i),skin=cosmetic?.tier===i?cosmetic:null;
-   const skinOwned=skin&&m.passSkins?.includes(skin.id),key=!amount&&!skin?'empty':!unlocked?'passLock':i<=claimed&&(!skin||skinOwned)?'claimed':i<=tier?'unclaimed':'tierLock';
-   const cell=el('article',null,'meta-reward-cell'),skinLabel=skin?words.skins[config.cosmetics.indexOf(skin)]:'';
-   cell.dataset.status=key;cell.dataset.tier=String(i);cell.dataset.claimed=String(key==='claimed');cell.dataset.ready=String(key==='unclaimed');cell.dataset.reward=String(!!amount||!!skin);
-   cell.setAttribute('aria-label',[words.tier+' '+i,amount?number(amount)+' '+words.parts:'',skinLabel,words[key]].filter(Boolean).join(' · '));
+   const amount=window.MetaModel.seasonRewardAt(track,i),cosmetics=byTier.get(i)||[],set=cosmetics[0]?.set;
+   const owned=cosmetics.every(c=>m.passSkins?.includes(c.id)),reward=amount>0||cosmetics.length>0;
+   const key=!reward?'empty':i<=claimed&&owned?'claimed':!unlocked?'passLock':i<=tier?'unclaimed':'tierLock';
+   const cell=el('article',null,'meta-reward-cell');
+   const names=cosmetics.map(c=>passCosmeticLabel(c,words));
+   cell.dataset.status=key;cell.dataset.tier=String(i);cell.dataset.claimed=String(key==='claimed');cell.dataset.ready=String(key==='unclaimed');cell.dataset.reward=String(reward);
+   cell.setAttribute('aria-label',[words.tier+' '+i,amount?number(amount)+' '+words.parts:'',...names,words[key]].filter(Boolean).join(' · '));
    cell.append(el('small',String(i),'meta-reward-tier'));
-   if(amount||skin)cell.append(itemArt(skin?'shield':'part',color),el('strong',number(amount)+' '+words.parts));
-   if(skin){const cosmeticName=el('span',skinLabel,'meta-pass-cosmetic');cosmeticName.dataset.passCosmetic=skin.id;cell.append(cosmeticName);}
+   if(reward&&!set)cell.append(itemArt(cosmetics.length?'shield':'part',color),el('strong',number(amount)+' '+words.parts));
+   if(set){
+    cell.dataset.passSet=set;
+    cell.style.setProperty('--pass-set-accent',passSetStyle[set].accent);
+    cell.append(passSetPreview(cosmetics),el('strong',passSetName(cosmetics[0],sets),'meta-set-title'),el('strong',number(amount)+' '+words.parts));
+    const pieces=el('ul',null,'meta-set-pieces');
+    cosmetics.forEach((c,index)=>{
+     const li=el('li',null);
+     li.dataset.passCosmetic=c.id;
+     li.append(el('small',sets.kind[c.kind]),el('span',names[index]));pieces.append(li);
+    });
+    cell.append(pieces);
+    if(owned&&typeof equipPassSet==='function') {
+     const use=button(sets.equip,()=>{if(equipPassSet(i))notify(sets.equipped);});
+     use.dataset.equipPassSet=String(i);cell.append(use);
+    }
+   } else if(cosmetics.length) {
+    const name=el('span',names[0],'meta-pass-cosmetic');name.dataset.passCosmetic=cosmetics[0].id;cell.append(name);
+   }
    cell.append(el('small',key==='empty'?'—':words[key],'meta-reward-state'));
    if(key==='unclaimed'&&!anchor)anchor=cell;
-   if(i>tier&&!upcoming&&(amount||skin))upcoming=cell;
+   if(i>tier&&!upcoming&&reward)upcoming=cell;
    last=cell;rail.append(cell);
   }
-  row.append(rail);body.append(row);
+  row.append(rail);
+  if(track==='premium'){
+   const jumps=el('div',null,'meta-pass-set-jumps');
+   for(const [level,group] of byTier){
+    if(!group[0]?.set)continue;
+    const choice=button(String(level)+' · '+passSetName(group[0],sets),()=>{
+     const cell=rail.querySelector('[data-tier="'+level+'"]');
+     if(cell)rail.scrollLeft=cell.offsetLeft;
+    });
+    choice.dataset.passJump=String(level);jumps.append(choice);
+   }
+   row.append(jumps);
+  }
+  body.append(row);
   requestAnimationFrame(()=>{if(rail.isConnected)rail.scrollLeft=Math.max(0,(anchor||upcoming||last)?.offsetLeft||0);});
  }
  const claimable=summary.parts>0||summary.skins.length>0;
- const claimBreakdown=[summary.parts?number(summary.parts)+' '+words.parts:'',summary.skins.length?number(summary.skins.length)+' '+words.skin:''].filter(Boolean).join(' + ');
+ const claimBreakdown=[summary.parts?number(summary.parts)+' '+words.parts:'',summary.skins.length?number(summary.skins.length)+' '+sets.count:''].filter(Boolean).join(' + ');
  const claim=button(claimable?words.claim+' · '+claimBreakdown:words.none,()=>{
   const claimed=action('seasonClaim',{period:summary.current});
   if(claimed?.ok)footer.querySelector('[data-pass-preview]')?.focus({preventScroll:true});

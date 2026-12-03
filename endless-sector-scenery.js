@@ -57,30 +57,25 @@
         c.restore();
     }
     function blindSandsDock(c, side) {
-        // Rusted pump at one edge, half-buried signal mast at the other. Decor only.
-        plate(c,[0,4,102,7,158,22,183,48,175,74,123,96,0,92],'#241c1c','#403027');
-        plate(c,[0,17,84,19,136,34,156,58,143,75,90,83,0,76],'#392a23','#5e4633');
-        plate(c,[0,45,42,42,69,49,99,48,125,54,143,64,109,72,72,69,39,76,0,71],'#4f3928','#63492f');
-        if (side === 0) {
-            plate(c,[7,5,49,10,70,29,61,52,40,61,6,55],'#22262b','#977451');
-            plate(c,[17,14,43,15,56,29,51,47,38,50,17,46],'#473b31','#745438');
-            for (let x=19;x<48;x+=8) {
-                c.fillStyle='#18191c';c.fillRect(x,23,4,17);
-            }
-            c.strokeStyle='#a47d50';c.lineWidth=2;
-            c.beginPath();c.moveTo(55,38);c.lineTo(94,40);c.lineTo(102,50);c.lineTo(101,59);c.stroke();
-        } else {
-            plate(c,[11,15,75,24,88,39,76,51,22,43],'#212629','#8d7256');
-            plate(c,[27,24,100,34,115,44,81,46,29,37],'#51443a','#aa8460');
-            c.strokeStyle='#a88762';c.lineWidth=2;
-            c.beginPath();c.moveTo(37,34);c.lineTo(88,19);c.lineTo(120,16);c.stroke();
-            c.fillStyle='#ba8e55';c.fillRect(112,13,9,4);
+        // A maintenance hatch and a directional antenna share the station's metalwork,
+        // instead of oversized brown shapes behind unrelated instruments.
+        c.globalAlpha *= .78;
+        plate(c,[0,16,88,16,113,40,113,65,89,77,0,77],'#0a151f','#3b505b');
+        plate(c,[0,24,83,24,102,43,102,61,84,69,0,69],'#182933','#324652');
+        c.strokeStyle='#728f93';c.lineWidth=1;
+        c.beginPath();c.moveTo(0,29);c.lineTo(79,29);c.lineTo(93,44);c.stroke();
+        if(side===0){
+            plate(c,[15,34,59,34,70,44,70,56,59,62,15,62],'#0d1921','#4b6170');
+            c.fillStyle='#445860';for(let x=22;x<57;x+=8)c.fillRect(x,38,2,20);
+            c.fillStyle='#b99162';c.fillRect(79,54,9,2);
+        }else{
+            c.strokeStyle='#718a94';c.lineWidth=2;
+            c.beginPath();c.moveTo(26,63);c.lineTo(53,42);c.lineTo(87,42);c.stroke();
+            c.beginPath();c.moveTo(64,34);c.lineTo(64,50);c.moveTo(72,35);c.lineTo(72,49);c.stroke();
+            c.fillStyle='#b99162';c.fillRect(84,40,6,3);
         }
-        for (const [x,y,w] of [[89,75,12],[108,83,8],[137,71,11],[153,56,7]]) {
-            c.fillStyle='#6d4d33';c.fillRect(x,y,w,2);
-        }
-        c.strokeStyle='#705438';c.lineWidth=1;
-        c.beginPath();c.moveTo(118,26);c.lineTo(130,29);c.lineTo(138,41);c.moveTo(74,87);c.lineTo(99,90);c.lineTo(123,85);c.stroke();
+        c.fillStyle='#687f86';
+        for(const [x,y] of [[8,32],[80,36],[87,63],[8,64]]) c.fillRect(x,y,2,2);
     }
     function draw(c, width, height, wave, theme) {
         if (!c || width <= 0 || height <= 0) return;
