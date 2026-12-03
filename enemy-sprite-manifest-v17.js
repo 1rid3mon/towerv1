@@ -67,7 +67,7 @@
  if(artMode!=='classic'){
    // Existing visual IDs only. Contact sheets and individual repaints keyed and
    // fitted separately to preserve silhouettes at phone combat scale.
-   const repaintIds=new Set(['scout','drone']);
+   const repaintIds=new Set(['scout','drone','shield']);
    const creatures=[
      ['scout',1.52],['drone',1.54],['shield',1.43],['raider',1.48],
      ['amber',1.40],['redrunner',1.58],['violet',1.46],['prism',1.44],
