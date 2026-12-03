@@ -25,6 +25,14 @@
             ? { hp: 1.65 + 1.65 * ramp, damage: 1.15 + 0.4 * ramp }
             : { hp: 1.3 + 0.7 * ramp, damage: 1.05 + 0.2 * ramp };
     }
-    root.EndlessSectors = Object.freeze({ describe, bossPressure });
+    // The first boss gets a clear finishing phase. This does not change its
+    // health, rewards or the required kill count, and never applies after the
+    // first visit or while the player has chosen to farm.
+    function firstBossDuel(game, bossAlive) {
+        return Boolean(bossAlive && game?.wave === 5 && game.highestWave <= 5 &&
+            !game.stats?.prestiges && !game.holdWave &&
+            game.waveTargetKills > 0 && game.waveKills >= game.waveTargetKills);
+    }
+    root.EndlessSectors = Object.freeze({ describe, bossPressure, firstBossDuel });
     if (typeof module !== 'undefined') module.exports = root.EndlessSectors;
 })(typeof window !== 'undefined' ? window : globalThis);

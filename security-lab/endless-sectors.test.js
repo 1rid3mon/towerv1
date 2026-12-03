@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {describe} = require('../endless-sectors.js');
+const {describe,firstBossDuel} = require('../endless-sectors.js');
 test('legacy waves map to sector boundaries and retain increasing sector numbers', () => {
     assert.deepEqual([1,5,10,11,50,51].map(w => [describe(w).sector,describe(w).stage]), [[1,1],[1,5],[1,10],[2,1],[5,10],[6,1]]);
     assert.equal(describe(10).bossWave,true);
@@ -41,4 +41,15 @@ test('each sector has a distinct edge silhouette within portrait, landscape and 
         }
         assert.equal(variants.size,5);
     }
+});
+
+test('the first boss finishing phase only starts once the wave quota is met', () => {
+    const first = {wave:5,highestWave:5,waveKills:15,waveTargetKills:15,stats:{prestiges:0},holdWave:false};
+    assert.equal(firstBossDuel(first,true),true);
+    assert.equal(firstBossDuel(first,false),false);
+    assert.equal(firstBossDuel({...first,waveKills:14},true),false);
+    assert.equal(firstBossDuel({...first,wave:10},true),false);
+    assert.equal(firstBossDuel({...first,highestWave:6},true),false);
+    assert.equal(firstBossDuel({...first,stats:{prestiges:1}},true),false);
+    assert.equal(firstBossDuel({...first,holdWave:true},true),false);
 });

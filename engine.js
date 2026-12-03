@@ -620,7 +620,8 @@ function updateGame(dt) {
     const maxEnemies = Math.min(40, Math.round(baseCap * capMult));
 
     spawnTimer -= simDt;
-    if (spawnTimer <= 0 && enemies.length < maxEnemies) {
+    const firstBossDuel = isFirstBossDuel();
+    if (!firstBossDuel && spawnTimer <= 0 && enemies.length < maxEnemies) {
         const baseInterval = Math.max(0.7, 1.7 - game.wave * 0.01);
         spawnTimer = baseInterval * intervalMult;
         spawnEnemy(false);
@@ -1127,6 +1128,11 @@ function sectorBossOwner() {
 
 function resetSectorBoss() {
     sectorBossWaveKey = '';
+}
+
+function isFirstBossDuel() {
+    return game.wave === 5 && !GameModeRuntime.isStoryActive() &&
+        window.EndlessSectors?.firstBossDuel(game, enemies.some(e => e.type === 'boss' && e.hp > 0));
 }
 
 function completeWave() {

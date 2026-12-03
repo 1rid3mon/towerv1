@@ -237,6 +237,7 @@ function refresh(force=false){
  const preparing = isBossPreparationWave();
  bossStatus.querySelector('span').textContent = preparing
   ? 'Hazırlık · Altın topla ve yükselt'
+  : EndlessSectors.firstBossDuel(game,bossActive) ? 'Son hedef · Boss’u yen'
   : 'Sektör Boss’u · ' + bossText[bossState];
  document.getElementById('command-boss-retry').hidden = !preparing;
  const raid = document.querySelector('.command-raid span');
