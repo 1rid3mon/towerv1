@@ -77,6 +77,8 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'text/javascript','.sv
                 const daily = page.locator('#meta-center[open]');
                 await daily.locator('.streak-crate').waitFor();
                 assert.equal(await daily.locator('.streak-transmission').evaluate(el=>el.classList.contains('is-new')),reducedMotion!=='reduce');
+                assert.equal(await daily.locator('.streak-scene').evaluate(e=>getComputedStyle(e,'::after').content),'none');
+                assert.doesNotMatch(await daily.locator('.streak-transmission').evaluate(e=>getComputedStyle(e).backgroundImage),/relay-keyart/);
                 assert.equal(await daily.locator('.streak-day[aria-current=step]').count(),1);
                 assert.equal(await daily.locator('.streak-day').count(),7);
                 assert.deepEqual(await daily.locator('.streak-loot li strong').allTextContents(),['+6','+150','+100']);
