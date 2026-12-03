@@ -408,10 +408,10 @@ body.meta-command-active #meta-command-upgrades:not([hidden]) {
 @media (orientation:landscape) and (max-height:360px) {
   #meta-command-upgrades .meta-upgrade-rows { padding:5px 6px; }
   #meta-command-upgrades .workshop-card {
-    grid-template-columns:48px minmax(0,1fr) 78px;
+    grid-template-columns:56px minmax(0,1fr) 78px;
     min-height:76px; padding:5px;
   }
-  #meta-command-upgrades .workshop-art { width:48px; height:54px; }
-  #meta-command-upgrades .workshop-art :is(svg,.station-sprite) { width:54px; height:54px; }
+  #meta-command-upgrades .workshop-art { width:56px; height:56px; }
+  #meta-command-upgrades .workshop-art :is(svg,.station-sprite) { width:56px; height:56px; }
   #meta-command-upgrades .workshop-description { -webkit-line-clamp:1; }
 }
