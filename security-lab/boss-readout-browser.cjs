@@ -178,7 +178,7 @@ async function main() {
                 assert.deepEqual(await page.evaluate(() => [game.wave,game.highestWave,game.upgrades.damage,game.holdWave]),[208,210,4,true]);
                 await meter.waitFor({state:'hidden'});
                 assert.match(await card.innerText(),/Rövanş hazırlığı/);
-                assert.match(await card.innerText(),/Yükseltmeler duruyor · Boss dalgası 210/);
+                assert.match(await card.innerText(),/Acele yok · Boss dalgası 210/);
                 bounds=await retry.boundingBox();
                 assert.ok(bounds.width>=44 && bounds.height>=44 && bounds.x>=0 && bounds.y>=0 && bounds.x+bounds.width<=width && bounds.y+bounds.height<=height);
                 await retry.tap();

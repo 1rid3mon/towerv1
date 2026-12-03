@@ -572,9 +572,10 @@ function updateGame(dt) {
         ? window.TowerCombatDirectorV12.interference(enemies) : {rate:1,range:1,movement:1};
     if (typeof tickStoryFinale === 'function') tickStoryFinale(simDt);
 
-    if (game.holdWave) {
+    // Manual repeat still expires, but a boss recovery has no countdown.
+    if (game.holdWave && !isBossPreparationWave()) {
         game.holdWaveTimer += simDt;
-        if (game.holdWaveTimer >= 60 && !isBossPreparationWave()) {
+        if (game.holdWaveTimer >= 60) {
             game.holdWave = false; game.holdWaveTimer = 0;
             updateHoldWaveButton(); showToast('Farm süresi doldu! Otomatik İlerleme modu aktif.');
         }

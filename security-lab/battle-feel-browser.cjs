@@ -118,15 +118,40 @@ async function main() {
                 await page.reload({waitUntil:'domcontentloaded'});
                 await page.waitForFunction(() => game.wave===18 && game.holdWave && game.waveTargetKills===18);
                 await page.locator("#mode-main-menu button[onclick=\"enterGameMode('endless')\"]").tap();
+                const idle=await page.evaluate(() => {
+                    // Isolate the old 60-second auto-return timer from combat.
+                    enemies=[];projectiles=[]; const savedTimer=spawnTimer; spawnTimer=999;
+                    for(let i=0;i<1200;i++)updateGame(.1);
+                    spawnTimer=savedTimer;
+                    const start=game.gold;
+                    for(let i=0;i<game.waveTargetKills;i++){spawnEnemy(false);killEnemy(enemies.at(-1));}
+                    return {wave:game.wave,hold:game.holdWave,timer:game.holdWaveTimer,gold:game.gold-start,
+                        next:getBulkUpgradeInfo('damage').totalCost};
+                });
+                assert.equal(idle.wave,18);
+                assert.equal(idle.hold,true);
+                assert.equal(idle.timer,0,'two simulated minutes do not start the rematch');
+                assert.ok(idle.gold>=idle.next,'one clear pays for this fixture’s next damage upgrade');
+                await page.locator('#meta-command-shelf .command-all-upgrades').tap();
+                await page.locator('#meta-command-upgrades [data-upgrade="damage"]').tap();
+                const upgraded=await page.evaluate(() => game.upgrades.damage);
+                assert.ok(upgraded>before[1]);
+                await page.locator('#meta-command-shelf .command-all-upgrades').tap();
+                await page.locator('#meta-command-rail [data-view="archive"]').tap();
+                await page.getByRole('button',{name:'Çağır ×1 · 100',exact:true}).tap();
+                await page.locator('#meta-overlay').getByRole('button',{name:'Devam',exact:true}).tap();
+                assert.equal(await page.locator('.meta-item[data-owned="true"]').count(),1);
+                await page.locator('#meta-center .meta-close').tap();
+                assert.deepEqual(await page.evaluate(() => [game.wave,game.holdWave]),[18,true]);
                 await retry.tap();
                 await page.waitForFunction(() => game.wave===18 && !game.holdWave);
                 const rematch=await page.evaluate(() => {
                     for(let i=0;i<36;i++){spawnEnemy(false);killEnemy(enemies.at(-1));}
                     return {wave:game.wave, types:enemies.map(e=>e.type), damage:game.upgrades.damage};
                 });
-                assert.deepEqual(rematch,{wave:20,types:['boss'],damage:before[1]});
+                assert.deepEqual(rematch,{wave:20,types:['boss'],damage:upgraded});
                 assert.deepEqual(errors,[]);
-                console.log('PASS', engine, width+'x'+height, 'first wave, two losses, save/reload and touch rematch');
+                console.log('PASS', engine, width+'x'+height, 'first wave, two-minute hold, shop, crate, reload and touch rematch');
             } finally { await c.close(); }
         }
     } finally {

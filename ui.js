@@ -1671,7 +1671,7 @@ function syncEndlessBossReadout(card, boss, preparing, wave, returning = false, 
     card.querySelector('.boss-live-heading span').textContent = boss ? '%' + percent : (practice ? practiceCopy[2] : 'Dalga ') + wave;
     const rematch = preparing || returning ? bossRematchTarget(wave) : 0;
     detail.textContent = boss ? (rockWarning ? 'Kaya atışı hazırlanıyor' : phase > 1 ? 'Faz ' + phase : '') : preparing
-        ? 'Yükseltmeler duruyor · Boss dalgası ' + rematch
+        ? 'Acele yok · Boss dalgası ' + rematch
         : practice ? practiceCopy[1] : rematch - wave === 2 ? 'İki dalga kaldı · Boss dalgası ' + rematch : 'Bu dalgayı bitir · Sırada boss';
     detail.hidden = boss ? phase <= 1 && !rockWarning : false;
     const track = card.querySelector('.boss-live-track');

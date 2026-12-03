@@ -213,3 +213,14 @@ test('the first regular wave keeps the same quota through a recovery', () => {
  assert.equal(run('game.wave'),1);
  assert.equal(run('game.waveTargetKills'),15);
 });
+
+test('boss farming pays 55% of regular gold and does not change ordinary farm', () => {
+ const {run,sandbox}=setup();
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../endless-sectors.js'),'utf8'),sandbox);
+ run('GameModeRuntime.leaveStory();document.body.dataset.gameMode="endless";game.wave=3;game.highestWave=5;game.bossRetryWave=5;game.holdWave=false;');
+ const normal=run('getGoldMultiplier()');
+ run('game.holdWave=true');
+ assert.ok(Math.abs(run('getGoldMultiplier()')/normal-.55)<1e-9);
+ run('game.bossRetryWave=0;game.highestWave=3');
+ assert.ok(Math.abs(run('getGoldMultiplier()')/normal-.35)<1e-9);
+});

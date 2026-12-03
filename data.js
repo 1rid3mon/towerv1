@@ -395,7 +395,9 @@ function getGoldMultiplier(level = game.upgrades.goldBonus) {
     if (typeof document !== 'undefined' && document.body?.dataset?.gameMode === 'story') return 1;
     const lvl = level || 0;
     const upgMult = (1 + lvl * 0.06) * Math.pow(1.06, Math.floor(lvl / 10));
-    return upgMult * (1 + getItemStatBonus('gold')) * (1 + game.prestigeUpgrades.permGold * 0.20) * (1 + (game.lootboxBonuses.extraGoldPct || 0) / 100) * (game.holdWave ? 0.35 : 1.0);
+    // Preparation funds a real choice without matching forward progression.
+    const holdMultiplier = !game.holdWave ? 1 : (typeof isBossPreparationWave === 'function' && isBossPreparationWave() ? 0.55 : 0.35);
+    return upgMult * (1 + getItemStatBonus('gold')) * (1 + game.prestigeUpgrades.permGold * 0.20) * (1 + (game.lootboxBonuses.extraGoldPct || 0) / 100) * holdMultiplier;
 }
 
 function getWaveBonusPreview(lvl) {

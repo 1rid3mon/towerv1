@@ -16,7 +16,7 @@ async function inspect(page,label){
  await page.screenshot({path:path.join(evidence,label+'.png')});reports.push({label,...result});
  assert.equal(result.overflow,false,label+' horizontal overflow');assert.equal(result.outside,false,label+' outside viewport');assert.deepEqual(result.small,[],label+' touch targets');assert.deepEqual(result.clippedLabels,[],label+' clipped rail labels');assert.deepEqual(result.tiny,[],label+' text below12');assert.equal(result.primaryVisible,true,label+' primary action below fold');
 }
-async function main(){await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(4184,'127.0.0.1',resolve);});let browser;try{browser=await playwright[engine].launch({headless:true,...(process.env.CHROMIUM_PATH&&engine==='chromium'?{executablePath:process.env.CHROMIUM_PATH}:{})});for(const [width,height]of[[844,390],[740,360],[1180,820]]){const context=await browser.newContext({viewport:{width,height},hasTouch:true,timezoneId:'Europe/Istanbul'});await context.route(/(?:firestore|identitytoolkit|securetoken)\.googleapis\.com/,route=>route.abort());const page=await context.newPage(),errors=[],network=[];page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>{if(/cdn.tailwindcss.com|fonts.googleapis.com|cdnjs.cloudflare.com|www.gstatic.com/.test(r.url()))network.push(r.url());});try{
+async function main(){await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(4184,'127.0.0.1',resolve);});let browser;try{browser=await playwright[engine].launch({headless:true,...(process.env.CHROMIUM_PATH&&engine==='chromium'?{executablePath:process.env.CHROMIUM_PATH}:{})});for(const [width,height]of[[844,390],[740,360],[1180,820]]){const context=await browser.newContext({viewport:{width,height},hasTouch:true,timezoneId:'Europe/Istanbul'});await context.route(/(?:firestore|identitytoolkit|securetoken)\.googleapis\.com/,route=>route.abort());if(process.env.DECK_TAILWIND_PATH)await context.route('https://cdn.tailwindcss.com/',route=>route.fulfill({contentType:'text/javascript',path:process.env.DECK_TAILWIND_PATH}));const page=await context.newPage(),errors=[],network=[];page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>{if(/cdn.tailwindcss.com|fonts.googleapis.com|cdnjs.cloudflare.com|www.gstatic.com/.test(r.url()))network.push(r.url());});try{
  await page.goto('http://127.0.0.1:4184/',{waitUntil:'networkidle'});await page.waitForFunction(()=>window.MetaRuntime&&window.MetaUI&&window.EndlessOperations);
  await page.evaluate(()=>{MetaRuntime.prepare();const result=EndlessOperations.transactMeta('qa:fixture','disposable test fixture',d=>{d.currencies.kristal=10000;d.archive.equipment.weapon_0={level:1,copies:15,seen:false};d.archive.skills.ark={level:1,copies:15,seen:false};d.season.xp=180;d.offline.pending=12;d.returnEvent.startedAt=Date.now()-86400000;d.returnEvent.endsAt=Date.now()+19*86400000;d.returnEvent.lastTriggerAt=d.returnEvent.startedAt;d.progress.waves=6;d.progress.logins=2;return {ok:true};});if(!result.ok)throw new Error(result.message);});
  for(const view of ['archive','skills','supply','streak','season','return','event','notice']){await page.evaluate(v=>MetaRuntime.route(v),view);if(view==='season'){
@@ -174,9 +174,12 @@ async function main(){await new Promise((resolve,reject)=>{server.once('error',r
   window._syncShadow?.();ensureSectorBoss();triggerTowerDefeat();recoverFromDefeat();
   MetaCommand.refresh(true);
  });
- assert.equal(await page.evaluate(()=>game.wave),209);
+ assert.equal(await page.evaluate(()=>game.wave),208);
+ assert.match(await page.locator('#signal-sector-boss').innerText(),/Acele yok · Boss dalgası 210/);
  await page.locator('#command-boss-retry').tap();
- assert.equal(await page.evaluate(()=>game.wave),209,'retry does not skip the preparation wave');
+ assert.equal(await page.evaluate(()=>game.wave),208,'retry does not skip the first preparation wave');
+ await page.evaluate(()=>{game.waveKills=game.waveTargetKills;completeWave()});
+ assert.equal(await page.evaluate(()=>game.wave),209,'the second preparation wave is also playable');
  await page.evaluate(()=>{game.waveKills=game.waveTargetKills;completeWave()});
  assert.equal(await page.evaluate(()=>game.wave),210);
  assert.equal(await page.evaluate(()=>enemies.filter(enemy=>enemy.type==='boss').length),1);
