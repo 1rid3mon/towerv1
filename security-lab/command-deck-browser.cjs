@@ -83,6 +83,12 @@ async function main() {
                 assert.equal(await menu.isVisible(),false);
                 assert.equal(await page.evaluate(() => document.body.dataset.gameMode),'endless');
                 if (width > height) await page.locator('#meta-command-bar').waitFor({state:'visible'});
+                if (width >= 700 && height <= 390) {
+                    const skill = await page.locator('#meta-command-skills').boundingBox();
+                    const upgrades = await page.locator('#meta-command-shelf').boundingBox();
+                    assert.ok(skill.x + skill.width <= upgrades.x,'bottom controls never cover each other');
+                    assert.ok(upgrades.y >= height - 82, 'quick upgrades leave the battlefield center clear');
+                }
                 // Existing first-run rewards are queued independently of the command bar.
                 // Wait for either a delivered reward or the empty queue, not a guessed delay.
                 const startup = page.locator('#meta-center[open] .meta-close');

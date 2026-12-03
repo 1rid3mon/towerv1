@@ -253,3 +253,13 @@ body.meta-command-active:has(#upgrade-drawer:not(.-translate-x-full)) :is(#meta-
   body.meta-command-active #upgrade-drawer:not(.-translate-x-full) > div:first-child { padding-block: 4px; }
   body.meta-command-active #upgrade-drawer > nav button { min-height: 44px; padding-block: 4px; }
 }
+
+/* Short landscape phones: keep the center clear and share the lower edge. */
+@media (min-width:700px) and (max-width:1049px) and (max-height:500px) and (orientation:landscape) {
+  body.meta-command-active #meta-command-shelf {
+    bottom:max(10px,env(safe-area-inset-bottom));
+  }
+  body.meta-command-active #meta-command-skills {
+    max-width:calc(100vw - 88px - 374px - max(10px,env(safe-area-inset-right)) - 12px);
+  }
+}
