@@ -41,7 +41,7 @@ async function main() {
     try {
         browser = await playwright[engine].launch({headless:true,executablePath});
         const url = 'http://127.0.0.1:'+server.address().port+'/';
-        for (const [width,height] of [[1376,975],[975,1376],[844,390],[390,780]]) {
+        for (const [width,height] of [[1376,975],[975,1376],[844,390],[740,360],[568,320],[390,780]]) {
             const context = await browser.newContext({viewport:{width,height},hasTouch:true});
             await context.route('**/*',route => {
                 const target = route.request().url();
