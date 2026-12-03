@@ -778,7 +778,7 @@
             <button type="button" class="mode-menu-tool" onclick="openSettingsModal()">
                 <i class="fa-solid fa-gear text-slate-300"></i><span class="mode-menu-tool-label">Ayarlar</span>
             </button>
-            <button type="button" id="mode-menu-daily-missions" class="mode-menu-tool" onclick="openDailyMissionsFromMainMenu()">
+            <button type="button" id="mode-menu-daily-missions" tabindex="0" class="mode-menu-tool" onclick="openDailyMissionsFromMainMenu()">
                 <i class="fa-solid fa-list-check text-teal-300"></i><span class="mode-menu-tool-label">Görevler</span>
             </button>
         </nav>
@@ -1544,7 +1544,7 @@
     </div>
 
     <!-- V2.0.0 — Günlük görevler ve sezon hedefleri -->
-    <div id="daily-missions-modal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md items-center justify-center p-3 sm:p-4 z-[76]" role="dialog" aria-modal="true" aria-labelledby="daily-missions-title" onkeydown="if(event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeDailyMissionsModal(); }" onclick="if(event.target === this) closeDailyMissionsModal()">
+    <div id="daily-missions-modal" tabindex="-1" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md items-center justify-center p-3 sm:p-4 z-[76]" role="dialog" aria-modal="true" aria-labelledby="daily-missions-title" onkeydown="if(event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeDailyMissionsModal(); }" onclick="if(event.target === this) closeDailyMissionsModal()">
         <div class="w-full max-w-xl max-h-[92dvh] overflow-y-auto rounded-2xl border border-teal-400/25 bg-slate-900 p-4 sm:p-5 shadow-2xl">
             <div class="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
                 <div>

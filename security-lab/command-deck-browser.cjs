@@ -68,7 +68,7 @@ async function main() {
                 const dialog = page.locator('#daily-missions-modal');
                 await dialog.waitFor({state:'visible'});
                 await page.waitForFunction(() => document.querySelector('#daily-missions-close-action').textContent === 'ZUM HAUPTMENÜ');
-                await page.waitForFunction(() => document.activeElement.id === 'daily-missions-close-icon');
+                await page.waitForFunction(() => document.activeElement.id === 'daily-missions-modal');
                 await page.keyboard.press('Escape');
                 await menu.waitFor({state:'visible'});
                 assert.equal(await dialog.isVisible(),false);

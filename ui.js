@@ -2733,7 +2733,13 @@ function openDailyMissionsModal() {
     if (action) action.textContent = dailyMissionsOpenedFromMainMenu ? 'ANA MENÜYE DÖN' : 'SAVAŞ ALANINA DÖN';
     modal.classList.remove('hidden');
     modal.classList.add('flex');
-    document.getElementById('daily-missions-close-icon')?.focus({ preventScroll: true });
+    // Focus the dialog itself: touch browsers can decline focus on a button.
+    modal.focus({ preventScroll: true });
+    requestAnimationFrame(() => {
+        if (!modal.classList.contains('hidden') && !modal.contains(document.activeElement)) {
+            modal.focus({ preventScroll: true });
+        }
+    });
 }
 
 function closeDailyMissionsModal() {
