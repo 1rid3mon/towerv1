@@ -1426,8 +1426,60 @@ function buildInventoryUI() {
     }
 }
 
+// Shared by the portrait and landscape Endless HUDs. Never changes the fight.
+function hasEndlessBossReturnGoal(wave) {
+    return !game.holdWave && game.highestWave === wave + 1 &&
+        window.EndlessSectors?.describe(wave + 1).bossWave === true;
+}
+function syncEndlessBossReadout(card, boss, preparing, wave, returning = false) {
+    if (!card) return;
+    const mode = boss ? 'active' : preparing ? 'preparing' : returning ? 'returning' : '';
+    const title = boss?.name ? String(boss.name) : 'Boss';
+    const ratio = boss && Number.isFinite(boss.hp) && Number.isFinite(boss.maxHp) && boss.maxHp > 0
+        ? Math.min(1, Math.max(0, boss.hp / boss.maxHp)) : 0;
+    const percent = Math.ceil(ratio * 100);
+    const phase = Math.max(1, Number(boss?.v12Combat?.phase) || 1);
+    const decreasedMotion = Boolean(window.Fx?.settings?.().reduced);
+    const stamp = JSON.stringify([mode,boss ? title : null,boss ? percent : null,boss ? phase : null,preparing || returning ? wave : null,decreasedMotion]);
+    if (card.dataset.stamp === stamp) return;
+    card.dataset.stamp = stamp;
+    card.dataset.mode = mode;
+    card.dataset.reduced = String(decreasedMotion);
+    if (!mode) { card.replaceChildren(); return; }
+    if (card.childElementCount === 0) {
+        card.innerHTML = '<div class="boss-live-heading"><strong></strong><span></span></div>' +
+            '<div class="boss-live-track" role="progressbar" aria-label="Boss canı" aria-valuemin="0" aria-valuemax="100"><i></i></div>' +
+            '<small class="boss-live-detail"></small>';
+    }
+    const detail = card.querySelector('.boss-live-detail');
+    card.querySelector('strong').textContent = boss ? title : preparing ? 'Rövanş hazırlığı' : 'Boss’a dönüş';
+    card.querySelector('.boss-live-heading span').textContent = boss ? '%' + percent : 'Dalga ' + wave;
+    detail.textContent = boss ? (phase > 1 ? 'Faz ' + phase : '') : preparing
+        ? 'Yükseltmeler duruyor · Boss dalgası ' + (wave + 1)
+        : 'Bu dalgayı bitir · Sırada boss';
+    detail.hidden = boss ? phase <= 1 : false;
+    const track = card.querySelector('.boss-live-track');
+    track.hidden = !boss;
+    if (boss) {
+        track.setAttribute('aria-valuenow',String(percent));
+        track.style.setProperty('--boss-health',percent+'%');
+    }
+}
+
 function updateHUD() {
     if (typeof game === 'undefined' || typeof tower === 'undefined') return;
+    const card = document.getElementById('portrait-boss-card');
+    if (card) {
+        const inBattle = document.body.dataset.gameMode === 'endless' && !GameModeRuntime.isStoryActive() &&
+            document.getElementById('mode-main-menu')?.classList.contains('menu-hidden') && !isDefeated;
+        const portrait = !window.matchMedia('(orientation:landscape)').matches;
+        const boss = inBattle && portrait && typeof enemies !== 'undefined' ? enemies.find(e => e.type === 'boss' && e.hp > 0) : null;
+        const preparing = Boolean(inBattle && portrait && typeof isBossPreparationWave === 'function' && isBossPreparationWave());
+        const returning = Boolean(inBattle && portrait && hasEndlessBossReturnGoal(game.wave));
+        card.hidden = !boss && !preparing && !returning;
+        card.querySelector('button').hidden = !preparing;
+        syncEndlessBossReadout(card.querySelector('[data-boss-readout]'),boss,preparing,game.wave,returning);
+    }
     setElText('ui-gold', formatNumber(window.Fx?.displayValue?.('gold', game.gold) ?? game.gold));
     setElText('ui-crystals', formatNumber(window.Fx?.displayValue?.('crystal', game.crystals) ?? game.crystals));
     setElText('ui-souls', formatNumber(game.souls));

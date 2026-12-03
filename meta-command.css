@@ -422,3 +422,22 @@ body.meta-command-active #meta-command-upgrades:not([hidden]) {
 .signal-sector[data-boss=true] #signal-wave-meter > i {background:#ffd393}
 @media(prefers-reduced-motion:reduce){#signal-wave-meter > i {transition:none}}
 html[data-meta-reduced=true] #signal-wave-meter > i {transition:none}
+
+/* Boss telemetry stays on the HUD; no overlay or interaction during the fight. */
+.boss-live-readout {min-width:0;max-width:100%;text-align:start;font:600 12px/1.25 Inter,system-ui,sans-serif;color:#ffeadb}
+.boss-live-readout[data-mode="active"] {width:min(180px,100%)}
+.boss-live-heading {display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.boss-live-heading strong {min-width:0;white-space:normal;overflow-wrap:anywhere}
+.boss-live-heading span {flex:none;color:#ffd5ae;font-variant-numeric:tabular-nums}
+.boss-live-track {height:5px;margin:4px 0 1px;border-radius:4px;overflow:hidden;background:#744b444f}
+.boss-live-track i {display:block;height:100%;width:var(--boss-health,100%);background:linear-gradient(90deg,#ea8c75,#ffd197);border-radius:inherit;transition:width .14s ease-out}
+.boss-live-detail {display:block;margin-top:3px;font-size:11px;color:#edc3a8}
+.boss-live-readout [hidden],#portrait-boss-card[hidden],#portrait-boss-card > button[hidden],#signal-sector-boss [hidden] {display:none!important}
+.boss-live-readout[data-reduced=true] .boss-live-track i {transition:none}
+@media(prefers-reduced-motion:reduce){.boss-live-track i{transition:none}}
+#meta-command-shortcuts #signal-sector-boss:is([data-state=active],[data-state=preparing],[data-state=returning]) {border-color:#cb9670a3;background:linear-gradient(125deg,#4a302a,#242531);gap:7px}
+#meta-command-shortcuts #signal-sector-boss[data-state=active] .boss-live-slot {width:174px}
+#portrait-boss-card {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:6px 9px;background:#272530f7;border:1px solid #c99169a3;border-radius:8px;color:#ffeadb}
+#portrait-boss-card .boss-live-readout[data-mode="active"] {width:100%}
+#portrait-boss-card button {flex:none;min-height:44px;min-width:44px;padding:0 9px;pointer-events:auto;font-size:12px;color:#ffebdb;background:#5b392d;border:1px solid #d6a17c;border-radius:7px}
+#portrait-boss-card button:focus-visible {outline:2px solid #ffcc9c;outline-offset:2px}

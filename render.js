@@ -1181,15 +1181,16 @@ function drawCreaturePersonalityPass(c, e, kind, r, faceAngle, nowTime, isHit) {
 // Local, short-lived feedback on both painted sprites and fallback bodies.
 function drawBattleImpact(ctx, enemy, tx, ty, intensity) {
     const life = Math.min(1, Math.max(0, enemy.hitFlash || 0));
-    const heavy = enemy.impactCritical === true || enemy.type === 'boss';
+    const boss = enemy.type === 'boss';
+    const heavy = enemy.impactCritical === true || boss;
     const progress = 1 - life;
-    const radius = enemy.radius + 2 + progress * (heavy ? 9 : 5);
+    const radius = enemy.radius + 2 + progress * (boss ? 12 : heavy ? 9 : 5);
     ctx.save();
     ctx.rotate(Math.atan2(ty - enemy.y, tx - enemy.x));
     ctx.globalAlpha = life * (heavy ? .84 : .65);
-    ctx.strokeStyle = enemy.impactCritical ? '#ffe6a3' : '#e6f9ff';
+    ctx.strokeStyle = enemy.impactCritical ? '#ffe6a3' : boss ? '#ffd1b8' : '#e6f9ff';
     ctx.lineCap = 'round';
-    ctx.lineWidth = heavy ? 2.4 : 1.5;
+    ctx.lineWidth = boss ? 2.8 : heavy ? 2.4 : 1.5;
     ctx.beginPath();
     ctx.arc(0, 0, radius, -0.92, 0.92);
     if (heavy && intensity !== 'low') {
@@ -2732,6 +2733,7 @@ function renderGame() {
     const impactFx = window.Fx?.settings?.();
     const impactIntensity = impactFx?.effectiveIntensity ?? 'medium';
     let impactBudget = impactFx?.reduced ? 0 : impactIntensity === 'low' ? 4 : impactIntensity === 'high' ? 14 : 9;
+    let bossImpactReserved = impactBudget > 0;
     for (const e of enemies) {
         ctx.save();
         ctx.translate(e.x, e.y);
@@ -2884,9 +2886,11 @@ function renderGame() {
             if (typeof TowerLostSignalArt !== "undefined") TowerLostSignalArt.drawEnemyDetails(ctx, e, nowCompTime);
         }
 
-        if (impactBudget > 0 && e.hitFlash > 0) {
+        const bossImpact = bossImpactReserved && e.type === 'boss';
+        if ((impactBudget > 0 || bossImpact) && e.hitFlash > 0) {
             drawBattleImpact(ctx, e, tx, ty, impactIntensity);
-            impactBudget--;
+            if (bossImpact) bossImpactReserved = false;
+            else impactBudget--;
         }
 
         if (e.hp < e.maxHp || e.type === 'boss' || e.isElite) {

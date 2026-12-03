@@ -162,7 +162,7 @@ function mount(){
  shortcuts.id = 'meta-command-shortcuts';
  const sectorBoss = document.createElement('div');
  sectorBoss.id = 'signal-sector-boss';
- sectorBoss.innerHTML = icon('boss') + '<span></span>';
+ sectorBoss.innerHTML = icon('boss') + '<div class="boss-live-slot"><span data-boss-status></span><div class="boss-live-readout" data-boss-readout></div></div>';
  shortcuts.append(sectorBoss);
  const raid = btn('', () => R().startEvent(R().eventBriefing().day));
  raid.className = 'command-raid';
@@ -245,7 +245,7 @@ function refresh(force=false){
  if(!active){document.body.removeAttribute('data-health-low');if(opened){opened=false;drawer.hidden=true;document.body.classList.remove('command-workshop-open');resizeCanvas();}stop();return;}
  R().prepare();const m=R().getState();
  const wave=game.wave,sector=Math.ceil(wave/10),step=(wave-1)%10+1;
- const descriptor=EndlessSectors.describe(wave), bossActive=typeof enemies!=='undefined'&&enemies.some(e=>e.type==='boss'&&e.hp>0);
+ const descriptor=EndlessSectors.describe(wave), boss=typeof enemies==='undefined' ? null : enemies.find(e=>e.type==='boss'&&e.hp>0), bossActive=Boolean(boss);
  const sectorLabel=document.getElementById('signal-sector-label');sectorLabel.textContent=sector+' · '+step+'/10';sectorLabel.title=descriptor.name+' · '+(bossActive?t('bossActive'):descriptor.bossName);
  const waveMeter=document.getElementById('signal-wave-meter');
  const target=Math.max(1,Number(game.waveTargetKills)||1);
@@ -262,12 +262,12 @@ function refresh(force=false){
  const bossStatus = document.getElementById('signal-sector-boss');
  const bossState = sectorBossState(descriptor, bossActive);
  const bossText = {active:'Sahada',cleared:'Yenildi',ready:'Geliyor',waiting:descriptor.remaining + ' dalga'};
- bossStatus.dataset.state = bossState;
- const preparing = isBossPreparationWave();
- bossStatus.querySelector('span').textContent = preparing
-  ? 'Hazırlık · Altın topla ve yükselt'
-  : EndlessSectors.firstBossDuel(game,bossActive) ? 'Son hedef · Boss’u yen'
-  : 'Sektör Boss’u · ' + bossText[bossState];
+ const preparing = isBossPreparationWave(), returning = hasEndlessBossReturnGoal(wave);
+ bossStatus.dataset.state = preparing ? 'preparing' : returning ? 'returning' : bossState;
+ const quickStatus = bossStatus.querySelector('[data-boss-status]');
+ quickStatus.hidden = bossActive || preparing || returning;
+ if(!quickStatus.hidden)quickStatus.textContent = 'Sektör Boss’u · ' + bossText[bossState];
+ syncEndlessBossReadout(bossStatus.querySelector('[data-boss-readout]'),boss,preparing,wave,returning);
  document.getElementById('command-boss-retry').hidden = !preparing;
  const reward=window.EndlessOperations.firstSectorMilestone(wave);
  const goal=document.getElementById('command-sector-reward');
