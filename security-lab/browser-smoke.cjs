@@ -216,21 +216,25 @@ async function main() {
             minPaintedPixels:Math.min(...familiesArt.results.map(x=>x.opaque)),
             minWidth:Math.min(...familiesArt.results.map(x=>x.width))});
 
-          // Stage 1.4: draw all ten *actual runtime* skins at native gameplay scale
+          // Stage 1.4: draw all base and season *actual runtime* skins at native gameplay scale
           // over two saturated arena backgrounds (not generated reference posters).
           const companionArt = await frame.evaluate(() => {
             const first=window.TowerUnifiedCharactersV17;
             const more=window.TowerCompanionSkinsV17;
             const ids=['default_tech','origami_crane','cyber_prism','ghost_wisp',
               'shadow_kunai','crimson_sand','drama_mask','valkyrie_halo',
-              'eclipse_crescent','kurt_spirit'];
-            if(!first||!more||more.IDS.length!==8)throw new Error('Stage 1.4 costume renderer missing');
+              'eclipse_crescent','kurt_spirit','pass_companion_ash','pass_companion_frost',
+              'pass_companion_horizon'];
+            if(!first||!Array.isArray(more?.IDS))throw new Error('Stage 1.4 costume renderer missing');
+            if(more.IDS.length!==ids.length-2 || !more.IDS.every(id=>ids.includes(id) && id!=='default_tech' && id!=='ghost_wisp'))
+              throw new Error('Stage 1.4 costume registry differs from the render fixtures');
+            const rowsPerTheme=Math.ceil(ids.length/5);
             const sheet=document.createElement('canvas');
-            sheet.width=5*112;sheet.height=4*112;
+            sheet.width=5*112;sheet.height=2*rowsPerTheme*112;
             const panel=sheet.getContext('2d'),result=[];
             for(let theme=0;theme<2;theme++){
               for(let n=0;n<ids.length;n++){
-                const id=ids[n],x=(n%5)*112,y=(theme*2+Math.floor(n/5))*112;
+                const id=ids[n],x=(n%5)*112,y=(theme*rowsPerTheme+Math.floor(n/5))*112;
                 panel.fillStyle=theme===0?'#10253b':'#813232';
                 panel.fillRect(x,y,112,112);
                 const tile=document.createElement('canvas');
@@ -261,7 +265,7 @@ async function main() {
             }
             return {png:sheet.toDataURL('image/png').split(',')[1],result};
           });
-          assert.equal(companionArt.result.length,20,'ten canonical companion skins across two contrasting arenas');
+          assert.equal(companionArt.result.length,26,'13 base and season companion skins across two contrasting arenas');
           fs.writeFileSync(path.join(evidence,'v17-stage-14-companion-skins.png'),
             Buffer.from(companionArt.png,'base64'));
           results.push({target,browser:browserName,viewport:'tablet-stage-14-companions',
