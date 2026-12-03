@@ -473,14 +473,14 @@ function buildUpgradesUI() {
             let subLabel = (!info.maxed && !info.lockedReason && info.count > 1) ? `+${info.count} Sv` : '';
 
             container.innerHTML += `
-                <div class="premium-card p-2.5 flex items-center justify-between gap-2">
+                <div class="premium-card legacy-workshop-card p-2.5 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <div class="w-9 h-9 rounded-xl bg-slate-900 border border-white/5 flex items-center justify-center shrink-0 ${def.color}">
                             <i class="${def.icon} text-sm"></i>
                         </div>
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5">
-                                <span class="font-tech font-bold text-xs sm:text-sm text-white truncate">${localizeGameContent(def.name)}</span>
+                                <span class="legacy-workshop-name font-tech font-bold text-xs sm:text-sm text-white">${localizeGameContent(def.name)}</span>
                                 <span id="upg-lvl-${key}" class="text-[10px] font-tech px-1.5 py-0.2 rounded bg-slate-800 text-slate-300">Sv.${lvl}</span>
                             </div>
                             <div class="text-[10px] text-slate-400 leading-tight">${localizeGameContent(def.desc)}</div>

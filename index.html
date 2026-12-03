@@ -753,6 +753,7 @@
     <link rel="stylesheet" href="daily-operations.css">
     <link rel="stylesheet" href="field-survey.css">
     <link rel="stylesheet" href="meta-command.css">
+    <link rel="stylesheet" href="workshop-instruments.css">
     <link rel="stylesheet" href="battle-themes.css">
     <link rel="stylesheet" href="signal-settings.css">
 </head>
@@ -932,7 +933,7 @@
  </div>
 </div>
 
-    <header class="bg-slate-900/95 backdrop-blur-xl border-b border-slate-800 p-2 sm:p-3 flex items-center justify-between z-20 shadow-lg shrink-0">
+    <header id="battle-legacy-header" class="bg-slate-900/95 backdrop-blur-xl border-b border-slate-800 p-2 sm:p-3 flex items-center justify-between z-20 shadow-lg shrink-0">
         <div class="flex items-center gap-2 sm:gap-4">
             <button onclick="toggleUpgradeDrawer()" class="p-2 sm:p-2.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-400 transition flex items-center justify-center">
                 <i class="fa-solid fa-bars text-sm sm:text-base"></i>
@@ -1075,7 +1076,7 @@
         </div>
 
         <div id="upgrade-drawer" class="absolute top-0 bottom-0 left-0 w-full sm:w-[440px] bg-slate-900/95 backdrop-blur-xl border-r border-slate-800 flex flex-col z-30 -translate-x-full shadow-2xl">
-            <div class="p-3 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between shrink-0">
+            <div class="legacy-workshop-heading p-3 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between shrink-0">
                 <div class="flex items-center gap-2">
                     <span class="font-tech font-bold text-sm text-white tracking-wide uppercase flex items-center gap-1.5">
                         <i class="fa-solid fa-wrench text-blue-400"></i> <span class="legacy-systems-title">Sistem Paneli</span><span class="legacy-inventory-title">Envanter</span>
@@ -1095,7 +1096,7 @@
                 </div>
             </div>
 
-            <div class="sm:hidden bg-slate-950/95 border-b border-slate-800/90 px-2.5 py-1.5 grid grid-cols-6 gap-1 text-center text-[10px] shrink-0">
+            <div class="legacy-workshop-stats sm:hidden bg-slate-950/95 border-b border-slate-800/90 px-2.5 py-1.5 grid grid-cols-6 gap-1 text-center text-[10px] shrink-0">
                 <div class="bg-slate-900/80 rounded px-1 py-0.5"><span class="text-slate-400 block text-[8px]">CAN</span><b id="ui-drawer-hp" class="font-tech text-emerald-400">100</b></div>
                 <div class="bg-slate-900/80 rounded px-1 py-0.5"><span class="text-slate-400 block text-[8px]">ZIRH</span><b id="ui-drawer-armor" class="font-tech text-slate-200">0</b></div>
                 <div class="bg-slate-900/80 rounded px-1 py-0.5"><span class="text-slate-400 block text-[8px]">HASAR</span><b id="ui-drawer-dmg" class="font-tech text-red-400">12</b></div>

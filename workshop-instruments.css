@@ -1,0 +1,187 @@
+/* Endless hardware, not decorated cards. Story, inventory and reward art stay separate. */
+body[data-game-mode="endless"] {
+    --instrument-dark:#1c211e;
+    --instrument-plate:#292d27;
+    --instrument-edge:#575a4d;
+    --instrument-text:#ede9dc;
+    --instrument-muted:#bebcb0;
+    --instrument-action:#e1c58f;
+}
+body[data-game-mode="endless"] :is(#battle-legacy-header,#hud-hp-card,#hud-wave-card,#hud-quick-stats) {
+    border-color:var(--instrument-edge)!important;
+    background:var(--instrument-dark)!important;
+    box-shadow:none!important;
+    backdrop-filter:none!important;
+}
+body[data-game-mode="endless"] :is(#hud-hp-card,#hud-wave-card)::after {display:none}
+body[data-game-mode="endless"] :is(#battle-legacy-header button,#btn-hold-wave,#operations-open,#hud-bottom-controls button) {
+    background:var(--instrument-plate);
+    color:var(--instrument-text);
+    border-color:var(--instrument-edge);
+    text-shadow:none;
+    box-shadow:none;
+}
+body[data-game-mode="endless"] #battle-legacy-header :is(.neon-text-gold,.neon-text-cyan,.neon-text-purple) {text-shadow:none}
+body[data-game-mode="endless"] #ui-wave-badge {background:#383731;border-color:#69614f;color:#f0debb}
+body[data-game-mode="endless"] :is(#hud-quick-stats>div>span:last-child,#ui-sector-detail) {color:var(--instrument-text)}
+body[data-game-mode="endless"]:has(#upgrade-drawer:not(.-translate-x-full),#meta-command-upgrades:not([hidden])) #meta-radio {visibility:hidden;pointer-events:none}
+body[data-game-mode="endless"] #meta-radio {
+    background:var(--instrument-dark);
+    border-color:var(--instrument-edge);
+    color:var(--instrument-text);
+}
+body[data-game-mode="endless"] #meta-radio :is(p,small) {color:var(--instrument-muted)}
+body[data-game-mode="endless"] #meta-radio button {
+    min-width:44px;
+    min-height:44px;
+    background:#37362d;
+    color:var(--instrument-text);
+    border-color:#6d6653;
+}
+body[data-game-mode="endless"] #battle-upgrade-receipt {
+    --receipt-accent:#e1c58f;
+    border-color:var(--instrument-edge);
+    border-inline-start-color:var(--receipt-accent);
+    background:#282a24;
+    color:var(--instrument-text);
+}
+body[data-game-mode="endless"] #battle-upgrade-receipt [data-upgrade-before] {color:var(--instrument-muted)}
+
+body[data-game-mode="endless"].meta-command-active #meta-command-upgrades:not([hidden]) {
+    background:var(--instrument-dark);
+    border-color:var(--instrument-edge);
+    border-radius:8px;
+    box-shadow:0 10px 30px #0007;
+}
+body[data-game-mode="endless"] #meta-command-upgrades :is(.workshop-header,.workshop-categories,.workshop-loadout-links) {
+    background:#222620;
+    border-color:#505345;
+}
+body[data-game-mode="endless"] #meta-command-upgrades .workshop-card {
+    --workshop-accent:#dfc494;
+    background:var(--instrument-plate);
+    border:1px solid #55574b;
+    border-radius:6px;
+    box-shadow:none;
+}
+body[data-game-mode="endless"] #meta-command-upgrades .workshop-card[data-recent-upgrade] {border-inline-start:3px solid #afba97}
+body[data-game-mode="endless"] #meta-command-upgrades .workshop-art {background:#22251f}
+body[data-game-mode="endless"] #meta-command-upgrades :is(.workshop-level,.workshop-description,.workshop-current,.workshop-gain) {color:var(--instrument-muted)}
+body[data-game-mode="endless"] #meta-command-upgrades :is(.workshop-level,.workshop-value-arrow) {background:none;border:0;color:var(--instrument-muted)}
+body[data-game-mode="endless"] #meta-command-upgrades button:not(:disabled) {
+    background:#30332b;
+    color:var(--instrument-text);
+    border-color:#606250;
+    box-shadow:none;
+}
+body[data-game-mode="endless"] #meta-command-upgrades :is(button[aria-pressed="true"],.workshop-purchase button[data-affordable="true"]:not(:disabled)) {
+    background:#4a4030;
+    color:#fff0cd;
+    border-color:#9b8561;
+}
+body[data-game-mode="endless"] #meta-command-upgrades button:focus-visible,
+body[data-game-mode="endless"] #upgrade-drawer button:focus-visible {outline:2px solid var(--instrument-action);outline-offset:-2px}
+
+body[data-game-mode="endless"] #upgrade-drawer:has(:is(#tab-attack,#tab-defense,#tab-economy):not(.hidden)) {
+    background:var(--instrument-dark)!important;
+    border-color:var(--instrument-edge)!important;
+    backdrop-filter:none;
+}
+body[data-game-mode="endless"] #upgrade-drawer:has(:is(#tab-attack,#tab-defense,#tab-economy):not(.hidden)) :is(.legacy-workshop-heading,.legacy-workshop-stats,nav) {
+    background:#232720;
+    border-color:#505345;
+}
+body[data-game-mode="endless"] #upgrade-drawer .legacy-workshop-card {
+    background:var(--instrument-plate);
+    border:1px solid var(--instrument-edge);
+    border-radius:6px;
+    box-shadow:none;
+}
+body[data-game-mode="endless"] #upgrade-drawer .legacy-workshop-card :is([id^="upg-lvl-"],[id^="upg-val-"],.text-slate-400) {color:var(--instrument-muted)}
+body[data-game-mode="endless"] #upgrade-drawer .legacy-workshop-name {color:var(--instrument-text);overflow-wrap:anywhere;line-height:1.25}
+body[data-game-mode="endless"] #upgrade-drawer :is(.legacy-workshop-card button,.legacy-workshop-heading button[id^="mult-"]) {
+    min-height:44px;
+    background:#313329;
+    border:1px solid #666653;
+    color:var(--instrument-text);
+    border-radius:6px;
+    box-shadow:none;
+}
+body[data-game-mode="endless"] #upgrade-drawer :is(.legacy-workshop-card button:not(:disabled),.legacy-workshop-heading button[id^="mult-"].bg-blue-600) {
+    background:#4a4030;
+    color:#fff0cd;
+    border-color:#9b8561;
+}
+body[data-game-mode="endless"] #upgrade-drawer .legacy-workshop-card button:disabled {color:#b6b5a4}
+body[data-game-mode="endless"] #upgrade-drawer nav>button {min-height:44px}
+body[data-game-mode="endless"] #upgrade-drawer nav>.tab-active {background:#39352a;color:#fff0cd;border-bottom-color:#b49a6e}
+
+@media (orientation:portrait) and (max-width:600px) {
+    body[data-game-mode="endless"] #upgrade-drawer nav {grid-template-columns:repeat(5,minmax(0,1fr));font-size:10px}
+    body[data-game-mode="endless"] #upgrade-drawer nav>button {min-width:0;padding:4px 1px;overflow-wrap:anywhere}
+    body[data-game-mode="endless"] #upgrade-drawer .legacy-workshop-heading {flex-wrap:wrap;row-gap:5px;padding:8px}
+    body[data-game-mode="endless"] #upgrade-drawer .legacy-workshop-heading button[id^="mult-"] {min-width:44px;padding-inline:4px}
+    body[data-game-mode="endless"] #hud-wave-card #operations-open {margin-top:0}
+}
+
+#main-body[data-game-mode="endless"] :is(#hud-hp-card,#hud-wave-card) {
+    background:var(--instrument-dark)!important;
+    border:1px solid var(--instrument-edge)!important;
+    box-shadow:none!important;
+}
+#main-body[data-game-mode="endless"] :is(#hud-hp-card.hud-critical,#hud-wave-card:has(#ui-boss-warning:not(.hidden))) {
+    border-inline-start:3px solid #c77f6d!important;
+}
+#main-body[data-game-mode="endless"] #hud-wave-card .sector-boss {
+    background:#292920;
+    border-color:#625b49;
+}
+#main-body[data-game-mode="endless"] #hud-wave-card .sector-stages span:not([data-state="current"]):not([data-state="done"]) {
+    background:#292d27;border-color:#5f6355;
+}
+#main-body[data-game-mode="endless"] #hud-wave-card .sector-stages [data-state="done"] {
+    background:#a1ae8e;border-color:#a1ae8e;
+}
+#main-body[data-game-mode="endless"] #operations-open::before {color:#b6b49d}
+#main-body[data-game-mode="endless"] #upgrade-drawer .legacy-workshop-card,
+#main-body[data-game-mode="endless"] #upgrade-drawer .legacy-workshop-card:hover {
+    background:var(--instrument-plate)!important;
+    border-color:var(--instrument-edge)!important;
+}
+#main-body[data-game-mode="endless"] #upgrade-drawer:has(:is(#tab-attack,#tab-defense,#tab-economy):not(.hidden)) nav {
+    background:#232720!important;
+}
+#main-body[data-game-mode="endless"] #upgrade-drawer nav>.tab-active {
+    background:#39352a!important;
+    color:#fff0cd!important;
+    border-bottom-color:#b49a6e!important;
+    box-shadow:none!important;
+}
+#main-body[data-game-mode="endless"]:has(#upgrade-drawer:not(.-translate-x-full)) :is(#game-mascot,#game-mascot-bubble,#battle-sfx-toggle) {
+    visibility:hidden;
+    pointer-events:none;
+}
+#main-body[data-game-mode="endless"] :is(#mobilePanelToggleBtn,#battle-sfx-toggle) {
+    background:#292d27!important;
+    color:#ede9dc!important;
+    border-color:#666653!important;
+    box-shadow:none!important;
+}
+@media (orientation:portrait) and (max-width:600px) {
+    #main-body[data-game-mode="endless"] #hud-top-bar {
+        display:grid!important;
+        grid-template-columns:minmax(0,3fr) minmax(0,4fr);
+        width:calc(100% - 16px)!important;
+    }
+    #main-body[data-game-mode="endless"] :is(#hud-hp-card,#hud-wave-card) {
+        width:100%!important;max-width:none!important;
+    }
+    #main-body[data-game-mode="endless"] #hud-wave-card :is(.sector-brief,.sector-stages) {
+        margin-block:4px;
+    }
+}
+#main-body[data-game-mode="endless"] #meta-command-upgrades .workshop-header {background:#222620!important}
+#main-body[data-game-mode="endless"] :is(#ui-hp-bar,#ui-shield-bar,#ui-wave-bar) {background:#a9bb9d!important}
+#main-body[data-game-mode="endless"] #ui-shield-bar {background:#a0b4bb!important}
+#main-body[data-game-mode="endless"] #ui-wave-bar {background:#d2b782!important}
+#main-body[data-game-mode="endless"] .hud-critical #ui-hp-bar {background:#ee987f!important}

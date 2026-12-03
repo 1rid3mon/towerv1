@@ -18,3 +18,9 @@ Denetim başlangıcında 26 portreden 20'si `gemini/`, 6'sı `repaint/` yolundan
 3. **Son animasyon geçişi:** Giriş, ölüm ve saldırı efektleri ayrı okunmalı. Gereksiz halkaları ve izleri azalt; saldırı zamanlamasını koru. Çizimi 30–45 px boyutta ve hem aydınlık hem karanlık arenada incele.
 
 Kontrol: 390×780, 844×390 ve geniş ekranda menü girişi; savaşta normal/azaltılmış hareket, renkleri ayırt etmeden de anlaşılabilen tehdit işaretleri. Gerçek Android akıcılığı ve dokunma hissi ayrıca cihazda doğrulanmalı.
+
+## Gece 00.20: savaş arayüzü ve Atölye
+
+- Sonsuz Mod'da portre savaş panelleri ve iki Atölye görünümü aynı mat metal yüzeyleri kullanır. Renk, alınabilir yükseltme ile tehlikeyi ayırır; eşya ve kule çizimleri korunur.
+- Dar ekranda Atölye sekmeleri dokunulabilir iki sıraya ayrılır. Açık panelde bildirim, yoldaş ve ses rozeti satın alma düğmelerinin üstünü kapatmaz. Savaş esnasında rozetler tekrar kullanılabilir.
+- Gerçek yükseltme fiyatları, durumları, kayıt şeması ve savaş kuralları değişmez.
