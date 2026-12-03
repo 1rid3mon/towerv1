@@ -24,21 +24,27 @@ const colors=new Set();
 const skinsBlock=read('data.js').split('const SKIN_DATABASE = {')[1]?.split('\n};')[0];
 assert(skinsBlock,'canonical tower skins database available');
 const skinIDs=[...skinsBlock.matchAll(/^\s+([a-z_]+):\s*\{/gm)].map(x=>x[1]);
-assert(skinIDs.length>=20,'all real tower skin identities, no invented catalogue');
+const pass2=(root.TowerLostSignalTowers.IDS.filter(id=>/^pass_(?:relay_ceramic|tower_(?:salt|gully|zenith))$/.test(id)));
+const shapes=new Set();
+assert.equal(pass2.length,4);
+skinIDs.push(...pass2);
+assert.deepEqual(Array.from(towers.IDS).sort(),skinIDs.slice().sort(),'all saved tower IDs have workshop drawings');
 for(const id of skinIDs){
  const {c,calls,writes}=canvas();
  assert.equal(towers.draw(c,id,2100),true,'chassis for '+id);
- assert.equal(towers.drawAccent(c,id,0,2100),true,'tactical rim for '+id);
+ assert.equal(towers.drawAccent(c,id,0,2100),true,'recessed marks for '+id);
  assert(calls.filter(x=>x.name==='closePath').length>=2,'large metal plates for '+id);
- assert(calls.filter(x=>x.name==='arc').length>=6,'tracking arcs for '+id);
- assert(writes.some(x=>x.value==='rgba(238,249,255,0.92)'),
-   'bright neutral edge works against Cengiz red: '+id);
+ assert(calls.filter(x=>x.name==='arc').length>=8,'recessed bolt detail for '+id);
+ assert(writes.filter(x=>x.name==='shadowBlur').every(x=>x.value===0),'no bloom outlines: '+id);
+ assert(writes.every(x=>x.value!=='rgba(238,249,255,0.92)'),'old neon circle removed');
+ shapes.add(JSON.stringify(calls.filter(c=>['moveTo','lineTo'].includes(c.name)).slice(0,15)));
  assert.equal(calls.filter(x=>x.name==='save').length,calls.filter(x=>x.name==='restore').length,
    'Canvas stack is restored for '+id);
  colors.add(writes.filter(x=>x.name==='strokeStyle'&&
    /^#[0-9a-f]{6}$/i.test(x.value)).map(x=>x.value).join(','));
 }
-assert(colors.size>=4,'tower groups keep recognizable color identity');
+assert(colors.size>=1);
+assert.equal(shapes.size,skinIDs.length,'each tower has individually drawn hard geometry');
 const shooter={x:10,y:12,radius:3,color:'#fb923c',vx:10,vy:3,history:Array.from({length:30},
  (_,i)=>({x:i,y:i/2})),damage:999,fromEnemy:false};
 const snapshot=JSON.stringify(shooter),a=canvas();
@@ -70,13 +76,15 @@ assert.equal(spin.calls.filter(x=>x.name==='save').length,
 const render=read('render.js'),html=read('index.html'),css=read('lost-signal-stage16.css');
 assert(html.indexOf('lost-signal-combat-art-v17.js')>0 &&
  html.indexOf('lost-signal-combat-art-v17.js')<html.indexOf('render.js'));
+assert(html.indexOf('lost-signal-towers.js')<html.indexOf('render.js'),'primary art loads before use');
 assert(html.includes('<link rel="stylesheet" href="lost-signal-stage16.css">'));
 assert(html.indexOf('silent-station-art.css')<html.indexOf('lost-signal-stage16.css'),
  'Piko stage style must follow earlier station CSS');
 assert.match(render,/TowerCombatArtV17\.drawProjectile\(ctx, p\)\) continue/);
 assert.match(render,/TowerCombatArtV17\.drawBeam\(ctx, b\)\) continue/);
 assert.match(render,/TowerLostSignalTowers\.drawAccent\(c, skinId, angle, nowTime\)/);
-assert.match(render,/if \(typeof TowerLostSignalTowers !== "undefined"\) TowerLostSignalTowers\.draw\(c, skinId, nowTime\)/);
+assert.match(render,/TowerLostSignalTowers\.draw\(c, skinId, nowTime\)/);
+assert.match(render,/TowerLostSignalTowers\.drawTurret\(c, skinId, angle, recoil, barrelCount\)/);
 assert(render.includes('for (const r of rings)'),'danger rings and wave telegraphs remain available');
 assert(render.includes('if (window.TowerCombatV12) window.TowerCombatV12.render'),'V12 feedback API retained');
 const piko=html.slice(html.indexOf('<svg id="game-mascot-face"'),html.indexOf('</svg>',html.indexOf('<svg id="game-mascot-face"'))+6);

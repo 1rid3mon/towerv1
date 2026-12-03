@@ -1,12 +1,13 @@
 // Offline Archive acceptance: exercise the actual UI, then sample the SVG at tiny display sizes.
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
+const engine=process.env.BROWSER_ENGINE==='webkit'?'webkit':'chromium';
 const root=path.resolve(process.argv[2]||'.'),origin='https://appassets.androidplatform.net';
 const preview=process.env.ITEM_ART_PREVIEW;
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'};
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
+ const browser=await ({chromium,webkit})[engine].launch({headless:true,executablePath:engine==='chromium'?process.env.CHROMIUM_PATH:undefined});
  try{
   for(const [width,height] of [[568,320],[390,780],[1180,820]]){
    const context=await browser.newContext({viewport:{width,height},hasTouch:true,locale:'tr-TR'});
@@ -23,13 +24,13 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
     await page.evaluate(()=>MetaUI.open('archive'));
     const archive=page.locator('#meta-center[open] .meta-archive');
     await archive.waitFor();
-    assert.equal(await archive.locator('.meta-item[data-item-id^="weapon_"] svg').count(),32);
+    assert.equal(await archive.locator('.meta-item[data-item-id^="weapon_"] svg').count(),60);
     const measured=await archive.evaluate(async el=>{
      const drawSize=32, canvas=document.createElement('canvas');
      canvas.width=drawSize;canvas.height=drawSize;
      const ctx=canvas.getContext('2d',{willReadFrequently:true});
-     const renderer=new XMLSerializer(), masks=[], colors=[], sizes=[];
-     for(let i=0;i<16;i++){
+     const renderer=new XMLSerializer(), masks=[], lightFaces=[], colors=[], sizes=[];
+     for(let i=0;i<60;i++){
       const card=el.querySelector('[data-item-id="weapon_'+i+'"]');
       const svg=card.querySelector('svg'), icon=svg.parentElement.getBoundingClientRect();
       sizes.push({width:icon.width,height:icon.height,wide:card.getBoundingClientRect().width});
@@ -37,55 +38,57 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
       try{
        const img=new Image();img.src=url;await img.decode();
        ctx.clearRect(0,0,drawSize,drawSize);ctx.drawImage(img,0,0,drawSize,drawSize);
-       const data=ctx.getImageData(0,0,drawSize,drawSize).data, outline=[];
+       const data=ctx.getImageData(0,0,drawSize,drawSize).data, outline=[], face=[];
        let visible=0, contrasting=0;
        for(let k=0;k<data.length;k+=4){
         const solid=data[k+3]>=166;
         outline.push(solid);
-        if(solid){
-         visible++;
-         const luma=.2126*data[k]+.7152*data[k+1]+.0722*data[k+2];
-         if(luma>=93)contrasting++;
-        }
+        const luma=.2126*data[k]+.7152*data[k+1]+.0722*data[k+2];
+        face.push(solid&&luma>=121);
+        if(solid){visible++;if(luma>=93)contrasting++;}
        }
-       masks.push(outline);colors.push({visible,contrasting});
+       masks.push(outline);lightFaces.push(face);colors.push({visible,contrasting});
       }finally{URL.revokeObjectURL(url);}
      }
-     let minDistance=1,minPair=[],pairs=[];
+     let minDistance=1,minContour=1,minPair=[],pairs=[];
      for(let i=0;i<masks.length;i++)for(let j=i+1;j<masks.length;j++){
-      let union=0,differ=0;
+      let union=0,differ=0,surface=0;
       for(let k=0;k<masks[i].length;k++){
        if(masks[i][k]||masks[j][k])union++;
        if(masks[i][k]!==masks[j][k])differ++;
+       // Where both bodies occupy a pixel, distinguish cast cavities and highlights
+       // in grayscale; a different rarity paint alone cannot supply a silhouette.
+       else if(masks[i][k]&&lightFaces[i][k]!==lightFaces[j][k])surface++;
       }
-      const distance=differ/union; pairs.push([i,j,distance]);
+      const distance=(differ+surface*.55)/union;minContour=Math.min(minContour,differ/union);pairs.push([i,j,distance,differ/union]);
       if(distance<minDistance){minDistance=distance;minPair=[i,j];}
      }
-     return {sizes,colors,minDistance,minPair,closest:pairs.sort((a,b)=>a[2]-b[2]).slice(0,5)};
+     return {sizes,colors,minDistance,minContour,minPair,closest:pairs.sort((a,b)=>a[2]-b[2]).slice(0,5)};
     });
     assert.ok(measured.sizes.every(box=>box.width>=32&&box.height>=32&&box.wide>box.width),JSON.stringify(measured.sizes));
     assert.ok(measured.colors.every(c=>c.visible>=135&&c.contrasting>=40),JSON.stringify(measured.colors));
-    assert.ok(measured.minDistance>=.23,'same color silhouettes must remain easily different at 32px; '+JSON.stringify(measured));
+    assert.ok(measured.minContour>=.15,'each silhouette must differ even without surface paint; '+JSON.stringify(measured.closest));
+    assert.ok(measured.minDistance>=.24,'silhouette and internal grayscale forms remain distinct at 32px; '+JSON.stringify(measured.closest));
     if(preview){
      fs.mkdirSync(preview,{recursive:true});
      await page.screenshot({path:path.join(preview,'archive-'+width+'x'+height+'.png')});
-     if(width===568){
+     if(width===1180){
       // Compare all small silhouettes together without publishing a new UI.
       await archive.evaluate(el=>{
        const sheet=document.createElement('aside');sheet.id='qa-item-lineup';
-       sheet.style.cssText='position:fixed;inset:4px;z-index:200;display:grid;grid-template-columns:repeat(8,1fr);align-content:center;gap:4px;background:#14232c;padding:8px;color:#d9dfdc;text-align:center';
-       for(let i=0;i<16;i++){
+       sheet.style.cssText='position:fixed;inset:4px;z-index:200;display:grid;grid-template-columns:repeat(10,1fr);align-content:center;gap:8px;background:#2a2a23;padding:18px;color:#e3dccb;text-align:center';
+       for(let i=0;i<60;i++){
         const item=el.querySelector('[data-item-id="weapon_'+i+'"]');
         const card=document.createElement('div'),label=document.createElement('span');
         const art=item.querySelector('svg').cloneNode(true);
-        art.style.cssText='display:block;margin:auto;width:48px;height:48px';
+        art.style.cssText='display:block;margin:auto;width:58px;height:58px';
         label.textContent=item.querySelector('.meta-item-name').textContent;
         label.style.fontSize='10px';
         card.append(art,label);sheet.append(card);
        }
        el.append(sheet);
       });
-      await page.locator('#qa-item-lineup').screenshot({path:path.join(preview,'sixteen-silhouettes.png')});
+      await page.locator('#qa-item-lineup').screenshot({path:path.join(preview,'archive-sixty-silhouettes.png')});
       await page.locator('#qa-item-lineup').evaluate(el=>el.remove());
      }
     }
@@ -100,7 +103,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
      await page.screenshot({path:path.join(preview,'crate-'+width+'x'+height+'.png')});
     }
     assert.deepEqual(errors,[]);
-    console.log('PASS',width+'x'+height,'32 Archive artworks, 16 revised shapes; small-scale minimum difference =',measured.minDistance.toFixed(3));
+    console.log('PASS',width+'x'+height,engine,'60 Archive artworks; min contour/whole raster difference =',measured.minContour.toFixed(3),measured.minDistance.toFixed(3));
    }finally{await context.close();}
   }
  }finally{await browser.close();}

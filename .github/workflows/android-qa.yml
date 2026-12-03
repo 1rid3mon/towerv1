@@ -1,7 +1,7 @@
 name: Android offline QA
 on:
   pull_request:
-    paths: ['android-qa/**', '.github/workflows/android-qa.yml', '*.js', '*.html', '*.css', '*.svg', 'assets/**', 'data/**', 'security-lab/android-offline-browser.cjs', 'security-lab/daily-operations-browser.cjs', 'security-lab/field-survey-browser.cjs', 'security-lab/companions-console-browser.cjs', 'security-lab/starter-protocol-browser.cjs', 'security-lab/season-pass-*.cjs', 'security-lab/battle-notices-offline-browser.cjs', 'security-lab/station-sprite-offline-browser.cjs', 'security-lab/late-reward-replay-browser.cjs', 'security-lab/sector-route-browser.cjs', 'security-lab/archive-impact-offline-browser.cjs', 'security-lab/story-preview-browser.cjs']
+    paths: ['android-qa/**', '.github/workflows/android-qa.yml', '*.js', '*.html', '*.css', '*.svg', 'assets/**', 'data/**', 'security-lab/android-offline-browser.cjs', 'security-lab/daily-operations-browser.cjs', 'security-lab/field-survey-browser.cjs', 'security-lab/companions-console-browser.cjs', 'security-lab/starter-protocol-browser.cjs', 'security-lab/season-pass-*.cjs', 'security-lab/battle-notices-offline-browser.cjs', 'security-lab/station-sprite-offline-browser.cjs', 'security-lab/late-reward-replay-browser.cjs', 'security-lab/sector-route-browser.cjs', 'security-lab/archive-impact-offline-browser.cjs', 'security-lab/story-preview-browser.cjs', 'security-lab/archive-sixty-browser.cjs', 'security-lab/matte-towers-offline-browser.cjs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -63,6 +63,8 @@ jobs:
           node security-lab/late-reward-replay-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
           node security-lab/sector-route-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
           node security-lab/archive-impact-offline-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/archive-sixty-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/matte-towers-offline-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
           node security-lab/story-preview-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
           node security-lab/audio-motion-polish-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
           node security-lab/progression-loop-polish.browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"

@@ -1598,8 +1598,8 @@ function buildInventoryUI() {
                     const pCtx = pCanvas.getContext('2d');
                     pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
                     pCtx.save();
-                    pCtx.translate(pCanvas.width / 2 - 2, pCanvas.height / 2);
-                    pCtx.scale(0.82, 0.82);
+                    pCtx.translate(pCanvas.width / 2, pCanvas.height / 2 - 1);
+                    pCtx.scale(0.70, 0.70);
                     drawCustomTowerSkin(pCtx, skin.id, 0, 0, 1, 0);
                     pCtx.restore();
                 }

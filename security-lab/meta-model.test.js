@@ -197,7 +197,7 @@ test('claim inventory is durable; free crate and non-stacking 5-min boost redeem
  assert.equal(save.passStock.boost,1);
 });
 test('browser globals expose same frozen model/config without CommonJS',()=>{
-const window={};const context=vm.createContext({window,Date,BigInt});vm.runInContext(fs.readFileSync(require.resolve('../data/meta-config.js'),'utf8'),context);vm.runInContext(fs.readFileSync(require.resolve('../meta-model.js'),'utf8'),context);assert.equal(window.MetaConfig.equipment.length,32);assert.equal(window.MetaModel.sanitizeMeta(null,now).currencies.kredi,'0');assert.equal(Object.isFrozen(window.MetaConfig),true);
+const window={};const context=vm.createContext({window,Date,BigInt});vm.runInContext(fs.readFileSync(require.resolve('../data/meta-config.js'),'utf8'),context);vm.runInContext(fs.readFileSync(require.resolve('../meta-model.js'),'utf8'),context);assert.equal(window.MetaConfig.equipment.length,60);assert.equal(window.MetaModel.sanitizeMeta(null,now).currencies.kredi,'0');assert.equal(Object.isFrozen(window.MetaConfig),true);
 });
 
 test('first-section actual duels credit each permanent signal-crystal reward once; no replay or pretend clear',()=>{
@@ -225,9 +225,9 @@ test('archive swap preserves passive and credit bonuses without mutating ownersh
  assert.equal(JSON.stringify(m),before);
 });
 
-test('sixteen additional archive items retain original tier odds and durable old ownership',()=>{
- assert.equal(C.equipment.length,32);
- for(let tier=0;tier<8;tier++)assert.equal(C.equipment.filter(w=>w.rarity===tier).length,4);
+test('60 archive items retain original tier odds and durable old ownership',()=>{
+ assert.equal(C.equipment.length,60);
+ for(let tier=0;tier<8;tier++)assert.equal(C.equipment.filter(w=>w.rarity===tier).length,tier<4?8:7);
  const original=[40,25,15,10,5,3,1.5,.5];
  assert.deepEqual(C.rarities.map(t=>t.probability),original);
  const m=M.sanitizeMeta({archive:{equipment:{weapon_1:{level:2},weapon_16:{level:20}},equippedWeapon:'weapon_1'}},now);

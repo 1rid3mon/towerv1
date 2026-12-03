@@ -232,13 +232,16 @@ function weaponAttachment(m,id=m.archive?.equippedWeapon,previewLevel=0){
  if(!mod||!level)return null;
  return {stat:mod.stat,amount:Math.min(mod.cap,mod.base+(level-1)*mod.perLevel)};
 }
+function equippedItemDamage(item,level){
+ return level*(item.equippedPerLevel??item.bonus*item.equippedMultiplier);
+}
 function arsenalDamage(m,equippedId=m.archive?.equippedWeapon){
  const archive=m.archive||{}, owned=archive.equipment||{};
  let collection=0,equipped=0;
  for(const item of C.equipment){
   const level=owned[item.id]?.level||0;
   collection+=level*item.bonus;
-  if(item.id===equippedId)equipped=level*item.bonus*item.equippedMultiplier;
+  if(item.id===equippedId)equipped=equippedItemDamage(item,level);
  }
  const credit=(m.creditLevel||0)*C.creditUpgrade.damagePerLevel;
  return {collection,equipped,credit,total:collection+equipped+credit};
@@ -336,5 +339,5 @@ function createNoticeQueue(seen = {},build=2) {
   get pending(){return pending.length;}
  });
 }
-return Object.freeze({sanitizeFx,noticeEligible,createNoticeQueue,welcomeSignals,sanitizeMeta,migrateLegacy,transaction,summon,fuse,equip,arsenalDamage,weaponAttachment,localDay,claimFirstDuelSignal,starterOptions,claimStarterProtocol,claimDaily,accrueOffline,claimOffline,touchReturn,claimReturn,seasonCalendar,seasonPeriod,needsSeasonSync,rollSeason,addSeasonXp,settlePassCarry,seasonRewardAt,seasonCosmetics,seasonSummary,claimSeason,openPassCrate,activatePassGold,passGoldMultiplier});
+return Object.freeze({sanitizeFx,noticeEligible,createNoticeQueue,welcomeSignals,sanitizeMeta,migrateLegacy,transaction,summon,fuse,equip,arsenalDamage,equippedItemDamage,weaponAttachment,localDay,claimFirstDuelSignal,starterOptions,claimStarterProtocol,claimDaily,accrueOffline,claimOffline,touchReturn,claimReturn,seasonCalendar,seasonPeriod,needsSeasonSync,rollSeason,addSeasonXp,settlePassCarry,seasonRewardAt,seasonCosmetics,seasonSummary,claimSeason,openPassCrate,activatePassGold,passGoldMultiplier});
 });

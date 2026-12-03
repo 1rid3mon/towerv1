@@ -19,17 +19,20 @@ async function verifyCrateResults(page){
  const read=()=>page.evaluate(()=>{const m=MetaRuntime.getState();return {currencies:m.currencies,weapons:m.archive.equipment,progress:m.progress.summons,equipped:m.archive.equippedWeapon}});
  const before=await read();
  function expectedCurrency(start,cost){return {...start,kristal:start.kristal-cost};}
- async function pull(ten,pick,rarity=.10){
+ async function pull(ten,id,rarity=.10){
   // Use a disposable deterministic draw so the same batch contains one discovery and nine copies.
-  await page.evaluate(({ten,pick,rarity})=>{
+  await page.evaluate(({ten,id,rarity})=>{
+   const expected=MetaConfig.equipment.find(item=>item.id===id);
+   const pool=MetaConfig.equipment.filter(item=>item.rarity===expected.rarity);
+   const pick=(pool.findIndex(item=>item.id===id)+.5)/pool.length;
    const r=Math.random;let call=0;
    Math.random=()=>++call%2?rarity:pick;
    try{document.querySelectorAll('#meta-center .meta-footer button')[ten?1:0].click();}
    finally{Math.random=r;}
-  },{ten,pick,rarity});
+  },{ten,id,rarity});
   await overlay.waitFor({state:'visible'});
  }
- await pull(true,.00);
+ await pull(true,'weapon_0');
  assert.equal(await overlay.locator('.meta-result[data-result="new"]').count(),1);
  assert.equal(await overlay.locator('.meta-result[data-result="duplicate"]').count(),9);
  const copyRows=await overlay.locator('[data-copy-before][data-copy-after]').evaluateAll(rows=>rows.map(row=>[+row.dataset.copyBefore,+row.dataset.copyAfter,row.textContent]));
@@ -49,7 +52,7 @@ async function verifyCrateResults(page){
  await page.waitForFunction(()=>!document.querySelector('#meta-overlay').open&&history.state?.metaUI==='main');
  assert.equal(await carousel.locator('[data-item-id="weapon_0"]').getAttribute('aria-pressed'),'true');
  assert.deepEqual(await read(),first,'inspecting is not equip or another purchase');
- await pull(false,.30);
+ await pull(false,'weapon_1');
  assert.equal(await overlay.locator('.meta-result[data-result="duplicate"]').count(),1);
  assert.match(await overlay.locator('.meta-crate-next').textContent(),/15\/15.*Birleştirmeye hazır/);
  assert.match(await overlay.locator('.meta-crate-copy-count').textContent(),/14 → 15 \/ 15/);
@@ -72,7 +75,7 @@ async function verifyCrateResults(page){
   MetaUI.refresh();
  });
  const beforeCompare=await read();
- await pull(false,.9,.999);
+ await pull(false,'weapon_31',.999);
  const forecast=await page.evaluate(()=>MetaRuntime.compareWeapon('weapon_31'));
  assert.equal(forecast.active,'weapon_1');
  assert.ok(forecast.delta>0);
@@ -89,7 +92,7 @@ async function verifyCrateResults(page){
  assert.deepEqual(fitted.currencies,bought.currencies);
  assert.equal(fitted.equipped,'weapon_31');
  assert.equal(await page.evaluate(()=>getTowerDamage()),forecast.nextDamage,'live damage matches the preview');
- await pull(false,.55,.10); // third item in tier 0: the new survey attachment.
+ await pull(false,'weapon_16',.10); // third item in tier 0: the new survey attachment.
  const rangeItem=await page.evaluate(()=>MetaRuntime.compareWeapon('weapon_16'));
  assert.equal(rangeItem.currentAttachment,null);
  assert.equal(rangeItem.nextAttachment.stat,'range');

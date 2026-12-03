@@ -604,3 +604,21 @@ html[data-meta-reduced=true] #meta-overlay .meta-crate-ledger::after{animation:n
 .loadout-stat-row dd{margin:0;white-space:nowrap;font-variant-numeric:tabular-nums}
 .loadout-stat-row strong{color:#f4f8fa}
 #meta-overlay .meta-crate-copy-count{color:#afcbd8;font-size:12px;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+
+
+#meta-center .meta-archive-filters{display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding:4px 0 7px;border-bottom:1px solid #64665a80}
+#meta-center .meta-archive-filters button{width:auto;min-height:44px;padding:5px 9px;font-size:12px;background:#292c27;border-color:#606359;color:#eeeae0}
+#meta-center .meta-archive-filters button[aria-pressed=true]{background:#3c3e33;border-color:#b2ad94;color:#fff6dd}
+
+/* Foundry parts sit on inventory trays, not saturated rarity cards. */
+#meta-center .meta-archive .meta-item[data-item-id^="weapon_"]{
+ background:#292d28;border-color:#52574e;box-shadow:none;color:#e7e6dc
+}
+#meta-center .meta-archive .meta-item[data-item-id^="weapon_"][data-owned=false]{background:#222621;color:#c4c7bb}
+#meta-center .meta-archive .meta-item[data-item-id^="weapon_"][data-equipped=true]{border-color:#88967b;box-shadow:inset 3px 0 #88967b}
+#meta-center .meta-archive .meta-item[data-item-id^="weapon_"][aria-pressed=true]{background:#383a30;outline-color:#b9ac8e}
+#meta-center [data-foundry-detail]{background:#222620;border-right-color:#53594c}
+#meta-center [data-foundry-detail] .meta-detail-actions{background:#222620;border-bottom-color:#53594c}
+#meta-center [data-foundry-detail] .meta-painted-item,#meta-overlay .meta-result[data-item-id^="weapon_"] .meta-painted-item{background:none}
+#meta-overlay .meta-crate .meta-result[data-item-id^="weapon_"]{background:#292d28;border-color:#626658;box-shadow:0 4px 8px #12141180}
+#meta-overlay .meta-crate .meta-result[data-item-id^="weapon_"][data-result="new"]{border-color:#a89d80}

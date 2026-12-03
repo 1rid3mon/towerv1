@@ -24,7 +24,9 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
     // Same exact summon action the player uses; fixed random fixture selects the extended weapon.
     await page.evaluate(()=>{
      const random=Math.random;let call=0;
-     Math.random=()=>++call%2?.70:.26;
+     const pool=MetaConfig.equipment.filter(item=>item.rarity===2);
+     const pick=(pool.findIndex(item=>item.id==='weapon_5')+.5)/pool.length;
+     Math.random=()=>++call%2?.70:pick;
      try{document.querySelector('#meta-center .meta-footer .meta-primary').click();}
      finally{Math.random=random;}
     });
