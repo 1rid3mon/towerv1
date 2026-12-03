@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const http=require('node:http');
+const {verifySeasonPass}=require('./season-pass-browser-assertions.cjs');
 const {verifyAfkCamp}=require('./meta-afk-camp-assertions.cjs');
 const {verifyCrateResults}=require('./meta-crate-result-assertions.cjs');
 let playwright;try{playwright=require('playwright');}catch(error){if(!process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES)throw error;playwright=require(path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'));}
@@ -307,6 +308,7 @@ async function main(){await new Promise((resolve,reject)=>{server.once('error',r
  assert.equal(await page.evaluate(()=>isPaused),true,'returning to main menu pauses the battle');
  await verifyCrateResults(page);
  await verifyAfkCamp(page);
+ await verifySeasonPass(page);
  assert.deepEqual(errors,[],'runtime console errors');if(network.length)throw new Error('External layout dependencies failed; screenshots are not visual acceptance: '+network.join(', '));
  }catch(error){failures.push({viewport:width+'x'+height,error:error.message,stack:error.stack,errors,network});await page.screenshot({path:path.join(evidence,width+'x'+height+'-failure.png')}).catch(()=>{});}finally{await context.close();}}
  }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));fs.writeFileSync(path.join(evidence,'report.json'),JSON.stringify({reports,failures},null,2));}

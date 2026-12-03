@@ -480,3 +480,45 @@ html[data-meta-reduced=true] #meta-overlay .meta-crate-ledger::after{animation:n
 #meta-center .afk-camp-note .afk-camp-state{color:#d6eddf;margin-block-start:4px}
 #meta-center:has(.meta-afk-camp) [data-afk-claim]:disabled{opacity:.52;cursor:default}
 #meta-center .afk-camp-beacon.afk-scout{object-fit:contain;filter:drop-shadow(0 6px 4px #0009)}
+
+#meta-center .archive-starter-picker{
+    margin:5px 0 8px;padding:7px;border:1px solid #bf975c8c;border-radius:8px;
+    background:linear-gradient(125deg,#322f31,#1c2b34);
+}
+#meta-center .archive-starter-picker>h3{color:#f7d8a2;margin:0;font-size:17px}
+#meta-center .archive-starter-picker>p{margin:3px 0 6px;line-height:1.25;font-size:12px}
+.archive-starter-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:4px}
+#meta-center .archive-starter-choices button{
+    min-height:44px;display:grid;justify-items:center;align-content:center;gap:2px;
+    padding:4px;color:#f9e8c9;border-color:#977e5d80;background:#25313a;overflow-wrap:anywhere;
+}
+#meta-center .archive-starter-choices button span,#meta-center .archive-starter-choices button small{font-size:12px;line-height:1.15}
+.archive-starter-art{width:29px;height:29px;display:block}
+.archive-starter-art :is(svg,img){width:100%;height:100%;object-fit:contain}
+
+/* Pass cells are receipts/requirements. One explicit action collects every eligible reward. */
+#meta-center .meta-season-page .meta-season-summary{margin-bottom:7px;gap:4px 10px}
+#meta-center .meta-season-page .meta-season-next small{color:#dbebec;line-height:1.2}
+#meta-center .meta-season-page .meta-track{position:relative;padding-bottom:5px;outline-offset:-3px}
+#meta-center .meta-season-page .meta-track:focus-visible{outline:2px solid #a8d3d2}
+#meta-center .meta-season-page .meta-reward-cell{padding-block:4px;min-height:100px}
+#meta-center .meta-season-page .meta-reward-cell[data-status=unclaimed]{background:#394035;border-color:#e4c7889c;color:#fff0bd}
+#meta-center .meta-season-page .meta-reward-cell[data-status=unclaimed] .meta-reward-state{color:#ffdda2}
+#meta-center .meta-season-page .meta-reward-cell[data-status=claimed]{opacity:1;background:#122b33;border-color:#83b9ae68}
+#meta-center .meta-season-page .meta-reward-cell[data-status=claimed] .meta-reward-state{color:#a4e1cc}
+#meta-center .meta-season-page .meta-reward-cell:is([data-status=passLock],[data-status=tierLock]) .meta-item-art{opacity:.58}
+#meta-center .meta-season-page .meta-reward-state{text-align:center;overflow-wrap:anywhere;line-height:1.15}
+#meta-center:has(.meta-season-page) [data-pass-claim]:disabled{opacity:.55;cursor:default}
+#meta-overlay .meta-pass-preview-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:0;margin:10px auto;border:0}
+#meta-overlay .meta-pass-preview-facts>div{padding:6px 8px;border:1px solid #af966440;border-radius:6px;background:#142635}
+#meta-overlay .meta-pass-preview-facts dt{color:#e3c795;font-weight:700}
+#meta-overlay .meta-pass-preview-facts dd{margin:2px 0 0;font-size:12px;color:#b8d0da}
+#meta-center .meta-pass-track-heading{display:grid;align-content:center;gap:3px}
+#meta-center .meta-pass-track-heading small{font-size:12px;color:#a2bac8}
+#meta-center .meta-season-page .meta-reward-cell[data-status=empty]{background:#0d1925;border-color:#58748640;justify-content:flex-end}
+#meta-center .meta-season-page .meta-pass-cosmetic{font-size:12px;line-height:1.1;color:#f2cf92;text-align:center}
+#meta-center .meta-pass-notice,#meta-overlay .meta-pass-notice{color:#c2d3dd;font-size:12px;margin:5px 0}
+@media(orientation:landscape) and (max-height:390px){
+ #meta-center .meta-season-page .meta-reward-cell{min-height:76px}
+ #meta-overlay.meta-season-preview .meta-season-emblem{width:64px;height:64px;margin-bottom:4px}
+}

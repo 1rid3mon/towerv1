@@ -748,6 +748,14 @@ function drawCustomTowerSkin(c, skinId, angle, recoil, barrelCount, nowTime) {
             c.beginPath(); c.moveTo(8, -4); c.lineTo(2, -1); c.lineTo(7, 2); c.closePath(); c.fill();
             break;
         }
+        case 'pass_relay_copper':
+            drawBarrels('#916346', '#f4ce98', '#ffe8a7', 21, 8);
+            if (typeof TowerLostSignalTowers !== "undefined") TowerLostSignalTowers.drawPassBody(c, skinId);
+            break;
+        case 'pass_horizon_signal':
+            drawBarrels('#2c576b', '#c0edf2', '#e8fff9', 23, 7, 'cone');
+            if (typeof TowerLostSignalTowers !== "undefined") TowerLostSignalTowers.drawPassBody(c, skinId);
+            break;
         case 'default_cyber':
         default: {
             drawBarrels('#818cf8', '#e0e7ff', '#fbcfe8', 19, 7.5);
@@ -2754,7 +2762,7 @@ function renderGame() {
         ctx.restore();
     }
 
-    const skinId = game.activeSkin || 'default_cyber';
+    const skinId=typeof activeOwnedTowerSkin==='function'?activeOwnedTowerSkin():game.activeSkin||'default_cyber';
     const barrelCount = Math.min(7, Math.max(1, getEffectiveMultishot()));
     drawCustomTowerSkin(ctx, skinId, tower.angle, tower.recoil, barrelCount, nowCompTime);
 

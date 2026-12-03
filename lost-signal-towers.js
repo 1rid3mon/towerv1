@@ -12,7 +12,9 @@ const GROUPS=Object.freeze({
  violet:['black_hole','sofa','bubblegum'],
  gold:['kurt_kaan','dgdvrn','lion','tiger','sunkas_tower'],
 });
+const PASS_COLORS=Object.freeze({pass_relay_copper:'#ebbc7a',pass_horizon_signal:'#acebf2'});
 function accent(id){
+ if(Object.hasOwn(PASS_COLORS,id))return PASS_COLORS[id];
  if(GROUPS.violet.includes(id))return '#d1b5ff';
  if(GROUPS.crimson.includes(id))return '#f5ad9d';
  if(GROUPS.warm.includes(id))return '#edc08d';
@@ -26,8 +28,65 @@ function polygon(c,pts,fill,stroke,width=1.2){
  if(fill){c.fillStyle=fill;c.fill();}
  if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}
 }
+function passChassis(c,id){
+ const color=PASS_COLORS[id];
+ const copper=id==='pass_relay_copper';
+ c.save();
+ try {
+  c.fillStyle='#02090db5';c.beginPath();c.ellipse(1,7,35,28,0,0,TAU);c.fill();
+  if(copper) {
+   // Four broad enamel skids flank an exposed copper receiver; tall sections are recessed.
+   polygon(c,[[-25,-22],[23,-22],[33,-12],[33,15],[22,26],[-24,26],[-33,15],[-33,-12]],'#15222a','#9a7f60');
+   polygon(c,[[-24,-21],[23,-21],[31,-13],[22,-13],[18,-17],[-19,-17],[-24,-13],[-31,-13]],'#ae956f');
+   for(const x of [-27,19]) {
+    polygon(c,[[x,-22],[x+8,-19],[x+8,22],[x,26],[x-4,18],[x-4,-17]],'#b9aa85','#392d27');
+    c.fillStyle='#4a4339';c.fillRect(x-2,-18,6,35);
+    for(let i=0;i<4;i++) {
+     c.fillStyle=i===1?'#f2be74':'#9d694b';c.fillRect(x-2,-15+i*8,6,3);
+    }
+    c.fillStyle='#efe1b7';c.fillRect(x,-20,3,2);c.fillRect(x,20,3,2);
+   }
+   c.strokeStyle='#303c40';c.lineWidth=4;c.beginPath();c.arc(0,0,17,0,TAU);c.stroke();
+  }else{
+   // Broken rangefinder shell with open spaces at three swept arrays.
+   polygon(c,[[0,-28],[11,-17],[25,-17],[31,-5],[23,8],[26,23],[11,26],[0,18],[-14,26],[-29,22],[-26,7],[-33,-4],[-26,-18],[-12,-17]],'#233e4b','#a9d5dd');
+   for(let i=0;i<3;i++){
+    c.save();c.rotate(i*TAU/3);
+    polygon(c,[[-20,-20],[-10,-25],[-5,-20],[-9,-13],[-18,-12],[-25,-17]],'#a9bdc3','#273b48');
+    polygon(c,[[3,-30],[12,-26],[14,-21],[8,-20],[3,-25]],'#638a9f','#bfdce5');
+    c.fillStyle=color;c.fillRect(-19,-18,7,1.5);
+    c.restore();
+   }
+   c.strokeStyle='#071a27';c.lineWidth=4;c.beginPath();c.arc(0,0,18,0,TAU);c.stroke();
+  }
+ }finally{c.restore();}
+}
+function drawPassBody(c,id){
+ if(!Object.hasOwn(PASS_COLORS,id))return false;
+ const copper=id==='pass_relay_copper';
+ c.save();
+ try {
+  // Opaque beveled centre, fixed footprint: no combat attributes are consulted.
+  c.shadowBlur=0;c.shadowOffsetY=0;
+  if(copper){
+   polygon(c,[[-13,-11],[-7,-17],[8,-17],[15,-10],[15,11],[8,17],[-8,17],[-15,10]],'#674331','#f0c492',1.7);
+   polygon(c,[[-11,-9],[-6,-13],[6,-13],[11,-8],[11,9],[6,13],[-7,13],[-11,8]],'#242d30','#b48464',1);
+   c.fillStyle='#9b6140';c.fillRect(-9,-7,18,3);c.fillRect(-9,4,18,3);
+   c.fillStyle='#efac61';c.fillRect(-6,-3,12,5);
+   c.fillStyle='#fff1c1';c.fillRect(-4,-2,8,2);
+  }else{
+   polygon(c,[[0,-17],[15,-8],[16,10],[0,16],[-16,10],[-15,-8]],'#263742','#c4e5e7',1.65);
+   polygon(c,[[0,-12],[10,-5],[10,7],[0,12],[-10,7],[-10,-5]],'#263a55','#82d2e2',1.25);
+   polygon(c,[[0,-10],[6,-3],[4,7],[-2,10],[-6,1]],'#b7fff6','#e8fffc');
+   polygon(c,[[0,-10],[-1,-1],[4,7],[6,-3]],'#4bbeca');
+   c.fillStyle='#aedee0';c.fillRect(-13,5,3,2);c.fillRect(10,5,3,2);
+  }
+ }finally{c.restore();}
+ return true;
+}
 function draw(c,skinId,time){
  if(!c||typeof c.save!=='function')return false;
+ if(Object.hasOwn(PASS_COLORS,skinId)){passChassis(c,skinId);return true;}
  const color=accent(skinId);
  c.save();
  try{
@@ -106,7 +165,7 @@ function drawAccent(c,skinId,angle,time){
  return true;
 }
 root.TowerLostSignalTowers=Object.freeze({
- draw,drawAccent,
+ draw,drawAccent,drawPassBody,
  getState(){return {style:'lost-signal-station-chassis-v2',radius:36,visualOnly:true};}
 });
 })(typeof window!=='undefined'?window:globalThis);

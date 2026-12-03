@@ -16,11 +16,56 @@ function localDay(now=Date.now()) {const d=new Date(timestamp(now));if(d.getHour
 function progress(raw){raw=object(raw);const p={};if(Number.isSafeInteger(raw.period))p.period=raw.period;for(const k of ['waves','bosses','sectors']){p[k]=integer(raw[k]);if(raw['claimed_'+k]===true)p['claimed_'+k]=true;}return p;}
 function legacySnapshot(raw){raw=object(raw);const l={owned:{},equipped:{}};for(const k of ['day','stamps','parts','cleared','xp','claimed','season','activeAt','offline'])l[k]=integer(raw[k],k==='day'?-1:0,k==='activeAt'?8640000000000000:k==='parts'?C.limits.maxCurrency:C.limits.maxCounter);l.claimed=Math.min(30,l.claimed);l.offline=Math.min(C.offline.maxPending,l.offline);for(let id=0;id<24;id++){const level=integer(object(raw.owned)[id],0,5);if(level)l.owned[id]=level;}for(let group=0;group<4;group++){const id=object(raw.equipped)[group];if(Number.isInteger(id)&&id>=group*6&&id<group*6+6&&l.owned[id])l.equipped[group]=id;}for(const k of ['daily','weekly','career'])l[k]=progress(raw[k]);return l;}
 function sanitizeFx(raw){raw=object(raw);return {intensity:['auto','low','medium','high'].includes(raw.intensity)?raw.intensity:'auto',reducedMotion:raw.reducedMotion===true,vibration:raw.vibration!==false};}
+function seasonPeriod(now=Date.now()){return Math.floor(timestamp(now)/C.dayMs/C.season.days);}
+function seasonState(raw,now){
+ const config=C.season,s=object(raw),xp=integer(s.xp);
+ const common={format:2,period:integer(s.period,seasonPeriod(now)),xp,claimed:integer(s.claimed,0,config.tiers),premiumClaimed:integer(s.premiumClaimed,0,config.tiers),premiumUnlocked:s.premiumUnlocked===true,legacyFreeCarry:integer(s.legacyFreeCarry,0,180),legacyPremiumCarry:integer(s.legacyPremiumCarry,0,360)};
+ if(s.format===2)return common;
+ // A v1 season awarded rewards every 60 XP. Keep its expedited carry and
+ // apply the new watermark at the same earned progress; never pay both.
+ const oldEarned=Math.min(30,Math.floor(xp/60));
+ const convert=level=>Math.min(config.tiers,Math.floor(level*60/config.xpPerTier));
+ const newEarned=Math.min(config.tiers,Math.floor(xp/config.xpPerTier));
+ const freeClaimed=integer(s.claimed,0,30),premiumClaimed=integer(s.premiumClaimed,0,30);
+ common.legacyFreeCarry=Math.max(0,oldEarned-freeClaimed)*6;
+ common.legacyPremiumCarry=common.premiumUnlocked?Math.max(0,oldEarned-premiumClaimed)*12:0;
+ common.claimed=Math.max(oldEarned?newEarned:0,convert(freeClaimed));
+ common.premiumClaimed=common.premiumUnlocked?Math.max(oldEarned?newEarned:0,convert(premiumClaimed)):0;
+ return common;
+}
+function rollSeason(m,now=Date.now()){
+ const period=seasonPeriod(now);
+ if(period<=m.season.period)return false;
+ m.season=seasonState({format:2,period},now);return true;
+}
+function seasonRewardAt(track,tier){
+ if(!Number.isInteger(tier)||tier<1||tier>C.season.tiers)return 0;
+ if(track==='free')return C.season.freeRewards[tier]||0;
+ if(track==='premium')return C.season.premiumPartsPerTier;
+ return 0;
+}
+function seasonSummary(m,now=Date.now()){
+ const current=seasonPeriod(now),stored=seasonState(m?.season,now);
+ const s=current>stored.period?seasonState({format:2,period:current},now):stored;
+ const level=Math.min(C.season.tiers,Math.floor(s.xp/C.season.xpPerTier));
+ const valid=current===s.period,owned=Array.isArray(m?.passSkins)?m.passSkins:[];
+ const tracks=['free','premium'].map(track=>{
+  const unlocked=track==='free'||s.premiumUnlocked;
+  const claimed=track==='free'?s.claimed:s.premiumClaimed;
+  let parts=valid&&unlocked?(track==='free'?s.legacyFreeCarry:s.legacyPremiumCarry):0;
+  if(valid&&unlocked)for(let t=claimed+1;t<=level;t++)parts+=seasonRewardAt(track,t);
+  const skins=valid&&unlocked?C.season.cosmetics.filter(c=>c.track===track&&c.tier<=level&&!owned.includes(c.id)).map(c=>c.id):[];
+  return {track,unlocked,claimed,parts,skins};
+ });
+ return {season:s,current,valid,level,tracks,parts:tracks.reduce((sum,t)=>sum+t.parts,0),skins:tracks.flatMap(t=>t.skins)};
+}
 function sanitizeMeta(raw,now=Date.now()){
-raw=object(raw);now=timestamp(now);const money=object(raw.currencies),a=object(raw.archive),s=object(raw.streak),o=object(raw.offline),r=object(raw.returnEvent),season=object(raw.season);
+raw=object(raw);now=timestamp(now);const money=object(raw.currencies),a=object(raw.archive),s=object(raw.streak),o=object(raw.offline),r=object(raw.returnEvent);
 const kredi=typeof money.kredi==='string'&&/^\d+$/.test(money.kredi)&&money.kredi.length<=C.limits.maxKrediDigits?BigInt(money.kredi).toString():'0';
-const m={version:C.version,fx:sanitizeFx(raw.fx),fxInitialized:own(raw,'fxInitialized')?raw.fxInitialized===true:!!raw.fx&&typeof raw.fx==='object'&&!Array.isArray(raw.fx),currencies:{kredi,kristal:integer(money.kristal,0,C.limits.maxCurrency),parca:integer(money.parca,0,C.limits.maxCurrency)},archive:{equipment:{},skills:{},equippedWeapon:null,skillSlots:Array(6).fill(null),summonStats:{total:integer(object(a.summonStats).total),sinceTier4:integer(object(a.summonStats).sinceTier4)}},streak:{totalDays:integer(s.totalDays,integer(s.day,0,7)),day:integer(s.day,0,7),lastClaimDay:Number.isSafeInteger(s.lastClaimDay)?s.lastClaimDay:-1,resetAfterMissedDays:C.daily.resetGapDays},offline:{activeAt:timestamp(o.activeAt,now),pending:integer(o.pending,0,C.offline.maxPending),cleared:integer(o.cleared),lastClaimId:typeof o.lastClaimId==='string'?o.lastClaimId.slice(0,160):''},returnEvent:{startedAt:timestamp(r.startedAt),endsAt:timestamp(r.endsAt),lastTriggerAt:timestamp(r.lastTriggerAt),lastSeenAt:timestamp(r.lastSeenAt,now),claimed:r.claimed===true,tasks:{},baseline:{}},season:{period:integer(season.period,Math.floor(now/C.dayMs/C.season.days)),xp:integer(season.xp),claimed:integer(season.claimed,0,C.season.tiers),premiumClaimed:integer(season.premiumClaimed,0,C.season.tiers),premiumUnlocked:season.premiumUnlocked===true},legacy:legacySnapshot(raw.legacy),ledger:[],receipts:{},receiptOverflow:raw.receiptOverflow===true||Object.keys(object(raw.receipts)).length>C.limits.receipts,progress:{},seenNotices:{},notice:{dismissedDay:Number.isSafeInteger(object(raw.notice).dismissedDay)?raw.notice.dismissedDay:-1},creditLevel:integer(raw.creditLevel,0,C.creditUpgrade.maxLevel),autoSkills:raw.autoSkills!==false};
-m.salvage={firstDuels:integer(object(raw.salvage).firstDuels,0,3)};
+const m={version:C.version,fx:sanitizeFx(raw.fx),fxInitialized:own(raw,'fxInitialized')?raw.fxInitialized===true:!!raw.fx&&typeof raw.fx==='object'&&!Array.isArray(raw.fx),currencies:{kredi,kristal:integer(money.kristal,0,C.limits.maxCurrency),parca:integer(money.parca,0,C.limits.maxCurrency)},archive:{equipment:{},skills:{},equippedWeapon:null,skillSlots:Array(6).fill(null),summonStats:{total:integer(object(a.summonStats).total),sinceTier4:integer(object(a.summonStats).sinceTier4)}},streak:{totalDays:integer(s.totalDays,integer(s.day,0,7)),day:integer(s.day,0,7),lastClaimDay:Number.isSafeInteger(s.lastClaimDay)?s.lastClaimDay:-1,resetAfterMissedDays:C.daily.resetGapDays},offline:{activeAt:timestamp(o.activeAt,now),pending:integer(o.pending,0,C.offline.maxPending),cleared:integer(o.cleared),lastClaimId:typeof o.lastClaimId==='string'?o.lastClaimId.slice(0,160):''},returnEvent:{startedAt:timestamp(r.startedAt),endsAt:timestamp(r.endsAt),lastTriggerAt:timestamp(r.lastTriggerAt),lastSeenAt:timestamp(r.lastSeenAt,now),claimed:r.claimed===true,tasks:{},baseline:{}},season:seasonState(raw.season,now),passSkins:C.season.cosmetics.map(c=>c.id).filter(id=>Array.isArray(raw.passSkins)&&raw.passSkins.includes(id)),legacy:legacySnapshot(raw.legacy),ledger:[],receipts:{},receiptOverflow:raw.receiptOverflow===true||Object.keys(object(raw.receipts)).length>C.limits.receipts,progress:{},seenNotices:{},notice:{dismissedDay:Number.isSafeInteger(object(raw.notice).dismissedDay)?raw.notice.dismissedDay:-1},creditLevel:integer(raw.creditLevel,0,C.creditUpgrade.maxLevel),autoSkills:raw.autoSkills!==false};
+const salvage=object(raw.salvage);
+m.salvage={firstDuels:integer(salvage.firstDuels,0,3),
+ starterProtocol:C.starterProtocols.includes(salvage.starterProtocol)?salvage.starterProtocol:''};
 for(const id of Object.keys(object(raw.seenNotices)).slice(-128))if(validId(id)&&raw.seenNotices[id]===true)m.seenNotices[id]=true;
 for(const k of ['waves','bosses','summons','fusions','logins']){m.progress[k]=integer(object(raw.progress)[k]);m.returnEvent.baseline[k]=integer(object(r.baseline)[k]);}
 for(let day=1;day<=C.returnEvent.taskDays;day++)for(const task of C.returnEvent.tasks){const k=day+':'+task.id;if(object(r.tasks)[k]===true)m.returnEvent.tasks[k]=true;}
@@ -34,7 +79,7 @@ return m;
 }
 function migrateLegacy(raw,now=Date.now()){
 const m=sanitizeMeta(null,now),l=legacySnapshot(raw);m.legacy=l;m.currencies.parca=l.parts;
-m.offline={activeAt:l.activeAt||now,pending:l.offline,cleared:l.cleared,lastClaimId:''};m.season={period:l.season,xp:l.xp,claimed:l.claimed,premiumClaimed:0,premiumUnlocked:false};
+m.offline={activeAt:l.activeAt||now,pending:l.offline,cleared:l.cleared,lastClaimId:''};m.season=seasonState({period:l.season,xp:l.xp,claimed:l.claimed},now);
 // Legacy uses UTC days. If the UTC entitlement was already taken today, map it
 // to the current local04 period instead of exposing a second daily claim.
 const utcDay=Math.floor(now/C.dayMs), claimedToday=l.day>=utcDay;
@@ -89,12 +134,34 @@ function claimFirstDuelSignal(m,wave,bossWon){
  m.currencies.kristal+=amount;
  return amount;
 }
+// A real checkpoint reward: one player-selected unlock with no roll, ads or debit.
+function starterOptions(m,cleared=0){
+ if(m.salvage.starterProtocol||(!(m.salvage.firstDuels&1)&&integer(cleared)<1))return [];
+ return C.starterProtocols.filter(id=>!m.archive.skills[id]?.level);
+}
+function claimStarterProtocol(m,id,cleared=0){
+ if(!starterOptions(m,cleared).includes(id))return fail('Başlangıç protokolü alınamıyor.');
+ m.archive.skills[id]={level:1,copies:0,seen:true};
+ m.salvage.starterProtocol=id;
+ return {ok:true,itemId:id,message:'Başlangıç protokolü açıldı.'};
+}
 function claimDaily(m,now=Date.now()){const day=localDay(now),s=m.streak;if(day<=s.lastClaimDay)return fail('Bugünün ikmali alındı');const index=s.lastClaimDay<0||day-s.lastClaimDay>=C.daily.resetGapDays?0:s.day%7;if(m.currencies.kristal>C.limits.maxCurrency-C.daily.kristal||!addParts(m,C.daily.rewards[index]))return fail('Para sınırı');m.currencies.kristal+=C.daily.kristal;m.currencies.kredi=(BigInt(m.currencies.kredi)+BigInt(C.daily.kredi)).toString();s.totalDays=s.lastClaimDay<0||day-s.lastClaimDay>=C.daily.resetGapDays?1:(s.totalDays||s.day||0)+1;s.day=index+1;s.lastClaimDay=day;m.progress.logins++;return {ok:true,message:'Günlük ikmal alındı',day:index+1,reward:C.daily.rewards[index]};}
 function accrueOffline(m,now=Date.now(),cleared=m.offline.cleared){now=timestamp(now);const o=m.offline;o.cleared=Math.max(o.cleared,integer(cleared));if(now<=o.activeAt)return {ok:true,message:now<o.activeAt?'Saat geriye alındı; ek ikmal yok.':'Tamam',hours:0};const elapsed=now-o.activeAt,hours=Math.min(C.offline.maxHours,Math.floor(elapsed/C.offline.hourMs));o.pending=Math.min(C.offline.maxPending,o.pending+hours*Math.min(C.offline.maxCleared,o.cleared));o.activeAt=now;return {ok:true,message:'Çevrimdışı ikmal hesaplandı',hours,pending:o.pending};}
 function claimOffline(m){const reward=m.offline.pending;if(!reward)return fail('İkmal boş');if(!addParts(m,reward))return fail('Para sınırı');m.offline.pending=0;m.offline.lastClaimId='offline:'+m.offline.activeAt;return {ok:true,message:'Çevrimdışı ikmal alındı',reward};}
 function touchReturn(m,now=Date.now()){now=timestamp(now);const r=m.returnEvent;if(now<=r.lastSeenAt)return ok();if(now-r.lastSeenAt>=C.returnEvent.absenceDays*C.dayMs&&(!r.lastTriggerAt||now-r.lastTriggerAt>=C.returnEvent.retriggerDays*C.dayMs)){r.startedAt=now;r.endsAt=now+C.returnEvent.durationDays*C.dayMs;r.lastTriggerAt=now;r.claimed=false;r.tasks={};for(const k of Object.keys(m.progress))r.baseline[k]=m.progress[k];}r.lastSeenAt=now;return ok();}
 function claimReturn(m,now=Date.now(),day=1,task='login'){now=timestamp(now);const r=m.returnEvent,spec=C.returnEvent.tasks.find(t=>t.id===task),key=day+':'+task;if(!r.startedAt||now<r.startedAt||now>=r.endsAt||!Number.isInteger(day)||day<1||day>C.returnEvent.taskDays||!spec||localDay(now)-localDay(r.startedAt)<day-1||r.tasks[key])return fail('Dönüş ikmali hazır değil');const count=task==='login'?Math.max(0,m.progress.logins-r.baseline.logins):Math.max(0,m.progress[task]-r.baseline[task]);if(count<spec.target*day)return fail('Görev tamamlanmadı');if(!addParts(m,spec.reward))return fail('Para sınırı');r.tasks[key]=true;return ok('Dönüş görevi alındı');}
-function claimSeason(m,now=Date.now()){const period=Math.floor(timestamp(now)/C.dayMs/C.season.days),s=m.season;if(period<s.period)return fail('Saat geriye alındı');if(period>s.period){s.period=period;s.xp=0;s.claimed=0;s.premiumClaimed=0;s.premiumUnlocked=false;return ok('Yeni sezon başladı');}const tier=Math.min(C.season.tiers,Math.floor(s.xp/C.season.xpPerTier)),free=Math.max(0,tier-s.claimed),premium=s.premiumUnlocked?Math.max(0,tier-s.premiumClaimed):0,reward=free*C.season.partsPerTier+premium*(C.season.premiumPartsPerTier+C.season.elitePartsPerTier);if(!reward)return fail('Sezon ödülü hazır değil');if(!addParts(m,reward))return fail('Para sınırı');s.claimed=Math.max(s.claimed,tier);if(s.premiumUnlocked)s.premiumClaimed=Math.max(s.premiumClaimed,tier);return ok('Sezon ödülleri alındı');}
+function claimSeason(m,now=Date.now()){
+ const current=seasonPeriod(now);
+ if(current<m.season.period)return fail('Saat geriye alındı');
+ if(rollSeason(m,now))return ok('Yeni sezon başladı');
+ const result=seasonSummary(m,now),s=m.season;
+ if(!result.parts&&!result.skins.length)return fail('Sezon ödülü hazır değil');
+ if(result.parts&&!addParts(m,result.parts))return fail('Para sınırı');
+ s.legacyFreeCarry=0;s.legacyPremiumCarry=0;s.claimed=Math.max(s.claimed,result.level);
+ if(s.premiumUnlocked)s.premiumClaimed=Math.max(s.premiumClaimed,result.level);
+ m.passSkins=C.season.cosmetics.map(c=>c.id).filter(id=>m.passSkins.includes(id)||result.skins.includes(id));
+ return {ok:true,message:'Sezon ödülleri alındı',parts:result.parts,skins:result.skins};
+}
 // Welcome surfaces derive from saved state, not additional reward claims.
 function welcomeSignals(m, now=Date.now()) {
  const notices=[],day=localDay(now),streak=m?.streak;
@@ -130,5 +197,5 @@ function createNoticeQueue(seen = {},build=2) {
   get pending(){return pending.length;}
  });
 }
-return Object.freeze({sanitizeFx,noticeEligible,createNoticeQueue,welcomeSignals,sanitizeMeta,migrateLegacy,transaction,summon,fuse,equip,arsenalDamage,weaponAttachment,localDay,claimFirstDuelSignal,claimDaily,accrueOffline,claimOffline,touchReturn,claimReturn,claimSeason});
+return Object.freeze({sanitizeFx,noticeEligible,createNoticeQueue,welcomeSignals,sanitizeMeta,migrateLegacy,transaction,summon,fuse,equip,arsenalDamage,weaponAttachment,localDay,claimFirstDuelSignal,starterOptions,claimStarterProtocol,claimDaily,accrueOffline,claimOffline,touchReturn,claimReturn,seasonPeriod,rollSeason,seasonRewardAt,seasonSummary,claimSeason});
 });

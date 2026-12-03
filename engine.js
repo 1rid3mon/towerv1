@@ -977,7 +977,8 @@ function fireTowerProjectile(startX, startY, target, barrelIdx = 0, totalBarrels
 
     const aimAngle = Math.atan2(target.y - spawnY, target.x - spawnX);
 
-    const skinDef = SKIN_DATABASE[game.activeSkin] || SKIN_DATABASE.default_cyber;
+    const id=typeof activeOwnedTowerSkin==='function'?activeOwnedTowerSkin():game.activeSkin;
+    const skinDef = SKIN_DATABASE[id] || SKIN_DATABASE.default_cyber;
     const projColor = isCrit ? (skinDef.critColor || '#c084fc') : (skinDef.projColor || '#60a5fa');
 
     if (window.TowerCombatV12) window.TowerCombatV12.shot(spawnX, spawnY, projColor, isCrit);

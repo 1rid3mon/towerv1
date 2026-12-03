@@ -14,6 +14,8 @@ const THEME_DEFS = {
 
 const SKIN_DATABASE = {
     default_cyber: { id: 'default_cyber', name: 'Plazma Kulesi', rarity: 'rare', emoji: '⚡', desc: 'Standart siber savunma kulesi.', projColor: '#60a5fa', critColor: '#c084fc' },
+    pass_relay_copper: { id: 'pass_relay_copper', name: 'Bakır Röle', rarity: 'epic', emoji: '◈', desc: 'Kör Kum rölesinden kalan bakır bobinler ve fildişi zırh. Yalnızca görünüm.', passOnly: true, passTier: 30, passTrack: 'free', projColor: '#f1b16c', critColor: '#ffebaf' },
+    pass_horizon_signal: { id: 'pass_horizon_signal', name: 'Yitik Ufuk Feneri', rarity: 'legendary', emoji: '✦', desc: 'Yitik Ufuk’un kırık antenlerini ve buz mavisi merceğini taşıyan kule görünümü.', passOnly: true, passTier: 100, passTrack: 'premium', projColor: '#88dcea', critColor: '#eefcff' },
     kurt_kaan: { id: 'kurt_kaan', name: 'Kurt Kaan', rarity: 'legendary', emoji: '🐺', desc: 'Asil bozkurt ruhu taşıyan, uluyarak plazma pençesi fırlatan Efsanevi Kurt Kaan kulesi!', projColor: '#38bdf8', critColor: '#facc15' },
     dgdvrn: { id: 'dgdvrn', name: 'DGDVRN (Altın Kaplama)', rarity: 'legendary', emoji: '👑', desc: 'Özel üretim saf altın kaplamalı efsanevi kule!', projColor: '#facc15', critColor: '#fef08a' },
     black_hole: { id: 'black_hole', name: 'Kozmik Kara Delik', rarity: 'legendary', emoji: '🕳️', desc: 'Uzay-zamanı büken, etrafında olay ufku dönen efsanevi kara delik kulesi!', projColor: '#a855f7', critColor: '#f43f5e' },
