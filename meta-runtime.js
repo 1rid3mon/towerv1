@@ -67,6 +67,13 @@ function route(view){
  prepare();
  const leave=fn=>window.MetaUI?.closeForRoute?window.MetaUI.closeForRoute(fn):fn();
  if(['boss','gear','tasks'].includes(view))leave(()=>window.EndlessOperations.open(view));
+ else if(view==='companions')leave(()=>{
+  if(document.body.classList.contains('command-workshop-open'))window.MetaCommand?.openUpgrades();
+  switchTab('companions');
+  if(!isDrawerOpen)toggleUpgradeDrawer();
+  const content=document.getElementById('tab-content-area');if(content)content.scrollTop=0;
+  document.getElementById('tab-btn-companions')?.focus({preventScroll:true});
+ });
  else if(['upgrade','station'].includes(view))leave(()=>window.MetaCommand?.openUpgrades());
  else if(view==='battle')leave(()=>{if(!document.getElementById('mode-main-menu')?.classList.contains('menu-hidden'))enterGameMode('endless');});
  else if(view==='main')leave(()=>returnToMainMenu());
@@ -77,15 +84,16 @@ function startEvent(day) {
  window.MetaUI?.open('event');
  if (!result.ok) window.MetaUI?.notify(result.message);
 }
-function wave(waveNumber){
+function wave(waveNumber,bossWon=false){
  if(!allowed())return;prepare();
  return change('wave',null,d=>{
   d.progress.waves++;if(waveNumber%5===0)d.progress.bosses++;
   d.currencies.kristal+=C.waveRewards.kristal;d.currencies.kredi=(BigInt(d.currencies.kredi)+BigInt(C.waveRewards.kredi)).toString();
+  const salvage=M.claimFirstDuelSignal(d,waveNumber,bossWon);
   const period=Math.floor(Date.now()/C.dayMs/C.season.days);
   if(period>d.season.period){d.season.period=period;d.season.xp=0;d.season.claimed=0;d.season.premiumClaimed=0;d.season.premiumUnlocked=false;}
   d.season.xp+=C.waveRewards.xp;d.offline.cleared=legacy().cleared;
-  d.offline.activeAt=Math.max(d.offline.activeAt,Date.now());d.returnEvent.lastSeenAt=Math.max(d.returnEvent.lastSeenAt,Date.now());return {ok:true};
+  d.offline.activeAt=Math.max(d.offline.activeAt,Date.now());d.returnEvent.lastSeenAt=Math.max(d.returnEvent.lastSeenAt,Date.now());return {ok:true,salvage};
  });
 }
 function bonus(stat){

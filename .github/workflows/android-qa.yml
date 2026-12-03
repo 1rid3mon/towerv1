@@ -1,7 +1,7 @@
 name: Android offline QA
 on:
   pull_request:
-    paths: ['android-qa/**', '.github/workflows/android-qa.yml', '*.js', '*.html', '*.css', '*.svg', 'assets/**', 'data/**', 'security-lab/android-offline-browser.cjs', 'security-lab/daily-operations-browser.cjs']
+    paths: ['android-qa/**', '.github/workflows/android-qa.yml', '*.js', '*.html', '*.css', '*.svg', 'assets/**', 'data/**', 'security-lab/android-offline-browser.cjs', 'security-lab/daily-operations-browser.cjs', 'security-lab/field-survey-browser.cjs', 'security-lab/companions-console-browser.cjs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -53,5 +53,7 @@ jobs:
       - name: Verify the exact zip assets with a touch browser
         run: |
           unzip -q "${RUNNER_TEMP}/lost-signal/Lost-Signal-QA.apk" 'assets/web/*' -d "${RUNNER_TEMP}/qa-unpacked"
+          node security-lab/field-survey-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/companions-console-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
           node security-lab/daily-operations-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
           node security-lab/android-offline-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"

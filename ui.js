@@ -195,13 +195,17 @@ function renderBattleMoment(kind, data) {
             }[getGameLanguage()] || ['DUEL VICTORY', 'BOSS DEFEATED', n => 'SECTOR ' + n + ' CLEARED', n => 'Next: wave ' + n, 'PARTS'];
             kicker.textContent = wording[0] + ' · ' + duelVictory;
             title.textContent = sectorClear ? wording[2](data.sector.sector) : wording[1];
-            subtitle.textContent = wording[3](data.nextWave) + (data.nextSector ? ' · ' + data.nextSector.name : '');
+            subtitle.textContent = wording[3](data.nextWave) + (data.nextSector ? ' · ' + (window.EndlessSectors?.label(data.nextSector,getGameLanguage()) || data.nextSector.name) : '');
+            if (Number(data.signalCrystals) > 0) {
+                const signalLabel={tr:'SİNYAL KRİSTALİ',en:'SIGNAL CRYSTALS',de:'SIGNALKRISTALLE',es:'CRISTALES DE SEÑAL'};
+                addBattleReward(signalLabel[getGameLanguage()]||signalLabel.tr, Number(data.signalCrystals));
+            }
             if (data.sectorReward?.parts) addBattleReward(wording[4], data.sectorReward.parts);
             else if (data.sectorReward?.item) addBattleReward(data.sectorReward.item);
         } else if (sectorClear) {
-            kicker.textContent = data.sector.name;
+            kicker.textContent = window.EndlessSectors?.label(data.sector,getGameLanguage()) || data.sector.name;
             title.textContent = 'SEKTÖR ' + data.sector.sector + ' GEÇİLDİ';
-            subtitle.textContent = 'Sırada: ' + data.nextSector.name + ' · Sektör ' + data.nextSector.sector;
+            subtitle.textContent = 'Sırada: ' + (window.EndlessSectors?.label(data.nextSector,getGameLanguage()) || data.nextSector.name) + ' · Sektör ' + data.nextSector.sector;
             if (data.sectorReward) {
                 if (data.sectorReward.parts) addBattleReward('PARÇA', data.sectorReward.parts);
                 else addBattleReward(data.sectorReward.item);
@@ -630,43 +634,83 @@ function renderCompanionStars(starCount) {
 function buildCompanionsUI() {
     const list = document.getElementById('companions-list');
     if (!list || typeof COMPANION_DEFS === 'undefined') return;
-    list.innerHTML = '';
-    if (typeof COMPANION_SKIN_DATABASE !== 'undefined') {
-        const compSkinDef = COMPANION_SKIN_DATABASE[game.activeCompanionSkin || 'default_tech'] || COMPANION_SKIN_DATABASE.default_tech;
-        const compSkinLabel = document.getElementById('comp-tab-active-skin');
-        if (compSkinLabel && compSkinDef) compSkinLabel.textContent = `${compSkinDef.emoji} ${localizeGameContent(compSkinDef.name)}`;
+    const labels = {
+        tr:['Savaş Yoldaşları','Açtığın yoldaşlar kuleye otomatik destek verir. Görünümler güç vermez.','Savaş kristali','Aktif','Kilitli','Şu an','Sonraki yıldız','Aç','Yükselt','En yüksek seviye','Eksik','Tek hedef','Yavaşlatma','Alan hasarı','Onarım','Zincir hasarı','kule hasarı','yavaşlatma','patlama yarıçapı','can ve varsa kalkan','hedef','düşmanın azami canı','sn','Yalnızca görünüm'],
+        en:['Battle Companions','Unlocked companions aid the tower automatically. Skins do not add power.','Battle crystal','Active','Locked','Current','Next star','Unlock','Upgrade','Max rank','Needed','Single target','Slow','Area damage','Repair','Chain damage','tower damage','slow','blast radius','health and shield if unlocked','targets','enemy max health','s','Appearance only'],
+        de:['Kampfbegleiter','Freigeschaltete Begleiter helfen automatisch. Designs geben keine Stärke.','Kampfkristall','Aktiv','Gesperrt','Aktuell','Nächster Stern','Freischalten','Verbessern','Maximaler Rang','Fehlen','Einzelziel','Verlangsamen','Flächenschaden','Reparatur','Kettenschaden','Turmschaden','Verlangsamung','Explosionsradius','Leben und vorhandener Schild','Ziele','max. Gegnerleben','s','Nur Aussehen'],
+        es:['Compañeros de combate','Los compañeros desbloqueados ayudan automáticamente. Los aspectos no dan poder.','Cristal de combate','Activo','Bloqueado','Actual','Siguiente estrella','Desbloquear','Mejorar','Nivel máximo','Faltan','Un objetivo','Ralentización','Daño en área','Reparación','Daño en cadena','daño de torre','ralentización','radio de explosión','vida y escudo si está desbloqueado','objetivos','vida máxima del enemigo','s','Solo apariencia']
+    };
+    const lang = typeof getGameLanguage === 'function' ? getGameLanguage() : 'tr';
+    const l = labels[lang] || labels.tr;
+    const num = new Intl.NumberFormat(lang, { maximumFractionDigits:2 });
+    const make = (tag, words, className) => {
+        const el = document.createElement(tag);
+        if (words !== undefined) el.textContent = words;
+        if (className) el.className = className;
+        return el;
+    };
+    const skinLabel = document.getElementById('comp-tab-active-skin');
+    if (skinLabel && typeof COMPANION_SKIN_DATABASE !== 'undefined') {
+        const skin = COMPANION_SKIN_DATABASE[game.activeCompanionSkin || 'default_tech'] || COMPANION_SKIN_DATABASE.default_tech;
+        if (skin) skinLabel.textContent = skin.emoji + ' ' + localizeGameContent(skin.name);
+        const heading = skinLabel.previousElementSibling;
+        if (heading) heading.textContent = l[23];
     }
-
-    for (const [key, def] of Object.entries(COMPANION_DEFS)) {
-        const st = (game.companions && game.companions[key]) ? game.companions[key] : { unlocked: false, level: 0 };
-        const star = st.unlocked ? Math.min(5, Math.max(1, st.level || 1)) : 0;
-        const isMaxed = star >= 5;
-        const cost = isMaxed ? 0 : def.starCosts[star];
-        const nextStar = star + 1;
-
-        list.innerHTML += `
-            <div class="premium-card p-3 flex items-center justify-between gap-2 ${isMaxed ? 'border-amber-500/40' : ''}">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${def.badgeClass}">
-                        <i class="${def.icon} text-sm"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="font-tech font-bold text-xs sm:text-sm text-white">${localizeGameContent(def.name)}</span>
-                            <div class="flex items-center gap-0.5 bg-slate-950/80 px-1.5 py-0.5 rounded border border-white/5">
-                                ${renderCompanionStars(star)}
-                            </div>
-                        </div>
-                        <div class="text-[10px] text-slate-400 leading-tight">${localizeGameContent(def.desc)}</div>
-                        <div class="text-[10px] font-tech font-bold ${star > 0 ? 'text-cyan-300' : 'text-amber-300'}">${localizeGameContent(def.getStarSummary(star))}</div>
-                    </div>
-                </div>
-                <button onclick="buyCompanion('${key}')" ${(isMaxed || game.crystals < cost) ? 'disabled' : ''} class="upgrade-btn px-3 py-2 rounded-xl ${isMaxed ? 'bg-amber-500/20 border border-amber-500/40 text-amber-300' : 'bg-cyan-600 hover:bg-cyan-500 text-white'} font-tech font-bold text-xs shrink-0 min-w-[92px] text-center">
-                    ${isMaxed ? '5★ MAKS' : `<div>${star === 0 ? '1★ Aç' : `${nextStar}★ Yükselt`}</div><div class="text-[10px] text-cyan-100">${formatNumber(cost)} 💎</div>`}
-                </button>
-            </div>
-        `;
+    const wallet = Math.max(0, Number(game.crystals) || 0);
+    const intro = make('header',undefined,'companion-console-intro');
+    intro.append(make('h3',l[0]),make('p',l[1]),make('strong',num.format(wallet)+' ◆ '+l[2],'companion-console-wallet'));
+    const cards = [intro];
+    const roleKeys = ['laserDrone','frostOrb','missileBot','repairDrone','plasmaSatellite'];
+    const artKeys = ['critChance','slow','overload','hpRegen','bounce'];
+    const hues = ['#f7bd86','#85dff4','#f6a769','#7be7b1','#d0b1ff'];
+    // Values come from the same definitions as the combat engine.
+    const pct = value => num.format(value) + ' %';
+    function effect(key, def, star) {
+        const i = star - 1, damage = def.damageMults && pct(def.damageMults[i] * 100) + ' ' + l[16];
+        switch(key) {
+            case 'laserDrone': return damage+' / '+num.format(def.cooldowns[i])+' '+l[22]+(star===5?' · CRIT':'');
+            case 'frostOrb': return pct(def.slowPcts[i])+' '+l[17]+' · '+damage;
+            case 'missileBot': return damage+' · '+num.format(def.splashRadii[i])+' px '+l[18];
+            case 'repairDrone': return '+'+pct(def.healPcts[i])+' '+l[19]+' / 2 '+l[22];
+            case 'plasmaSatellite': return num.format(def.chainCounts[i])+' '+l[20]+' · '+damage+' + '+pct(def.maxHpPcts[i])+' '+l[21];
+            default: return '';
+        }
     }
+    for (const [index,key] of roleKeys.entries()) {
+        const def = COMPANION_DEFS[key];
+        const st = game.companions?.[key];
+        const star = st?.unlocked ? Math.min(5, Math.max(1, Number(st.level) || 1)) : 0;
+        const max = star >= 5;
+        const cost = max ? 0 : def.starCosts[star];
+        const panel = make('article',undefined,'companion-console-unit');
+        panel.dataset.companion=key;
+        panel.dataset.active=String(star>0);
+        panel.style.setProperty('--unit-ink',hues[index]);
+        const badge = make('span',undefined,'companion-console-art');
+        badge.setAttribute('aria-hidden','true');
+        if (window.StationArt?.svg) badge.innerHTML = window.StationArt.svg(artKeys[index],{color:hues[index]});
+        else badge.append(make('i',undefined,def.icon));
+        const header = make('header',undefined,'companion-console-head');
+        header.append(badge);
+        const info = make('div');
+        info.append(make('span',l[11+index],'companion-console-role'),make('h4',localizeGameContent(def.name)),make('small',star ? l[3]+' · '+star+'/5 ★' : l[4]));
+        header.append(info);
+        const comparison = make('dl',undefined,'companion-console-compare');
+        if (star) comparison.append(make('dt',l[5]+' · '+star+'★'),make('dd',effect(key,def,star)));
+        if (!max) comparison.append(make('dt',l[6]+' · '+(star+1)+'★'),make('dd',effect(key,def,star+1)));
+        const footer = make('footer',undefined,'companion-console-action');
+        if (!max) footer.append(make('span',wallet<cost ? l[10]+': '+num.format(cost-wallet)+' ◆' : '◆ '+l[2]));
+        const action = make('button',max ? l[9] : (star ? l[8] : l[7])+' · '+num.format(cost)+' ◆');
+        action.type='button';
+        action.disabled=max || wallet<cost;
+        action.onclick=()=>buyCompanion(key);
+        footer.append(action);
+        panel.append(header,comparison,footer);
+        cards.push(panel);
+    }
+    const focus = document.activeElement?.closest('[data-companion]')?.dataset.companion;
+    list.replaceChildren(...cards);
+    if (focus) list.querySelector('[data-companion="'+focus+'"] button:not([disabled])')?.focus({preventScroll:true});
 }
 
 function buyCompanion(key) {
@@ -1630,9 +1674,10 @@ function updateHUD() {
                 setElText('ui-sector-boss-name',goal.bossName);
                 brief.dataset.bossGoal = goalStamp;
             }
-            if (brief.dataset.wave !== String(game.wave)) {
-                brief.dataset.wave = String(game.wave);
-                setElText('ui-sector-name', sector.name);
+            const regionStamp = game.wave + ':' + getGameLanguage();
+            if (brief.dataset.wave !== regionStamp) {
+                brief.dataset.wave = regionStamp;
+                setElText('ui-sector-name', window.EndlessSectors.label(sector,getGameLanguage()));
                 const stages = document.getElementById('ui-sector-stages');
                 if (stages) {
                     stages.setAttribute('aria-label', 'Aşama '+sector.stage+' / 10');
@@ -3841,7 +3886,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     function syncMascot() {
         const skin = getTowerSkin();
-        // Keep the original astral-mechanical SVG identity; tower skins only affect dialogue.
+        if (document.body.dataset.gameMode === 'endless' && window.FieldSurvey) {
+            const scout=FieldSurvey.labels(getGameLanguage());
+            mascot.setAttribute('aria-label', scout.name + ' · ' + scout.role);
+            mascot.title=scout.name;
+            mascot.setAttribute('aria-haspopup','dialog');
+            return skin;
+        }
+        mascot.removeAttribute('aria-haspopup');
         mascot.setAttribute('aria-label', isEnglish() ? 'Piko, the tactical mascot — tap to chat' : 'Piko, taktik maskot — konuşmak için dokun');
         mascot.title = isEnglish() ? 'Piko · Tactical mascot · ' + skin.def.name : 'Piko · Taktik maskot · ' + skin.def.name;
         return skin;
@@ -4108,6 +4160,10 @@ document.addEventListener('DOMContentLoaded', () => {
         hideBubbleTimer = setTimeout(() => bubble.classList.remove('is-visible'), 3600);
     }
     function react() {
+        if (document.body.dataset.gameMode === 'endless' && window.MetaUI && window.FieldSurvey) {
+            window.MetaUI.open('field');
+            return;
+        }
         showLine(getContextLine());
     }
     // Story-specific Piko lines are spoken on mission entry and key narrative beats,
@@ -4172,7 +4228,7 @@ document.addEventListener('DOMContentLoaded', () => {
         clearTimeout(ambientTimer);
         if (ambientCount >= MAX_AMBIENT_LINES) return;
         ambientTimer = setTimeout(() => {
-            if (isGameVisible() && !bubble.classList.contains('is-visible') && !mascot.classList.contains('is-dragging')) {
+            if (document.body.dataset.gameMode !== 'endless' && isGameVisible() && !bubble.classList.contains('is-visible') && !mascot.classList.contains('is-dragging')) {
                 showLine(getContextLine());
                 ambientCount++;
             }
@@ -4270,6 +4326,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
     syncMascot();
+    if (typeof MutationObserver === 'function') new MutationObserver(syncMascot).observe(document.body,{attributes:true,attributeFilter:['data-game-mode']});
     scheduleAmbientLine();
 })();
 

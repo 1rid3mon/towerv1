@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const http=require('node:http');
+const {verifyCrateResults}=require('./meta-crate-result-assertions.cjs');
 let playwright;try{playwright=require('playwright');}catch(error){if(!process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES)throw error;playwright=require(path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'));}
 const root=path.resolve(__dirname,'..'),engine=process.env.BROWSER_ENGINE||'chromium';
 const evidence=path.join(__dirname,'browser-evidence','meta',engine);fs.mkdirSync(evidence,{recursive:true});
@@ -26,6 +27,21 @@ async function main(){await new Promise((resolve,reject)=>{server.once('error',r
   await page.waitForFunction(()=>[...document.querySelectorAll('#meta-center img.station-sprite')].some(img=>img.complete&&img.naturalWidth===192));
  }
  await inspect(page,width+'x'+height+'-'+view);}
+ await page.evaluate(()=>MetaRuntime.route('archive'));
+ // Cards describe real roles even before discovery and equip still uses the original item ID.
+ const weapon=page.locator('.meta-item[data-item-id="weapon_0"]');
+ assert.equal(await page.locator('.meta-item[data-item-id^="weapon_"]').count(),16);
+ assert.match(await weapon.innerText(),/Bakır Yankı[\s\S]*Hasar[\s\S]*1[,.]5/);
+ await page.locator('.meta-detail-actions').getByRole('button',{name:'Tak',exact:true}).click();
+ assert.equal(await page.evaluate(()=>MetaRuntime.getState().archive.equippedWeapon),'weapon_0');
+ await page.locator('.meta-item[data-item-id="weapon_1"]').click();
+ assert.match(await page.locator('.meta-detail').innerText(),/1\. seviye önizleme/);
+ await page.evaluate(()=>MetaRuntime.route('skills'));
+ assert.equal(await page.locator('.meta-item-role').count(),6);
+ assert.equal(new Set(await page.locator('.meta-item-role').allTextContents()).size,6);
+ assert.match(await page.locator('.meta-item[data-item-id="ark"] .meta-item-effect').innerText(),/×1[,.]3/);
+ await page.locator('.meta-item[data-item-id="shield"]').click();
+ assert.match(await page.locator('.meta-detail .meta-archive-description').textContent(),/%15/);
  await page.evaluate(()=>MetaRuntime.route('archive'));
  await page.getByRole('button',{name:'Çağır ×1 · 100',exact:true}).click();await page.locator('#meta-overlay').waitFor({state:'visible'});assert.ok((await page.locator('.meta-result').count())===1);await page.locator('#meta-overlay').getByRole('button',{name:'Devam',exact:true}).click();await page.locator('#meta-overlay').waitFor({state:'hidden'});
  await page.locator('#meta-center').getByRole('button',{name:'Olasılıklar',exact:true}).click();await page.locator('#meta-overlay').waitFor({state:'visible'});assert.match(await page.locator('#meta-overlay').innerText(),/40%/);await page.goBack();await page.locator('#meta-overlay').waitFor({state:'hidden'});assert.equal(await page.locator('#meta-center').isVisible(),true);
@@ -288,6 +304,7 @@ async function main(){await new Promise((resolve,reject)=>{server.once('error',r
  await page.getByRole('button',{name:'Ana Menü',exact:true}).tap();
  await page.locator('#mode-main-menu:not(.menu-hidden)').waitFor();
  assert.equal(await page.evaluate(()=>isPaused),true,'returning to main menu pauses the battle');
+ await verifyCrateResults(page);
  assert.deepEqual(errors,[],'runtime console errors');if(network.length)throw new Error('External layout dependencies failed; screenshots are not visual acceptance: '+network.join(', '));
  }catch(error){failures.push({viewport:width+'x'+height,error:error.message,stack:error.stack,errors,network});await page.screenshot({path:path.join(evidence,width+'x'+height+'-failure.png')}).catch(()=>{});}finally{await context.close();}}
  }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));fs.writeFileSync(path.join(evidence,'report.json'),JSON.stringify({reports,failures},null,2));}

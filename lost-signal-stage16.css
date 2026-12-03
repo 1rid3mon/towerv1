@@ -44,3 +44,27 @@
  #game-mascot,#game-mascot.mascot-react,#game-mascot-face *,
  #game-mascot-bubble{animation:none!important;transition:none!important}
 }
+
+/* Read-only companion preview borrows each role's actual station icon. */
+#companions-list .companion-console-intro,#companions-list .companion-console-unit{
+  color:#edf6fa;border:1px solid #7895a353;border-radius:10px;padding:10px 11px;background:#12202c;
+}
+#companions-list .companion-console-intro{border-color:#ab956d59;background:linear-gradient(130deg,#273039,#131f2c)}
+.companion-console-intro h3,.companion-console-unit h4{margin:0;color:#f4f8fa;font:700 21px/1 Rajdhani,system-ui}
+.companion-console-intro p{color:#c4d3dc;margin:4px 0 6px;font:500 13px/1.3 Inter,system-ui}
+.companion-console-wallet{display:block;color:#f0ca8e;font:700 13px/1.3 Inter,system-ui}
+#companions-list .companion-console-unit{border-inline-start:3px solid var(--unit-ink);background:linear-gradient(145deg,#21323d,#142331)}
+.companion-console-head{display:flex;align-items:center;gap:9px}
+.companion-console-head small{display:block;color:#c1d3de;font:500 12px/1.25 Inter,system-ui}
+.companion-console-role{display:block;color:var(--unit-ink);font:700 12px/1.3 Inter,system-ui}
+.companion-console-art{width:48px;height:48px;display:grid;place-items:center;flex:none;color:var(--unit-ink);border-radius:8px;background:#0b1723}
+.companion-console-art svg{width:44px;height:44px}
+.companion-console-compare{display:grid;grid-template-columns:minmax(64px,auto) minmax(0,1fr);gap:4px 7px;margin:8px 0;padding:7px 8px;border-radius:6px;background:#10202e;font:500 12px/1.3 Inter,system-ui}
+.companion-console-compare dt{color:#b8ccda}
+.companion-console-compare dd{margin:0;color:#e5f2fa;overflow-wrap:anywhere}
+.companion-console-compare dd:last-child{color:var(--unit-ink)}
+.companion-console-action{display:flex;align-items:center;justify-content:space-between;gap:5px;color:#d5cdb7;font:600 12px/1.2 Inter,system-ui}
+.companion-console-action button{min-width:44px;min-height:44px;padding:4px 8px;text-align:center;border:1px solid #e0bd7970;border-radius:7px;color:#fff2d4;background:#5b432a;touch-action:manipulation}
+.companion-console-action button:disabled{border-color:#62788660;color:#bdc9cf;background:#293a46}
+.companion-console-action button:focus-visible{outline:2px solid #abedf4;outline-offset:2px}
+#tab-companions .premium-card button{min-height:44px}

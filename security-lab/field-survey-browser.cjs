@@ -1,0 +1,68 @@
+const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
+const { chromium, webkit }=require('playwright');
+const root=path.resolve(process.argv[2]||'.');
+assert.ok(fs.existsSync(path.join(root,'qa/offline.js')));
+const origin='https://appassets.androidplatform.net';
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'};
+(async()=>{
+ const isWebKit=process.env.BROWSER_ENGINE==='webkit';
+ const browser=await (isWebKit?webkit:chromium).launch({headless:true,executablePath:isWebKit?undefined:process.env.CHROMIUM_PATH});
+ try{
+  for(const [width,height] of [[568,320],[390,780],[1180,820]]){
+   const context=await browser.newContext({viewport:{width,height},hasTouch:true});
+   try{
+    const page=await context.newPage(),errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.route('**/*',route=>{
+     const url=new URL(route.request().url()),file=path.resolve(root,'.'+url.pathname);
+     if(url.origin!==origin||!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();
+     return route.fulfill({path:file,contentType:mime[path.extname(file)]||'application/octet-stream'});
+    });
+    await page.goto(origin+'/index.html');
+    const menu=page.locator('#mode-main-menu');
+    await menu.locator('button[onclick="enterGameMode(\'endless\')"]').tap();
+    const landscape=width>height;
+    const scan=landscape?page.locator('#meta-command-rail [data-view=field]'):page.locator('#game-mascot');
+    const cash=await page.evaluate(()=>MetaRuntime.getState().currencies.kristal);
+    await scan.tap();
+    const panel=page.locator('#meta-center[open]');
+    await panel.getByRole('heading',{name:'Kör Kum'}).waitFor();
+    assert.equal(await panel.locator('.field-survey-scene img').evaluate(async img=>{await img.decode();return img.naturalWidth;}),320);
+    assert.equal(await panel.locator('.field-survey-readout').getAttribute('data-cue'),'clear');
+    assert.equal(await page.evaluate(()=>MetaRuntime.getState().currencies.kristal),cash);
+    assert.ok(await panel.evaluate(el=>{const r=el.getBoundingClientRect();return r.width<=innerWidth&&r.height<=innerHeight&&r.top>=0&&el.scrollWidth<=el.clientWidth+1;}));
+    if(process.env.FIELD_SCREENSHOTS) await page.screenshot({path:path.join(process.env.FIELD_SCREENSHOTS,width+'-survey.png')});
+    assert.equal(await page.evaluate(()=>qaBack()),true);
+    await panel.waitFor({state:'hidden'});
+    await page.evaluate(()=>{
+     if(!isPaused)togglePause();
+     game.wave=7;game.highestWave=7;window._syncShadow();
+    });
+    await scan.tap();
+    const threat=panel.locator('.field-survey-readout');
+    await threat.waitFor();
+    assert.equal(await threat.getAttribute('data-cue'),'fog');
+    await panel.getByRole('button',{name:'Menzile bak'}).tap();
+    if(landscape){
+     await page.locator('#meta-command-upgrades:not([hidden])').waitFor();
+     await page.locator('#meta-command-upgrades .workshop-close').tap();
+    }else{
+     await page.locator('#upgrade-drawer:not(.-translate-x-full)').waitFor();
+     await page.evaluate(()=>toggleUpgradeDrawer());
+    }
+    await page.evaluate(()=>MetaUI.open('archive'));
+    await panel.getByRole('button',{name:'Nasıl kazanırım?'}).tap();
+    const sources=page.locator('#meta-overlay[open] .archive-crystal-sources');
+    await sources.waitFor();
+    const listed=await sources.locator('li b').allTextContents();
+    assert.deepEqual(listed,['+150','+3','+20 / +35']);
+    await page.evaluate(()=>MetaUI.close());
+    await page.locator('#meta-overlay[open]').waitFor({state:'hidden'});
+    const companions=panel.locator('.meta-nav [data-route=companion]');
+    await companions.tap();
+    await page.locator('#tab-companions:not(.hidden)').waitFor();
+    assert.deepEqual(errors,[]);console.log('PASS field survey/handoff',width,height,isWebKit?'WebKit':'Chromium');
+   } finally {await context.close();}
+  }
+ } finally { await browser.close(); }
+})().catch(e=>{console.error(e);process.exitCode=1;});

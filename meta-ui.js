@@ -39,7 +39,9 @@ function flyRewards(source,count=3){
 function card(parent,name,description){const e=el('article',null,'meta-card');e.append(el('h3',name));if(description)e.append(el('p',description));parent.append(e);return e;}
 function progress(parent,value,max,label){const p=el('progress');p.max=max||1;p.value=value||0;p.setAttribute('aria-label',label);parent.append(p);}
 function remaining(end){const minutes=Math.max(0,Math.ceil((end-Date.now())/60000));return Math.floor(minutes/1440)+t('days')+' '+Math.floor(minutes%1440/60)+t('hours')+' '+minutes%60+t('minutes');}
-function action(name,args={}){if(!R()?.action){notify(t('unavailable'));return {ok:false};}try{const result=R().action(name,args);if(result?.then){notify(t('failed'));return {ok:false};}refresh();if(result?.message)notify(result.message);else if(!result?.ok)notify(t('failed'));if(result?.ok&&name==='fuse'){body.classList.add('meta-fusion-success');setTimeout(()=>body.classList.remove('meta-fusion-success'),300);}if(result?.ok&&['seasonClaim','offline','returnClaim'].includes(name)){flyRewards(lastActionRect);wallet.classList.add('meta-wallet-reward');setTimeout(()=>wallet.classList.remove('meta-wallet-reward'),600);}if(result?.ok&&name==='summon')showResults(result.results||result.items||[],args.type);return result;}catch(error){console.error('Meta action',error);notify(t('failed'));return {ok:false};}}
+function action(name,args={}){if(!R()?.action){notify(t('unavailable'));return {ok:false};}try{
+ const priorOwned=name==='summon'?Object.entries(state().archive?.[args.type==='equipment'?'equipment':'skills']||{}).filter(([,record])=>record.level>0).map(([id])=>id):null;
+ const result=R().action(name,args);if(result?.then){notify(t('failed'));return {ok:false};}refresh();if(result?.message)notify(result.message);else if(!result?.ok)notify(t('failed'));if(result?.ok&&name==='fuse'){body.classList.add('meta-fusion-success');setTimeout(()=>body.classList.remove('meta-fusion-success'),300);}if(result?.ok&&['seasonClaim','offline','returnClaim'].includes(name)){flyRewards(lastActionRect);wallet.classList.add('meta-wallet-reward');setTimeout(()=>wallet.classList.remove('meta-wallet-reward'),600);}if(result?.ok&&name==='summon')showResults(result.results||result.items||[],args.type,priorOwned,result.cost);return result;}catch(error){console.error('Meta action',error);notify(t('failed'));return {ok:false};}}
 function push(layer){history.pushState({...history.state,metaUI:layer,metaSerial:++historySerial},'');}
 function unwind(layer){if(history.state?.metaUI===layer){suppressPop++;history.back();}}
 function mount(){if(dialog||!document.body)return;dialog=el('dialog');dialog.id='meta-center';dialog.setAttribute('aria-labelledby','meta-title');const header=el('header',null,'meta-header');title=el('h2',t('title'));title.id='meta-title';wallet=el('div',null,'meta-wallet');const closeBtn=button('×',close,'meta-close');closeBtn.setAttribute('aria-label',t('close'));header.append(title,wallet,closeBtn);nav=el('nav',null,'meta-nav');nav.setAttribute('aria-label',t('menu'));body=el('div',null,'meta-body');footer=el('footer',null,'meta-footer');const layout=el('div',null,'meta-layout'),main=el('div',null,'meta-main');main.append(body,footer);layout.append(nav,main);dialog.append(header,layout);overlay=el('dialog');overlay.id='meta-overlay';overlay.setAttribute('aria-labelledby','meta-overlay-title');const toast=el('div');toast.id='meta-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');document.body.append(dialog,overlay,toast);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});overlay.addEventListener('cancel',e=>{e.preventDefault();closeOverlay();});dialog.addEventListener('close',()=>{document.body.style.overflow=oldOverflow;document.dispatchEvent(new Event('meta-dialog-closed'));});window.addEventListener('popstate',()=>{if(suppressPop){suppressPop--;return;}if(overlay.open)overlay.close();else if(dialog.open)dialog.close();});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});}
@@ -56,10 +58,183 @@ function closeForRoute(callback){
 function closeOverlay(){if(!overlay?.open)return;clearTimeout(seasonPreviewTimer);overlay.classList.remove('meta-season-preview');overlay.close();unwind('overlay');}
 function popup(heading,content,buttons){motionReduced();const already=overlay.open;clearTimeout(seasonPreviewTimer);overlay.classList.remove('meta-season-preview');if(already)overlay.close();overlay.replaceChildren();const h=el('header',null,'meta-header'),name=el('h2',heading);name.id='meta-overlay-title';const x=button('×',closeOverlay,'meta-close');x.setAttribute('aria-label',t('close'));h.append(name,x);const c=el('div',null,'meta-overlay-content');c.append(content);const f=el('footer',null,'meta-overlay-footer');(buttons||[button(t('done'),closeOverlay)]).forEach(b=>f.append(b));overlay.append(h,c,f);overlay.showModal();if(!already)push('overlay');}
 function probabilities(){const wrap=el('div');wrap.append(el('p',t('probabilityNote')));const table=el('table'),catalog=C()[type]||[],rates=new Map();for(const r of C().rarities||[]){let rarity=r.id;if(type==='skills')while(rarity>0&&!catalog.some(i=>i.rarity===rarity))rarity--;rates.set(rarity,(rates.get(rarity)||0)+r.probability);}for(const [id,rate]of rates){if(!rate)continue;const tr=el('tr');tr.append(el('th',C().rarities[id]?.name),el('td',rate.toLocaleString('tr-TR')+'%'));table.append(tr);}wrap.append(table);popup(t('probability'),wrap);}
-function showResults(results,kind){const catalog=C()[kind==='skill'?'skills':kind]||[],grid=el('div',null,'meta-result-grid');let revealIndex=0;for(const result of results){const item=typeof result==='string'?catalog.find(x=>x.id===result):(catalog.find(x=>x.id===result.id)||result);const c=el('div',null,'meta-result');c.style.setProperty('--rarity',colors[item?.rarity||0]);c.style.setProperty('--reveal-delay',(300+90*revealIndex++)+'ms');c.append(glyph(item,kind),el('strong',item?.name||t('unknown')),el('p',C().rarities?.[item?.rarity]?.name||''));if(typeof result==='object')c.append(el('small',result.isNew?t('newSignal'):t('duplicate')));grid.append(c);}if(!results.length)grid.append(el('p',t('claimed')));popup(t('results'),grid,[button(t('skip'),()=>grid.classList.add('meta-skip')),button(t('done'),closeOverlay,'meta-primary')]);}
+function showResults(results,kind,priorOwned,cost){
+ const skillMode=kind==='skill'||kind==='skills',group=skillMode?'skills':'equipment';
+ const catalog=C()[group]||[],known=new Set(priorOwned||[]),received=state().archive?.[group]||{};
+ const locale=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ const copy=({
+  tr:['TESLİMAT AÇILDI','Yeni','Kopya','Birleştirmeye hazır','Arşivde incele','Takmak için Arşivde incele','Yeterli kopya olduğunda Arşivde birleştir','Harcanan'],
+  en:['DELIVERY OPENED','New','Duplicate','Ready to fuse','Inspect in Archive','Inspect in Archive to equip','Fuse in Archive when you have enough copies','Spent'],
+  de:['LIEFERUNG GEÖFFNET','Neu','Kopie','Bereit zum Kombinieren','Im Archiv ansehen','Zum Ausrüsten im Archiv ansehen','Mit genug Kopien im Archiv kombinieren','Ausgegeben'],
+  es:['ENVÍO ABIERTO','Nuevo','Copia','Listo para fusionar','Ver en el archivo','Ve al archivo para equipar','Fusiona en el archivo cuando tengas suficientes copias','Gastado']
+ })[locale]||['DELIVERY OPENED','New','Duplicate','Ready to fuse','Inspect in Archive','Inspect in Archive to equip','Fuse in Archive when you have enough copies','Spent'];
+ const content=el('section',null,'meta-crate'),grid=el('div',null,'meta-result-grid');
+ const rendered=[];
+ for(const result of results){
+  const id=typeof result==='string'?result:result?.id,item=catalog.find(x=>x.id===id);
+  if(!item)continue;
+  const isNew=!known.has(id);known.add(id);
+  rendered.push({item,isNew});
+  const c=el('article',null,'meta-result');
+  c.dataset.itemId=id;c.dataset.result=isNew?'new':'duplicate';
+  c.style.setProperty('--rarity',colors[item.rarity]||colors[0]);
+  c.style.setProperty('--reveal-delay',(rendered.length*32+75)+'ms');
+  c.append(el('span',isNew?copy[1]:'+1 '+copy[2],'meta-crate-state'),glyph(item,kind),el('strong',item.name),
+    el('p',C().rarities?.[item.rarity]?.name||''));
+  grid.append(c);
+ }
+ const newly=rendered.filter(r=>r.isNew).length;
+ const duplicates=rendered.filter(r=>!r.isNew).length;
+ const ledger=el('div',null,'meta-crate-ledger'),
+  tally=el('p',[newly+' '+copy[1],duplicates+' '+copy[2]].join(' · '),'meta-crate-tally');
+ ledger.append(itemArt('crate','#e5a561','meta-crate-emblem'),tally);
+ if(Number.isSafeInteger(cost)&&cost>=0)ledger.append(el('p',copy[7]+': '+cost.toLocaleString(locale)+' '+t('kristal'),'meta-crate-spend'));
+ content.append(ledger,grid);
+ if(!rendered.length)grid.append(el('p',t('claimed')));
+ const fuse=rendered.find(r=>!r.isNew&&received[r.item.id]?.copies>=r.item.fuseCopies&&received[r.item.id]?.level<C().fusion?.maxLevel);
+ const found=fuse||rendered.find(r=>r.isNew)||rendered[0];
+ if(found){
+  const hint=fuse?copy[3]:found.isNew?copy[5]:copy[6];
+  const rec=received[found.item.id];
+  const maxed=!found.isNew&&!fuse&&rec?.level>=C().fusion?.maxLevel;
+  const stat=!found.isNew&&!maxed?' · '+(rec?.copies||0)+'/'+found.item.fuseCopies:'';
+  const step=el('p',found.item.name+stat+' · '+(maxed?copy[4]:hint),'meta-crate-next');
+  content.append(step);
+ }
+ const actions=[];
+ if(!motionReduced())actions.push(button(t('skip'),(event)=>{
+  content.classList.add('meta-skip');
+  const next=event.currentTarget.nextElementSibling;event.currentTarget.hidden=true;next?.focus();
+ }));
+ if(found)actions.push(button(copy[4],()=>{
+  closeOverlay();type=group;selected=found.item.id;
+  refresh();body.querySelector('.meta-archive-intro h3')?.focus({preventScroll:true});
+ },'meta-primary'));
+ actions.push(button(t('done'),closeOverlay,found?'':'meta-primary'));
+ popup(copy[0],content,actions);
+}
 function footerAction(label,fn,primary=false){footer.append(button(label,fn,primary?'meta-primary':''));}
-function refresh(){motionReduced();if(!dialog?.open)return;dialog.classList.toggle('meta-daily-supply',view==='streak');const m=state(),curr=m.currencies||{};wallet.replaceChildren(...['kredi','kristal','parca'].map(k=>el('span',n(curr[k])+' '+t(k))));title.textContent=t(view);nav.replaceChildren();body.replaceChildren();footer.replaceChildren();body.className='meta-body';body.onclick=null;footer.hidden=false;const entries=view==='archive'?['menu','equipment','skills','companion','relic','trait']:['menu','archive','supply','season','return','event','notice'];entries.forEach(key=>{const b=button(t(key),()=>{if(['companion','relic','trait'].includes(key)){notify(t('noSignal'));return;}if(view==='archive'&&['equipment','skills'].includes(key)){type=key;selected=null;refresh();}else open(key);});b.setAttribute('aria-pressed',String(view==='archive'?type===key:view===key));b.prepend(navIcon(key));nav.append(b);});if(view==='archive')renderArchive(m);else if(view==='supply')renderSupply(m);else if(view==='streak')renderStreak(m);else if(view==='season')renderSeason(m);else if(view==='return')renderReturn(m);else if(view==='notice')renderNotices();else if(view==='event')renderEvent();else renderMenu();if(!footer.childElementCount)footer.hidden=true;}
-function renderArchive(m){body.classList.add('meta-archive');const a=m.archive||{},catalog=C()[type]||[],owned=a[type]||{},detail=el('section',null,'meta-detail'),collection=el('section',null,'meta-collection');detail.setAttribute('aria-label',t('choose'));collection.setAttribute('aria-label',t(type));const item=catalog.find(i=>i.id===selected)||catalog[0];selected=item?.id;for(const rarity of C().rarities||[]){const items=catalog.filter(i=>i.rarity===rarity.id);if(!items.length)continue;const h=el('h3',t('class')+' '+(rarity.id+1)+' · '+rarity.name+' '+ '◆'.repeat(rarity.id+1),'meta-rarity-heading');const grid=el('div',null,'meta-grid');for(const i of items){const rec=owned[i.id],has=rec?.level>0,equipped=type==='equipment'?a.equippedWeapon===i.id:a.skillSlots?.includes(i.id),b=button('',()=>{selected=i.id;if(has&&!rec.seen)action('seen',{type,id:i.id});else refresh();},'meta-item');b.dataset.owned=String(has);b.dataset.equipped=String(equipped);b.setAttribute('aria-pressed',String(selected===i.id));b.style.setProperty('--rarity',colors[i.rarity]);b.setAttribute('aria-label',i.name+' · '+(has?t('level')+' '+rec.level:t('locked')));b.title=i.name;b.append(glyph(i,type),el('span',has?'LV '+rec.level:'—','meta-item-level'),el('small',(rec?.copies||0)+'/'+i.fuseCopies,'meta-item-count'));progress(b,rec?.copies||0,i.fuseCopies,i.name);if(equipped)b.append(badge(t('equipped')));else if(has&&!rec.seen)b.append(badge(t('newRecord')));else if(has&&rec.copies>=i.fuseCopies)b.append(badge(t('ready')));grid.append(b);}collection.append(h,grid);}if(item){const rec=owned[item.id],has=rec?.level>0,rarity=C().rarities?.[item.rarity];detail.append(glyph(item,type),el('h3',item.name),el('p',rarity?.name+' '+ '◆'.repeat((item.rarity||0)+1)));if(type==='equipment'){const value=item.bonus*(has?rec.level:0);detail.append(el('p',t('owned')+' +'+(value*100).toLocaleString('tr-TR',{maximumFractionDigits:2})+'%'),el('p',t('equippedEffect')+' +'+(value*100*(item.equippedMultiplier||3)).toLocaleString('tr-TR',{maximumFractionDigits:2})+'%'),el('p',t('totalOwned')+' +'+(catalog.reduce((sum,i)=>sum+i.bonus*(owned[i.id]?.level||0),0)*100).toLocaleString('tr-TR',{maximumFractionDigits:2})+'%'));}else detail.append(el('p',t('cooldown')+' '+item.cooldown+' '+t('seconds')));detail.append(el('p',has?t('level')+' '+rec.level+' · '+t('copies')+' '+(rec.copies||0)+'/'+item.fuseCopies:t('empty')));progress(detail,rec?.copies||0,item.fuseCopies,item.name);if(type==='skills'){const slots=el('div',null,'meta-slot-grid');slots.setAttribute('aria-label',t('slots'));(C().skillUnlockSectors||[]).forEach((unlock,index)=>{const id=a.skillSlots?.[index],skill=C().skills?.find(s=>s.id===id),isLocked=(m.offline?.cleared||legacy().cleared||0)<unlock,b=button((index+1)+'. '+(isLocked?t('sector')+' '+unlock:skill?.name||t('emptySlot')),()=>{slot=index;if(isLocked)notify(t('sector')+' '+unlock+' · '+t('locked'));refresh();});b.setAttribute('aria-pressed',String(slot===index));slots.append(b);});detail.append(slots);}const actions=el('div',null,'meta-detail-actions'),equipped=type==='equipment'?a.equippedWeapon===item.id:a.skillSlots?.[slot]===item.id;actions.append(button(equipped?t('remove'):t('equip'),()=>action('equip',{type,id:equipped?null:item.id,slot})),button(t('fuse'),()=>action('fuse',{type,id:item.id})));detail.prepend(actions);detail.append(el('p',item.fuseCopies+' '+t('fusionNote'),'meta-note'));}body.append(detail,collection);const prices=C().summon?.[type==='skills'?'skill':type]||{};footerAction(t('summonOne')+' · '+n(prices.one),()=>action('summon',{type,count:1}),true);footerAction(t('summonTen')+' · '+n(prices.ten),()=>action('summon',{type,count:10}));footerAction(t('fuseAll'),()=>action('fuse',{type,id:null}));footerAction(t('probability'),probabilities);}
+function refresh(){motionReduced();if(!dialog?.open)return;dialog.classList.toggle('meta-daily-supply',view==='streak'||view==='field');const m=state(),curr=m.currencies||{};wallet.replaceChildren(...['kredi','kristal','parca'].map(k=>el('span',n(curr[k])+' '+t(k))));title.textContent=view==='field'&&window.FieldSurvey?FieldSurvey.labels(getGameLanguage()).name:t(view);nav.replaceChildren();body.replaceChildren();footer.replaceChildren();body.className='meta-body';body.onclick=null;footer.hidden=false;const entries=view==='archive'?['menu','equipment','skills','companion','relic','trait']:['menu','archive','supply','season','return','event','notice'];entries.forEach(key=>{const companionLabel={tr:'Yoldaşlar',en:'Companions',de:'Begleiter',es:'Compañeros'};const b=button(key==='companion'?companionLabel[getGameLanguage()]||companionLabel.tr:t(key),()=>{if(key==='companion'){R().route('companions');return;}if(['relic','trait'].includes(key)){notify(t('noSignal'));return;}if(view==='archive'&&['equipment','skills'].includes(key)){type=key;selected=null;refresh();}else open(key);});b.dataset.route=key;b.setAttribute('aria-pressed',String(view==='archive'?type===key:view===key));b.prepend(navIcon(key));nav.append(b);});if(view==='archive')renderArchive(m);else if(view==='supply')renderSupply(m);else if(view==='streak')renderStreak(m);else if(view==='field')renderField();else if(view==='season')renderSeason(m);else if(view==='return')renderReturn(m);else if(view==='notice')renderNotices();else if(view==='event')renderEvent();else renderMenu();if(!footer.childElementCount)footer.hidden=true;}
+function acquisitionWords(){
+ const lang=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ const [title,stock,price,earn,daily,waves,duels,note,supply,returnLabel]=({
+  tr:['Sinyal kristali','Kasanda','Tek sandık','Nasıl kazanırım?','Günlük giriş','Geçilen her dalga','İlk 5. ve 10. dalga boss zaferi (birer kez)','Sandıklar sinyal kristaliyle açılır. Savaş kristali, yoldaşları açmak ve yükseltmek içindir.','Giriş ikmalini gör','Savaşa dön'],
+  en:['Signal crystals','In wallet','Single crate','Where do I earn them?','Daily check-in','Each cleared wave','First wins against the wave 5 and 10 bosses (once each)','Crates use signal crystals. Battle crystals unlock and upgrade companions.','See daily supply','Back to battle'],
+  de:['Signalkristalle','Im Vorrat','Einzelkiste','Wie verdiene ich sie?','Tägliche Anmeldung','Jede geschaffte Welle','Erste Siege gegen Bosse in Welle 5 und 10 (je einmal)','Kisten kosten Signalkristalle. Gefechtskristalle schalten Begleiter frei und verbessern sie.','Zum Tagesvorrat','Zur Schlacht'],
+  es:['Cristales de señal','En tu saldo','Una caja','¿Cómo se consiguen?','Entrada diaria','Cada oleada superada','Primeras victorias ante los jefes de las oleadas 5 y 10 (una vez cada uno)','Las cajas usan cristales de señal. Los cristales de combate desbloquean y mejoran compañeros.','Ver suministro diario','Volver al combate']
+ })[lang]||['Signal crystals','In wallet','Single crate','Where do I earn them?','Daily check-in','Each cleared wave','First wins against wave 5 and 10 bosses','Battle crystals upgrade companions.','See daily supply','Back to battle'];
+ return {title,stock,price,earn,daily,waves,duels,note,supply,returnLabel};
+}
+function showCrystalSources(){
+ const c=acquisitionWords(), cfg=C();
+ const panel=el('div',null,'archive-crystal-sources');
+ const list=el('ul');
+ for(const [key,value] of [[c.daily,'+'+n(cfg.daily.kristal)],[c.waves,'+'+n(cfg.waveRewards.kristal)],[c.duels,'+'+n(cfg.firstDuelSignal[5])+' / +'+n(cfg.firstDuelSignal[10])]]){
+  const row=el('li');row.append(el('span',key),el('b',value));list.append(row);
+ }
+ panel.append(list,el('p',c.note));
+ popup(c.title,panel,[button(c.supply,()=>closeForRoute(()=>open('streak'))),button(c.returnLabel,()=>R().route('battle'),'meta-primary')]);
+}
+const archiveCopy={
+ tr:{damage:'Hasar', owned:'Sahipken', equip:'Takınca ek', total:'Tüm eşyalardan', lockedPreview:'1. seviye önizleme', roles:{
+  ark:['Zincir Hasarı','En fazla 3 düşmana hasar verir.'],slow:['Yavaşlatma','Düşmanları normal hızlarının %35’ine indirir.'],shield:['Kalkan','Kule canının %15’i kadar hasar emer.'],emp:['Durdurma','Düşmanları durdurur ve saldırılarını keser.'],overload:['Hızlı Atış','Kule iki kat hızlı ateş eder.'],signal:['Altın','Kule hasarına ve protokol seviyesine göre savaş altını verir.']}},
+ en:{damage:'Damage', owned:'When owned', equip:'Extra equipped', total:'From all items', lockedPreview:'Level 1 preview', roles:{
+  ark:['Chain Damage','Damages up to 3 enemies.'],slow:['Slow','Limits enemies to 35% of their normal speed.'],shield:['Shield','Absorbs damage up to 15% of the tower’s max health.'],emp:['Shutdown','Stops enemies and interrupts their attacks.'],overload:['Rapid Fire','The tower fires twice as fast.'],signal:['Gold','Grants battle gold based on tower damage and protocol level.']}},
+ de:{damage:'Schaden', owned:'Im Besitz', equip:'Zusätzlich aktiv', total:'Alle Gegenstände', lockedPreview:'Vorschau: Stufe 1', roles:{
+  ark:['Kettenschaden','Trifft bis zu 3 Gegner.'],slow:['Bremse','Senkt das Gegnertempo auf 35 %.'],shield:['Schild','Absorbiert Schaden bis zu 15 % der maximalen Turmgesundheit.'],emp:['Stillstand','Stoppt Gegner und unterbricht ihre Angriffe.'],overload:['Schnellfeuer','Der Turm feuert doppelt so schnell.'],signal:['Gold','Gewährt Kampfgold abhängig von Turmschaden und Protokollstufe.']}},
+ es:{damage:'Daño', owned:'Al poseer', equip:'Extra equipado', total:'De todos los objetos', lockedPreview:'Vista previa: nivel 1', roles:{
+  ark:['Daño en cadena','Daña hasta a 3 enemigos.'],slow:['Ralentizar','Reduce la velocidad enemiga al 35 % de la habitual.'],shield:['Escudo','Absorbe daño hasta el 15 % de la salud máxima de la torre.'],emp:['Bloqueo','Detiene a los enemigos e interrumpe sus ataques.'],overload:['Fuego rápido','La torre dispara el doble de rápido.'],signal:['Oro','Da oro de combate según el daño de la torre y el nivel del protocolo.']}}
+};
+function renderArchive(m){
+ body.classList.add('meta-archive');
+ const a=m.archive||{},catalog=C()[type]||[],owned=a[type]||{},skillMode=type==='skills';
+ const language=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ const copy=archiveCopy[language]||archiveCopy.tr;
+ const percent=value=>new Intl.NumberFormat(language,{style:'percent',maximumFractionDigits:2}).format(value);
+ const sec=value=>n(value)+' s';
+ const multiplier=value=>new Intl.NumberFormat(language,{maximumFractionDigits:2}).format(value);
+ const role=item=>skillMode?(copy.roles[item.id]||[item.name,'']):[copy.damage,''];
+ const quickValue=(item,level)=>skillMode?(item.duration?sec(item.duration):(item.id==='ark'?'×'+multiplier(item.power*level):'+'+copy.roles.signal[0])):'+'+percent(item.bonus*level);
+ const detail=el('section',null,'meta-detail'),collection=el('section',null,'meta-collection');
+ detail.setAttribute('aria-label',t('choose'));collection.setAttribute('aria-label',t(type));
+ const source=acquisitionWords(), walletBalance=m.currencies?.kristal||0;
+ const cost=C().summon?.[skillMode?'skill':type]?.one||0;
+ const earn=el('section',null,'archive-earn');
+ earn.setAttribute('aria-label',source.title);
+ const tally=el('div');tally.append(el('strong',source.title),el('p',source.stock+' '+n(walletBalance)+' · '+source.price+' '+n(cost)));
+ earn.append(tally,button(source.earn,showCrystalSources,'archive-earn-help'));
+ collection.append(earn);
+ const selectedItem=catalog.find(i=>i.id===selected)||catalog[0];selected=selectedItem?.id;
+ for(const rarity of C().rarities||[]){
+  const items=catalog.filter(i=>i.rarity===rarity.id);if(!items.length)continue;
+  const heading=el('h3',t('class')+' '+(rarity.id+1)+' · '+rarity.name+' '+ '◆'.repeat(rarity.id+1),'meta-rarity-heading');
+  const grid=el('div',null,'meta-grid');
+  for(const item of items){
+   const rec=owned[item.id],has=rec?.level>0,equipped=skillMode?a.skillSlots?.includes(item.id):a.equippedWeapon===item.id;
+   const name=role(item)[0],status=has?t('level')+' '+rec.level:t('locked');
+   const b=button('',()=>{
+    const position=collection.scrollTop;
+    selected=item.id;if(has&&!rec.seen)action('seen',{type,id:item.id});else refresh();
+    if(matchMedia('(max-width: 540px)').matches){
+     body.scrollTop=0;body.querySelector('.meta-archive-intro h3')?.focus({preventScroll:true});
+    }else{
+     body.querySelector('.meta-collection').scrollTop=position;
+     body.querySelector('[data-item-id="'+item.id+'"]')?.focus({preventScroll:true});
+    }
+   },'meta-item');
+   b.dataset.owned=String(has);b.dataset.equipped=String(!!equipped);b.dataset.itemId=item.id;
+   b.setAttribute('aria-pressed',String(selected===item.id));b.style.setProperty('--rarity',colors[item.rarity]);
+   b.setAttribute('aria-label',item.name+' · '+name+' · '+status);b.title=item.name+' · '+status;
+   const appearance=glyph(item,type);
+   const heading=el('span',item.name,'meta-item-name');
+   const identity=el('span',null,'meta-item-identity');identity.append(heading,el('span',name,'meta-item-role'),el('strong',quickValue(item,has?rec.level:1),'meta-item-effect'));
+   const record=el('span',null,'meta-item-record');record.append(el('span',status,'meta-item-level'),el('small',(rec?.copies||0)+'/'+item.fuseCopies,'meta-item-count'));
+   b.append(appearance,identity,record);progress(b,rec?.copies||0,item.fuseCopies,item.name);
+   if(equipped)b.append(badge(t('equipped')));else if(has&&!rec.seen)b.append(badge(t('newRecord')));else if(has&&rec.copies>=item.fuseCopies)b.append(badge(t('ready')));
+   grid.append(b);
+  }
+  collection.append(heading,grid);
+ }
+ if(selectedItem){
+  const item=selectedItem,rec=owned[item.id],has=rec?.level>0,rarity=C().rarities?.[item.rarity];
+  const treatment=el('div',null,'meta-archive-treatment'),intro=el('div',null,'meta-archive-intro');
+  const heading=el('h3',item.name);heading.tabIndex=-1;
+  intro.append(el('span',role(item)[0],'meta-archive-role'),heading,el('p',(rarity?.name||'')+' '+ '◆'.repeat((item.rarity||0)+1)));
+  treatment.append(glyph(item,type),intro);detail.append(treatment);
+  const values=el('dl',null,'meta-archive-values');
+  function row(label,value){const group=el('div');group.append(el('dt',label),el('dd',value));values.append(group);}
+  if(!skillMode){
+   const value=item.bonus*(has?rec.level:1);
+   if(!has)detail.append(el('p',copy.lockedPreview,'meta-archive-description'));
+   row(copy.owned,'+'+percent(value));row(copy.equip,'+'+percent(value*(item.equippedMultiplier||3)));
+   row(copy.total,'+'+percent(catalog.reduce((sum,i)=>sum+i.bonus*(owned[i.id]?.level||0),0)));
+  }else{
+   detail.append(el('p',role(item)[1],'meta-archive-description'));
+   if(item.duration)row(role(item)[0],sec(item.duration));
+   row(t('cooldown'),sec(item.cooldown));
+  }
+  detail.append(values,el('p',has?t('level')+' '+rec.level+' · '+t('copies')+' '+(rec.copies||0)+'/'+item.fuseCopies:t('empty')));
+  progress(detail,rec?.copies||0,item.fuseCopies,item.name);
+  if(skillMode){
+   const slots=el('div',null,'meta-slot-grid');slots.setAttribute('aria-label',t('slots'));
+   (C().skillUnlockSectors||[]).forEach((unlock,index)=>{
+    const id=a.skillSlots?.[index],skill=C().skills?.find(s=>s.id===id),isLocked=(m.offline?.cleared||legacy().cleared||0)<unlock;
+    const b=button((index+1)+'. '+(isLocked?t('sector')+' '+unlock:skill?.name||t('emptySlot')),()=>{slot=index;if(isLocked)notify(t('sector')+' '+unlock+' · '+t('locked'));refresh();});
+    b.setAttribute('aria-pressed',String(slot===index));slots.append(b);
+   });
+   detail.append(slots);
+  }
+  const actions=el('div',null,'meta-detail-actions'),equipped=skillMode?a.skillSlots?.[slot]===item.id:a.equippedWeapon===item.id;
+  const equipButton=button(equipped?t('remove'):t('equip'),()=>action('equip',{type,id:equipped?null:item.id,slot}));
+  const fuseButton=button(t('fuse'),()=>action('fuse',{type,id:item.id}));
+  actions.append(equipButton,fuseButton);detail.append(actions,el('p',item.fuseCopies+' '+t('fusionNote'),'meta-note'));
+ }
+ body.append(detail,collection);
+ const prices=C().summon?.[skillMode?'skill':type]||{};
+ footerAction(t('summonOne')+' · '+n(prices.one),()=>action('summon',{type,count:1}),true);
+ footerAction(t('summonTen')+' · '+n(prices.ten),()=>action('summon',{type,count:10}));
+ footerAction(t('fuseAll'),()=>action('fuse',{type,id:null}));footerAction(t('probability'),probabilities);
+}
 function renderSupply(m){
  body.classList.add('meta-cards');
  const pending=m.offline?.pending||0;
@@ -105,11 +280,12 @@ function renderStreak(m){
  if(celebrate)transmission.classList.add('is-new');
  const scene=el('div',null,'streak-scene');
  scene.setAttribute('aria-hidden','true');
- const piko=el('img',null,'streak-piko');
- piko.src='assets/operations/piko-supply.png';piko.alt='';piko.width=110;piko.height=110;
- scene.append(itemArt('crate','#f6c67f','streak-crate'),piko);
+ const scout=el('img',null,'streak-piko streak-scout');
+ scout.src=window.FieldSurvey?.asset||'assets/operations/piko-supply.png';scout.alt='';scout.width=110;scout.height=110;
+ scene.append(itemArt('crate','#f6c67f','streak-crate'),scout);
  const hero=el('div',null,'streak-hero');
- hero.append(el('span',eyebrow,'streak-kicker'),el('h3',received?ready:pending),el('p',t(received?'dailySignalLine':'dailyAuto')));
+ const supplyLine={tr:'Kum Feneri ikmali rıhtıma ulaştırdı.',en:'Sand Lantern brought the supply to the dock.',de:'Sandlaterne hat den Vorrat zum Dock gebracht.',es:'Farol de Arena trajo los suministros al muelle.'};
+ hero.append(el('span',eyebrow,'streak-kicker'),el('h3',received?ready:pending),el('p',received?supplyLine[lang]||supplyLine.tr:t('dailyAuto')));
  const loot=el('ul',null,'streak-loot');
  for(const [asset,label,amount,color] of [['part','parca',rewards[nextIndex],'#dcb084'],['crystal','kristal',cfg.kristal,'#79e5ff'],['credits','kredi',cfg.kredi,'#ffd27f']]){
   const row=el('li');row.style.setProperty('--loot-color',color);
@@ -144,6 +320,37 @@ function renderStreak(m){
   footerAction(help,()=>R().route('upgrade'),true);
  }else footerAction(t('done'),close,true);
 
+}
+function renderField(){
+ const atlas=window.FieldSurvey;
+ if(!atlas||typeof game==='undefined')return;
+ const lang=getGameLanguage(), words=atlas.labels(lang), wave=game.wave;
+ const area=window.EndlessSectors?.describe(wave);
+ const contacts=typeof enemies==='undefined'?[]:enemies.filter(e=>e.hp>0);
+ const anomaly=window.TowerStationSystemsV14?.anomalyFor(wave,false);
+ const hull=typeof tower==='undefined'?1:tower.hp/Math.max(1,tower.maxHp);
+ const cue=atlas.assess({boss:contacts.some(e=>e.type==='boss'),hull,contacts:contacts.length,anomaly:anomaly?.id});
+ body.classList.add('field-survey');
+ const hero=el('section',null,'field-survey-scene'),info=el('div'),sprite=el('img');
+ sprite.src=atlas.asset;sprite.alt='';sprite.width=128;sprite.height=128;
+ info.append(el('span',words.role,'streak-kicker'),el('h3',window.EndlessSectors?.label(area,lang)),el('p',words.wave+' '+wave));
+ hero.append(info,sprite);
+ const readout=el('section',null,'field-survey-readout');
+ readout.dataset.cue=cue;
+ const [headline,advice]=words.lines[cue];
+ readout.append(itemArt(cue==='hull'?'armor':cue==='swarm'?'multishot':cue==='boss'?'shield':'range','#efbc74','field-survey-icon'));
+ const brief=el('div');brief.append(el('span',words.local),el('h3',headline),el('p',advice));
+ readout.append(brief);body.append(hero,readout);
+ footerAction(words.back,close);
+ footerAction(cue==='fog'?words.range:words.workshop,()=>closeForRoute(()=>{
+  const upgrade={boss:'maxHp',hull:'maxHp',fog:'range',ion:'attackSpeed',swarm:'attackSpeed',gravity:'damage',clear:'damage'}[cue];
+  if(document.body.classList.contains('meta-command-active'))window.MetaCommand?.inspectUpgrade(upgrade);
+  else if(typeof isDrawerOpen!=='undefined'&&typeof toggleUpgradeDrawer==='function'){
+   if(!isDrawerOpen)toggleUpgradeDrawer();
+   switchTab(UPGRADE_DEFS[upgrade].category);
+   document.getElementById('upg-btn-'+upgrade)?.scrollIntoView({block:'nearest'});
+  }
+ }),true);
 }
 function showSeasonPreview() {
   mount();

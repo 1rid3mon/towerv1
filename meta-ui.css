@@ -367,3 +367,59 @@ html[data-meta-reduced=true] .meta-radio-card{animation:none!important}
   #meta-center .meta-piko-line img { width:40px; height:40px; }
   #meta-center .meta-three-rewards { gap:6px; margin-block:5px; }
 }
+
+/* Archive dossiers: names and actual roles remain visible while inspecting locked entries. */
+#meta-center .meta-archive .meta-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+#meta-center .meta-archive .meta-item{display:grid;grid-template-columns:54px minmax(0,1fr);grid-template-rows:minmax(56px,auto) auto auto;align-items:center;column-gap:6px;row-gap:3px;width:100%;height:auto;min-height:99px;padding:5px 7px;text-align:left;border-left:2px solid var(--rarity);overflow:visible}
+#meta-center .meta-archive .meta-item .meta-painted-item{margin:0;opacity:1;filter:none}
+#meta-center .meta-archive .meta-item[data-owned=false] .meta-painted-item{opacity:.78;filter:saturate(.8)}
+#meta-center .meta-archive .meta-item :is(.meta-item-name,.meta-item-role,.meta-item-effect){display:block;text-align:left;line-height:1.2;overflow-wrap:anywhere}
+#meta-center .meta-archive .meta-item-name{color:#f1f6f8;font-weight:700;font-size:13px}
+#meta-center .meta-archive .meta-item-role{color:#bdd3df;font-size:12px}
+#meta-center .meta-archive .meta-item-effect{font-size:13px;color:#f1d29a}
+#meta-center .meta-archive .meta-item-record{grid-column:1/-1;display:flex;justify-content:space-between;color:#b9cdd8}
+#meta-center .meta-archive .meta-item-level{position:static;background:none;text-shadow:none}
+#meta-center .meta-archive .meta-item progress{width:100%;grid-column:1/-1;margin:0}
+#meta-center .meta-archive-treatment{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:center}
+#meta-center .meta-archive-treatment>.meta-painted-item{width:62px;height:62px;margin:auto 0}
+#meta-center .meta-archive-intro h3{color:#f2f7fb;margin:3px 0 0;font-size:20px}
+#meta-center .meta-archive-intro p,#meta-center .meta-archive-role{font-size:12px;margin:1px 0 0;color:#c1d5e0}
+#meta-center .meta-archive-role{color:#e8c68d;letter-spacing:.05em;font-weight:700}
+#meta-center .meta-archive-description{margin:7px 0;color:#dceaf0;font-size:13px}
+#meta-center .meta-archive-values{display:grid;gap:1px;margin:7px 0;border:1px solid #6f89943b;border-radius:6px;overflow:hidden}
+#meta-center .meta-archive-values>div{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 6px;background:#102431;font-size:12px}
+#meta-center .meta-archive-values dd{margin:0;color:#edd5a5;font-weight:700;white-space:nowrap}
+@media (max-width:720px){#meta-center .meta-archive .meta-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}}
+@media (max-width:540px){#meta-center .meta-archive .meta-grid{grid-template-columns:1fr}}
+
+/* The sealed delivery becomes a readable receipt; nothing here grants rewards. */
+#meta-overlay:has(.meta-crate){width:min(760px,calc(100vw - 20px));max-height:calc(100dvh - 14px);box-shadow:0 22px 85px #000c,0 0 0 1px #9b784d3a}
+#meta-overlay:has(.meta-crate) .meta-header{border-bottom:1px solid #ddaa6849}
+#meta-overlay:has(.meta-crate) .meta-overlay-content{padding:0}
+#meta-overlay .meta-crate{display:grid;gap:9px;padding:10px 12px;background:linear-gradient(180deg,#152632 0,#0b1622 56%);isolation:isolate}
+#meta-overlay .meta-crate-ledger{display:grid;grid-template-columns:44px 1fr;gap:0 7px;align-items:center;padding:4px 8px;border:1px solid #58748565;border-radius:7px;background:linear-gradient(110deg,#2b302f,#152633);overflow:hidden}
+#meta-overlay .meta-crate-ledger p{margin:0;font-size:12px}
+#meta-overlay .meta-crate-ledger .meta-crate-tally{font-size:15px;color:#f6dfa8;font-weight:750}
+#meta-overlay .meta-crate-emblem{width:44px;height:44px;grid-row:span 2}
+#meta-overlay .meta-crate-emblem svg{width:100%;height:100%;display:block}
+#meta-overlay .meta-crate .meta-result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:7px}
+#meta-overlay .meta-crate .meta-result-grid::before{content:none}
+#meta-overlay .meta-crate .meta-result-grid:has(.meta-result:only-child){grid-template-columns:minmax(0,220px);justify-content:center}
+#meta-overlay .meta-crate .meta-result{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:101px;padding:5px 5px 6px;animation:meta-crate-card-in 300ms cubic-bezier(.2,.72,.28,1) both;animation-delay:var(--reveal-delay)}
+#meta-overlay .meta-crate .meta-result[data-result=new]{box-shadow:inset 0 1px 0 #85d7bc7d,0 2px 16px #58beaa20;border-bottom-color:#85d7bc70}
+#meta-overlay .meta-crate .meta-result strong,#meta-overlay .meta-crate .meta-result p{font-size:12px;line-height:1.18;overflow-wrap:anywhere;margin:0}
+#meta-overlay .meta-crate .meta-painted-item{width:48px;height:48px;margin:0}
+#meta-overlay .meta-crate .meta-crate-state{font-size:12px;color:#d1e0e9;border-radius:4px;padding:1px 5px;background:#0d1a26;font-weight:680}
+#meta-overlay .meta-crate [data-result=new] .meta-crate-state{color:#c7f4d7;background:#214338}
+#meta-overlay .meta-crate .meta-crate-next{margin:0;padding:6px 8px;border-left:2px solid #d3ab68;background:#1c272d;color:#f1dbb0;font-size:12px}
+#meta-overlay .meta-crate.meta-skip .meta-result{animation:none}
+#meta-overlay:has(.meta-crate) button[hidden]{display:none}
+#meta-overlay:has(.meta-crate) .meta-overlay-footer{flex-wrap:wrap;gap:6px;padding:5px 10px}
+#meta-overlay:has(.meta-crate) .meta-overlay-footer button{font-size:12px}
+@keyframes meta-crate-card-in{0%{opacity:.15;transform:translateY(7px) scale(.96)}55%{opacity:1;transform:translateY(-2px) scale(1)}100%{transform:none}}
+@media (max-height:380px) and (orientation:landscape){
+ #meta-overlay .meta-crate{gap:5px;padding:5px 8px}
+ #meta-overlay .meta-crate .meta-result{min-height:79px;padding:3px 4px}
+ #meta-overlay .meta-crate .meta-painted-item{width:34px;height:34px}
+ #meta-overlay .meta-crate-emblem{width:36px;height:36px}
+}

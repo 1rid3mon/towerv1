@@ -132,6 +132,15 @@ function openUpgrades(){
  else if(workshopOpener?.isConnected)workshopOpener.focus();
  if(typeof resizeCanvas==='function')resizeCanvas();refresh(true);
 }
+function inspectUpgrade(key){
+ const row=workshopRows.get(key);
+ if(!row)return;
+ if(!opened)openUpgrades();
+ chooseCategory(row.dataset.category);
+ row.scrollIntoView({block:'nearest'});
+ const purchase=row.querySelector('[data-upgrade]');
+ if(purchase&&!purchase.disabled)purchase.focus({preventScroll:true});
+}
 function refreshWorkshopRow(key,info){
  const row=workshopRows.get(key);if(!row)return;
  const def=UPGRADE_DEFS[key],level=game.upgrades[key],count=info.maxed?0:Math.max(1,info.count||1),target=Math.min(def.maxLevel,level+count);
@@ -158,6 +167,13 @@ function mount(){
  const progress=document.createElement('div');progress.id='signal-season-progress';progress.setAttribute('role','progressbar');progress.setAttribute('aria-label',t('season'));progress.setAttribute('aria-valuemin','0');progress.setAttribute('aria-valuemax','100');bar.append(progress);
  rail=document.createElement('nav');rail.id='meta-command-rail';rail.setAttribute('aria-label','Komuta şeridi');
  for(const [name,view]of[['Arşiv','archive'],['İstasyon','station'],['Sezon','season'],['Depo','supply']]){const b=btn(name,()=>R().route(view));b.dataset.view=view;b.innerHTML='<span class="command-nav-icon">'+icon(view)+'</span><span>'+name+'</span>';b.addEventListener('click',()=>{rail.querySelectorAll('[data-view]').forEach(other=>other.setAttribute('aria-pressed',String(other===b)));});rail.append(b);}
+ if(window.FieldSurvey){
+  const scan=btn('',()=>R().route('field'));
+  scan.dataset.view='field';
+  scan.setAttribute('aria-haspopup','dialog');
+  scan.innerHTML='<span class="command-nav-icon"><img src="'+FieldSurvey.asset+'" width="30" height="30" alt=""></span><span data-scan-label></span>';
+  rail.insertBefore(scan,rail.children[1]);
+ }
  const inventory = btn('', openLoadout);
  inventory.dataset.view = 'inventory';
  inventory.innerHTML = '<span class="command-nav-icon">'+icon('supply')+'</span><span>Envanter</span>';
@@ -259,7 +275,14 @@ function refresh(force=false){
  R().prepare();const m=R().getState();
  const wave=game.wave,sector=Math.ceil(wave/10),step=(wave-1)%10+1;
  const descriptor=EndlessSectors.describe(wave), boss=typeof enemies==='undefined' ? null : enemies.find(e=>e.type==='boss'&&e.hp>0), bossActive=Boolean(boss);
- const sectorLabel=document.getElementById('signal-sector-label');sectorLabel.textContent=sector+' · '+step+'/10';sectorLabel.title=descriptor.name+' · '+(bossActive?t('bossActive'):descriptor.bossName);
+ const lang=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ const regionName=EndlessSectors.label(descriptor,lang);
+ const sectorLabel=document.getElementById('signal-sector-label');
+ sectorLabel.textContent=regionName+' · '+step+'/10';sectorLabel.title=regionName+' · '+(bossActive?t('bossActive'):descriptor.bossName);
+ if(window.FieldSurvey){
+  const scan=rail.querySelector('[data-view=field]'),labels=FieldSurvey.labels(lang);
+  if(scan&&scan.dataset.language!==lang){scan.dataset.language=lang;scan.querySelector('[data-scan-label]').textContent=labels.button;scan.setAttribute('aria-label',labels.button+' · '+labels.name);}
+ }
  const waveMeter=document.getElementById('signal-wave-meter');
  const duel=isEndlessBossDuel(wave);
  waveMeter.dataset.duel=String(duel);
@@ -359,5 +382,5 @@ function refresh(force=false){
  rail.querySelector('[data-view="supply"]').dataset.badge=String(m.offline.pending>0||R().pending().length>0);
  rail.querySelector('[data-view="season"]').dataset.badge=String(Math.floor(m.season.xp/MetaConfig.season.xpPerTier)>m.season.claimed);
 }
-window.MetaCommand={openUpgrades,refresh};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+window.MetaCommand={openUpgrades,inspectUpgrade,refresh};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })();

@@ -1307,13 +1307,14 @@ function completeWave(bossDefeated = false, bossReward = null) {
     else if (!game.holdWave && game.wave % 5 === 0 && !enemies.some(e => e.type === 'boss')) spawnEnemy(true);
     if (!wasHoldWave) {
         const sectorReward = window.EndlessOperations?.record(completedWaveNumber);
-        window.MetaRuntime?.wave(completedWaveNumber);
+        const stationReceipt = window.MetaRuntime?.wave(completedWaveNumber,duel && !!bossDefeated);
         if (typeof showBattleMoment === 'function') {
             showBattleMoment('clear', {
                 wave: completedWaveNumber, nextWave: game.wave,
                 gold: waveRewardGold + (duel ? bossReward?.gold || 0 : 0),
                 crystals: milestoneCrystalsAwarded + (duel ? bossReward?.crystals || 0 : 0),
                 duelVictory: duel ? bossReward?.name || null : null,
+                signalCrystals: stationReceipt?.ok ? stationReceipt.salvage : 0,
                 sector: sectorCleared,
                 nextSector: sectorCleared ? window.EndlessSectors.describe(game.wave) : null,
                 sectorReward

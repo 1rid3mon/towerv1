@@ -2,12 +2,21 @@
 (function (root) {
     'use strict';
     const regions = [
-        ['Dış İstasyon', 'tank_boss', 'Zırhlı Titan Behemoth'],
+        ['Kör Kum', 'tank_boss', 'Zırhlı Titan Behemoth'],
         ['Kırık Röle', 'ranged_boss', 'Hiperiyon Topçusu'],
-        ['İyon Geçidi', 'speed_boss', 'Kızıl Fırtına Vektörü'],
-        ['Donmuş Yörünge', 'frost_boss', 'Kutup Hükümdarı Kryos'],
-        ['Sessiz Uçurum', 'leviathan', 'Kozmik Leviathan']
+        ['Tuz Yarası', 'speed_boss', 'Kızıl Fırtına Vektörü'],
+        ['Cam Ay', 'frost_boss', 'Kutup Hükümdarı Kryos'],
+        ['Yitik Ufuk', 'leviathan', 'Kozmik Leviathan']
     ];
+    const localNames = {
+        en: ['Blind Sands','Broken Relay','Salt Scar','Glass Moon','Lost Horizon'],
+        de: ['Blindsand','Gebrochenes Relais','Salznarbe','Glasmond','Verlorener Horizont'],
+        es: ['Arenas Ciegas','Relé Roto','Cicatriz de Sal','Luna de Vidrio','Horizonte Perdido']
+    };
+    function label(region, lang) {
+        if (!region) return '';
+        return localNames[lang]?.[(region.sector - 1) % regions.length] || region.name;
+    }
     function describe(value) {
         const wave = Math.max(1, Math.floor(Number(value) || 1));
         const sector = Math.floor((wave - 1) / 10) + 1;
@@ -53,6 +62,6 @@
         }
         return { cap: 1.8, interval: .5 };
     }
-    root.EndlessSectors = Object.freeze({ describe, bossGoal, bossPressure, bossDuel, spawnPacing });
+    root.EndlessSectors = Object.freeze({ describe, label, bossGoal, bossPressure, bossDuel, spawnPacing });
     if (typeof module !== 'undefined') module.exports = root.EndlessSectors;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -90,7 +90,7 @@ async function main() {
                     const rock=projectiles.find(p=>p.duelBoulder);
                     const open={warning,paintedWarning,paintedRock,paintedCargo,cargoFrozen:Boolean(cargo&&cargo.life===cargoLife),
                         rock:!!rock,hostiles:enemies.length,kills:game.waveKills};
-                    const balance = [game.gold,game.crystals];
+                    const balance = [game.gold,game.crystals,MetaRuntime.getState().currencies.kristal];
                     // Win while a projectile and a subsequent windup are present.
                     // No quota was fulfilled; use the real damage path.
                     boss.duelRockCooldown=0;
@@ -105,7 +105,7 @@ async function main() {
                         warningUsesLiveState,interrupted,staleAfterWin:hasStaleWarning(),
                         resumedCargo:paintedCargo===1&&cargoDrones[0]===cargo, victory:moment.dataset.duelVictory,
                         receipt:[...moment.querySelectorAll('.battle-reward')].map(node=>node.getAttribute('aria-label')),
-                        earned:[game.gold-balance[0],game.crystals-balance[1]], respite:spawnTimer, hp:tower.hp/tower.maxHp};
+                        earned:[game.gold-balance[0],game.crystals-balance[1]], stationEarned:MetaRuntime.getState().currencies.kristal-balance[2], respite:spawnTimer, hp:tower.hp/tower.maxHp};
                 });
                 assert.deepEqual(duel.initial,{wave:5,types:['boss'],oldShots:false,inFrame:true,hiddenToast:true,doubleEntrance:false});
                 assert.deepEqual(duel.open,{warning:true,paintedWarning:1,paintedRock:1,paintedCargo:0,cargoFrozen:true,rock:true,hostiles:1,kills:0});
@@ -115,7 +115,8 @@ async function main() {
                 assert.equal(duel.resumedCargo,true,'pending cargo continues after the solo encounter without being lost');
                 assert.equal(duel.victory,'true');
                 assert.ok(duel.respite>=5.4&&duel.hp>=.5,'a successful first duel grants a clean reset window');
-                assert.deepEqual(duel.receipt,['+'+duel.earned[0]+' ALTIN','+'+duel.earned[1]+' KRİSTAL'],'one receipt describes the payouts actually credited');
+                assert.equal(duel.stationEarned,23,'three normal signal crystals plus twenty once-only duel crystals');
+                assert.deepEqual(duel.receipt,['+20 SİNYAL KRİSTALİ','+'+duel.earned[0]+' ALTIN','+'+duel.earned[1]+' KRİSTAL'],'the single receipt distinguishes the currencies actually credited');
                 const victor=page.locator('#battle-moment.is-visible');
                 assert.match((await victor.innerText()).toLocaleLowerCase('tr'),/düello zaferi.*titan/);
                 const victoryRect = await victor.evaluate(el=>{

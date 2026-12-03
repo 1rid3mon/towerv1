@@ -107,3 +107,16 @@ assert.equal(M.claimSeason(r.state,now-40*DAY).ok,false);assert.equal(M.claimSea
 test('browser globals expose same frozen model/config without CommonJS',()=>{
 const window={};const context=vm.createContext({window,Date,BigInt});vm.runInContext(fs.readFileSync(require.resolve('../data/meta-config.js'),'utf8'),context);vm.runInContext(fs.readFileSync(require.resolve('../meta-model.js'),'utf8'),context);assert.equal(window.MetaConfig.equipment.length,16);assert.equal(window.MetaModel.sanitizeMeta(null,now).currencies.kredi,'0');assert.equal(Object.isFrozen(window.MetaConfig),true);
 });
+
+test('first-section actual duels credit each permanent signal-crystal reward once; no replay or pretend clear',()=>{
+ const start=M.sanitizeMeta(null,now);
+ const apply=(state,id,w,bossWon)=>M.transaction(state,id,'duel test',d=>({ok:true,paid:M.claimFirstDuelSignal(d,w,bossWon)}),now);
+ const no=apply(start,'practice-five',5,false);assert.equal(no.result.paid,0);
+ const one=apply(no.state,'first-five',5,true);assert.equal(one.result.paid,20);
+ const reloaded=M.sanitizeMeta(JSON.parse(JSON.stringify(one.state)),now);
+ const retry=apply(reloaded,'another-attempt-five',5,true);assert.equal(retry.result.paid,0);
+ const ten=apply(retry.state,'first-ten',10,true);assert.equal(ten.result.paid,35);
+ const later=apply(ten.state,'later-fifteen',15,true);assert.equal(later.result.paid,0);
+ assert.equal(later.state.currencies.kristal,55);
+ assert.equal(later.state.salvage.firstDuels,3);
+});
