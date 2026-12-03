@@ -257,6 +257,9 @@ function ensureSectorBoss() {
     const key = JSON.stringify([sectorBossOwner(), game.stats.prestiges, game.wave]);
     if (sectorBossWaveKey === key) return;
     sectorBossWaveKey = key;
+    // Wave five can be the practice wave after beating its boss and losing on six.
+    // It must not spawn the already-won boss again in a first-sector run.
+    if (game.wave === 5 && game.highestWave > 5 && game.highestWave <= 10 && !game.stats?.prestiges) return;
     if (window.EndlessSectors.describe(game.wave).bossWave && !enemies.some(enemy => enemy.type === 'boss')) {
         spawnEnemy(true);
     }
@@ -1200,8 +1203,13 @@ function completeWave() {
         }
         game.consecutiveDefeats = 0;
     } else {
-        game.holdWaveTimer = 0; game.consecutiveHoldWins++; addFloatingText(tower.x, tower.y - 35, `Farm Modu (${game.consecutiveHoldWins}/4)`, '#38bdf8', 11);
-        if (game.consecutiveHoldWins >= 4) { game.holdWave = false; game.consecutiveHoldWins = 0; updateHoldWaveButton(); showToast('Farm modunda 4 dalga geçildi! Otomatik İlerleme aktif.'); }
+        game.holdWaveTimer = 0;
+        // In boss prep, leave the decision to retry with the player.
+        if (!isBossPreparationWave()) {
+            game.consecutiveHoldWins++;
+            addFloatingText(tower.x, tower.y - 35, `Farm Modu (${game.consecutiveHoldWins}/4)`, '#38bdf8', 11);
+            if (game.consecutiveHoldWins >= 4) { game.holdWave = false; game.consecutiveHoldWins = 0; updateHoldWaveButton(); showToast('Farm modunda 4 dalga geçildi! Otomatik İlerleme aktif.'); }
+        }
     }
     if (!wasHoldWave) {
         rings.push({ x: tower.x, y: tower.y, radius: 18, color: '#e8b66b', life: 0.9 });
@@ -1237,7 +1245,10 @@ function endlessBossPressure(wave) {
 }
 
 function isBossPreparationWave() {
-    return game.holdWave && Boolean(endlessBossPressure(game.wave + 1));
+    if (!game.holdWave || GameModeRuntime.isStoryActive()) return false;
+    const next = game.wave + 1;
+    return Boolean(endlessBossPressure(next) ||
+        (game.highestWave === next && window.EndlessSectors?.describe(next).bossWave));
 }
 
 function retrySectorBoss() {
@@ -1305,25 +1316,18 @@ function recoverFromDefeat() {
         creditGameplayCrystals(salvageCrystal);
     }
 
-    // A first-time player who beat the mid-sector boss may prepare again
-    // after a loss without having to re-earn that boss victory.
-    const firstBossCheckpoint = game.wave === 6 && game.highestWave >= 6 &&
-        game.highestWave <= 10 && !game.stats?.prestiges;
     if (game.wave > 1) {
-        if (!firstBossCheckpoint) game.wave--;
+        game.wave--;
         game.holdWave = true; game.holdWaveTimer = 0; game.consecutiveHoldWins = 0;
         updateHoldWaveButton();
-        if (firstBossCheckpoint) showToast(storyLanguage() === 'en'
-            ? 'First boss cleared. Prepare on wave 6 and try again.'
-            : 'İlk boss geçildi. 6. dalgada altın topla, kuleyi güçlendir.');
-        else if (bossRetreat) showToast('Boss hazırlığı: Bu dalgada altın topla ve Atölye’den yükselt.');
+        if (isBossPreparationWave()) showToast('Bir dalga geri çekildin. Yükseltmelerin duruyor; hazır olunca Boss’a dön.');
         else showToast(`💥 Kule Yıkıldı! Enkazdan ${formatNumber(salvageGold)} 🪙 ve ${salvageCrystal} 💎 kurtardın. Güvenli dalgaya çekildin.`);
     } else {
         showToast(`💥 Kule Yıkıldı! Enkazdan ${formatNumber(salvageGold)} 🪙 ve ${salvageCrystal} 💎 kurtardın. Yeniden toparlan!`);
     }
 
     game.consecutiveDefeats = 0; game.waveKills = 0; tower.hp = getTowerMaxHp(); tower.shield = getTowerMaxShield(); updateHUD();
-    if (bossRetreat || firstBossCheckpoint) saveGame(true);
+    if (isBossPreparationWave()) saveGame(true);
 }
 
 function toggleHoldWave() { game.holdWave = !game.holdWave; game.holdWaveTimer = 0; game.consecutiveHoldWins = 0; updateHoldWaveButton(); showToast(game.holdWave ? 'Farm Modu Açıldı (4 dalga sonra oto döner)' : 'Otomatik İlerleme Açıldı'); }

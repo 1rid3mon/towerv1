@@ -127,19 +127,30 @@ test('first late boss loss falls back one wave, funds upgrades through combat an
  assert.equal(run('enemies.find(enemy=>enemy.type==="boss").subType'),boss);
 });
 
-test('a first-time loss after the first boss preserves wave six, without changing ordinary retreats', () => {
+test('a loss on wave six goes back to five without taking upgrades or replaying the won first boss', () => {
  const {run,sandbox}=setup();
  vm.runInContext(fs.readFileSync(path.join(__dirname,'../endless-sectors.js'),'utf8'),sandbox);
- run('GameModeRuntime.leaveStory();game.wave=6;game.highestWave=6;game.stats.prestiges=0;isPaused=false;');
- const gold=run('game.gold');
- run('tower.hp=1;tower.shield=0;damageTower(100,null);recoverFromDefeat()');
- assert.equal(run('game.wave'),6);
+ run('GameModeRuntime.leaveStory();game.wave=6;game.highestWave=6;game.upgrades.damage=12;game.stats.prestiges=0;isPaused=false;');
+ run('triggerTowerDefeat();triggerTowerDefeat();recoverFromDefeat()');
+ assert.equal(run('game.wave'),5);
  assert.equal(run('game.highestWave'),6);
- assert.equal(run('game.holdWave'),true);
- assert.ok(run('game.gold')>gold,'normal salvage still granted');
+ assert.equal(run('game.upgrades.damage'),12);
+ run('ensureSectorBoss()');
  assert.equal(run('enemies.some(e=>e.type==="boss")'),false);
- run('game.wave=7;game.highestWave=7;recoverFromDefeat()');
- assert.equal(run('game.wave'),6);
- run('game.wave=6;game.highestWave=6;game.stats.prestiges=1;recoverFromDefeat()');
- assert.equal(run('game.wave'),5,'prestige runs keep ordinary retreats');
+});
+test('early boss preparation keeps progress and waits until the player chooses the same rematch', () => {
+ const {run,sandbox}=setup();
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../endless-sectors.js'),'utf8'),sandbox);
+ run('GameModeRuntime.leaveStory();game.wave=5;game.highestWave=5;game.upgrades.damage=12;isPaused=false;ensureSectorBoss()');
+ const boss=run('enemies.find(e=>e.type==="boss").subType');
+ run('triggerTowerDefeat();triggerTowerDefeat();recoverFromDefeat()');
+ assert.equal(run('game.wave'),4);
+ assert.equal(run('game.upgrades.damage'),12);
+ assert.equal(run('isBossPreparationWave()'),true);
+ run('for(let i=0;i<5;i++)completeWave()');
+ assert.equal(run('game.wave'),4);
+ assert.equal(run('game.holdWave'),true);
+ run('retrySectorBoss();game.waveKills=game.waveTargetKills;completeWave()');
+ assert.equal(run('game.wave'),5);
+ assert.equal(run('enemies.find(e=>e.type==="boss").subType'),boss);
 });
