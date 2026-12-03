@@ -1968,7 +1968,7 @@ function renderGame() {
             ctx.stroke(); ctx.restore();
         }
         ctx.save(); ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fillStyle = p.color;
-        ctx.shadowColor = p.color; ctx.shadowBlur = 8;
+        if (decorativeGlow) { ctx.shadowColor = p.color; ctx.shadowBlur = 8; }
         ctx.fill(); ctx.restore();
     }
 
@@ -1981,7 +1981,7 @@ function renderGame() {
         ctx.globalAlpha = r.isBossDeath ? life * 0.9 : life;
         ctx.lineWidth = r.isBossDeath ? 1.5 + life * 4.5 : 1 + life * 3;
         ctx.shadowColor = r.color;
-        ctx.shadowBlur = r.isBossDeath ? 16 : 10;
+        ctx.shadowBlur = decorativeGlow ? (r.isBossDeath ? 16 : 10) : 0;
         ctx.stroke();
 
         // Boss takedown rings get a second, broken arc for a more cinematic implosion/explosion.
@@ -2234,8 +2234,8 @@ function renderGame() {
             ctx.lineWidth = 1.5;
             for (const offset of [-0.17, 0, 0.17]) {
                 ctx.beginPath();
-                ctx.moveTo(e.x, e.y);
-                ctx.lineTo(e.x + Math.cos(aim + offset) * warnLen, e.y + Math.sin(aim + offset) * warnLen);
+                ctx.moveTo(0, 0);
+                ctx.lineTo(Math.cos(aim + offset) * warnLen, Math.sin(aim + offset) * warnLen);
                 ctx.stroke();
             }
             ctx.restore();
@@ -2254,12 +2254,12 @@ function renderGame() {
             ctx.lineWidth = 1.5 + dashProgress * 2;
             ctx.setLineDash([7, 5]);
             ctx.beginPath();
-            ctx.moveTo(e.x, e.y);
-            ctx.lineTo(e.x + Math.cos(dashAngle) * dashLength, e.y + Math.sin(dashAngle) * dashLength);
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(dashAngle) * dashLength, Math.sin(dashAngle) * dashLength);
             ctx.stroke();
             ctx.setLineDash([]);
             ctx.beginPath();
-            ctx.arc(e.x, e.y, e.radius + 7 + dashProgress * 5, 0, Math.PI * 2);
+            ctx.arc(0, 0, e.radius + 7 + dashProgress * 5, 0, Math.PI * 2);
             ctx.stroke();
             ctx.restore();
         }
@@ -2275,7 +2275,7 @@ function renderGame() {
             ctx.lineWidth = 2 + progress * 1.5;
             ctx.setLineDash([5, 4]);
             ctx.beginPath();
-            ctx.arc(tower.x, tower.y, 25 + progress * 24, 0, Math.PI * 2);
+            ctx.arc(tower.x - e.x, tower.y - e.y, 25 + progress * 24, 0, Math.PI * 2);
             ctx.stroke();
             ctx.setLineDash([]);
             ctx.restore();

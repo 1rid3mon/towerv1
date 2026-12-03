@@ -8,6 +8,7 @@ let battleSfxEnabled = true;
 try { battleSfxEnabled = localStorage.getItem('lostSignal:battleSfx') !== 'off'; } catch {}
 let battleAudioUnlocked = false;
 let battleAudioContext = null;
+let battleAudioResumePending = false;
 let battleMasterGain = null;
 let battleCompressor = null;
 let battleNoiseBuffer = null;
@@ -17,12 +18,18 @@ let battleMomentBossTimer = null;
 let battleMomentClearTimer = null;
 let battleIntroWaveShown = null;
 
+function resumeBattleAudio(audio) {
+    if (audio.state !== 'suspended' || battleAudioResumePending) return;
+    battleAudioResumePending = true;
+    audio.resume().catch(() => {}).finally(() => { battleAudioResumePending = false; });
+}
+
 function unlockBattleAudio() {
     battleAudioUnlocked = true;
     const AudioClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioClass) return;
     if (battleAudioContext) {
-        if (battleAudioContext.state === 'suspended') battleAudioContext.resume().catch(() => {});
+        resumeBattleAudio(battleAudioContext);
         return;
     }
     try {
@@ -40,7 +47,7 @@ function unlockBattleAudio() {
         battleNoiseBuffer = battleAudioContext.createBuffer(1, Math.floor(battleAudioContext.sampleRate * 0.45), battleAudioContext.sampleRate);
         const samples = battleNoiseBuffer.getChannelData(0);
         for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * (1 - i / samples.length * 0.35);
-        if (battleAudioContext.state === 'suspended') battleAudioContext.resume().catch(() => {});
+        resumeBattleAudio(battleAudioContext);
     } catch (error) {
         battleAudioContext = null;
         battleMasterGain = null;
@@ -74,11 +81,14 @@ function playBattleNoise(at, duration, peak, frequency) {
 function playBattleCue(kind) {
     if (!battleSfxEnabled || !battleAudioUnlocked || !battleAudioContext || !battleMasterGain) return;
     const audio = battleAudioContext;
-    if (audio.state === 'suspended') audio.resume().catch(() => {});
+    if (audio.state !== 'running') {
+        resumeBattleAudio(audio);
+        return; // Do not queue a burst before the audio clock starts moving.
+    }
     const now = audio.currentTime;
     const cooldowns = { shot: 0.075, impact: 0.055, critical: 0.085, ui: 0.035, towerHit: 0.18 };
     const cooldown = cooldowns[kind] || 0;
-    if (cooldown && now - (battleCueLastAt[kind] || -Infinity) < cooldown) return;
+    if (cooldown && now - (battleCueLastAt[kind] ?? -Infinity) < cooldown) return;
     battleCueLastAt[kind] = now;
     const patterns = {
         wave: [{ f: 392, t: 'sine', d: .14, at: 0, v: .035 }, { f: 587.33, t: 'triangle', d: .23, at: .085, v: .03 }, { f: 783.99, t: 'sine', d: .28, at: .17, v: .018 }],

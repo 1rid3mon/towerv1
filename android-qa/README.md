@@ -77,3 +77,21 @@ ID or upload the QA key.
   setup, and a truthful store listing and privacy declarations. Online saves and
   paid Pass remain a separate release path. Do not rename or upload the QA APK
   as a production bundle.
+
+## Verify a safe upgrade, not a fresh install
+
+1. On a disposable QA install, record four markers: wave, an owned skin,
+   equipped Archive gear, and crate count. Exit normally and force-stop and
+   reopen the old build; check the markers before starting the upgrade.
+2. Check that package ID and signing certificate match and version code rises.
+   Install the newer APK over the old one (or use [ADB](https://developer.android.com/tools/adb)
+   with `adb install -r PATH_TO_APK`). If installation is refused, do not
+   uninstall or clear data; that invalidates the upgrade check and erases saves.
+3. Open in airplane mode, check the four markers again, play through a boss,
+   force-stop, then reopen and confirm the new progress. Check touch and Back.
+4. Repeat on representative Android phone/tablet hardware. Verify the web
+   build separately in real iPad Safari; the APK is Android only.
+
+The QA package, browser origin, and future Play app are separate storage
+containers. An update within QA does not demonstrate save transfer between
+those containers. Test a Play-signed upgrade in internal testing separately.
