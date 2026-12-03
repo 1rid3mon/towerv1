@@ -10,6 +10,19 @@ const ok=(message='Tamam')=>({ok:true,message}), fail=message=>({ok:false,messag
 const catalog=t=>t==='equipment'?C.equipment:t==='skill'?C.skills:null;
 const bucket=(m,t)=>t==='equipment'?m.archive.equipment:m.archive.skills;
 const validId=id=>typeof id==='string'&&id.length>0&&id.length<=C.limits.maxIdLength&&!['__proto__','prototype','constructor'].includes(id);
+// Wave IDs come only from the atomically committed Operations revision.
+// A bounded watermark rejects already applied (and older) waves even after
+// the display ledger rolls over. Other receipts keep exact-id semantics.
+function waveReceiptSequence(id){
+ const match=typeof id==='string'&&/^wave:([1-9][0-9]{0,15})$/.exec(id);
+ const value=match?Number(match[1]):0;
+ return Number.isSafeInteger(value)?value:0;
+}
+function rememberReceipt(m,id){
+ const seq=waveReceiptSequence(id);
+ if(seq)m.waveReceiptThrough=Math.max(m.waveReceiptThrough,seq);
+ else m.receipts[id]=true;
+}
 const clone=v=>JSON.parse(JSON.stringify(v));
 function stable(v){if(Array.isArray(v))return '['+v.map(stable).join(',')+']';if(v&&typeof v==='object')return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stable(v[k])).join(',')+'}';return JSON.stringify(v);}
 function localDay(now=Date.now()) {const d=new Date(timestamp(now));if(d.getHours()<C.daily.resetHour)d.setDate(d.getDate()-1);return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/C.dayMs);}
@@ -171,7 +184,7 @@ function seasonSummary(m,now=Date.now()){
 function sanitizeMeta(raw,now=Date.now()){
 raw=object(raw);now=timestamp(now);const money=object(raw.currencies),a=object(raw.archive),s=object(raw.streak),o=object(raw.offline),r=object(raw.returnEvent);
 const kredi=typeof money.kredi==='string'&&/^\d+$/.test(money.kredi)&&money.kredi.length<=C.limits.maxKrediDigits?BigInt(money.kredi).toString():'0';
-const m={version:C.version,fx:sanitizeFx(raw.fx),fxInitialized:own(raw,'fxInitialized')?raw.fxInitialized===true:!!raw.fx&&typeof raw.fx==='object'&&!Array.isArray(raw.fx),currencies:{kredi,kristal:integer(money.kristal,0,C.limits.maxCurrency),parca:integer(money.parca,0,C.limits.maxCurrency)},archive:{equipment:{},skills:{},equippedWeapon:null,skillSlots:Array(6).fill(null),summonStats:{total:integer(object(a.summonStats).total),sinceTier4:integer(object(a.summonStats).sinceTier4)}},streak:{totalDays:integer(s.totalDays,integer(s.day,0,7)),day:integer(s.day,0,7),lastClaimDay:Number.isSafeInteger(s.lastClaimDay)?s.lastClaimDay:-1,resetAfterMissedDays:C.daily.resetGapDays},offline:{activeAt:timestamp(o.activeAt,now),carryMs:integer(o.carryMs,0,C.offline.hourMs-1),pending:integer(o.pending,0,C.offline.maxPending),cleared:integer(o.cleared),lastClaimId:typeof o.lastClaimId==='string'?o.lastClaimId.slice(0,160):''},returnEvent:{startedAt:timestamp(r.startedAt),endsAt:timestamp(r.endsAt),lastTriggerAt:timestamp(r.lastTriggerAt),lastSeenAt:timestamp(r.lastSeenAt,now),claimed:r.claimed===true,tasks:{},baseline:{}},season:null,passStock:sanitizePassStock(raw.passStock),passCarry:passCarry(raw.passCarry),passSkins:allPassCosmetics.map(c=>c.id).filter(id=>Array.isArray(raw.passSkins)&&raw.passSkins.includes(id)),legacy:legacySnapshot(raw.legacy),ledger:[],receipts:{},receiptOverflow:raw.receiptOverflow===true||Object.keys(object(raw.receipts)).length>C.limits.receipts,progress:{},seenNotices:{},notice:{dismissedDay:Number.isSafeInteger(object(raw.notice).dismissedDay)?raw.notice.dismissedDay:-1},creditLevel:integer(raw.creditLevel,0,C.creditUpgrade.maxLevel),autoSkills:raw.autoSkills!==false};
+const m={version:C.version,fx:sanitizeFx(raw.fx),fxInitialized:own(raw,'fxInitialized')?raw.fxInitialized===true:!!raw.fx&&typeof raw.fx==='object'&&!Array.isArray(raw.fx),currencies:{kredi,kristal:integer(money.kristal,0,C.limits.maxCurrency),parca:integer(money.parca,0,C.limits.maxCurrency)},archive:{equipment:{},skills:{},equippedWeapon:null,skillSlots:Array(6).fill(null),summonStats:{total:integer(object(a.summonStats).total),sinceTier4:integer(object(a.summonStats).sinceTier4)}},streak:{totalDays:integer(s.totalDays,integer(s.day,0,7)),day:integer(s.day,0,7),lastClaimDay:Number.isSafeInteger(s.lastClaimDay)?s.lastClaimDay:-1,resetAfterMissedDays:C.daily.resetGapDays},offline:{activeAt:timestamp(o.activeAt,now),carryMs:integer(o.carryMs,0,C.offline.hourMs-1),pending:integer(o.pending,0,C.offline.maxPending),cleared:integer(o.cleared),lastClaimId:typeof o.lastClaimId==='string'?o.lastClaimId.slice(0,160):''},returnEvent:{startedAt:timestamp(r.startedAt),endsAt:timestamp(r.endsAt),lastTriggerAt:timestamp(r.lastTriggerAt),lastSeenAt:timestamp(r.lastSeenAt,now),claimed:r.claimed===true,tasks:{},baseline:{}},season:null,passStock:sanitizePassStock(raw.passStock),passCarry:passCarry(raw.passCarry),passSkins:allPassCosmetics.map(c=>c.id).filter(id=>Array.isArray(raw.passSkins)&&raw.passSkins.includes(id)),legacy:legacySnapshot(raw.legacy),ledger:[],receipts:{},waveReceiptThrough:integer(raw.waveReceiptThrough,0,Number.MAX_SAFE_INTEGER),receiptOverflow:raw.receiptOverflow===true||Object.keys(object(raw.receipts)).length>C.limits.receipts,progress:{},seenNotices:{},notice:{dismissedDay:Number.isSafeInteger(object(raw.notice).dismissedDay)?raw.notice.dismissedDay:-1},creditLevel:integer(raw.creditLevel,0,C.creditUpgrade.maxLevel),autoSkills:raw.autoSkills!==false};
 m.season=priorSeason(m,raw.season,now);
 const salvage=object(raw.salvage);
 m.salvage={firstDuels:integer(salvage.firstDuels,0,3),
@@ -182,8 +195,8 @@ for(let day=1;day<=C.returnEvent.taskDays;day++)for(const task of C.returnEvent.
 for(const type of ['equipment','skill']){const src=object(type==='equipment'?a.equipment:a.skills),dst=bucket(m,type);for(const item of catalog(type)){const entry=object(src[item.id]);dst[item.id]={level:integer(entry.level,0,C.fusion.maxLevel),copies:integer(entry.copies),seen:entry.seen===true};}}
 if(typeof a.equippedWeapon==='string'&&m.archive.equipment[a.equippedWeapon]?.level>0)m.archive.equippedWeapon=a.equippedWeapon;
 const used=new Set();for(let slot=0;slot<6;slot++){const id=Array.isArray(a.skillSlots)?a.skillSlots[slot]:null;if(typeof id==='string'&&m.archive.skills[id]?.level>0&&!used.has(id)&&m.offline.cleared>=C.skillUnlockSectors[slot]){m.archive.skillSlots[slot]=id;used.add(id);}}
-for(const id of Object.keys(object(raw.receipts)).slice(0,C.limits.receipts))if(validId(id)&&raw.receipts[id]===true)m.receipts[id]=true;
-for(const entry of (Array.isArray(raw.ledger)?raw.ledger:[]).slice(-C.limits.ledger)){if(!validId(entry?.id))continue;const d=object(entry.delta),delta={kredi:typeof d.kredi==='string'&&/^-?\d+$/.test(d.kredi)&&d.kredi.length<=C.limits.maxKrediDigits+1?d.kredi:'0',kristal:Number.isSafeInteger(d.kristal)?d.kristal:0,parca:Number.isSafeInteger(d.parca)?d.parca:0};m.ledger.push({id:entry.id,ts:timestamp(entry.ts??entry.at),reason:typeof entry.reason==='string'?entry.reason.slice(0,160):'',delta});m.receipts[entry.id]=true;}
+for(const id of Object.keys(object(raw.receipts)).slice(0,C.limits.receipts))if(validId(id)&&raw.receipts[id]===true)rememberReceipt(m,id);
+for(const entry of (Array.isArray(raw.ledger)?raw.ledger:[]).slice(-C.limits.ledger)){if(!validId(entry?.id))continue;const d=object(entry.delta),delta={kredi:typeof d.kredi==='string'&&/^-?\d+$/.test(d.kredi)&&d.kredi.length<=C.limits.maxKrediDigits+1?d.kredi:'0',kristal:Number.isSafeInteger(d.kristal)?d.kristal:0,parca:Number.isSafeInteger(d.parca)?d.parca:0};m.ledger.push({id:entry.id,ts:timestamp(entry.ts??entry.at),reason:typeof entry.reason==='string'?entry.reason.slice(0,160):'',delta});rememberReceipt(m,entry.id);}
 if(Object.keys(m.receipts).length>C.limits.receipts)m.receiptOverflow=true;
 return m;
 }
@@ -198,13 +211,14 @@ m.returnEvent.lastSeenAt=l.activeAt||now;return m;
 }
 function transaction(meta,id,reason,mutator,now=Date.now()){
 if(!validId(id)||typeof mutator!=='function')return fail('Geçersiz işlem');const draft=sanitizeMeta(meta,now);
-if(own(draft.receipts,id))return fail('İşlem zaten uygulandı');if(draft.receiptOverflow||Object.keys(draft.receipts).length>=C.limits.receipts)return fail('İşlem kaydı dolu');
-const history=stable({ledger:draft.ledger,receipts:draft.receipts,receiptOverflow:draft.receiptOverflow}),before=clone(draft.currencies);
+const waveSeq=waveReceiptSequence(id);
+if(own(draft.receipts,id)||(waveSeq>0&&waveSeq<=draft.waveReceiptThrough))return fail('İşlem zaten uygulandı');if(draft.receiptOverflow||Object.keys(draft.receipts).length>=C.limits.receipts)return fail('İşlem kaydı dolu');
+const history=stable({ledger:draft.ledger,receipts:draft.receipts,waveReceiptThrough:draft.waveReceiptThrough,receiptOverflow:draft.receiptOverflow}),before=clone(draft.currencies);
 try{const result=mutator(draft);if(!result||result.ok!==true)return result?.ok===false?result:fail('İşlem reddedildi');
-if(history!==stable({ledger:draft.ledger,receipts:draft.receipts,receiptOverflow:draft.receiptOverflow}))return fail('İşlem geçmişi değiştirilemez');
+if(history!==stable({ledger:draft.ledger,receipts:draft.receipts,waveReceiptThrough:draft.waveReceiptThrough,receiptOverflow:draft.receiptOverflow}))return fail('İşlem geçmişi değiştirilemez');
 if(stable(draft)!==stable(sanitizeMeta(draft,now)))return fail('Geçersiz durum');
 const delta={kredi:(BigInt(draft.currencies.kredi)-BigInt(before.kredi)).toString(),kristal:draft.currencies.kristal-before.kristal,parca:draft.currencies.parca-before.parca};
-draft.receipts[id]=true;draft.ledger.push({id,ts:timestamp(now),reason:typeof reason==='string'?reason.slice(0,160):'',delta});draft.ledger=draft.ledger.slice(-C.limits.ledger);return {ok:true,state:draft,result,message:result.message||'Tamam'};
+rememberReceipt(draft,id);draft.ledger.push({id,ts:timestamp(now),reason:typeof reason==='string'?reason.slice(0,160):'',delta});draft.ledger=draft.ledger.slice(-C.limits.ledger);return {ok:true,state:draft,result,message:result.message||'Tamam'};
 }catch{return fail('İşlem tamamlanamadı');}}
 function addParts(m,n){if(!Number.isSafeInteger(n)||n<0||m.currencies.parca>C.limits.maxCurrency-n)return false;m.currencies.parca+=n;return true;}
 function firstEquipmentCrateReady(m){

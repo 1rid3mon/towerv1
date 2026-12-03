@@ -123,6 +123,12 @@
         if (!active() || (typeof isDuplicateTab !== 'undefined' && isDuplicateTab)) return {ok:false,message:'Bu oturumda işlem yapılamaz.'};
         const state = load();
         if (blocked || !window.MetaModel) return {ok:false,message:'Kayıt doğrulanamadı. Asıl kayıt korundu.'};
+        // The compact wave receipt requires the same strict in-order sequence
+        // as the atomically persisted envelope, never a caller-chosen jump.
+        if (typeof id === 'string' && id.startsWith('wave:') &&
+            (reason !== 'wave' || id !== 'wave:' + (counter(state.revision) + 1))) {
+            return {ok:false,message:'Geçersiz dalga işlem sırası.'};
+        }
         const result = window.MetaModel.transaction(state.meta, id, reason, mutate);
         if (!result.ok) return result;
         state.meta = result.state; state.parts = result.state.currencies.parca;

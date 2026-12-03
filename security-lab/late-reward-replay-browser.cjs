@@ -56,6 +56,36 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
     await page.evaluate(()=>{if(!isPaused)togglePause();game.waveTargetKills=45;game.waveKills=11;saveGame(true);});
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>game.wave===67&&game.waveTargetKills===30&&game.waveKills===11);
+    // Exercise a legacy save right at the old permanent receipt limit, using
+    // the real account scope, signature, reload, and runtime reward path.
+    const legacy=await page.evaluate(()=>{
+     const key='towerEndlessOperationsV1:guest';
+     const saved=JSON.parse(localStorage.getItem(key));
+     const receipts={'daily:100':true};
+     for(let i=1;i<MetaConfig.limits.receipts;i++)receipts['wave:'+i*2]=true;
+     const max=2*(MetaConfig.limits.receipts-1);
+     saved.meta.receipts=receipts;saved.meta.ledger=[];saved.meta.receiptOverflow=false;
+     delete saved.meta.waveReceiptThrough;
+     saved.revision=max;
+     saved._sig=window._generateSaveSignature(saved);
+     if(!window._verifySaveSignature(saved))throw Error('Invalid legacy test fixture');
+     return {key,payload:JSON.stringify(saved),max,waves:saved.meta.progress.waves};
+    });
+    await page.addInitScript(({key,payload})=>{localStorage.setItem(key,payload);},{key:legacy.key,payload:legacy.payload});
+    await page.reload({waitUntil:'load'});
+    const after=await page.evaluate(()=>{
+     const before=MetaRuntime.getState();
+     const result=MetaRuntime.wave(68);
+     const replay=EndlessOperations.transactMeta('wave:2','wave',()=>({ok:true}));
+     const current=MetaRuntime.getState();
+     return {before:before.progress.waves,result:result.ok,replay:replay.ok,after:current.progress.waves,
+      through:current.waveReceiptThrough,keptDaily:current.receipts['daily:100'],
+      waveKeys:Object.keys(current.receipts).filter(k=>k.startsWith('wave:')).length};
+    });
+    assert.equal(after.before,legacy.waves);
+    assert.equal(after.after,legacy.waves+1);
+    assert.ok(after.through>legacy.max);
+    assert.deepEqual([after.result,after.replay,after.keptDaily,after.waveKeys],[true,false,true,0]);
     assert.deepEqual(errors,[]);
     console.log('PASS boss reward and prestige save integrity',engine,width,height);
    } finally {await context.close();}
