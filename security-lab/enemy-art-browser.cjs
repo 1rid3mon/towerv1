@@ -48,7 +48,7 @@ async function main(){
      const sources=new Set();
      CanvasRenderingContext2D.prototype.drawImage=function(img,...args){
       const result=drawImage.call(this,img,...args);
-      const id=(img?.src||img?.dataset?.enemySpriteSource)?.match(/\/(?:gemini|repaint)\/([a-z_]+)\.webp$/)?.[1];
+      const id=(img?.src||img?.dataset?.enemySpriteSource)?.match(/\/(?:gemini|repaint|studio)\/([a-z_]+)\.webp$/)?.[1];
       if(id&&this.canvas===canvas)sources.add(id);
       return result;
      };
@@ -80,7 +80,7 @@ async function main(){
      const draw=CanvasRenderingContext2D.prototype.drawImage;
      CanvasRenderingContext2D.prototype.drawImage=function(img,...args){
       const value=draw.call(this,img,...args);
-      const id=(img?.src||img?.dataset?.enemySpriteSource)?.match(/\/(?:gemini|repaint)\/([a-z_]+)\.webp$/)?.[1];
+      const id=(img?.src||img?.dataset?.enemySpriteSource)?.match(/\/(?:gemini|repaint|studio)\/([a-z_]+)\.webp$/)?.[1];
       if(id&&this.canvas===canvas)renderIds.add(id);
       return value;
      };

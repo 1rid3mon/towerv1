@@ -185,7 +185,7 @@ assert.equal(painted.getState().cacheSize,7,'first screen only preloads early ar
 let total=0;
 for(const id of [...painted.VARIANTS,...painted.BOSSES]){
  const boss=painted.BOSSES.includes(id);
- const file='assets/enemies/v17/'+(['scout','drone','shield','redrunner','prism','ice'].includes(id)?'repaint':'gemini')+'/'+id+'.webp';
+ const file='assets/enemies/v17/'+(id==='ranged_boss'?'studio':['scout','drone','shield','redrunner','prism','ice'].includes(id)?'repaint':'gemini')+'/'+id+'.webp';
  const bytes=fs.readFileSync(repoFile(file));
  total+=bytes.length;
  assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X',id+' is extended WebP');

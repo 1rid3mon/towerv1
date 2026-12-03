@@ -80,7 +80,7 @@
      ['leviathan',1.46,[1.14,1.29]]
    ];
    for(const [id,scale,phaseIntensity] of [...creatures,...bosses]){
-     const folder=repaintIds.has(id)?'repaint':'gemini';
+     const folder=id==='ranged_boss'?'studio':repaintIds.has(id)?'repaint':'gemini';
      sprites.register({id,body:'assets/enemies/v17/'+folder+'/'+id+'.webp',
        facing:'down',scale,phaseIntensity,preferred:true});
    }

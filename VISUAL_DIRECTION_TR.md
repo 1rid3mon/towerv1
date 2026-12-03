@@ -10,9 +10,9 @@
 
 ## Kalan resim sırası
 
-Bu denetimde kullanılan 26 portreden 20'si `gemini/`, 6'sı `repaint/` yolundan geliyor; bunların hiçbiri bu değişiklikte yeniden çizilmedi.
+Denetim başlangıcında 26 portreden 20'si `gemini/`, 6'sı `repaint/` yolundan geliyordu. Hiperiyon bu turda `studio/` yolu altında, ayrı ve yeniden üretilebilir bir raster çizimle değiştirildi; 19 mevcut Gemini dosyası ve 6 repaint çizimi henüz değiştirilmedi.
 
-1. **Hiperiyon, Leviathan, Kryos:** Malzeme ve büyük siluet ayrışsın. Parlak pembe/mor/buz kenarları yerine kırık kaya, mat metal ve donuk buz kullan. Tehlikeli saldırı sırasında parlayan tek şey saldırı uyarısı olsun.
+1. **Leviathan ve Kryos:** Hiperiyon’un mat metal ayrımından sonra sıra iki boss’ta. Malzeme ve büyük siluet ayrışsın; parlak mor/buz kenarları yerine kırık kabuk ve donuk buz kullan. Tehlikeli saldırı sırasında parlayan tek şey saldırı uyarısı olsun.
 2. **Pembe baloncuk/darbe ile açık kanatlı aile:** Şekerli parlak yüzeyleri, iki-üç okunaklı plaka ve belirgin rol siluetiyle değiştir. Karanlık arenada gövde seçilmeli.
 3. **İlk dalga mavi devre ve sarı zırh:** Neon yerine küçük hareketli mekanik işaret, perçin ve yıpranma. Okunur scout, shield ve drone siluetlerini bozma.
 4. **Son animasyon geçişi:** Giriş, ölüm ve saldırı efektleri ayrı okunmalı. Gereksiz halkaları ve izleri azalt; saldırı zamanlamasını koru. Çizimi 30–45 px boyutta ve hem aydınlık hem karanlık arenada incele.
