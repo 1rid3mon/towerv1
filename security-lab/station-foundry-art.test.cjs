@@ -34,3 +34,15 @@ test('cengiz replaces old prop and bullseye loop with a stable foundry while ret
     assert.match(source,/for \(const r of rings\)/);
     assert.match(source,/drawCustomTowerSkin\(ctx, skinId, tower.angle, tower.recoil, barrelCount, nowCompTime\)/);
 });
+
+
+test('Kör Kum paints asymmetric edge ruins without overriding alternate themes', () => {
+    const api=scene(), sand=surface(), other=surface(), second=surface();
+    api.draw(sand.c,568,320,1,'aurora');
+    api.draw(second.c,568,320,1,'aurora');
+    api.draw(other.c,568,320,1,'snow');
+    assert.deepEqual(sand.calls,second.calls);
+    assert.notDeepEqual(sand.calls,other.calls);
+    assert.ok(sand.calls.length<350);
+    assert.equal(sand.calls.filter(x=>x.name==='save').length,sand.calls.filter(x=>x.name==='restore').length);
+});

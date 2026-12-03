@@ -56,6 +56,32 @@
         for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .2; c.beginPath(); c.arc(0, 0, 47, a, a + .62); c.stroke(); }
         c.restore();
     }
+    function blindSandsDock(c, side) {
+        // Rusted pump at one edge, half-buried signal mast at the other. Decor only.
+        plate(c,[0,4,102,7,158,22,183,48,175,74,123,96,0,92],'#241c1c','#403027');
+        plate(c,[0,17,84,19,136,34,156,58,143,75,90,83,0,76],'#392a23','#5e4633');
+        plate(c,[0,45,42,42,69,49,99,48,125,54,143,64,109,72,72,69,39,76,0,71],'#4f3928','#63492f');
+        if (side === 0) {
+            plate(c,[7,5,49,10,70,29,61,52,40,61,6,55],'#22262b','#977451');
+            plate(c,[17,14,43,15,56,29,51,47,38,50,17,46],'#473b31','#745438');
+            for (let x=19;x<48;x+=8) {
+                c.fillStyle='#18191c';c.fillRect(x,23,4,17);
+            }
+            c.strokeStyle='#a47d50';c.lineWidth=2;
+            c.beginPath();c.moveTo(55,38);c.lineTo(94,40);c.lineTo(102,50);c.lineTo(101,59);c.stroke();
+        } else {
+            plate(c,[11,15,75,24,88,39,76,51,22,43],'#212629','#8d7256');
+            plate(c,[27,24,100,34,115,44,81,46,29,37],'#51443a','#aa8460');
+            c.strokeStyle='#a88762';c.lineWidth=2;
+            c.beginPath();c.moveTo(37,34);c.lineTo(88,19);c.lineTo(120,16);c.stroke();
+            c.fillStyle='#ba8e55';c.fillRect(112,13,9,4);
+        }
+        for (const [x,y,w] of [[89,75,12],[108,83,8],[137,71,11],[153,56,7]]) {
+            c.fillStyle='#6d4d33';c.fillRect(x,y,w,2);
+        }
+        c.strokeStyle='#705438';c.lineWidth=1;
+        c.beginPath();c.moveTo(118,26);c.lineTo(130,29);c.lineTo(138,41);c.moveTo(74,87);c.lineTo(99,90);c.lineTo(123,85);c.stroke();
+    }
     function draw(c, width, height, wave, theme) {
         if (!c || width <= 0 || height <= 0) return;
         const sector = root.EndlessSectors?.describe(wave);
@@ -70,6 +96,11 @@
         for (let side = 0; side < 2; side++) {
             c.save(); c.translate(side ? width : 0, side ? height - 50 : 65);
             c.scale((side ? -scale : scale) * span, (side ? -scale : scale) * depth);
+            if (theme === 'aurora' && sector?.boss === 'tank_boss') {
+                blindSandsDock(c,side);
+                c.restore();
+                continue;
+            }
             c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, 9, 198, 99);
             plate(c, [0,0,160,0,194,34,194,64,161,96,0,96], '#0c1118', '#3b383b');
             plate(c, [0,6,153,6,182,35,182,60,155,86,0,86], hull, '#594b45');

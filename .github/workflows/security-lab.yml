@@ -12,6 +12,7 @@ on:
       - "firestore.rules"
       - "firebase.json"
       - "firebase-auth-save-e2e.json"
+      - "scripts/build-firebase-staging.cjs"
       - "DATA_STORAGE_ARCHITECTURE.md"
       - ".github/workflows/security-lab.yml"
       - "ui.js"
@@ -48,6 +49,7 @@ on:
       - "firestore.rules"
       - "firebase.json"
       - "firebase-auth-save-e2e.json"
+      - "scripts/build-firebase-staging.cjs"
       - "DATA_STORAGE_ARCHITECTURE.md"
       - ".github/workflows/security-lab.yml"
       - "ui.js"
@@ -109,6 +111,9 @@ jobs:
           node --check engine.js
           node --check render.js
           for file in *.js; do node --check "$file"; done
+
+      - name: Verify the Firebase staging build cannot select production
+        run: node --test security-lab/firebase-staging-build.test.cjs
 
       - name: Verify V12 bounded visual feedback
         run: node security-lab/combat-v12.test.cjs

@@ -228,3 +228,117 @@ body[data-game-mode="endless"] #battle-moment[data-kind="boss"][data-duel-openin
     body[data-game-mode="endless"] #battle-moment[data-kind="boss"][data-duel-opening="true"] {top:max(160px,calc(env(safe-area-inset-top) + 148px))}
     body[data-game-mode="endless"] #battle-moment[data-kind="clear"][data-duel-victory="true"] {top:max(158px,calc(env(safe-area-inset-top) + 146px))}
 }
+
+/* Endless telemetry: stable reading surfaces that remain neutral over every battle theme. */
+body[data-game-mode="endless"].meta-command-active #meta-command-status .signal-sector {
+    grid-template-columns:minmax(0,1fr);
+    align-content:center;
+}
+body[data-game-mode="endless"].meta-command-active #signal-sector-label {
+    min-width:0;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    line-height:1.12;
+}
+body[data-game-mode="endless"].meta-command-active #meta-command-bar .signal-health {
+    --readout-track:#274745;
+    --readout-fill:#88e7c9;
+    height:34px;
+    padding:1px 2px 5px;
+    border:1px solid #659e8a86;
+    border-radius:7px;
+    color:#e9fff6;
+    background:#132f2f;
+}
+body[data-game-mode="endless"].meta-command-active #meta-command-bar .signal-health::before {
+    content:"";
+    position:absolute;
+    inset:auto 0 0;
+    height:5px;
+    background:var(--readout-track);
+}
+body[data-game-mode="endless"].meta-command-active #signal-health-fill {
+    inset:auto auto 0 0;
+    height:5px;
+    background:var(--readout-fill);
+    box-shadow:0 -1px #ffffff28 inset;
+}
+body[data-game-mode="endless"].meta-command-active #signal-health-label {
+    font-weight:750;
+    font-variant-numeric:tabular-nums;
+}
+body[data-game-mode="endless"].meta-command-active #meta-command-bar .signal-health[data-low="true"] {
+    --readout-track:#633735;
+    --readout-fill:#ff947b;
+    color:#ffe8de;
+    background:#462a2d;
+    border-color:#e28d7ec4;
+}
+body[data-game-mode="endless"].meta-command-active .signal-health[data-low="true"] .command-health-icon svg {color:#ffc1aa}
+body[data-game-mode="endless"].meta-command-active #signal-wave-meter .signal-wave-track {
+    height:5px;
+    background:#385563;
+}
+body[data-game-mode="endless"].meta-command-active #signal-wave-meter:not([data-duel="true"]) small {
+    color:#e2fff4;
+    font-size:11px;
+}
+body[data-game-mode="endless"].meta-command-active #signal-sector-boss {
+    border-inline-start:3px solid currentColor;
+}
+body[data-game-mode="endless"].meta-command-active #signal-sector-boss:not([data-state="active"]) [data-boss-status] {
+    font-weight:650;
+    letter-spacing:.008em;
+}
+body[data-game-mode="endless"].meta-command-active #signal-sector-boss .boss-live-heading strong {
+    color:#fff1db;
+    font-weight:750;
+}
+body[data-game-mode="endless"].meta-command-active #signal-sector-boss .boss-live-heading span {color:#fff0c6}
+body[data-game-mode="endless"].meta-command-active #signal-sector-boss .boss-live-track {
+    height:6px;
+    background:#774839;
+}
+body[data-game-mode="endless"].meta-command-active #signal-sector-boss .boss-live-detail {
+    color:#f3d7c4;
+    line-height:1.25;
+}
+body[data-game-mode="endless"] #battle-moment[data-kind="boss"][data-duel-opening="true"] .battle-subtitle {
+    color:#f3ddca!important;
+    font-size:12px;
+    line-height:1.3;
+    overflow-wrap:anywhere;
+}
+body[data-game-mode="endless"] #battle-moment[data-kind="boss"][data-duel-opening="true"] .battle-kicker {
+    color:#f3c789!important;
+    font-size:10px;
+}
+body[data-game-mode="endless"] #battle-moment[data-kind="boss"][data-duel-opening="true"] .battle-frame {
+    border-inline-start-color:#eab777!important;
+    background:linear-gradient(115deg,#33272af8,#151f2af8)!important;
+}
+@media (orientation:landscape) and (max-height:500px) and (max-width:660px) {
+    body[data-game-mode="endless"].meta-command-active .command-sector-caption {display:none}
+    body[data-game-mode="endless"].meta-command-active #signal-sector-label {
+        display:-webkit-box;
+        -webkit-box-orient:vertical;
+        -webkit-line-clamp:2;
+        white-space:normal;
+        overflow-wrap:anywhere;
+    }
+    body[data-game-mode="endless"].meta-command-active #signal-wave-meter {gap:3px}
+}
+@media(prefers-reduced-motion:reduce) {
+    body[data-game-mode="endless"].meta-command-active #signal-health-fill {transition:none}
+}
+html[data-meta-reduced="true"] body[data-game-mode="endless"].meta-command-active #signal-health-fill {transition:none}
+@media (orientation:landscape) and (min-width:661px) {
+    body[data-game-mode="endless"].meta-command-active #meta-command-status .signal-sector {
+        width:134px;
+    }
+}
+@media (orientation:landscape) and (min-width:950px) {
+    body[data-game-mode="endless"].meta-command-active #meta-command-status .signal-sector {
+        width:166px;
+    }
+}
