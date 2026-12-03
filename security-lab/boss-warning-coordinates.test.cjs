@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm'),fs=require('node:fs');
 const source=fs.readFileSync(require.resolve('../render.js'),'utf8');
 const start=source.indexOf('// v1.1.0: subtle aim telegraph');
-const end=source.indexOf('// V2.5: restrained boss presence aura',start);
+const end=source.indexOf("if (e.type === 'boss') drawBossPresenceMark(",start);
 assert.ok(start>=0&&end>start);
 const draw=new vm.Script(source.slice(start,end));
 

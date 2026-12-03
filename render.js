@@ -558,6 +558,32 @@ function drawDuelBoulder(ctx, shot, now, reduced) {
     ctx.restore();
 }
 
+function drawBossPresenceMark(ctx, boss, time, reduced) {
+    const radius = Math.max(boss.radius + 12, boss.radius * 1.60);
+    const pulse = reduced ? 1 : 0.5 + 0.5 * Math.sin(time * .0018 + (boss.animPhase || 0));
+    const r = radius + (reduced ? 0 : pulse * 1.1), diagonal = r * .7071;
+    const length = Math.max(4, Math.min(8, r * .13));
+    const pigment = boss.subType === 'frost_boss' ? '#aebdc1'
+        : boss.subType === 'leviathan' ? '#b8a8b9' : '#c1aa84';
+    ctx.save();
+    try {
+        ctx.beginPath();
+        for (const [x, y] of [[-1,-1], [1,-1], [1,1], [-1,1]]) {
+            ctx.moveTo(x * (diagonal-length), y * diagonal);
+            ctx.lineTo(x * diagonal, y * diagonal);
+            ctx.lineTo(x * diagonal, y * (diagonal-length*.8));
+        }
+        // A dark underprint maintains contrast on ice without a luminous outline.
+        ctx.lineJoin = 'bevel';
+        ctx.globalAlpha = .74;
+        ctx.strokeStyle = '#24211e'; ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.globalAlpha = .47 + pulse * .12;
+        ctx.strokeStyle = pigment; ctx.lineWidth = 1.25;
+        ctx.stroke();
+    } finally { ctx.restore(); }
+}
+
 function drawDuelBoulderWarning(ctx, boss, tx, ty, reduced) {
     const progress = Math.min(1, Math.max(0, 1 - boss.duelRockWindup / .7));
     const aim = Math.atan2(ty - boss.y, tx - boss.x);
@@ -2281,43 +2307,8 @@ function renderGame() {
             ctx.restore();
         }
 
-        // V2.5: restrained boss presence aura. Purely visual; no gameplay state is changed.
-        if (e.type === 'boss') {
-            const bossPulse = 0.5 + 0.5 * Math.sin(nowCompTime * 0.003 + (e.animPhase || 0));
-            const bossRadius = e.radius + 13 + bossPulse * 5;
-            const bossColor = e.color || '#c084fc';
-            ctx.save();
-            const auraGradient = ctx.createRadialGradient(0, 0, Math.max(2, e.radius * 0.35), 0, 0, bossRadius + 13);
-            auraGradient.addColorStop(0, 'rgba(0, 0, 0, 0)');
-            auraGradient.addColorStop(0.62, bossColor);
-            auraGradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
-            ctx.fillStyle = auraGradient;
-            ctx.globalAlpha = 0.16;
-            ctx.beginPath(); ctx.arc(0, 0, bossRadius + 13, 0, Math.PI * 2); ctx.fill();
-            ctx.globalAlpha = 1;
-
-            ctx.rotate(-nowCompTime * 0.00045);
-            ctx.strokeStyle = bossColor;
-            ctx.globalAlpha = 0.28 + bossPulse * 0.18;
-            ctx.lineWidth = e.subType === 'leviathan' ? 2 : 1.35;
-            ctx.setLineDash(e.subType === 'tank_boss' ? [10, 5] : [3, 7]);
-            ctx.beginPath();
-            ctx.arc(0, 0, bossRadius, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            // Four small markers create a readable boss silhouette without covering its sprite.
-            ctx.globalAlpha = 0.42 + bossPulse * 0.2;
-            ctx.fillStyle = bossColor;
-            for (let marker = 0; marker < 4; marker++) {
-                const a = marker * Math.PI / 2;
-                const r = bossRadius + 2;
-                ctx.beginPath();
-                ctx.arc(Math.cos(a) * r, Math.sin(a) * r, e.subType === 'leviathan' ? 2.8 : 2, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            ctx.restore();
-        }
+        // Boss presence is a matte ground mark, not another attack warning.
+        if (e.type === 'boss') drawBossPresenceMark(ctx, e, nowCompTime, duelReduced);
 
         if (e.type === 'boss' && e.v12Combat && e.v12Combat.phase > 1) {
             ctx.save();ctx.font = "bold 10px 'Rajdhani', sans-serif";
