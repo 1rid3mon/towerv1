@@ -539,3 +539,60 @@ html[data-meta-reduced=true] #meta-overlay .meta-crate-ledger::after{animation:n
 #meta-center .meta-pass-rewards-guide p{font-size:12px;color:#d1dbe2}
 #meta-center .meta-pass-rewards-guide button{min-height:44px}
 #meta-center .meta-reward-cell strong{text-align:center}
+
+
+/* Painted station assets stay inside the existing touch targets and layout. */
+.station-ui-sprite{display:block;width:100%;height:100%;object-fit:contain}
+.archive-earn-summary{display:flex;align-items:center;gap:6px;min-width:0}
+.archive-earn-crate{display:block;flex:0 0 30px;width:30px;height:30px}
+.archive-earn-crate svg,.meta-crate-emblem>.meta-item-art svg{width:100%;height:100%}
+
+/* Season station briefing: the original canyon/relay matte painting is the one
+   existing Gemini asset explicitly kept. UI uses warm paper/steel, not neon. */
+#meta-center .meta-season-page {
+    background:#252421;
+    color:#f2e9d5;
+}
+#meta-center .meta-season-page .meta-season-summary {
+    isolation:isolate;
+    position:relative;
+    overflow:hidden;
+    background:#2a2925;
+    border-color:#9b886450;
+}
+#meta-center .meta-season-page .meta-season-summary::before,
+#meta-overlay.meta-season-preview .meta-overlay-content::before {
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    background:linear-gradient(90deg,#25231f 6%,#25231ff0 32%,#2926209e 68%,#25231f30),
+        url("assets/station/relay-keyart.webp") right 56%/cover no-repeat;
+    filter:saturate(.52) sepia(.24);
+}
+#meta-center .meta-season-page .meta-season-copy span,
+#meta-center .meta-season-page .meta-season-next small {color:#f1e4cb}
+#meta-center .meta-season-page .meta-season-row[data-track=free]{--track-color:#ddd0aa}
+#meta-center .meta-season-page .meta-season-row[data-track=premium]{--track-color:#e1b780}
+#meta-center .meta-season-page .meta-reward-cell{background:#332f29;border-color:#75674b90}
+#meta-center .meta-season-page .meta-reward-cell[data-status=empty]{background:#22211f;border-color:#6e655153}
+#meta-center .meta-season-page .meta-reward-cell[data-status=claimed]{background:#363c30;border-color:#89916b80}
+#meta-center .meta-season-page .meta-reward-cell[data-status=unclaimed]{background:#4b4030;border-color:#c7a471b0}
+#meta-center .meta-season-page .meta-reward-cell .meta-reward-state{color:#e1d6bf}
+#meta-center .meta-season-page .meta-set-preview{background:#292a24;border-color:#86755688}
+#meta-overlay.meta-season-preview .meta-overlay-content{
+    isolation:isolate;position:relative;background:#25231f;
+}
+#meta-overlay.meta-season-preview .meta-season-feature{
+    padding:10px clamp(12px,3vw,24px);max-width:100%;
+    border:1px solid #b7a07866;border-radius:10px;background:#26231edf;
+}
+#meta-overlay.meta-season-preview .meta-season-emblem{background:#4b4030;box-shadow:none;border-color:#ad925e}
+#meta-overlay.meta-season-preview .meta-pass-preview-facts>div{background:#373227}
+#meta-overlay.meta-season-preview .meta-pass-preview-facts dd{color:#e1d6bf}
+#meta-overlay.meta-season-preview .meta-header,
+#meta-overlay.meta-season-preview .meta-overlay-footer {background:#2e2a24;border-color:#8c7a5a70}
+#meta-overlay.meta-season-preview .meta-season-feature h3{margin:3px 0;font-size:15px}
+@media(orientation:landscape) and (max-height:390px){
+ #meta-overlay.meta-season-preview .meta-season-feature{padding:6px 10px}
+ #meta-overlay.meta-season-preview .meta-season-emblem{width:44px;height:44px}
+ #meta-overlay.meta-season-preview .meta-pass-preview-facts{margin:5px auto}
+ #meta-overlay.meta-season-preview .meta-pass-preview-facts>div{padding:4px 6px}
+}

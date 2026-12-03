@@ -186,10 +186,21 @@ const COMPANION_DEFS = {
         damageMults: [0.50, 0.85, 1.35, 2.00, 3.00],
         chainCounts: [1, 2, 3, 4, 5],
         maxHpPcts: [0.3, 0.6, 1.0, 1.5, 2.2],
+        // Reinforced bosses begin here. Preserve early and ordinary companion damage.
+        bossMaxHpBonusCapWave: 205,
+        bossMaxHpBonusCap: 0.85,
         orbitRadius: 125, orbitSpeed: 0.6,
         getStarSummary: (star) => star === 0 ? '1★: 1 Hedef | %50 Hasar + %0.3 MaksHP' : `${[1, 2, 3, 4, 5][star-1]} Hedef | %${Math.round([0.50, 0.85, 1.35, 2.00, 3.00][star-1]*100)} + %${[0.3, 0.6, 1.0, 1.5, 2.2][star-1]} MaksHP`
     }
 };
+
+function getPlasmaSatelliteBonus(index, target, beamDamage, wave = game.wave) {
+    const def = COMPANION_DEFS.plasmaSatellite;
+    const bonus = Math.round(Math.max(0, target.maxHp) * (def.maxHpPcts[index] / 100));
+    if (target.type !== 'boss' || wave < def.bossMaxHpBonusCapWave ||
+        (typeof document !== 'undefined' && document.body?.dataset?.gameMode === 'story')) return bonus;
+    return Math.min(bonus, Math.floor(beamDamage * def.bossMaxHpBonusCap));
+}
 
 const PRESTIGE_DEFS = {
     permDamage: { name: 'Antik Çekirdek', icon: 'fa-solid fa-fire', desc: 'Tüm kule ve yoldaş hasarını kalıcı olarak katlar (+%20/Sv).', baseCost: 1, costScale: 1.55, maxLevel: 999, getEffectText: (lvl) => `+%${lvl * 20}` },

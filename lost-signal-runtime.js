@@ -5,5 +5,8 @@ function init(){
  if(btn&&root.TowerCommandSounds){btn.addEventListener('click',function(){const on=!root.TowerCommandSounds.isEnabled();root.TowerCommandSounds.setEnabled(on);btn.textContent=on?'KONSOL SESİ: AÇIK':'KONSOL SESİ: KAPALI';btn.setAttribute('aria-pressed',String(on));if(on)root.TowerCommandSounds.play('confirm')})}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-root.TowerLostSignalEventSound=function(kind){if(!root.TowerCommandSounds)return;const map={boss:'boss',bossKill:'confirm',wave:'discover',clear:'confirm',loss:'warning',gameOver:'warning'};if(map[kind])root.TowerCommandSounds.play(map[kind]);};
+// Wave, clear and boss moments already have a battle score in renderBattleMoment.
+root.TowerLostSignalEventSound=function(kind){
+ if(kind==='loss'||kind==='gameOver')root.TowerCommandSounds?.play('warning');
+};
 })(typeof window!=='undefined'?window:globalThis);

@@ -8,8 +8,8 @@ const weapons=['Bakır Yankı','Toz Atıcı','Akım Çatalı','Röle İğnesi','
 'Parazit Halkası','Köşe Zırhı','Eksen Türbini','Bakır Kamçı','Ufuk Çivisi','Kurşun Mahfaza','Tarama Kanadı','Kor Çekirdek'];
 // Tactical attachments affect only the equipped item. Collection damage remains unchanged.
 const attachments={
- 1:['range',.05],2:['speed',.045],4:['hp',.06],6:['range',.055],
- 9:['hp',.065],11:['speed',.055],12:['range',.065],13:['speed',.06],
+ 1:['range',.05],2:['speed',.045],3:['range',.05],4:['hp',.06],5:['speed',.052],
+ 6:['range',.055],7:['hp',.064],8:['speed',.057],9:['hp',.065],10:['hp',.068],11:['speed',.055],12:['range',.065],13:['speed',.06],14:['range',.072],15:['hp',.078],
  16:['range',.055],17:['hp',.06],18:['speed',.055],20:['hp',.065],21:['range',.06],
  23:['speed',.06],24:['range',.065],25:['hp',.07],26:['speed',.065],28:['range',.07],
  29:['hp',.075],30:['speed',.07]

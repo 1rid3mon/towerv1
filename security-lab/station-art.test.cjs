@@ -20,12 +20,12 @@ test('every real workshop upgrade and weapon has a complete filled illustration'
     }
 });
 
-test('first sixteen weapons and other legacy miniatures keep identical markup',()=>{
-    const legacy=art.keys.filter(key=>!key.startsWith('weapon_')||Number(key.slice(7))<16);
+test('established fitting, skill, resource and upgrade miniatures keep identical markup',()=>{
+    const legacy=art.keys.filter(key=>!key.startsWith('weapon_')||Number(key.slice(7))>=16);
     const norm=svg=>svg.replace(/lsa\d+/g,'art');
     const baseline=JSON.stringify(legacy.map(k=>[norm(art.svg(k)),norm(art.svg(k,{color:'#ABC123'})),norm(art.markup(k))]));
     assert.equal(crypto.createHash('sha256').update(baseline).digest('hex'),
-        'b0a5bf17ed61ef0b486e0489adf44ccfb6e10a9194c4ff3449754ffff385a37d');
+        '082bee5f03a1c212b133bb0cbb383ce2eea523eacafa1315cead76a0690cf3ed');
 });
 
 test('32 weapons render with distinct geometry even under one accent, and new tier pairs share colors',()=>{
@@ -35,8 +35,8 @@ test('32 weapons render with distinct geometry even under one accent, and new ti
     });
     assert.equal(new Set(bodies).size,32);
     for(const geometry of bodies)assert.ok(geometry.length>40);
-    const newOutlines=bodies.slice(16).map(geometry=>geometry.split('|')[0]);
-    assert.equal(new Set(newOutlines).size,16,'new silhouettes differ before fine details');
+    const outlines=bodies.map(geometry=>geometry.split('|')[0]);
+    assert.equal(new Set(outlines).size,32,'every silhouette differs before fine details');
     for(let i=16;i<32;i++){
         const color=svg=>svg.match(/offset="\.22" stop-color="(#[a-f0-9]+)"/i)[1];
         assert.equal(color(art.svg('weapon_'+i)),color(art.svg('weapon_'+(i-16))));

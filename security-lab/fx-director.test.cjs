@@ -65,14 +65,14 @@ test('motion settings and closing the page discard only presentation debt', () =
     assert.equal(createDirector().displayValue('gold', 10), 10);
 });
 
-test('boss timing, reduced motion and gesture-gated vibration are bounded', () => {
+test('boss feedback leaves simulation time unchanged and haptics remain gesture gated', () => {
     let now = 0, calls = 0;
     const fx = createDirector({ clock: () => now, vibrate: () => { calls++; return true; } });
     assert.equal(fx.haptic(8), false);
     fx.unlockHaptics(); fx.emit('enemyKill', { x: 20, y: 20, gold: 10, boss: true });
-    assert.equal(fx.simulationScale(), 0);
+    assert.equal(fx.simulationScale(), 1);
     assert.equal(calls, 1);
-    now = 60; assert.equal(fx.simulationScale(), .35); assert.equal(fx.haptic(8), false);
+    now = 60; assert.equal(fx.simulationScale(), 1); assert.equal(fx.haptic(8), false);
     now = 80; assert.equal(fx.haptic(8), true);
     now = 310; assert.equal(fx.simulationScale(), 1);
     fx.configure({ reducedMotion: true }); fx.emit('critical'); assert.equal(fx.simulationScale(), 1);
@@ -131,14 +131,19 @@ test('drag pickup only accelerates intersecting drops and never changes credited
     assert.equal(fx.dropCount, 0);
 });
 
-test('boss kill overrides same-frame critical stop and clearing removes all timing effects', () => {
+test('boss camera cue is bounded and optional, independent of simulation time', () => {
     let now = 100;
     const fx = createDirector({ clock: () => now });
+    const shifts=[];
+    const ctx={translate:(x,y)=>shifts.push([x,y])};
     fx.emit('critical'); fx.emit('enemyKill', { x: 0, y: 0, gold: 1, boss: true });
-    now = 145; assert.equal(fx.simulationScale(), 0);
-    now = 165; assert.equal(fx.simulationScale(), .35);
-    fx.clearVisuals(); assert.equal(fx.simulationScale(), 1);
-    assert.equal(fx.displayValue('gold', 1), 1);
+    now = 145; fx.applyShake(ctx); assert.equal(fx.simulationScale(), 1);
+    assert.ok(Math.abs(shifts[0][0]) < 2.2 && Math.abs(shifts[0][1]) < 2.2);
+    now = 245; fx.applyShake(ctx); assert.equal(shifts.length, 1);
+    fx.clearVisuals(); assert.equal(fx.displayValue('gold', 1), 1);
+    fx.configure({reducedMotion:true});now=900;
+    fx.emit('enemyKill',{x:10,y:10,gold:1,boss:true});fx.applyShake(ctx);
+    assert.equal(shifts.length,1);
 });
 
 test('arrival halo lasts 120ms and draw budget records it without extra economic credit', () => {
@@ -179,12 +184,13 @@ test('five kills within two seconds trigger one chain with a cooldown', () => {
     assert.equal(chains,1,'spaced kills are not a chain');
 });
 
-test('repeated critical hits cannot extend a stop indefinitely', () => {
-    let now=0;
-    const fx=createDirector({clock:()=>now});
-    fx.emit('critical');
-    for(now=5;now<120;now+=5){fx.emit('critical');assert.equal(fx.simulationScale(),now<40?0:1);}
-    fx.emit('critical');assert.equal(fx.simulationScale(),0);
+test('critical hits remain cosmetic and cannot buzz every simulation tick', () => {
+    let now=0,vibrations=0;
+    const fx=createDirector({clock:()=>now,vibrate:()=>{vibrations++;return true;}});
+    fx.unlockHaptics();
+    for(;now<320;now+=5){fx.emit('critical');assert.equal(fx.simulationScale(),1);}
+    assert.equal(vibrations,1);
+    fx.emit('critical');assert.equal(vibrations,2);
 });
 
 test('a failed presentation callback cannot interrupt later reward listeners', () => {

@@ -56,6 +56,23 @@
         for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .2; c.beginPath(); c.arc(0, 0, 47, a, a + .62); c.stroke(); }
         c.restore();
     }
+    const dockPaint = [null,null];
+    function drawPaintedDock(c,side) {
+        if (!dockPaint[side] && typeof root.Image === 'function') {
+            const image = dockPaint[side] = new root.Image();
+            image.decoding = 'async';
+            image.src = 'assets/station/workshop-visuals/' + (side ? 'sag-servis-kapagi':'sol-menfez') + '.webp';
+        }
+        const image = dockPaint[side];
+        if (!image?.complete || !image.naturalWidth) return false;
+        c.save();
+        c.globalAlpha *= .68;
+        // Outer structures stay smaller than their original thumbnails; no battlefield overlap.
+        if (side) { c.translate(-9,70); c.scale(-1,-1); }
+        c.drawImage(image,side ? -126 : -21,5,144,72);
+        c.restore();
+        return true;
+    }
     function blindSandsDock(c, side) {
         // A maintenance hatch and a directional antenna share the station's metalwork,
         // instead of oversized brown shapes behind unrelated instruments.
@@ -92,7 +109,7 @@
             c.save(); c.translate(side ? width : 0, side ? height - 50 : 65);
             c.scale((side ? -scale : scale) * span, (side ? -scale : scale) * depth);
             if (theme === 'aurora' && sector?.boss === 'tank_boss') {
-                blindSandsDock(c,side);
+                if (!drawPaintedDock(c,side)) blindSandsDock(c,side);
                 c.restore();
                 continue;
             }

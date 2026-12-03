@@ -21,6 +21,14 @@ function itemArt(key,color,cls='meta-item-art'){
  else art.append(outlineGlyph({id:key,rarity:0},'equipment'));
  return art;
 }
+function stationSprite(name,cls,fallback){
+ const art=el('span',null,cls);art.setAttribute('aria-hidden','true');
+ const img=el('img',null,'station-ui-sprite');
+ img.alt='';img.width=144;img.height=144;img.decoding='async';
+ img.addEventListener('error',()=>art.replaceChildren(fallback()),{once:true});
+ img.src='assets/station/workshop-visuals/'+name+'.webp';art.append(img);
+ return art;
+}
 function glyph(item,kind){const art=itemArt(item?.id||'part',colors[item?.rarity||0],'meta-glyph meta-painted-item');art.style.setProperty('--rarity',colors[item?.rarity||0]);return art;}
 function motionReduced(){const reduced=window.Fx?.settings().reduced||matchMedia('(prefers-reduced-motion: reduce)').matches;document.documentElement.dataset.metaReduced=String(!!reduced);return reduced;}
 function badge(label){const b=el('small',null,'meta-badge');b.title=label;b.setAttribute('aria-label',label);return b;}
@@ -126,7 +134,7 @@ function showResults(results,kind,priorOwned,cost){
  content.style.setProperty('--crate-signal',colors[rarity]||colors[0]);
  const ledger=el('div',null,'meta-crate-ledger'),
   tally=el('p',[newly+' '+copy[1],duplicates+' '+copy[2]].join(' · '),'meta-crate-tally');
- ledger.append(itemArt('crate','#e5a561','meta-crate-emblem'),tally);
+ ledger.append(stationSprite('acik-sandik','meta-crate-emblem',()=>itemArt('crate','#e5a561')),tally);
  if(Number.isSafeInteger(cost)&&cost>=0)ledger.append(el('p',copy[7]+': '+cost.toLocaleString(locale)+' '+t('kristal'),'meta-crate-spend'));
  content.append(ledger,grid);
  if(!rendered.length)grid.append(el('p',t('claimed')));
@@ -160,6 +168,7 @@ function showResults(results,kind,priorOwned,cost){
  }
  actions.push(button(t('done'),closeOverlay,found?'':'meta-primary'));
  popup(copy[0],content,actions);
+ window.TowerCommandSounds?.play('crate',{rare:rarity>=4});
 }
 function footerAction(label,fn,primary=false){footer.append(button(label,fn,primary?'meta-primary':''));}
 function refresh(){motionReduced();if(!dialog?.open)return;dialog.classList.toggle('meta-daily-supply',view==='streak'||view==='field'||view==='camp');const m=state(),curr=m.currencies||{};wallet.replaceChildren(...['kredi','kristal','parca'].map(k=>el('span',n(curr[k])+' '+t(k))));title.textContent=view==='camp'?campCopy().title:view==='field'&&window.FieldSurvey?FieldSurvey.labels(getGameLanguage()).name:t(view);nav.replaceChildren();body.replaceChildren();footer.replaceChildren();body.className='meta-body';body.onclick=null;footer.hidden=false;const entries=view==='archive'?['menu','equipment','skills','companion','relic','trait']:['menu','archive','supply','season','return','event','notice'];entries.forEach(key=>{const companionLabel={tr:'Yoldaşlar',en:'Companions',de:'Begleiter',es:'Compañeros'};const b=button(key==='companion'?companionLabel[getGameLanguage()]||companionLabel.tr:t(key),()=>{if(key==='companion'){R().route('companions');return;}if(['relic','trait'].includes(key)){notify(t('noSignal'));return;}if(view==='archive'&&['equipment','skills'].includes(key)){type=key;selected=null;refresh();}else open(key);});b.dataset.route=key;b.setAttribute('aria-pressed',String(view==='archive'?type===key:view===key));b.prepend(navIcon(key));nav.append(b);});if(view==='archive')renderArchive(m);else if(view==='supply')renderSupply(m);else if(view==='camp')renderAfkCamp(m);else if(view==='streak')renderStreak(m);else if(view==='field')renderField();else if(view==='season')renderSeason(m);else if(view==='return')renderReturn(m);else if(view==='notice')renderNotices();else if(view==='event')renderEvent();else renderMenu();if(!footer.childElementCount)footer.hidden=true;}
@@ -238,7 +247,8 @@ function renderArchive(m){
  const cost=C().summon?.[skillMode?'skill':type]?.one||0;
  const earn=el('section',null,'archive-earn');
  earn.setAttribute('aria-label',source.title);
- const tally=el('div');tally.append(el('strong',source.title),el('p',source.stock+' '+n(walletBalance)+' · '+source.price+' '+n(cost)));
+ const tally=el('div',null,'archive-earn-summary');tally.append(stationSprite('kapali-sandik','archive-earn-crate',()=>itemArt('crate','#e5a561')));
+ const amounts=el('div');amounts.append(el('strong',source.title),el('p',source.stock+' '+n(walletBalance)+' · '+source.price+' '+n(cost)));tally.append(amounts);
  earn.append(tally,button(source.earn,showCrystalSources,'archive-earn-help'));
  collection.append(earn);
  const starter=skillMode?starterProtocolPicker(m,language):null;
@@ -361,8 +371,7 @@ function renderAfkCamp(m){
  const rate=Math.min(cfg.maxCleared||30,m.offline?.cleared||0);
  const inBattle=document.getElementById('mode-main-menu')?.classList.contains('menu-hidden')&&typeof game!=='undefined';
  const transmission=el('section',null,'afk-camp-transmission'),info=el('div',null,'afk-camp-info');
- const art=window.FieldSurvey?el('img',null,'afk-camp-beacon afk-scout'):itemArt('shield','#79c4ba','afk-camp-beacon');
- if(window.FieldSurvey){art.src=FieldSurvey.asset;art.alt='';art.width=96;art.height=96;}
+ const art=stationSprite('enkaz-yoldasi','afk-camp-beacon afk-scout',()=>itemArt('shield','#79c4ba'));
  info.append(el('span',inBattle?copy.wave+' '+n(game.wave):copy.title,'afk-camp-signal'),
    el('h3',copy.name),el('p',inBattle?copy.paused:copy.standby));
  transmission.append(info,art);
@@ -438,7 +447,7 @@ function renderStreak(m){
  scene.setAttribute('aria-hidden','true');
  const scout=el('img',null,'streak-piko streak-scout');
  scout.src=window.FieldSurvey?.asset||'assets/operations/piko-supply.png';scout.alt='';scout.width=110;scout.height=110;
- scene.append(itemArt('crate','#f6c67f','streak-crate'),scout);
+ scene.append(stationSprite('gunluk-odul-rozeti','streak-crate',()=>itemArt('crate','#f6c67f')),scout);
  const hero=el('div',null,'streak-hero');
  const supplyLine={tr:'Kum Feneri ikmali rıhtıma ulaştırdı.',en:'Sand Lantern brought the supply to the dock.',de:'Sandlaterne hat den Vorrat zum Dock gebracht.',es:'Farol de Arena trajo los suministros al muelle.'};
  hero.append(el('span',eyebrow,'streak-kicker'),el('h3',received?ready:pending),el('p',received?supplyLine[lang]||supplyLine.tr:t('dailyAuto')));

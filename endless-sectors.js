@@ -62,6 +62,17 @@
         }
         return { cap: 1.8, interval: .5 };
     }
-    root.EndlessSectors = Object.freeze({ describe, label, bossGoal, bossPressure, bossDuel, spawnPacing });
+    // In established sectors, break up accidental triple packs of the same heavy
+    // role. Keep initial onboarding and the ordinary random mix intact.
+    function diversifySpawnRoll(wave, roll, active) {
+        if (wave <= 10 || !active || active.length < 2) return roll;
+        const last = active[active.length - 1]?.type;
+        if (last !== active[active.length - 2]?.type) return roll;
+        if (last === 'tank' && roll < .14) return .81;
+        if (last === 'teleporter' && roll >= .44 && roll < .60) return .37;
+        if (last === 'ranged' && roll >= .60 && roll < .78) return .81;
+        return roll;
+    }
+    root.EndlessSectors = Object.freeze({ describe, label, bossGoal, bossPressure, bossDuel, spawnPacing, diversifySpawnRoll });
     if (typeof module !== 'undefined') module.exports = root.EndlessSectors;
 })(typeof window !== 'undefined' ? window : globalThis);

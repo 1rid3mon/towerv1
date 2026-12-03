@@ -406,7 +406,10 @@ function spawnEnemy(isBoss = false) {
             }
         }
     } else {
-        const roll = Math.random();
+        const rawRoll = Math.random();
+        const roll = !GameModeRuntime.isStoryActive()
+            ? window.EndlessSectors?.diversifySpawnRoll?.(w,rawRoll,enemies) ?? rawRoll
+            : rawRoll;
         if (w >= 5 && roll < 0.14) {
             type = 'tank'; subType = 'tank'; name = 'Zırhlı Golem'; radius = 18; speed = 22;
             hp = baseHp * 2.60; dmg = baseDmg * 1.45; gold = baseGold * 1.35;
@@ -840,27 +843,7 @@ function updateGame(dt) {
             }
         }
 
-        if (e.dashCooldown && e.dashCooldown > 0) {
-            e.dashCooldown -= simDt;
-            if (e.dashCooldown <= 0) {
-                const nextDash = 2.8 + Math.random() * 1.2;
-                e.dashCooldown = window.TowerCombatDirectorV12 ? window.TowerCombatDirectorV12.dashCooldown(e, nextDash) : nextDash;
-                const currDist = Math.hypot(tower.x - e.x, tower.y - e.y);
-                if (currDist > 75) {
-                    const dashDist = Math.min(currDist - 38, 65);
-                    const ang = Math.atan2(tower.y - e.y, tower.x - e.x);
-                    const dashStartX = e.x, dashStartY = e.y;
-                    createParticles(dashStartX, dashStartY, '#ef4444', 7, 72);
-                    createParticles(dashStartX, dashStartY, '#fecaca', 4, 48);
-                    e.x += Math.cos(ang) * dashDist; e.y += Math.sin(ang) * dashDist;
-                    rings.push({ x: dashStartX, y: dashStartY, radius: 18, color: '#ef4444', life: 0.45 });
-                    rings.push({ x: e.x, y: e.y, radius: 25, color: '#fca5a5', life: 0.58 });
-                    createParticles(e.x, e.y, '#ef4444', 12, 105);
-                    createParticles(e.x, e.y, '#fecaca', 6, 62);
-                    addFloatingText(e.x, e.y, '⚡ ATILDI!', '#fca5a5', 11);
-                }
-            }
-        }
+        if (stepEnemyDash(e,simDt,bossDuel && e.type === 'boss' && e.subType === 'speed_boss')) continue;
 
         const dist = Math.hypot(tower.x - e.x, tower.y - e.y);
         const ang = Math.atan2(tower.y - e.y, tower.x - e.x);
@@ -884,7 +867,16 @@ function updateGame(dt) {
 
             e.attackCooldown -= simDt;
             if (e.attackCooldown <= 0) {
+                const artillery = bossDuel && e.type === 'boss' && e.subType === 'ranged_boss';
+                const beat = artillery ? window.TowerCombatDirectorV12?.artilleryBeat?.(e,simDt,game.wave % 10 === 0) : null;
+                if (beat === 'W') signalBossBeat(e,'aim','#ffd388',e.v12Combat.artilleryWindup);
+                if (beat === 'W' || beat === 'H') continue;
                 e.attackCooldown = e.attackInterval || (e.isRanged ? 1.35 : 1.05);
+                if (beat === 'C') {
+                    // The charged shot is the existing volley, not an extra or stronger hit.
+                    e.attackCooldown = Math.max(e.attackCooldown,game.wave % 10 === 0 ? 1.6 : 1.42);
+                    signalBossBeat(e,'cool','#b5e6d9',.54);
+                }
                 if (e.isRanged) {
                     const pSpd = e.projSpeed || 220;
                     // v1.1.0 boss signature: artillery and Leviathan fire a readable three-shot fan.
@@ -1092,8 +1084,8 @@ function updateCompanions(simDt) {
                 st.cooldown = Math.max(1.2, 1.9 - star * 0.12);
                 let prevX = st.x, prevY = st.y;
                 for (const target of sorted) {
-                    const maxHpBonusDmg = Math.round(target.maxHp * (def.maxHpPcts[idx] / 100));
-                    const dmg = Math.max(1, Math.round(towerDmg * def.damageMults[idx] * compBoost)) + maxHpBonusDmg;
+                    const beamDamage = Math.max(1, Math.round(towerDmg * def.damageMults[idx] * compBoost));
+                    const dmg = beamDamage + getPlasmaSatelliteBonus(idx, target, beamDamage);
                     lightningBeams.push({ x1: prevX, y1: prevY, x2: target.x, y2: target.y, color: '#a855f7', life: 0.16 });
                     prevX = target.x; prevY = target.y;
                     dealDamageToEnemy(target, dmg, false, '#c084fc', false, 'plasma');
@@ -1108,6 +1100,64 @@ function getClosestEnemy(x, y, maxDist) {
     let closest = null, minDist = maxDist;
     for (const e of enemies) { const d = Math.hypot(e.x - x, e.y - y); if (d < minDist) { minDist = d; closest = e; } }
     return closest;
+}
+
+// These small local tells leave the rest of the field readable on phones.
+function signalBossBeat(enemy,key,color,lifetime) {
+    const language = typeof getGameLanguage === 'function' ? getGameLanguage() : 'tr';
+    const copy = {
+        tr:{aim:'TOP ATIŞI HAZIRLIĞI',cool:'TOP SOĞUYOR',dash:'ATILIM HAZIRLIĞI'},
+        en:{aim:'CANNON CHARGING',cool:'CANNON COOLING',dash:'DASH WINDUP'},
+        de:{aim:'KANONE LÄDT',cool:'KANONE KÜHLT',dash:'ANSTURM BEREIT'},
+        es:{aim:'CARGANDO CAÑÓN',cool:'CAÑÓN ENFRIÁNDOSE',dash:'EMBESTIDA EN PREPARACIÓN'}
+    };
+    addFloatingText(enemy.x,enemy.y-enemy.radius-8,(copy[language]||copy.tr)[key],color,12);
+    rings.push({x:enemy.x,y:enemy.y,radius:enemy.radius+5,color,life:lifetime,duelTell:true});
+}
+
+function clearBossBeatSignals() {
+    for (let i=rings.length-1;i>=0;i--) if (rings[i].duelTell) rings.splice(i,1);
+}
+
+function stepEnemyDash(e,dt,telegraph) {
+    if (telegraph && e.duelDashWindup > 0) {
+        e.duelDashWindup = Math.max(0,e.duelDashWindup-dt);
+        if (e.duelDashWindup > 1e-6) return true;
+        e.duelDashWindup = 0;
+        // The Vector may move, but cannot deliver a hidden same-frame hit.
+        performEnemyDash(e);
+        e.attackCooldown = Math.max(e.attackCooldown,.58);
+        return true;
+    }
+    if (!(e.dashCooldown > 0)) return false;
+    e.dashCooldown -= dt;
+    if (e.dashCooldown > 0) return false;
+    const nextDash = 2.8 + Math.random() * 1.2;
+    e.dashCooldown = window.TowerCombatDirectorV12 ? window.TowerCombatDirectorV12.dashCooldown(e,nextDash) : nextDash;
+    if (Math.hypot(tower.x-e.x,tower.y-e.y) <= 75) return false;
+    if (!telegraph) {
+        performEnemyDash(e);
+        return false;
+    }
+    e.duelDashWindup = .58;
+    signalBossBeat(e,'dash','#ffb7a1',e.duelDashWindup);
+    return true;
+}
+
+function performEnemyDash(e) {
+    const currDist = Math.hypot(tower.x-e.x,tower.y-e.y);
+    if (currDist <= 75) return;
+    const dashDist = Math.min(currDist-38,65);
+    const ang = Math.atan2(tower.y-e.y,tower.x-e.x);
+    const dashStartX=e.x,dashStartY=e.y;
+    createParticles(dashStartX,dashStartY,'#ef4444',7,72);
+    createParticles(dashStartX,dashStartY,'#fecaca',4,48);
+    e.x += Math.cos(ang)*dashDist; e.y += Math.sin(ang)*dashDist;
+    rings.push({x:dashStartX,y:dashStartY,radius:18,color:'#ef4444',life:.45});
+    rings.push({x:e.x,y:e.y,radius:25,color:'#fca5a5',life:.58});
+    createParticles(e.x,e.y,'#ef4444',12,105);
+    createParticles(e.x,e.y,'#fecaca',6,62);
+    addFloatingText(e.x,e.y,'⚡ ATILDI!','#fca5a5',11);
 }
 
 // Titan trades a normal attack beat for a clearly telegraphed heavy projectile.
@@ -1272,6 +1322,7 @@ function completeWave(bossDefeated = false, bossReward = null) {
     if (duel) {
         // Retire the encounter and all in-flight attacks together, including a same-frame counter-hit.
         enemies = []; projectiles = [];
+        clearBossBeatSignals();
     }
     const completedWaveNumber = game.wave;
     if (duel && game.bossRetryWave === completedWaveNumber) game.bossRetryWave = 0;
@@ -1410,7 +1461,12 @@ function triggerTowerDefeat() {
     if (bossRetreat || game.consecutiveDefeats >= 2) {
         if (bossRetreat) {
             projectiles = [];
-            for (const enemy of enemies) if (enemy.duelRockWindup > 0) enemy.duelRockWindup = 0;
+            for (const enemy of enemies) {
+                if (enemy.duelRockWindup > 0) enemy.duelRockWindup = 0;
+                if (enemy.duelDashWindup > 0) enemy.duelDashWindup = 0;
+                if (enemy.v12Combat?.artilleryWindup > 0) enemy.v12Combat.artilleryWindup = 0;
+            }
+            clearBossBeatSignals();
         }
         isDefeated = true;
         defeatTimer = 2.5;

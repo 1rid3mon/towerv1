@@ -2166,6 +2166,45 @@ function drawCargoDrone(c, d, nowTime) {
     c.restore();
 }
 
+// Single bounded backing surface for the static backdrop of the active theme.
+const arenaBackdropCache = { surface: null, key: '' };
+function paintArenaBase(c, theme, width, height, tx, ty, maxDim) {
+    if (theme === 'aurora') {
+        const grad = c.createLinearGradient(0, 0, width, height);
+        grad.addColorStop(0, '#061b2b'); grad.addColorStop(0.48, '#0b1630'); grad.addColorStop(1, '#170b2b');
+        c.fillStyle = grad; c.fillRect(0, 0, width, height);
+
+        const glow = c.createRadialGradient(width * 0.52, height * 0.12, 5, width * 0.52, height * 0.12, maxDim * 0.72);
+        glow.addColorStop(0, 'rgba(45, 212, 191, 0.16)'); glow.addColorStop(0.55, 'rgba(34, 211, 238, 0.06)'); glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        c.fillStyle = glow; c.fillRect(0, 0, width, height);
+    } else {
+        // Copper foundry geometry does not depend on wave, time, or selected cosmetics.
+        const grad = c.createRadialGradient(tx, ty, 20, tx, ty, maxDim * .72);
+        grad.addColorStop(0, '#241e25'); grad.addColorStop(.48, '#1c141b'); grad.addColorStop(1, '#080e15');
+        c.fillStyle = grad; c.fillRect(0, 0, width, height);
+        window.EndlessSectorScenery?.foundry(c, width, height, tx, ty);
+    }
+}
+function drawArenaBase(c, theme, width, height, tx, ty, maxDim) {
+    // Don't keep a large secondary backing store on unusually large canvases.
+    if (width * height > 2_250_000 || typeof document === 'undefined' || typeof document.createElement !== 'function') {
+        paintArenaBase(c, theme, width, height, tx, ty, maxDim);
+        return;
+    }
+    const cache = arenaBackdropCache;
+    const key = theme === 'aurora' ? `aurora:${width}:${height}`
+        : `cengiz:${width}:${height}:${tx}:${ty}:${Boolean(window.EndlessSectorScenery)}`;
+    const surface = cache.surface || (cache.surface = document.createElement('canvas'));
+    if (cache.key !== key) {
+        surface.width = width; surface.height = height;
+        const back = surface.getContext('2d', { alpha:false });
+        if (!back) { paintArenaBase(c, theme, width, height, tx, ty, maxDim); return; }
+        paintArenaBase(back, theme, width, height, tx, ty, maxDim);
+        cache.key = key;
+    }
+    c.drawImage(surface, 0, 0);
+}
+
 function renderGame() {
     if (!canvas || !ctx) return;
 
@@ -2185,6 +2224,11 @@ function renderGame() {
 
     const theme = activeOwnedTheme();
     const nowThemeTime = performance.now();
+    const frameFx = window.Fx?.settings?.();
+    // Screen-wide blur competes with active combat on crowded boards.
+    // Only decoration loses its blur; hit cues and boss warning passes are separate.
+    const decorativeGlow = !frameFx?.reduced && frameFx?.effectiveIntensity !== 'low' &&
+        enemies.length < 24 && projectiles.length < 42;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.save();
     window.Fx?.applyShake(ctx);
@@ -2219,13 +2263,7 @@ function renderGame() {
     if (window.TowerPremiumThemes?.draw(ctx, theme, canvas.width, canvas.height)) {
         // Premium paint is a cosmetic only; combat remains in the shared passes below.
     } else if (theme === 'aurora') {
-        const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-        grad.addColorStop(0, '#061b2b'); grad.addColorStop(0.48, '#0b1630'); grad.addColorStop(1, '#170b2b');
-        ctx.fillStyle = grad; ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        const glow = ctx.createRadialGradient(canvas.width * 0.52, canvas.height * 0.12, 5, canvas.width * 0.52, canvas.height * 0.12, maxDim * 0.72);
-        glow.addColorStop(0, 'rgba(45, 212, 191, 0.16)'); glow.addColorStop(0.55, 'rgba(34, 211, 238, 0.06)'); glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = glow; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        drawArenaBase(ctx, theme, canvas.width, canvas.height, tx, ty, maxDim);
 
         for (let band = 0; band < 4; band++) {
             ctx.beginPath();
@@ -2239,7 +2277,7 @@ function renderGame() {
             ctx.strokeStyle = ['rgba(45,212,191,0.23)','rgba(56,189,248,0.18)','rgba(167,139,250,0.16)','rgba(74,222,128,0.12)'][band];
             ctx.lineWidth = 16 - band * 2;
             ctx.shadowColor = band % 2 ? '#22d3ee' : '#2dd4bf';
-            ctx.shadowBlur = 18;
+            ctx.shadowBlur = decorativeGlow ? 18 : 0;
             ctx.stroke();
         }
         ctx.shadowBlur = 0;
@@ -2266,12 +2304,7 @@ function renderGame() {
         }
         ctx.globalAlpha = 1;
     } else if (theme === 'cengiz') {
-        // The legacy red sector is now a copper foundry deck: wine shadows, cool
-        // graphite metal and restrained warm service lights, never toy weapon props.
-        const grad = ctx.createRadialGradient(tx, ty, 20, tx, ty, maxDim * .72);
-        grad.addColorStop(0, '#241e25'); grad.addColorStop(.48, '#1c141b'); grad.addColorStop(1, '#080e15');
-        ctx.fillStyle = grad; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        window.EndlessSectorScenery?.foundry(ctx, canvas.width, canvas.height, tx, ty);
+        drawArenaBase(ctx, theme, canvas.width, canvas.height, tx, ty, maxDim);
 
     } else if (theme === 'snow') {
         const grad = ctx.createRadialGradient(tx, ty, 30, tx, ty, maxDim * 0.8);
@@ -2488,7 +2521,7 @@ function renderGame() {
 
             const mainCol = bf.isPink ? '#f472b6' : '#38bdf8';
             const secCol = bf.isPink ? '#38bdf8' : '#f472b6';
-            ctx.shadowColor = mainCol; ctx.shadowBlur = 8;
+            ctx.shadowColor = mainCol; ctx.shadowBlur = decorativeGlow ? 8 : 0;
 
             ctx.save(); ctx.scale(wingFlap, 1);
             ctx.fillStyle = mainCol; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.8;
@@ -2565,7 +2598,7 @@ function renderGame() {
         ctx.fillStyle = 'rgba(199, 210, 254, 0.025)'; ctx.fill();
     }
 
-    const duelReduced = Boolean(window.Fx?.settings?.().reduced);
+    const duelReduced = Boolean(frameFx?.reduced);
     for (const p of projectiles) {
         if (p.duelBoulder) { drawDuelBoulder(ctx,p,nowThemeTime,duelReduced); continue; }
         // Stage 1.6: draw precisely one projectile body. Missing/unready art
@@ -2821,7 +2854,7 @@ function renderGame() {
     }
 
     if (window.LostSignalAtmosphereV5) window.LostSignalAtmosphereV5.drawAtmosphere(ctx, canvas, Number(game.wave)||1, nowCompTime);
-    const impactFx = window.Fx?.settings?.();
+    const impactFx = frameFx;
     const impactIntensity = impactFx?.effectiveIntensity ?? 'medium';
     let impactBudget = impactFx?.reduced ? 0 : impactIntensity === 'low' ? 4 : impactIntensity === 'high' ? 14 : 9;
     let bossImpactReserved = impactBudget > 0;

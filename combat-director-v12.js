@@ -73,6 +73,25 @@
     if(!endless()||!e?.v12Combat||e.subType!=='speed_boss')return normal;
     return Math.max(1.55,normal*(e.v12Combat.phase===3?.65:e.v12Combat.phase===2?.82:1));
   }
+  // Only Hiperiyon uses a magazine rhythm; Leviathan retains its broad pressure.
+  // N: normal volley, W: just started warning, H: hold, C: charged volley.
+  function artilleryBeat(e,dt,finale=false) {
+    if (!endless() || e?.subType !== 'ranged_boss' || !e.v12Combat) return 'N';
+    const c=e.v12Combat;
+    if(c.artilleryWindup>0) {
+      c.artilleryWindup=Math.max(0,c.artilleryWindup-dt);
+      if(c.artilleryWindup>1e-6)return 'H';
+      c.artilleryWindup=0;c.artilleryShots=0;
+      return 'C';
+    }
+    const beats=finale?2:3;
+    if((c.artilleryShots||0)+1<beats) {
+      c.artilleryShots=(c.artilleryShots||0)+1;
+      return 'N';
+    }
+    c.artilleryWindup=finale?.78:.62;
+    return 'W';
+  }
   function volley(e,angles) {
     if(!endless()||!e?.v12Combat)return angles;
     const p=e.v12Combat.phase||1;
@@ -107,5 +126,5 @@
     }
     return empty;
   }
-  root.TowerCombatDirectorV12=Object.freeze({spawn,stage,tick,interference,dashCooldown,volley,mitigation,frostDuration,bonus,endless});
+  root.TowerCombatDirectorV12=Object.freeze({spawn,stage,tick,interference,dashCooldown,artilleryBeat,volley,mitigation,frostDuration,bonus,endless});
 })(window);

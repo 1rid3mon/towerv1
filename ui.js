@@ -727,6 +727,15 @@ function buildCompanionsUI() {
         const comparison = make('dl',undefined,'companion-console-compare');
         if (star) comparison.append(make('dt',l[5]+' · '+star+'★'),make('dd',effect(key,def,star)));
         if (!max) comparison.append(make('dt',l[6]+' · '+(star+1)+'★'),make('dd',effect(key,def,star+1)));
+        if (key === 'plasmaSatellite') {
+            const [heading, cap] = ({
+                tr:['205+ dalga boss’ları','Ek can hasarı: en çok ışın hasarının %85’i.'],
+                en:['Wave 205+ bosses','Bonus up to 85% of beam damage.'],
+                de:['Bosse ab Welle 205','Bonus bis 85 % des Strahlschadens.'],
+                es:['Jefes de oleada 205+','Bono de hasta el 85 % del daño del rayo.']
+            })[lang] || ['Wave 205+ bosses','Bonus up to 85% of beam damage.'];
+            comparison.append(make('dt',heading), make('dd',cap));
+        }
         const footer = make('footer',undefined,'companion-console-action');
         if (!max) footer.append(make('span',sectorLocked ? num.format(cost)+' ◆ '+l[2] : wallet<cost ? l[10]+': '+num.format(cost-wallet)+' ◆' : '◆ '+l[2]));
         const action = make('button',max ? l[9] : sectorLocked ? recruitCopy[1] : (star ? l[8] : l[7])+' · '+num.format(cost)+' ◆');
