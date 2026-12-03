@@ -69,6 +69,22 @@ const COMPANION_SKIN_DATABASE = {
     kurt_spirit: { id: 'kurt_spirit', name: 'Bozkurt Ruhu (Alfa)', rarity: 'legendary', emoji: '🐺', desc: 'Gök mavisi ve altın hilal izi bırakan efsanevi Bozkurt totemi.' }
 };
 
+// Procedural, stat-neutral cosmetics for the second Pass season.
+for(const [set,tier,names,accent,colors,icon] of [
+ ['salt',30,{tr:'Tuz Havzası',en:'Salt Basin',de:'Salzbecken',es:'Cuenca Salina'},'#dfc4a1',['#292624','#5c5146','#dfc4a1'],'fa-layer-group'],
+ ['gully',60,{tr:'Kör Yarık',en:'Blind Gully',de:'Blindschlucht',es:'Barranco Ciego'},'#b4ba7f',['#222923','#454c32','#b4ba7f'],'fa-mountain'],
+ ['zenith',100,{tr:'Kırık Meridyen',en:'Broken Meridian',de:'Gebrochener Meridian',es:'Meridiano Roto'},'#dc96a7',['#23202a','#503943','#dc96a7'],'fa-satellite-dish']
+]){
+ const themeId='pass_theme_'+set,towerId='pass_tower_'+set,companionId='pass_companion_'+set;
+ const pass={passOnly:true,passTrack:'premium',passTier:tier,passSeason:2};
+ const rarity=tier===100?'legendary':tier===60?'mythic':'epic';
+ const labels=(tr,en,de,es)=>({tr:names.tr+' '+tr,en:names.en+' '+en,de:names.de+' '+de,es:names.es+' '+es});
+ THEME_DEFS[themeId]={desc:'Mekanik değişmez, yalnızca görünüm.',id:themeId,name:names.tr,towerName:names.tr,localizedNames:names,reqWave:Infinity,icon:'fa-solid '+icon,color:'text-stone-200',accent,previewColors:colors,...pass};
+ SKIN_DATABASE[towerId]={desc:'Yalnızca görünüm.',id:towerId,name:names.tr+' Kulesi',localizedNames:labels('Kulesi','Tower','Turm','Torre'),rarity,emoji:'▣',projColor:accent,critColor:'#fff4df',...pass};
+ COMPANION_SKIN_DATABASE[companionId]={desc:'Yalnızca görünüm.',id:companionId,name:names.tr+' İzci',localizedNames:labels('İzci','Scout','Späher','Explorador'),rarity,emoji:'◇',...pass};
+}
+SKIN_DATABASE.pass_relay_ceramic={desc:'Yalnızca görünüm.',id:'pass_relay_ceramic',name:'Seramik Röle',localizedNames:{tr:'Seramik Röle',en:'Ceramic Relay',de:'Keramikrelais',es:'Relé Cerámico'},rarity:'epic',emoji:'◈',passOnly:true,passTrack:'free',passTier:30,passSeason:2,projColor:'#d2c9af',critColor:'#fff2d1'};
+
 const RARITY_ORDER = { legendary: 5, mythic: 4, epic: 3, super_rare: 2, rare: 1 };
 let raritySortDescending = true;
 
@@ -186,8 +202,8 @@ const COMPANION_DEFS = {
         damageMults: [0.50, 0.85, 1.35, 2.00, 3.00],
         chainCounts: [1, 2, 3, 4, 5],
         maxHpPcts: [0.3, 0.6, 1.0, 1.5, 2.2],
-        // Reinforced bosses begin here. Preserve early and ordinary companion damage.
-        bossMaxHpBonusCapWave: 205,
+        // Cap the boss-only bonus from the first recruitment checkpoint; regular targets are unchanged.
+        bossMaxHpBonusCapWave: 35,
         bossMaxHpBonusCap: 0.85,
         orbitRadius: 125, orbitSpeed: 0.6,
         getStarSummary: (star) => star === 0 ? '1★: 1 Hedef | %50 Hasar + %0.3 MaksHP' : `${[1, 2, 3, 4, 5][star-1]} Hedef | %${Math.round([0.50, 0.85, 1.35, 2.00, 3.00][star-1]*100)} + %${[0.3, 0.6, 1.0, 1.5, 2.2][star-1]} MaksHP`
@@ -337,14 +353,14 @@ function getTowerDamage(level = game.upgrades.damage, archiveDelta = 0) {
     return Math.round(base * milestone * getPermDamageMult() * (1 + (window.EndlessOperations?.bonus('damage') || 0) + archiveDelta));
 }
 
-function getTowerFireRate(level = game.upgrades.attackSpeed) {
+function getTowerFireRate(level = game.upgrades.attackSpeed, archiveDelta = 0) {
     const lvl = Math.min(50, Math.max(1, level));
-    return (0.90 + (lvl - 1) * 0.055 + getItemStatBonus('speed')) * (1 + (window.EndlessOperations?.bonus('speed') || 0));
+    return (0.90 + (lvl - 1) * 0.055 + getItemStatBonus('speed')) * (1 + (window.EndlessOperations?.bonus('speed') || 0) + archiveDelta);
 }
 
-function getTowerRange(level = game.upgrades.range) {
+function getTowerRange(level = game.upgrades.range, archiveDelta = 0) {
     const lvl = Math.min(40, Math.max(1, level));
-    return (130 + (lvl - 1) * 4.0 + getItemStatBonus('range')) * (1 + (window.EndlessOperations?.bonus('range') || 0));
+    return (130 + (lvl - 1) * 4.0 + getItemStatBonus('range')) * (1 + (window.EndlessOperations?.bonus('range') || 0) + archiveDelta);
 }
 
 function getTowerCritChance(level = game.upgrades.critChance) {
@@ -361,11 +377,11 @@ function getTowerCritMult(level = game.upgrades.critMult) {
 
 function getTowerKnockback(level = game.upgrades.knockback) { const lvl = Math.min(3, level || 0); return lvl <= 0 ? 0 : 6 + lvl * 3.0; }
 
-function getTowerMaxHp(level = game.upgrades.maxHp) {
+function getTowerMaxHp(level = game.upgrades.maxHp, archiveDelta = 0) {
     const lvl = Math.max(1, level);
     const base = (100 + (lvl - 1) * 20) * Math.pow(1.042, lvl - 1);
     const milestone = getLevelMilestoneMult(lvl);
-    return Math.round(base * milestone * (1 + getItemStatBonus('hp')) * (1 + (window.EndlessOperations?.bonus('hp') || 0)));
+    return Math.round(base * milestone * (1 + getItemStatBonus('hp')) * (1 + (window.EndlessOperations?.bonus('hp') || 0) + archiveDelta));
 }
 
 function getTowerRegen(level = game.upgrades.hpRegen) {

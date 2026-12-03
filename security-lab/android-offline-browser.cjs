@@ -62,7 +62,15 @@ const type = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.we
 
                 // Isolated fixture tests a locked feature without reading any user save.
                 await page.evaluate(()=>{game.highestWave=26;window._syncShadow();saveGame(true);updateStoryUnlockUI();});
+                const prePreviewSave=await page.evaluate(()=>localStorage.getItem(SAVE_KEY));
                 await page.locator('#mode-story-button').tap();
+                await page.locator('#story-preview[open]').waitFor();
+                assert.match(await page.locator('#story-preview-kicker').textContent(),/YAKINDA|COMING SOON/);
+                assert.equal(await page.locator('#story-mode-screen').isVisible(),false);
+                assert.equal(await page.evaluate(()=>qaBack()),true);
+                assert.equal(await page.locator('#story-preview').isVisible(),false);
+                assert.equal(await page.evaluate(()=>localStorage.getItem(SAVE_KEY)),prePreviewSave,'teaser changes no save');
+                await page.evaluate(()=>openStoryMode()); // Retained campaign regression behind the public teaser.
                 await page.locator('#story-skip').tap();
                 await page.locator('#story-start-mission1').tap();
                 await page.frameLocator('#lost-signal-interior-overlay iframe').locator('canvas').first().waitFor();

@@ -16,11 +16,30 @@ function localDay(now=Date.now()) {const d=new Date(timestamp(now));if(d.getHour
 function progress(raw){raw=object(raw);const p={};if(Number.isSafeInteger(raw.period))p.period=raw.period;for(const k of ['waves','bosses','sectors']){p[k]=integer(raw[k]);if(raw['claimed_'+k]===true)p['claimed_'+k]=true;}return p;}
 function legacySnapshot(raw){raw=object(raw);const l={owned:{},equipped:{}};for(const k of ['day','stamps','parts','cleared','xp','claimed','season','activeAt','offline'])l[k]=integer(raw[k],k==='day'?-1:0,k==='activeAt'?8640000000000000:k==='parts'?C.limits.maxCurrency:C.limits.maxCounter);l.claimed=Math.min(30,l.claimed);l.offline=Math.min(C.offline.maxPending,l.offline);for(let id=0;id<24;id++){const level=integer(object(raw.owned)[id],0,5);if(level)l.owned[id]=level;}for(let group=0;group<4;group++){const id=object(raw.equipped)[group];if(Number.isInteger(id)&&id>=group*6&&id<group*6+6&&l.owned[id])l.equipped[group]=id;}for(const k of ['daily','weekly','career'])l[k]=progress(raw[k]);return l;}
 function sanitizeFx(raw){raw=object(raw);return {intensity:['auto','low','medium','high'].includes(raw.intensity)?raw.intensity:'auto',reducedMotion:raw.reducedMotion===true,vibration:raw.vibration!==false};}
-function seasonPeriod(now=Date.now()){return Math.floor(timestamp(now)/C.dayMs/C.season.days);}
+const legacySeasonPeriod=now=>Math.floor(timestamp(now)/C.dayMs/C.season.legacyDays);
+// Local QA uses a deliberately unpublished calendar. Production needs an
+// explicitly published release timestamp and authoritative entitlement service.
+function seasonCalendar(now=Date.now()){
+ const {releaseAt,secondReleaseAt,firstDays,days}=C.season;
+ if(!Number.isSafeInteger(releaseAt)||releaseAt<=0||now<releaseAt)return {period:1,phase:'preview',start:0,end:0};
+ const firstEnd=releaseAt+firstDays*C.dayMs;
+ if(now<firstEnd)return {period:1,phase:'active',start:releaseAt,end:firstEnd};
+ if(Number.isSafeInteger(secondReleaseAt)&&secondReleaseAt>=firstEnd&&now>=secondReleaseAt){
+  const end=secondReleaseAt+days*C.dayMs;
+  return now<end?{period:2,phase:'active',start:secondReleaseAt,end}:{period:2,phase:'between',start:0,end:0};
+ }
+ return {period:1,phase:'between',start:0,end:0};
+}
+function seasonPeriod(now=Date.now()){return seasonCalendar(now).period;}
+const allPassCosmetics=[...C.season.cosmetics,...C.season.nextCosmetics];
+function seasonCosmetics(period){return period===1?C.season.cosmetics:period===2?C.season.nextCosmetics:[];}
+const emptyPassRewards=()=>({parts:0,crystals:0,crate:0,boost:0});
+const passKeys=Object.keys(emptyPassRewards());
+function passCarry(raw){return Object.fromEntries(passKeys.map(k=>[k,integer(object(raw)[k],0,C.limits.maxCurrency)]));}
 function seasonState(raw,now){
  const config=C.season,s=object(raw),xp=integer(s.xp);
- const common={format:3,period:integer(s.period,seasonPeriod(now)),xp,claimed:integer(s.claimed,0,config.tiers),premiumClaimed:integer(s.premiumClaimed,0,config.tiers),premiumUnlocked:s.premiumUnlocked===true,legacyFreeCarry:integer(s.legacyFreeCarry,0,185),legacyPremiumCarry:integer(s.legacyPremiumCarry,0,400)};
- if(s.format===3)return common;
+ const common={format:4,period:integer(s.period,seasonPeriod(now)),closed:s.closed===true,xp,claimed:integer(s.claimed,0,config.tiers),premiumClaimed:integer(s.premiumClaimed,0,config.tiers),premiumUnlocked:s.premiumUnlocked===true,legacyFreeCarry:integer(s.legacyFreeCarry,0,185),legacyPremiumCarry:integer(s.legacyPremiumCarry,0,400)};
+ if(s.format===4||s.format===3)return common;
  if(s.format===2){
   const earned=Math.min(config.tiers,Math.floor(xp/config.xpPerTier));
   for(let t=common.claimed+1;t<=earned;t++)common.legacyFreeCarry+=config.legacyFreeParts[t]||0;
@@ -29,8 +48,8 @@ function seasonState(raw,now){
   if(common.premiumUnlocked)common.premiumClaimed=Math.max(common.premiumClaimed,earned);
   return common;
  }
- // A v1 season awarded rewards every 60 XP. Keep its expedited carry and
- // apply the new watermark at the same earned progress; never pay both.
+ // v1 awarded rewards every 60 XP. Preserve exact old carry and translate
+ // already earned watermarks without paying both the old and new tracks.
  const oldEarned=Math.min(30,Math.floor(xp/60));
  const convert=level=>Math.min(config.tiers,Math.floor(level*60/config.xpPerTier));
  const newEarned=Math.min(config.tiers,Math.floor(xp/config.xpPerTier));
@@ -41,15 +60,78 @@ function seasonState(raw,now){
  common.premiumClaimed=common.premiumUnlocked?Math.max(oldEarned?newEarned:0,convert(premiumClaimed)):0;
  return common;
 }
-function rollSeason(m,now=Date.now()){
- const period=seasonPeriod(now);
- if(period<=m.season.period)return false;
- m.season=seasonState({format:3,period},now);return true;
+function pendingSeason(s,owned,legacy=false){
+ const level=Math.min(C.season.tiers,Math.floor(s.xp/C.season.xpPerTier));
+ const tracks=['free','premium'].map(track=>{
+  const unlocked=track==='free'||s.premiumUnlocked;
+  const claimed=track==='free'?s.claimed:s.premiumClaimed,rewards=emptyPassRewards();
+  if(unlocked) {
+   rewards.parts=track==='free'?s.legacyFreeCarry:s.legacyPremiumCarry;
+   for(let t=claimed+1;t<=level;t++){
+    const r=seasonRewardAt(track,t,legacy);if(r)rewards[r.kind]+=r.amount;
+   }
+  }
+  const skins=unlocked?seasonCosmetics(s.period).filter(c=>c.track===track&&c.tier<=level&&!owned.includes(c.id)).map(c=>c.id):[];
+  return {track,unlocked,claimed,rewards,skins};
+ });
+ const rewards=Object.fromEntries(passKeys.map(k=>[k,tracks.reduce((sum,t)=>sum+t.rewards[k],0)]));
+ return {level,tracks,rewards,skins:tracks.flatMap(t=>t.skins)};
 }
-function seasonRewardAt(track,tier){
+function archiveSeason(m,s,legacy=false){
+ const {rewards,skins}=pendingSeason(s,m.passSkins,legacy);
+ for(const k of passKeys)m.passCarry[k]=Math.min(C.limits.maxCurrency,m.passCarry[k]+rewards[k]);
+ if(skins.length)m.passSkins=allPassCosmetics.map(c=>c.id).filter(id=>m.passSkins.includes(id)||skins.includes(id));
+}
+function settlePassCarry(m){
+ const pockets={parts:[m.currencies,'parca',C.limits.maxCurrency],crystals:[m.currencies,'kristal',C.limits.maxCurrency],crate:[m.passStock,'crate',C.limits.maxCounter],boost:[m.passStock,'boost',C.limits.maxCounter]};
+ let credited=false;
+ for(const k of passKeys){
+  const [bucket,id,max]=pockets[k],credit=Math.min(m.passCarry[k],max-bucket[id]);
+  if(credit>0){bucket[id]+=credit;m.passCarry[k]-=credit;credited=true;}
+ }
+ return credited;
+}
+function priorSeason(m,raw,now){
+ const s=object(raw),calendar=seasonCalendar(now),current=calendar.period;
+ if(s.format===4)return seasonState({...s,period:Math.max(1,integer(s.period,current))},now);
+ const period=legacySeasonPeriod(now),eligible=Number.isSafeInteger(s.period)&&s.period>0&&s.period<=period;
+ if(eligible){
+  const legacy=seasonState({...s,period:1},now);
+  if(current===1&&calendar.phase!=='between'&&s.period===period){
+   // Keep currently open paid access and earned XP for the first 90-day Pass.
+   // Credit new milestone rewards below the migrated watermark exactly once.
+   for(const tier of C.season.extraFreeTiers)if(tier<=legacy.claimed){
+    const r=seasonRewardAt('free',tier);m.passCarry[r.kind]=Math.min(C.limits.maxCurrency,m.passCarry[r.kind]+r.amount);
+   }
+   return legacy;
+  }
+  archiveSeason(m,legacy,true);
+ }
+ return seasonState({format:4,period:current,closed:calendar.phase==='between'},now);
+}
+function needsSeasonSync(m,now=Date.now()){
+ const calendar=seasonCalendar(now),s=m.season;
+ return calendar.period>s.period||calendar.period===s.period&&calendar.phase==='between'&&!s.closed;
+}
+function rollSeason(m,now=Date.now()){
+ if(!needsSeasonSync(m,now))return false;
+ const calendar=seasonCalendar(now);
+ if(!m.season.closed)archiveSeason(m,m.season);
+ m.season=seasonState({format:4,period:calendar.period,closed:calendar.phase==='between'},now);
+ settlePassCarry(m);
+ return true;
+}
+function addSeasonXp(m,amount,now=Date.now()){
+ rollSeason(m,now);
+ const calendar=seasonCalendar(now);
+ if(m.season.period!==calendar.period||m.season.closed||calendar.phase==='between')return false;
+ m.season.xp=Math.min(C.limits.maxCounter,m.season.xp+integer(amount));
+ return true;
+}
+function seasonRewardAt(track,tier,legacy=false){
  if(!Number.isInteger(tier)||tier<1||tier>C.season.tiers)return null;
  const c=C.season;
- if(track==='free'&&!c.legacyFreeParts[tier])return null;
+ if(track==='free'&&!c.legacyFreeParts[tier]&&(legacy||!c.extraFreeTiers.includes(tier)))return null;
  if(track!=='free'&&track!=='premium')return null;
  const special=(track==='free'?c.freeSpecial:c.premiumSpecial)[tier];
  return special?{kind:special[0],amount:special[1]}:{kind:'parts',amount:track==='free'?c.legacyFreeParts[tier]:c.premiumPartsPerTier};
@@ -72,27 +154,25 @@ function activatePassGold(m,now=Date.now()){
  return ok('2× altın · 5 dakika');
 }
 function seasonSummary(m,now=Date.now()){
- const current=seasonPeriod(now),stored=seasonState(m?.season,now);
- const s=current>stored.period?seasonState({format:3,period:current},now):stored;
- const level=Math.min(C.season.tiers,Math.floor(s.xp/C.season.xpPerTier));
- const valid=current===s.period,owned=Array.isArray(m?.passSkins)?m.passSkins:[];
- const tracks=['free','premium'].map(track=>{
-  const unlocked=track==='free'||s.premiumUnlocked;
-  const claimed=track==='free'?s.claimed:s.premiumClaimed;
-  const rewards={parts:valid&&unlocked?(track==='free'?s.legacyFreeCarry:s.legacyPremiumCarry):0,crystals:0,crate:0,boost:0};
-  if(valid&&unlocked)for(let t=claimed+1;t<=level;t++){
-   const r=seasonRewardAt(track,t);if(r)rewards[r.kind]+=r.amount;
-  }
-  const skins=valid&&unlocked?C.season.cosmetics.filter(c=>c.track===track&&c.tier<=level&&!owned.includes(c.id)).map(c=>c.id):[];
-  return {track,unlocked,claimed,rewards,skins};
- });
- const rewards=Object.fromEntries(['parts','crystals','crate','boost'].map(k=>[k,tracks.reduce((sum,t)=>sum+t.rewards[k],0)]));
- return {season:s,current,valid,level,tracks,rewards,parts:rewards.parts,ready:Object.values(rewards).some(amount=>amount>0),skins:tracks.flatMap(t=>t.skins)};
+ const calendar=seasonCalendar(now),current=calendar.period,stored=seasonState(m?.season,now);
+ const s=current>stored.period||current===stored.period&&!stored.closed&&calendar.phase==='between'
+  ?seasonState({format:4,period:current,closed:calendar.phase==='between'},now):stored;
+ const valid=current===s.period&&!s.closed&&calendar.phase!=='between',owned=Array.isArray(m?.passSkins)?m.passSkins:[];
+ const pending=valid?pendingSeason(s,owned):pendingSeason({...s,xp:0,legacyFreeCarry:0,legacyPremiumCarry:0},owned);
+ const endsAt=valid?calendar.end:0;
+ const stock=m?.passStock||{},money=m?.currencies||{},carry=passCarry(m?.passCarry);
+ const available={parts:C.limits.maxCurrency-(money.parca||0),crystals:C.limits.maxCurrency-(money.kristal||0),crate:C.limits.maxCounter-(stock.crate||0),boost:C.limits.maxCounter-(stock.boost||0)};
+ return {...pending,season:s,current,valid,phase:s.closed?(current<s.period||calendar.phase!=='between'?'unavailable':'between'):calendar.phase,endsAt,
+  daysLeft:endsAt?Math.max(0,Math.ceil((endsAt-now)/C.dayMs)):null,
+  cosmetics:valid?seasonCosmetics(s.period):[],
+  parts:pending.rewards.parts,ready:Object.values(pending.rewards).some(amount=>amount>0),
+  carryReady:current>=s.period&&passKeys.some(k=>carry[k]>0&&available[k]>0)};
 }
 function sanitizeMeta(raw,now=Date.now()){
 raw=object(raw);now=timestamp(now);const money=object(raw.currencies),a=object(raw.archive),s=object(raw.streak),o=object(raw.offline),r=object(raw.returnEvent);
 const kredi=typeof money.kredi==='string'&&/^\d+$/.test(money.kredi)&&money.kredi.length<=C.limits.maxKrediDigits?BigInt(money.kredi).toString():'0';
-const m={version:C.version,fx:sanitizeFx(raw.fx),fxInitialized:own(raw,'fxInitialized')?raw.fxInitialized===true:!!raw.fx&&typeof raw.fx==='object'&&!Array.isArray(raw.fx),currencies:{kredi,kristal:integer(money.kristal,0,C.limits.maxCurrency),parca:integer(money.parca,0,C.limits.maxCurrency)},archive:{equipment:{},skills:{},equippedWeapon:null,skillSlots:Array(6).fill(null),summonStats:{total:integer(object(a.summonStats).total),sinceTier4:integer(object(a.summonStats).sinceTier4)}},streak:{totalDays:integer(s.totalDays,integer(s.day,0,7)),day:integer(s.day,0,7),lastClaimDay:Number.isSafeInteger(s.lastClaimDay)?s.lastClaimDay:-1,resetAfterMissedDays:C.daily.resetGapDays},offline:{activeAt:timestamp(o.activeAt,now),carryMs:integer(o.carryMs,0,C.offline.hourMs-1),pending:integer(o.pending,0,C.offline.maxPending),cleared:integer(o.cleared),lastClaimId:typeof o.lastClaimId==='string'?o.lastClaimId.slice(0,160):''},returnEvent:{startedAt:timestamp(r.startedAt),endsAt:timestamp(r.endsAt),lastTriggerAt:timestamp(r.lastTriggerAt),lastSeenAt:timestamp(r.lastSeenAt,now),claimed:r.claimed===true,tasks:{},baseline:{}},season:seasonState(raw.season,now),passStock:sanitizePassStock(raw.passStock),passSkins:C.season.cosmetics.map(c=>c.id).filter(id=>Array.isArray(raw.passSkins)&&raw.passSkins.includes(id)),legacy:legacySnapshot(raw.legacy),ledger:[],receipts:{},receiptOverflow:raw.receiptOverflow===true||Object.keys(object(raw.receipts)).length>C.limits.receipts,progress:{},seenNotices:{},notice:{dismissedDay:Number.isSafeInteger(object(raw.notice).dismissedDay)?raw.notice.dismissedDay:-1},creditLevel:integer(raw.creditLevel,0,C.creditUpgrade.maxLevel),autoSkills:raw.autoSkills!==false};
+const m={version:C.version,fx:sanitizeFx(raw.fx),fxInitialized:own(raw,'fxInitialized')?raw.fxInitialized===true:!!raw.fx&&typeof raw.fx==='object'&&!Array.isArray(raw.fx),currencies:{kredi,kristal:integer(money.kristal,0,C.limits.maxCurrency),parca:integer(money.parca,0,C.limits.maxCurrency)},archive:{equipment:{},skills:{},equippedWeapon:null,skillSlots:Array(6).fill(null),summonStats:{total:integer(object(a.summonStats).total),sinceTier4:integer(object(a.summonStats).sinceTier4)}},streak:{totalDays:integer(s.totalDays,integer(s.day,0,7)),day:integer(s.day,0,7),lastClaimDay:Number.isSafeInteger(s.lastClaimDay)?s.lastClaimDay:-1,resetAfterMissedDays:C.daily.resetGapDays},offline:{activeAt:timestamp(o.activeAt,now),carryMs:integer(o.carryMs,0,C.offline.hourMs-1),pending:integer(o.pending,0,C.offline.maxPending),cleared:integer(o.cleared),lastClaimId:typeof o.lastClaimId==='string'?o.lastClaimId.slice(0,160):''},returnEvent:{startedAt:timestamp(r.startedAt),endsAt:timestamp(r.endsAt),lastTriggerAt:timestamp(r.lastTriggerAt),lastSeenAt:timestamp(r.lastSeenAt,now),claimed:r.claimed===true,tasks:{},baseline:{}},season:null,passStock:sanitizePassStock(raw.passStock),passCarry:passCarry(raw.passCarry),passSkins:allPassCosmetics.map(c=>c.id).filter(id=>Array.isArray(raw.passSkins)&&raw.passSkins.includes(id)),legacy:legacySnapshot(raw.legacy),ledger:[],receipts:{},receiptOverflow:raw.receiptOverflow===true||Object.keys(object(raw.receipts)).length>C.limits.receipts,progress:{},seenNotices:{},notice:{dismissedDay:Number.isSafeInteger(object(raw.notice).dismissedDay)?raw.notice.dismissedDay:-1},creditLevel:integer(raw.creditLevel,0,C.creditUpgrade.maxLevel),autoSkills:raw.autoSkills!==false};
+m.season=priorSeason(m,raw.season,now);
 const salvage=object(raw.salvage);
 m.salvage={firstDuels:integer(salvage.firstDuels,0,3),
  starterProtocol:C.starterProtocols.includes(salvage.starterProtocol)?salvage.starterProtocol:''};
@@ -109,7 +189,7 @@ return m;
 }
 function migrateLegacy(raw,now=Date.now()){
 const m=sanitizeMeta(null,now),l=legacySnapshot(raw);m.legacy=l;m.currencies.parca=l.parts;
-m.offline={activeAt:l.activeAt||now,carryMs:0,pending:l.offline,cleared:l.cleared,lastClaimId:''};m.season=seasonState({period:l.season,xp:l.xp,claimed:l.claimed},now);
+m.offline={activeAt:l.activeAt||now,carryMs:0,pending:l.offline,cleared:l.cleared,lastClaimId:''};m.season=priorSeason(m,{period:l.season,xp:l.xp,claimed:l.claimed},now);
 // Legacy uses UTC days. If the UTC entitlement was already taken today, map it
 // to the current local04 period instead of exposing a second daily claim.
 const utcDay=Math.floor(now/C.dayMs), claimedToday=l.day>=utcDay;
@@ -203,18 +283,22 @@ function touchReturn(m,now=Date.now()){now=timestamp(now);const r=m.returnEvent;
 function claimReturn(m,now=Date.now(),day=1,task='login'){now=timestamp(now);const r=m.returnEvent,spec=C.returnEvent.tasks.find(t=>t.id===task),key=day+':'+task;if(!r.startedAt||now<r.startedAt||now>=r.endsAt||!Number.isInteger(day)||day<1||day>C.returnEvent.taskDays||!spec||localDay(now)-localDay(r.startedAt)<day-1||r.tasks[key])return fail('Dönüş ikmali hazır değil');const count=task==='login'?Math.max(0,m.progress.logins-r.baseline.logins):Math.max(0,m.progress[task]-r.baseline[task]);if(count<spec.target*day)return fail('Görev tamamlanmadı');if(!addParts(m,spec.reward))return fail('Para sınırı');r.tasks[key]=true;return ok('Dönüş görevi alındı');}
 function claimSeason(m,now=Date.now()){
  const current=seasonPeriod(now);
- if(current<m.season.period)return fail('Saat geriye alındı');
+ if(current<m.season.period||current===m.season.period&&m.season.closed&&seasonCalendar(now).phase!=='between')return fail('Saat geriye alındı');
  if(rollSeason(m,now))return ok('Yeni sezon başladı');
  const result=seasonSummary(m,now),s=m.season;
  const {parts,crystals,crate,boost}=result.rewards;
- if(!result.ready&&!result.skins.length)return fail('Sezon ödülü hazır değil');
+ if(!result.ready&&!result.skins.length){
+  if(settlePassCarry(m))return ok('Önceki sezon ödülleri alındı');
+  return fail('Sezon ödülü hazır değil');
+ }
  if(m.currencies.kristal>C.limits.maxCurrency-crystals||
     m.passStock.crate>C.limits.maxCounter-crate||m.passStock.boost>C.limits.maxCounter-boost||
     !addParts(m,parts))return fail('Ödül sınırı');
  m.currencies.kristal+=crystals;m.passStock.crate+=crate;m.passStock.boost+=boost;
  s.legacyFreeCarry=0;s.legacyPremiumCarry=0;s.claimed=Math.max(s.claimed,result.level);
  if(s.premiumUnlocked)s.premiumClaimed=Math.max(s.premiumClaimed,result.level);
- m.passSkins=C.season.cosmetics.map(c=>c.id).filter(id=>m.passSkins.includes(id)||result.skins.includes(id));
+ m.passSkins=allPassCosmetics.map(c=>c.id).filter(id=>m.passSkins.includes(id)||result.skins.includes(id));
+ settlePassCarry(m);
  return {ok:true,message:'Sezon ödülleri alındı',parts,rewards:result.rewards,skins:result.skins};
 }
 // Welcome surfaces derive from saved state, not additional reward claims.
@@ -252,5 +336,5 @@ function createNoticeQueue(seen = {},build=2) {
   get pending(){return pending.length;}
  });
 }
-return Object.freeze({sanitizeFx,noticeEligible,createNoticeQueue,welcomeSignals,sanitizeMeta,migrateLegacy,transaction,summon,fuse,equip,arsenalDamage,weaponAttachment,localDay,claimFirstDuelSignal,starterOptions,claimStarterProtocol,claimDaily,accrueOffline,claimOffline,touchReturn,claimReturn,seasonPeriod,rollSeason,seasonRewardAt,seasonSummary,claimSeason,openPassCrate,activatePassGold,passGoldMultiplier});
+return Object.freeze({sanitizeFx,noticeEligible,createNoticeQueue,welcomeSignals,sanitizeMeta,migrateLegacy,transaction,summon,fuse,equip,arsenalDamage,weaponAttachment,localDay,claimFirstDuelSignal,starterOptions,claimStarterProtocol,claimDaily,accrueOffline,claimOffline,touchReturn,claimReturn,seasonCalendar,seasonPeriod,needsSeasonSync,rollSeason,addSeasonXp,settlePassCarry,seasonRewardAt,seasonCosmetics,seasonSummary,claimSeason,openPassCrate,activatePassGold,passGoldMultiplier});
 });

@@ -4,10 +4,11 @@ async function verifySeasonPass(page){
  const pass=page.locator('#meta-center[open]'), claim=pass.locator('[data-pass-claim]');
  const collect=()=>page.waitForFunction(()=>document.querySelector('[data-pass-claim]')?.disabled===true);
  const data=()=>page.evaluate(()=>{const s=MetaRuntime.getState();return {s:s.season,stock:s.passStock,skins:MetaRuntime.ownedPassSkins(),currencies:s.currencies};});
+ await page.clock.setFixedTime(new Date('2026-12-03T10:00:00Z'));
  await page.waitForFunction(()=>!document.querySelector('#meta-center')?.open&&!history.state?.metaUI);
  await page.evaluate(()=>{
   const r=EndlessOperations.transactMeta('qa:100-tier-pass','disposable pass fixture',d=>{
-   d.season={format:3,period:MetaModel.seasonPeriod(),xp:24,claimed:0,premiumClaimed:0,premiumUnlocked:false,legacyFreeCarry:0,legacyPremiumCarry:0};
+   d.season={format:4,period:MetaModel.seasonPeriod(),closed:false,xp:24,claimed:0,premiumClaimed:0,premiumUnlocked:false,legacyFreeCarry:0,legacyPremiumCarry:0};
    d.passSkins=[];return {ok:true};
   });
   if(!r.ok)throw new Error(r.message);
@@ -15,8 +16,10 @@ async function verifySeasonPass(page){
  await page.locator('#mode-menu-season-pass').tap();
  await pass.locator('.meta-season-page').waitFor();
  assert.equal(await pass.locator('.meta-season-row').count(),2);
+ assert.equal(await pass.locator('.meta-season-copy strong').textContent(),'Sezon 1');
+ assert.match(await pass.locator('[data-pass-calendar]').textContent(),/Önizleme.*başlangıç tarihi duyurulmadı/);
  assert.equal(await pass.locator('[data-track="free"] [data-tier]').count(),100);
- assert.equal(await pass.locator('[data-track="free"] [data-reward="true"]').count(),30);
+ assert.equal(await pass.locator('[data-track="free"] [data-reward="true"]').count(),33);
  assert.equal(await pass.locator('[data-track="premium"] [data-reward="true"]').count(),100);
  assert.equal(await pass.locator('[data-track="premium"] [data-status="passLock"]').count(),100);
  assert.deepEqual(await pass.locator('[data-track="premium"] [data-pass-set]').evaluateAll(cells=>cells.map(c=>[Number(c.dataset.tier),c.querySelectorAll('[data-pass-cosmetic]').length])),[[30,3],[60,3],[100,3]]);
@@ -33,7 +36,7 @@ async function verifySeasonPass(page){
  const before=await data();
  await pass.getByRole('button',{name:'Sezon ödülü',exact:true}).tap();
  const preview=page.locator('#meta-overlay[open].meta-season-preview');
- assert.match(await preview.innerText(),/30 \/ 100/);
+ assert.match(await preview.innerText(),/33 \/ 100/);
  assert.match(await preview.innerText(),/100 \/ 100/);
  assert.match(await preview.innerText(),/satışta değil/);
  assert.equal(await preview.locator('button').count(),2,'preview has only Done and close');
@@ -59,8 +62,8 @@ async function verifySeasonPass(page){
  assert.equal(final.s.claimed,100);assert.equal(final.s.premiumClaimed,100);
  assert.deepEqual(final.skins,await page.evaluate(()=>MetaConfig.season.cosmetics.map(c=>c.id)));
  assert.equal(await pass.locator('[data-equip-pass-set]').count(),3);
- assert.deepEqual(final.currencies,{...before.currencies,parca:before.currencies.parca+287,kristal:before.currencies.kristal+355});
- assert.equal(final.stock.crate,8);assert.equal(final.stock.boost,5);
+ assert.deepEqual(final.currencies,{...before.currencies,parca:before.currencies.parca+287,kristal:before.currencies.kristal+380});
+ assert.equal(final.stock.crate,9);assert.equal(final.stock.boost,6);
  await pass.locator('.meta-close').tap();
  await page.waitForFunction(()=>!document.querySelector('#meta-center')?.open&&!history.state?.metaUI);
  await page.reload();await page.waitForFunction(()=>window.MetaRuntime&&window.MetaUI);

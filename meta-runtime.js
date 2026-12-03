@@ -37,9 +37,18 @@ function action(name,args={}){
  case 'starterProtocol':return change(name,'starter-protocol',d=>M.claimStarterProtocol(d,args.id,legacy().cleared));
  case 'daily':return change(name,'daily:'+M.localDay(now),d=>M.claimDaily(d,now));
  case 'offline':return change(name,'offline:'+s.offline.activeAt,d=>{const r=M.claimOffline(d);if(r.ok)d.offline.lastClaimId='offline:'+s.offline.activeAt;return r;});
+ case 'seasonSync':{
+  if(!M.needsSeasonSync(s,now)&&!M.seasonSummary(s,now).carryReady)return {ok:true,unchanged:true};
+  return change(name,null,d=>{M.rollSeason(d,now);M.settlePassCarry(d);return {ok:true};});
+ }
  case 'seasonClaim':{
   const period=M.seasonPeriod(now);
-  if((args.period!==undefined&&args.period!==period)||s.season.period!==period)return {ok:false,message:'Sezon değişti. Yeni sezonu kontrol et.'};
+  if((args.period!==undefined&&args.period!==period)||s.season.period!==period){
+   action('seasonSync');
+   return {ok:false,message:'Sezon değişti. Yeni sezonu kontrol et.'};
+  }
+  const summary=M.seasonSummary(s,now);
+  if(summary.carryReady&&!summary.ready&&!summary.skins.length)return action('seasonSync');
   const style=s.passSkins?.length||0;
   return change(name,'season-v4:'+period+':'+Math.floor(s.season.xp/C.season.xpPerTier)+':'+s.season.premiumUnlocked+':'+style,d=>M.claimSeason(d,now));
  }
@@ -64,7 +73,7 @@ function action(name,args={}){
 function prepare(){
  if(!allowed()||preparing||(ready&&owner()===lastOwner))return;
  preparing=true;lastOwner=owner();cooldowns={};barrier=0;barrierTime=0;
- const r=change('session',null,d=>{if(!d.fxInitialized){d.fx={...legacyFx};d.fxInitialized=true;}M.rollSeason(d,Date.now());M.touchReturn(d);M.accrueOffline(d,Date.now(),legacy().cleared);return {ok:true};});
+ const r=change('session',null,d=>{if(!d.fxInitialized){d.fx={...legacyFx};d.fxInitialized=true;}M.rollSeason(d,Date.now());M.settlePassCarry(d);M.touchReturn(d);M.accrueOffline(d,Date.now(),legacy().cleared);return {ok:true};});
  if(r.ok){
   applyFxPreferences();
   // Rewards still auto-credit as before. Report welcome items on the radio,
@@ -100,8 +109,7 @@ function wave(waveNumber,bossWon=false){
   d.progress.waves++;if(bossWon===true)d.progress.bosses++;
   d.currencies.kristal+=C.waveRewards.kristal;d.currencies.kredi=(BigInt(d.currencies.kredi)+BigInt(C.waveRewards.kredi)).toString();
   const salvage=M.claimFirstDuelSignal(d,waveNumber,bossWon);
-  M.rollSeason(d,Date.now());
-  d.season.xp+=C.waveRewards.xp;d.offline.cleared=legacy().cleared;
+  M.addSeasonXp(d,C.waveRewards.xp,Date.now());d.offline.cleared=legacy().cleared;
   d.offline.activeAt=Math.max(d.offline.activeAt,Date.now());d.returnEvent.lastSeenAt=Math.max(d.returnEvent.lastSeenAt,Date.now());return {ok:true,salvage};
  });
 }
@@ -119,10 +127,19 @@ function compareWeapon(id) {
  const active=m.archive.equippedWeapon,current=M.arsenalDamage(m),newGear=M.arsenalDamage(m,id);
  // The collection bonus stays owned either way; only the equipped contribution changes.
  const diff=newGear.equipped-current.equipped;
+ const currentAttachment=M.weaponAttachment(m,active),nextAttachment=M.weaponAttachment(m,id);
+ const attachmentStats=[];
+ for(const stat of new Set([currentAttachment?.stat,nextAttachment?.stat])){
+  if(!stat)continue;
+  const getter=stat==='range'?getTowerRange:stat==='speed'?getTowerFireRate:getTowerMaxHp;
+  const currentAmount=currentAttachment?.stat===stat?currentAttachment.amount:0;
+  const nextAmount=nextAttachment?.stat===stat?nextAttachment.amount:0;
+  attachmentStats.push({stat,before:getter(),after:getter(undefined,nextAmount-currentAmount)});
+ }
  return {id,active,activeName:C.equipment.find(item=>item.id===active)?.name||'',
   name:target.name,currentDamage:getTowerDamage(),nextDamage:getTowerDamage(undefined,diff),
   currentBonus:current.equipped,nextBonus:newGear.equipped,delta:diff,
-  currentAttachment:M.weaponAttachment(m,active),nextAttachment:M.weaponAttachment(m,id)};
+  currentAttachment,nextAttachment,attachmentStats};
 }
 function useSkill(slot,automatic=false){
  if(!allowed()||typeof isPaused==='undefined'||isPaused||isDefeated)return {ok:false,message:'Protokol için aktif savaş gerekli.'};
@@ -159,7 +176,7 @@ function seen(){
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden)hiddenCheckpointOwner=null;
  if(!ready||!allowed())return;
- if(document.hidden)seen();else {change('resume',null,d=>{M.rollSeason(d,Date.now());M.touchReturn(d);M.accrueOffline(d,Date.now(),legacy().cleared);return {ok:true};});action('daily');window.MetaUI?.refresh();}
+ if(document.hidden)seen();else {change('resume',null,d=>{M.rollSeason(d,Date.now());M.settlePassCarry(d);M.touchReturn(d);M.accrueOffline(d,Date.now(),legacy().cleared);return {ok:true};});action('daily');window.MetaUI?.refresh();}
 });
 window.addEventListener('pagehide',seen);
 window.MetaRuntime=Object.freeze({getState:()=>JSON.parse(JSON.stringify(state())),getLegacy:()=>JSON.parse(JSON.stringify(legacy())),passGold, inEndlessBattle,prepare,action,ownedPassSkins:()=>[...(state().passSkins||[])],ownsPassCosmetic:id=>state().passSkins?.includes(id)===true,creditCost,route,eventBriefing:()=>window.EndlessOperations.eventBriefing(),startEvent,wave,bonus,compareWeapon,useSkill,tick,absorb,cooldown:slot=>cooldowns[state().archive.skillSlots[slot]]||0,pending:()=>[]});

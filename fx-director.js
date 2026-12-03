@@ -322,8 +322,10 @@
         dropPool = createPool('drop');
         on('enemyKill', payload => {
             recordKill();
-            reward('gold', payload.gold, payload.x, payload.y, payload.boss);
-            reward('crystal', payload.crystals || 0, payload.x, payload.y, payload.boss);
+            if (!payload.receiptOnly) {
+                reward('gold', payload.gold, payload.x, payload.y, payload.boss);
+                reward('crystal', payload.crystals || 0, payload.x, payload.y, payload.boss);
+            }
             if (payload.boss) impact(true, payload);
         });
         on('critical', () => impact(false));

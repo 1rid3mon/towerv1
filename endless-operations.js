@@ -317,7 +317,8 @@
                 const bucket=state[period], count=Math.min(target,bucket[stat]||0), claim='claimed_'+stat;
                 card(label, ({daily:'Günlük',weekly:'Haftalık',career:'Gelişim'})[period]+' · '+count+'/'+target, 'task');
                 const progress=document.createElement('progress');progress.max=target;progress.value=count;progress.setAttribute('aria-label',label);content.lastElementChild.append(progress);
-                button(bucket[claim]?'Alındı':xp+' sezon XP al',()=>{if(bucket[claim]||(bucket[stat]||0)<target)return;bucket[claim]=true;state.xp+=xp;if(state.meta)state.meta.season.xp+=xp;},count<target||!!bucket[claim]);
+                const paused=!!state.meta&&window.MetaModel?.seasonCalendar()?.phase==='between';
+                button(bucket[claim]?'Alındı':paused?'Sezon kapalı':xp+' sezon XP al',()=>{if(bucket[claim]||(bucket[stat]||0)<target)return;if(state.meta&&!window.MetaModel.addSeasonXp(state.meta,xp))return;bucket[claim]=true;state.xp+=xp;},count<target||!!bucket[claim]||paused);
             }
             const back=document.createElement('button');back.type='button';back.textContent='Savaşa dön';
             back.onclick=()=>panel.close();content.append(back);

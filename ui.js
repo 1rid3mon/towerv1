@@ -158,10 +158,15 @@ function renderBattleMoment(kind, data) {
     root.dataset.kind = kind;
     const sectorClear = kind === 'clear' && data.sector;
     root.dataset.sectorClear = String(Boolean(sectorClear));
+    const sectorAdvance = sectorClear && data.nextSector;
+    const language = getGameLanguage();
+    const reducedMotion = Boolean(window.Fx?.settings?.().reduced || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    root.querySelector('.battle-sector-route')?.remove();
+    root.dataset.sectorRoute = sectorAdvance ? data.nextSector.boss : '';
     const duelVictory = kind === 'clear' && typeof data.duelVictory === 'string' && data.duelVictory.trim();
     root.dataset.duelVictory = String(Boolean(duelVictory));
     root.dataset.nextWave = kind === 'clear' && data.nextWave ? String(data.nextWave) : '';
-    root.dataset.reduced = String(Boolean(window.Fx?.settings?.().reduced));
+    root.dataset.reduced = String(reducedMotion);
     root.dataset.bossType = kind === 'boss' ? String(data.subtype || 'default') : '';
     root.dataset.duelOpening = String(kind === 'boss' && typeof isEndlessBossDuel === 'function' && isEndlessBossDuel());
     rewards.replaceChildren();
@@ -187,7 +192,41 @@ function renderBattleMoment(kind, data) {
         if (Number(data.crystals) > 0) addBattleReward('KRİSTAL', Number(data.crystals));
         playBattleCue('bossKill');
     } else if (kind === 'clear') {
-        if (duelVictory) {
+        if (sectorAdvance) {
+            const copy = {
+                tr:['HAT GÜVENDE','SEKTÖR GEÇİLDİ','Sektör','Dalga','PARÇA','ALTIN','KRİSTAL','SİNYAL KRİSTALİ'],
+                en:['LINE SECURED','SECTOR CLEARED','Sector','Wave','PARTS','GOLD','CRYSTALS','SIGNAL CRYSTALS'],
+                de:['LINIE GESICHERT','SEKTOR GESCHAFFT','Sektor','Welle','TEILE','GOLD','KRISTALLE','SIGNALKRISTALLE'],
+                es:['LÍNEA ASEGURADA','SECTOR SUPERADO','Sector','Oleada','PIEZAS','ORO','CRISTALES','CRISTALES DE SEÑAL']
+            }[language] || ['LINE SECURED','SECTOR CLEARED','Sector','Wave','PARTS','GOLD','CRYSTALS','SIGNAL CRYSTALS'];
+            kicker.textContent = copy[0] + (duelVictory ? ' · ' + duelVictory : '');
+            title.textContent = copy[1];
+            subtitle.textContent = copy[3] + ' ' + data.nextWave;
+            const route = document.createElement('div');
+            route.className = 'battle-sector-route';
+            [data.sector,data.nextSector].forEach((sector,i) => {
+                if (i) {
+                    const link = document.createElement('span');
+                    link.className = 'battle-sector-link';
+                    link.setAttribute('aria-hidden','true');
+                    route.appendChild(link);
+                }
+                const node = document.createElement('div');
+                node.className = 'battle-sector-node ' + (i ? 'is-next' : 'is-cleared');
+                const marker = document.createElement('span');
+                marker.textContent = copy[2] + ' ' + sector.sector;
+                const name = document.createElement('strong');
+                name.textContent = window.EndlessSectors?.label(sector,language) || sector.name;
+                node.append(marker,name);
+                route.appendChild(node);
+            });
+            subtitle.before(route);
+            if (data.sectorReward?.parts) addBattleReward(copy[4],data.sectorReward.parts,false);
+            else if (data.sectorReward?.item) addBattleReward(data.sectorReward.item);
+            if (Number(data.signalCrystals) > 0) addBattleReward(copy[7],Number(data.signalCrystals),false);
+            if (Number(data.gold) > 0) addBattleReward(copy[5],Number(data.gold),false);
+            if (Number(data.crystals) > 0) addBattleReward(copy[6],Number(data.crystals),false);
+        } else if (duelVictory) {
             const wording = {
                 tr: ['DÜELLO ZAFERİ', 'BOSS YENİLDİ', n => 'SEKTÖR ' + n + ' GEÇİLDİ', n => 'Sırada dalga ' + n, 'PARÇA'],
                 en: ['DUEL VICTORY', 'BOSS DEFEATED', n => 'SECTOR ' + n + ' CLEARED', n => 'Next: wave ' + n, 'PARTS'],
@@ -207,14 +246,6 @@ function renderBattleMoment(kind, data) {
             }
             if (data.sectorReward?.parts) addBattleReward(wording[4], data.sectorReward.parts);
             else if (data.sectorReward?.item) addBattleReward(data.sectorReward.item);
-        } else if (sectorClear) {
-            kicker.textContent = window.EndlessSectors?.label(data.sector,getGameLanguage()) || data.sector.name;
-            title.textContent = 'SEKTÖR ' + data.sector.sector + ' GEÇİLDİ';
-            subtitle.textContent = 'Sırada: ' + (window.EndlessSectors?.label(data.nextSector,getGameLanguage()) || data.nextSector.name) + ' · Sektör ' + data.nextSector.sector;
-            if (data.sectorReward) {
-                if (data.sectorReward.parts) addBattleReward('PARÇA', data.sectorReward.parts);
-                else addBattleReward(data.sectorReward.item);
-            }
         } else {
             kicker.textContent = 'BÖLGE GÜVENDE  /  DALGA TAMAMLANDI';
             title.textContent = 'DALGA ' + String(Math.max(1, Number(data.wave) || 1)).padStart(2, '0') + ' TEMİZLENDİ';
@@ -234,8 +265,8 @@ function renderBattleMoment(kind, data) {
                 subtitle.textContent = 'Savunma hattı ayakta. Sonraki temas için sistemler hazırlanıyor.';
             }
         }
-        if (Number(data.gold) > 0) addBattleReward('ALTIN', Number(data.gold));
-        if (Number(data.crystals) > 0) addBattleReward('KRİSTAL', Number(data.crystals));
+        if (!sectorAdvance && Number(data.gold) > 0) addBattleReward('ALTIN', Number(data.gold));
+        if (!sectorAdvance && Number(data.crystals) > 0) addBattleReward('KRİSTAL', Number(data.crystals));
         playBattleCue(duelVictory ? 'bossKill' : sectorClear || Number(data.crystals) > 0 ? 'reward' : 'clear');
     } else {
         const wave = Math.max(1, Number(data.wave) || 1);
@@ -263,7 +294,7 @@ function renderBattleMoment(kind, data) {
     }, duration);
 }
 
-function addBattleReward(label, amount = null) {
+function addBattleReward(label, amount = null, countUp = true) {
     const rewards = document.getElementById('battle-rewards');
     if (!rewards) return;
     const chip = document.createElement('span');
@@ -280,7 +311,7 @@ function addBattleReward(label, amount = null) {
     chip.setAttribute('aria-label', finalText);
     const reducedMotion = window.Fx?.settings?.().reduced ||
         (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    if (reducedMotion || typeof requestAnimationFrame !== 'function') {
+    if (!countUp || reducedMotion || typeof requestAnimationFrame !== 'function') {
         chip.textContent = finalText;
         return;
     }
@@ -647,7 +678,7 @@ function renderCompanionStars(starCount) {
 }
 
 // Existing companions stay active, but new field recruits are late-sector progression.
-const COMPANION_RECRUIT_AFTER_WAVE = 40;
+const COMPANION_RECRUIT_AFTER_WAVE = 35;
 function isCompanionRecruitmentOpen(state = game) {
     return (Number(state?.highestWave) || 1) > COMPANION_RECRUIT_AFTER_WAVE;
 }
@@ -681,11 +712,11 @@ function buildCompanionsUI() {
     intro.append(make('h3',l[0]),make('p',l[1]),make('strong',num.format(wallet)+' ◆ '+l[2],'companion-console-wallet'));
     const recruitmentOpen = isCompanionRecruitmentOpen();
     const recruitCopy = ({
-        tr:['Yeni yoldaş alımı 40. dalga boss’undan sonra açılır. Açılmış yoldaşların kalır.','40. dalgadan sonra'],
-        en:['Recruiting companions unlocks after the wave 40 boss. Already unlocked companions stay.','After wave 40'],
-        de:['Neue Begleiter gibt es nach dem Boss in Welle 40. Freigeschaltete Begleiter bleiben.','Nach Welle 40'],
-        es:['Recluta compañeros tras vencer al jefe de la oleada 40. Conservas los ya desbloqueados.','Tras la oleada 40']
-    })[lang] || ['Recruiting unlocks after the wave 40 boss.','After wave 40'];
+        tr:['Yeni yoldaş alımı 35. dalga boss’undan sonra açılır. Açılmış yoldaşların kalır.','35. dalgadan sonra'],
+        en:['Recruiting companions unlocks after the wave 35 boss. Already unlocked companions stay.','After wave 35'],
+        de:['Neue Begleiter gibt es nach dem Boss in Welle 35. Freigeschaltete Begleiter bleiben.','Nach Welle 35'],
+        es:['Recluta compañeros tras vencer al jefe de la oleada 35. Conservas los ya desbloqueados.','Tras la oleada 35']
+    })[lang] || ['Recruiting unlocks after the wave 35 boss.','After wave 35'];
     if (!recruitmentOpen) intro.append(make('p',recruitCopy[0],'companion-console-gate'));
     const cards = [intro];
     const roleKeys = ['laserDrone','frostOrb','missileBot','repairDrone','plasmaSatellite'];
@@ -729,11 +760,11 @@ function buildCompanionsUI() {
         if (!max) comparison.append(make('dt',l[6]+' · '+(star+1)+'★'),make('dd',effect(key,def,star+1)));
         if (key === 'plasmaSatellite') {
             const [heading, cap] = ({
-                tr:['205+ dalga boss’ları','Ek can hasarı: en çok ışın hasarının %85’i.'],
-                en:['Wave 205+ bosses','Bonus up to 85% of beam damage.'],
-                de:['Bosse ab Welle 205','Bonus bis 85 % des Strahlschadens.'],
-                es:['Jefes de oleada 205+','Bono de hasta el 85 % del daño del rayo.']
-            })[lang] || ['Wave 205+ bosses','Bonus up to 85% of beam damage.'];
+                tr:['35+ dalga boss’ları','Ek can hasarı: en çok ışın hasarının %85’i.'],
+                en:['Wave 35+ bosses','Bonus up to 85% of beam damage.'],
+                de:['Bosse ab Welle 35','Bonus bis 85 % des Strahlschadens.'],
+                es:['Jefes de oleada 35+','Bono de hasta el 85 % del daño del rayo.']
+            })[lang] || ['Wave 35+ bosses','Bonus up to 85% of beam damage.'];
             comparison.append(make('dt',heading), make('dd',cap));
         }
         const footer = make('footer',undefined,'companion-console-action');
@@ -957,8 +988,8 @@ function activeOwnedTheme(){
 function cosmeticName(def){
     return def.localizedNames?.[getGameLanguage()]||localizeGameContent(def.name);
 }
-function equipPassSet(tier){
-    const cosmetics=window.MetaConfig?.season.cosmetics.filter(c=>c.track==='premium'&&c.tier===tier)||[];
+function equipPassSet(tier,season=window.MetaModel?.seasonPeriod()){
+    const cosmetics=window.MetaModel?.seasonCosmetics(season).filter(c=>c.track==='premium'&&c.tier===tier)||[];
     if(cosmetics.length!==3||cosmetics.some(c=>!ownsPassCosmetic(c.id)))return false;
     const ids=Object.fromEntries(cosmetics.map(c=>[c.kind,c.id]));
     if(!canSelectTheme(ids.theme)||!hasTowerSkin(ids.tower)||!hasCompanionSkin(ids.companion))return false;
@@ -973,8 +1004,9 @@ function equipPassSet(tier){
 function seasonSkinLock(skin){
     if(!skin.passOnly)return 'KİLİTLİ';
     const scope={tr:['Ücretsiz Pass','Premium Pass'],en:['Free Pass','Premium Pass'],de:['Gratis-Pass','Premium-Pass'],es:['Pase gratuito','Pase prémium']};
-    const labels=scope[getGameLanguage()]||scope.tr;
-    return labels[skin.passTrack==='premium'?1:0]+(skin.passTier?' · '+skin.passTier:'');
+    const locale=getGameLanguage(),labels=scope[locale]||scope.tr;
+    const seasonName={tr:'Sezon',en:'Season',de:'Saison',es:'Temporada'}[locale]||'Sezon';
+    return labels[skin.passTrack==='premium'?1:0]+(skin.passTier?' · '+skin.passTier:'')+' · '+seasonName+' '+(skin.passSeason||1);
 }
 function updateLootboxCollectionCounters() {
     if (typeof game === 'undefined') return;

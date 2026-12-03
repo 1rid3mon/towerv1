@@ -48,12 +48,13 @@ function card(parent,name,description){const e=el('article',null,'meta-card');e.
 function progress(parent,value,max,label){const p=el('progress');p.max=max||1;p.value=value||0;p.setAttribute('aria-label',label);parent.append(p);}
 function remaining(end){const minutes=Math.max(0,Math.ceil((end-Date.now())/60000));return Math.floor(minutes/1440)+t('days')+' '+Math.floor(minutes%1440/60)+t('hours')+' '+minutes%60+t('minutes');}
 function action(name,args={}){if(!R()?.action){notify(t('unavailable'));return {ok:false};}try{
- const priorOwned=(name==='summon'||name==='seasonCrate')?Object.entries(state().archive?.[name==='seasonCrate'||args.type==='equipment'?'equipment':'skills']||{}).filter(([,record])=>record.level>0).map(([id])=>id):null;
+ const priorOwned=(name==='summon'||name==='seasonCrate')?Object.entries(state().archive?.[name==='seasonCrate'||args.type==='equipment'?'equipment':'skills']||{}).filter(([,record])=>record.level>0).map(([id,record])=>[id,record.copies||0]):null;
  const result=R().action(name,args);if(result?.then){notify(t('failed'));return {ok:false};}refresh();if(result?.message)notify(result.message);else if(!result?.ok)notify(t('failed'));if(result?.ok&&name==='fuse'){body.classList.add('meta-fusion-success');setTimeout(()=>body.classList.remove('meta-fusion-success'),300);}if(result?.ok&&['seasonClaim','offline','returnClaim'].includes(name)){flyRewards(lastActionRect);wallet.classList.add('meta-wallet-reward');setTimeout(()=>wallet.classList.remove('meta-wallet-reward'),600);}if(result?.ok&&(name==='summon'||name==='seasonCrate'))showResults(result.results||result.items||[],name==='seasonCrate'?'equipment':args.type,priorOwned,result.cost);return result;}catch(error){console.error('Meta action',error);notify(t('failed'));return {ok:false};}}
 function push(layer){history.pushState({...history.state,metaUI:layer,metaSerial:++historySerial},'');}
 function unwind(layer){if(history.state?.metaUI===layer){suppressPop++;history.back();}}
 function mount(){if(dialog||!document.body)return;dialog=el('dialog');dialog.id='meta-center';dialog.setAttribute('aria-labelledby','meta-title');const header=el('header',null,'meta-header');title=el('h2',t('title'));title.id='meta-title';wallet=el('div',null,'meta-wallet');const closeBtn=button('×',close,'meta-close');closeBtn.setAttribute('aria-label',t('close'));header.append(title,wallet,closeBtn);nav=el('nav',null,'meta-nav');nav.setAttribute('aria-label',t('menu'));body=el('div',null,'meta-body');footer=el('footer',null,'meta-footer');const layout=el('div',null,'meta-layout'),main=el('div',null,'meta-main');main.append(body,footer);layout.append(nav,main);dialog.append(header,layout);overlay=el('dialog');overlay.id='meta-overlay';overlay.setAttribute('aria-labelledby','meta-overlay-title');const toast=el('div');toast.id='meta-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');document.body.append(dialog,overlay,toast);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});overlay.addEventListener('cancel',e=>{e.preventDefault();closeOverlay();});dialog.addEventListener('close',()=>{document.body.style.overflow=oldOverflow;document.dispatchEvent(new Event('meta-dialog-closed'));});window.addEventListener('popstate',()=>{if(suppressPop){suppressPop--;return;}if(overlay.open)overlay.close();else if(dialog.open)dialog.close();});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});}
 function open(next='menu'){mount();if(!dialog)return;if(next==='notice'&&!window.MetaNotices?.length)return;
+ if(next==='season')R()?.action('seasonSync');
  if(next==='camp'&&(!dialog.open||view!=='camp')){
   lastCampClaim=0;
   if(document.body.dataset.gameMode==='endless'&&document.getElementById('mode-main-menu')?.classList.contains('menu-hidden')&&typeof saveGame==='function')saveGame(true);
@@ -100,12 +101,26 @@ function weaponPreview(comp,locale,compact=false){
   endpoints.append(endpoint);
  }
  compare.append(endpoints);
+ if(comp.attachmentStats?.length){
+  const stats=el('dl',null,'loadout-stat-ledger');
+  for(const {stat,before,after} of comp.attachmentStats){
+   const row=el('div',null,'loadout-stat-row'),value=el('dd');
+   const format=new Intl.NumberFormat(locale,{maximumFractionDigits:stat==='hp'?0:2});
+   const unit=stat==='speed'?' / '+({tr:'sn',en:'s',de:'s',es:'s'}[locale]||'s'):'';
+   const from=el('span',format.format(before)+unit),to=el('strong',format.format(after)+unit);
+   from.dataset.statValue='before';to.dataset.statValue='after';
+   row.dataset.loadoutStat=stat;
+   value.append(from,el('span',' → '),to);
+   row.append(el('dt',attachmentName(stat,locale)),value);stats.append(row);
+  }
+  compare.append(stats);
+ }
  if(!compact)compare.append(el('p',loadoutWords(locale)[6],'loadout-note'));
  return compare;
 }
 function showResults(results,kind,priorOwned,cost){
  const skillMode=kind==='skill'||kind==='skills',group=skillMode?'skills':'equipment';
- const catalog=C()[group]||[],known=new Set(priorOwned||[]),received=state().archive?.[group]||{};
+ const catalog=C()[group]||[],known=new Map(priorOwned||[]),received=state().archive?.[group]||{};
  const locale=typeof getGameLanguage==='function'?getGameLanguage():'tr';
  const copy=({
   tr:['TESLİMAT AÇILDI','Yeni','Kopya','Birleştirmeye hazır','Arşivde incele','Takmak için Arşivde incele','Yeterli kopya olduğunda Arşivde birleştir','Harcanan'],
@@ -118,7 +133,8 @@ function showResults(results,kind,priorOwned,cost){
  for(const result of results){
   const id=typeof result==='string'?result:result?.id,item=catalog.find(x=>x.id===id);
   if(!item)continue;
-  const isNew=!known.has(id);known.add(id);
+  const isNew=!known.has(id),copiesBefore=known.get(id)||0,copiesAfter=copiesBefore+(isNew?0:1);
+  known.set(id,copiesAfter);
   rendered.push({item,isNew});
   const c=el('article',null,'meta-result');
   c.dataset.itemId=id;c.dataset.result=isNew?'new':'duplicate';
@@ -126,6 +142,17 @@ function showResults(results,kind,priorOwned,cost){
   c.style.setProperty('--reveal-delay',(rendered.length*32+75)+'ms');
   c.append(el('span',isNew?copy[1]:'+1 '+copy[2],'meta-crate-state'),glyph(item,kind),el('strong',item.name),
     el('p',C().rarities?.[item.rarity]?.name||''));
+  if(!isNew){
+   const emit=({
+    tr:['Kopya stoku','Birleştirmek için'],en:['Copy stock','Required to fuse'],
+    de:['Kopienbestand','Zum Kombinieren nötig'],es:['Copias guardadas','Necesarias para fusionar']
+   })[locale]||['Copy stock','Required to fuse'];
+   const maxed=received[id]?.level>=C().fusion?.maxLevel;
+   const count=el('span',n(copiesBefore)+' → '+n(copiesAfter)+(maxed?'':' / '+n(item.fuseCopies)),'meta-crate-copy-count');
+   count.dataset.copyBefore=String(copiesBefore);count.dataset.copyAfter=String(copiesAfter);
+   count.setAttribute('aria-label',emit[0]+': '+n(copiesBefore)+' → '+n(copiesAfter)+(maxed?'':'. '+emit[1]+': '+n(item.fuseCopies)));
+   c.append(count);
+  }
   grid.append(c);
  }
  const newly=rendered.filter(r=>r.isNew).length;
@@ -585,8 +612,19 @@ function passRewardBreakdown(summary,words,rw,sets,number){
  if(summary.skins.length)line.push(number(summary.skins.length)+' '+sets.count);
  return line.join(' + ');
 }
-const passSetStyle={ash:{index:0,accent:'#f58c73'},frost:{index:1,accent:'#8bdbd8'},horizon:{index:2,accent:'#edc478'}};
-function passSetName(c,sets){return sets.name[passSetStyle[c.set].index];}
+const passSetStyle={ash:{index:0,accent:'#f58c73'},frost:{index:1,accent:'#8bdbd8'},horizon:{index:2,accent:'#edc478'},salt:{accent:'#f0d7b2'},gully:{accent:'#a8ab73'},zenith:{accent:'#d996a8'}};
+const passCalendarWords={
+ tr:{season:'Sezon',end:'Bitiş',days:'gün kaldı',carry:'Önceki sezonun kalan ödülleri',preview:'Önizleme · başlangıç tarihi duyurulmadı',between:'Yeni sezon henüz başlamadı',late:'Son günler'},
+ en:{season:'Season',end:'Ends',days:'days left',carry:'Rewards remaining from last season',preview:'Preview · start date not announced',between:'The new season has not started',late:'Final days'},
+ de:{season:'Saison',end:'Ende',days:'Tage verbleiben',carry:'Ausstehende Belohnungen der letzten Saison',preview:'Vorschau · Startdatum noch offen',between:'Die neue Saison hat noch nicht begonnen',late:'Letzte Tage'},
+ es:{season:'Temporada',end:'Termina',days:'días restantes',carry:'Recompensas pendientes de la última temporada',preview:'Vista previa · fecha de inicio sin anunciar',between:'La próxima temporada aún no ha comenzado',late:'Últimos días'}
+};
+function passSetName(c,sets){
+ const index=passSetStyle[c.set]?.index;
+ if(index!==undefined)return sets.name[index];
+ const theme=THEME_DEFS['pass_theme_'+c.set];
+ return theme?cosmeticName(theme):c.id;
+}
 function passCosmeticLabel(c,words){
  const lookup=c.kind==='theme'?(typeof THEME_DEFS!=='undefined'&&THEME_DEFS):c.kind==='companion'?(typeof COMPANION_SKIN_DATABASE!=='undefined'&&COMPANION_SKIN_DATABASE):(typeof SKIN_DATABASE!=='undefined'&&SKIN_DATABASE);
  const def=lookup?.[c.id];
@@ -622,47 +660,52 @@ function passInfo(m,now=Date.now()){
  const summary=window.MetaModel.seasonSummary(m,now),s=summary.season,tier=summary.level,full=tier>=config.tiers;
  const step=full?config.xpPerTier:s.xp%config.xpPerTier;
  const number=value=>new Intl.NumberFormat(language).format(value||0);
- return {config,words,rw:passRewardWords[language]||passRewardWords.tr,sets:passSetWords[language]||passSetWords.tr,summary,s,tier,full,step,number};
+ return {config,words,calendar:passCalendarWords[language]||passCalendarWords.tr,language,rw:passRewardWords[language]||passRewardWords.tr,sets:passSetWords[language]||passSetWords.tr,summary,s,tier,full,step,number};
 }
 function showSeasonPreview(){
  mount();if(overlay.open)return;
- const {words,sets,config,summary,number}=passInfo(state());
+ const {words,sets,config,summary,number,calendar}=passInfo(state());
  const reward=el('article',null,'meta-season-feature');
- reward.append(itemArt('part','#e6b578','meta-season-emblem meta-painted-item'),el('h3',words.title+' · '+number(config.tiers)));
- const table=el('dl',null,'meta-pass-preview-facts'),free=Object.keys(config.legacyFreeParts).length;
+ reward.append(itemArt('part','#e6b578','meta-season-emblem meta-painted-item'),el('h3',calendar.season+' '+number(summary.season.period)+' · '+number(config.tiers)));
+ const table=el('dl',null,'meta-pass-preview-facts'),free=Object.keys(config.legacyFreeParts).length+config.extraFreeTiers.length;
  for(const track of ['free','premium']){
-  const cell=el('div'),rewards=config.cosmetics.filter(c=>c.track===track&&(track==='free'||c.kind==='theme'));
+  const cell=el('div'),rewards=summary.cosmetics.filter(c=>c.track===track&&(track==='free'||c.kind==='theme'));
   const count=track==='free'?free:config.tiers;
   cell.append(el('dt',words[track]),el('dd',number(count)+' / '+number(config.tiers)+' '+words.earned));
   for(const reward of rewards)cell.append(el('dd',words.tier+' '+reward.tier+' · '+(reward.set?passSetName(reward,sets):passCosmeticLabel(reward,words))));
   table.append(cell);
  }
- reward.append(table,el('p',summary.season.premiumUnlocked?words.active:words.noCheckout,'meta-pass-notice'));
+ if(summary.valid)reward.append(table);
+ reward.append(el('p',summary.season.premiumUnlocked?words.active:words.noCheckout,'meta-pass-notice'));
  popup(words.rewards,reward,[button(words.view,closeOverlay,'meta-primary')]);
  overlay.classList.add('meta-season-preview');
 }
 function renderSeason(m){
- const {config,s,words,rw,sets,summary,tier,full,step,number}=passInfo(m);
+ const {config,s,words,rw,sets,summary,tier,full,step,number,calendar,language}=passInfo(m);
  const header=el('section',null,'meta-season-summary'),copy=el('div',null,'meta-season-copy'),next=el('div',null,'meta-season-next');
  body.classList.add('meta-season-page');
- copy.append(el('strong',words.title),el('span',words.tier+' '+tier+' / '+config.tiers));
+ const end=summary.endsAt?new Intl.DateTimeFormat(language,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(summary.endsAt):'';
+ const date=el('small',end?(summary.daysLeft<=7?calendar.late+' · ':'')+calendar.end+' '+end+' · '+number(summary.daysLeft)+' '+calendar.days:summary.phase==='preview'?calendar.preview:calendar.between);
+ date.dataset.passCalendar='';date.dataset.period=String(s.period);date.dataset.days=String(summary.daysLeft);date.dataset.phase=summary.phase;
+ date.style.cssText='font-size:11px;color:#f1e4cb;line-height:1.2';
+ copy.append(el('strong',calendar.season+' '+number(s.period)),el('span',words.tier+' '+tier+' / '+config.tiers),date);
  const nextTier=el('strong',full?words.done:words.next+' · '+words.tier+' '+(tier+1));
  const remaining=el('small',full?number(config.tiers)+' / '+number(config.tiers):number(step)+' / '+number(config.xpPerTier)+' XP · '+number(config.xpPerTier-step)+' '+words.needed);
  remaining.dataset.passXp='';
  next.append(nextTier,remaining);
- header.append(itemArt('part','#e6b578'),copy,next);
- progress(header,step,config.xpPerTier,words.current);
+ header.append(itemArt('part','#e6b578'),copy);
+ if(summary.valid){header.append(next);progress(header,step,config.xpPerTier,words.current);}
  body.append(header);
- for(const {track,claimed,unlocked} of summary.tracks){
+ for(const {track,claimed,unlocked} of (summary.valid?summary.tracks:[])){
   const color=track==='free'?'#70d9d5':'#e6b578',row=el('section',null,'meta-season-row'),rail=el('div',null,'meta-track');
-  const count=track==='free'?Object.keys(config.legacyFreeParts).length:config.tiers;
+  const count=track==='free'?Object.keys(config.legacyFreeParts).length+config.extraFreeTiers.length:config.tiers;
   const heading=el('div',null,'meta-pass-track-heading');
   heading.append(el('h3',words[track]),el('small',number(count)+' / '+number(config.tiers)));
   row.dataset.track=track;row.append(heading);
   rail.setAttribute('role','group');rail.setAttribute('aria-label',words[track]);rail.tabIndex=0;
   let anchor=null,upcoming=null,last=null;
   const byTier=new Map();
-  for(const cosmetic of config.cosmetics.filter(c=>c.track===track)){
+  for(const cosmetic of summary.cosmetics.filter(c=>c.track===track)){
    if(!byTier.has(cosmetic.tier))byTier.set(cosmetic.tier,[]);
    byTier.get(cosmetic.tier).push(cosmetic);
   }
@@ -695,7 +738,7 @@ function renderSeason(m){
     });
     cell.append(pieces);
     if(owned&&typeof equipPassSet==='function') {
-     const use=button(sets.equip,()=>{if(equipPassSet(i))notify(sets.equipped);});
+     const use=button(sets.equip,()=>{if(equipPassSet(i,s.period))notify(sets.equipped);});
      use.dataset.equipPassSet=String(i);cell.append(use);
     }
    } else if(cosmetics.length) {
@@ -722,7 +765,7 @@ function renderSeason(m){
   body.append(row);
   requestAnimationFrame(()=>{if(rail.isConnected)rail.scrollLeft=Math.max(0,(anchor||upcoming||last)?.offsetLeft||0);});
  }
- const claimable=summary.ready||summary.skins.length>0;
+ const claimable=summary.ready||summary.skins.length>0||summary.carryReady;
  const claimBreakdown=passRewardBreakdown(summary,words,rw,sets,number);
  const stock=m.passStock||{},boostActive=window.MetaModel.passGoldMultiplier(m)===2;
  const tools=el('section',null,'meta-pass-rewards-guide');
@@ -755,11 +798,12 @@ function renderSeason(m){
   if(claimed?.ok)footer.querySelector('[data-pass-preview]')?.focus({preventScroll:true});
  },claimable?'meta-primary':'');
  claim.dataset.passClaim='';claim.disabled=!claimable;footer.append(claim);
- if(claimable)body.append(el('p',words.unclaimed+' · '+claimBreakdown,'meta-pass-notice'));
+ if(claimBreakdown)body.append(el('p',words.unclaimed+' · '+claimBreakdown,'meta-pass-notice'));
+ if(Object.values(m.passCarry||{}).some(Boolean))body.append(el('p',calendar.carry,'meta-pass-notice'));
  const carry=s.legacyFreeCarry+(s.premiumUnlocked?s.legacyPremiumCarry:0);
  if(carry>0)body.append(el('p',words.carry+': '+number(carry)+' '+words.parts,'meta-pass-notice'));
  body.append(el('p',s.premiumUnlocked?words.active:words.noCheckout,'meta-pass-notice'));
- body.append(el('p',words.gain+': +'+number(C().waveRewards.xp)+' XP','meta-pass-notice'));
+ if(summary.valid)body.append(el('p',words.gain+': +'+number(C().waveRewards.xp)+' XP','meta-pass-notice'));
  const preview=button(words.rewards,showSeasonPreview);preview.dataset.passPreview='';footer.append(preview);
  footerAction(words.tasks,()=>R()?.route?.('tasks'));
 }
@@ -853,7 +897,10 @@ function radioTick(){
  if(!radioQueue||account!==radioOwner){radioOwner=account;radioQueue=MetaModel.createNoticeQueue(state().seenNotices,window.MetaBuild||2);radioHistory.clear();radioId='';}
  const now=Date.now(),welcome=welcomeRadio(now),available=new Set(welcome.map(n=>n.id));
  for(const notice of radioNotices(now,welcome))radioQueue.enqueue(notice,now);
- const pass=passInfo(state(),now);
+ const meta=state();
+ if(window.MetaModel.needsSeasonSync(meta,now))R().action('seasonSync');
+ const dates=body?.querySelector('[data-pass-calendar]'),pass=passInfo(state(),now);
+ if(dialog?.open&&view==='season'&&dates&&(dates.dataset.days!==String(pass.summary.daysLeft)||dates.dataset.phase!==pass.summary.phase))refresh();
  if(pass.summary.ready||pass.summary.skins.length){
   const amount=passRewardBreakdown(pass.summary,pass.words,pass.rw,pass.sets,pass.number);
   const notice={id:'season-v2:'+pass.s.period+':'+pass.tier+':'+pass.summary.skins.length,type:'sezon',welcome:true,title:pass.words.title+' · '+pass.words.unclaimed,body:amount,action:{route:'season'}};

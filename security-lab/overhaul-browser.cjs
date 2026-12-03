@@ -77,7 +77,8 @@ async function main() {
     assert.equal(await page.evaluate(()=>TowerOverhaulV11.getState().modules.weapon),'focus');
     assert.equal(await page.evaluate(()=>TowerHardV10.path()),'kinetic');
     assert.equal(await page.evaluate(()=>game.highestWave),60);
-    assert.equal(await page.locator('#mode-story-button').getAttribute('aria-disabled'),'false','Loaded save refreshes Story unlock');
+    assert.equal(await page.evaluate(()=>updateStoryUnlockUI()),true,'Loaded save retains internal campaign eligibility');
+    assert.equal(await page.locator('#mode-story-action').textContent(),'Yakında','Public menu shows the teaser without removing the retained Story');
     await page.screenshot({path:path.join(out,`${width}x${height}.png`)});
     assert.deepEqual(errors,[]);
     console.log(JSON.stringify({engine,width,height,live,status:'PASS',terminals:6,savePreserved:true}));

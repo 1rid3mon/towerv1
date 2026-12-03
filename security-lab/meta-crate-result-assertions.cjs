@@ -32,6 +32,8 @@ async function verifyCrateResults(page){
  await pull(true,.00);
  assert.equal(await overlay.locator('.meta-result[data-result="new"]').count(),1);
  assert.equal(await overlay.locator('.meta-result[data-result="duplicate"]').count(),9);
+ const copyRows=await overlay.locator('[data-copy-before][data-copy-after]').evaluateAll(rows=>rows.map(row=>[+row.dataset.copyBefore,+row.dataset.copyAfter,row.textContent]));
+ assert.deepEqual(copyRows,Array.from({length:9},(_,idx)=>[idx,idx+1,idx+' → '+(idx+1)+' / 15']),'each actual copy is credited once in draw order');
  assert.ok(await overlay.locator('.meta-crate-next').textContent().then(x=>x.includes('Takmak')));
  const first=await read();
  assert.deepEqual(first.currencies,expectedCurrency(before.currencies,900));
@@ -50,6 +52,7 @@ async function verifyCrateResults(page){
  await pull(false,.30);
  assert.equal(await overlay.locator('.meta-result[data-result="duplicate"]').count(),1);
  assert.match(await overlay.locator('.meta-crate-next').textContent(),/15\/15.*Birleştirmeye hazır/);
+ assert.match(await overlay.locator('.meta-crate-copy-count').textContent(),/14 → 15 \/ 15/);
  const second=await read();
  assert.deepEqual(second.currencies,expectedCurrency(first.currencies,100));
  assert.equal(second.weapons.weapon_1.copies,15);
@@ -93,6 +96,12 @@ async function verifyCrateResults(page){
  const tradeoff=overlay.locator('.loadout-compare[data-delta=loss]');
  assert.match(await tradeoff.locator('.loadout-attachment').textContent(),/Menzil/);
  const beforeRange=await page.evaluate(()=>getTowerRange());
+ const visibleRange=tradeoff.locator('[data-loadout-stat="range"]');
+ await visibleRange.waitFor();
+ assert.equal(rangeItem.attachmentStats[0].before,beforeRange);
+ assert.deepEqual(await visibleRange.locator('[data-stat-value]').allTextContents(),
+  rangeItem.attachmentStats.flatMap(row=>[row.before,row.after]).map(value=>new Intl.NumberFormat('tr',{maximumFractionDigits:2}).format(value)));
+
  await overlay.getByRole('button',{name:'Arşivde incele',exact:true}).tap();
  await page.waitForFunction(()=>!document.querySelector('#meta-overlay')?.open);
  assert.equal(await page.evaluate(()=>getTowerRange()),beforeRange);
@@ -100,6 +109,23 @@ async function verifyCrateResults(page){
  const afterRange=await page.evaluate(()=>getTowerRange());
  assert.ok(afterRange>beforeRange,'range attachment affects actual tower range only when fitted');
  assert.ok(Math.abs(await page.evaluate(()=>MetaRuntime.bonus('range'))-rangeItem.nextAttachment.amount)<1e-8);
+ assert.ok(Math.abs(afterRange-rangeItem.attachmentStats[0].after)<1e-8,'equipped range matches forecast');
+ // Swapping an equipped range mod for a fire-rate mod previews the loss and gain.
+ await page.evaluate(()=>{
+  const r=EndlessOperations.transactMeta('qa:copy-swap','disposable attachment test',d=>{
+   d.archive.equipment.weapon_18={level:2,copies:0,seen:true};
+   return {ok:true};
+  });
+  if(!r.ok)throw new Error(r.message);
+  MetaUI.refresh();
+ });
+ await carousel.locator('.meta-collection [data-item-id="weapon_18"]').tap();
+ const swap=await page.evaluate(()=>MetaRuntime.compareWeapon('weapon_18'));
+ assert.deepEqual(await carousel.locator('.meta-detail .loadout-stat-row').evaluateAll(rows=>rows.map(row=>row.dataset.loadoutStat)),['range','speed']);
+ await carousel.locator('.meta-detail-actions').getByRole('button',{name:'Tak',exact:true}).tap();
+ const applied=await page.evaluate(()=>[getTowerRange(),getTowerFireRate()]);
+ assert.deepEqual(applied.map(v=>v.toFixed(8)),swap.attachmentStats.map(row=>row.after.toFixed(8)));
+
  await carousel.locator('.meta-close').click();
 }
 module.exports={verifyCrateResults};

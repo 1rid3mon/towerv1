@@ -596,3 +596,10 @@ html[data-meta-reduced=true] #meta-overlay .meta-crate-ledger::after{animation:n
  #meta-overlay.meta-season-preview .meta-pass-preview-facts{margin:5px auto}
  #meta-overlay.meta-season-preview .meta-pass-preview-facts>div{padding:4px 6px}
 }
+
+/* Loadout impact and the exact copy credit, kept compact for landscape. */
+.loadout-stat-ledger{margin:5px 0 0;padding:0;border-top:1px solid #4c6472}
+.loadout-stat-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px;padding:3px 0;color:#d2e2e8;font-size:12px;line-height:1.3}
+.loadout-stat-row dd{margin:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.loadout-stat-row strong{color:#f4f8fa}
+#meta-overlay .meta-crate-copy-count{color:#afcbd8;font-size:12px;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}

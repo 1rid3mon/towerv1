@@ -39,15 +39,15 @@ test('plasma bonus keeps its full damage when the boss does not hit the cap', ()
     assert.equal(beam.earned, beam.base + 22);
 });
 
-test('the initial recruitment stage retains the original boss and wave payouts', () => {
+test('the first available recruitment sector cannot bypass the boss HP bonus bound', () => {
     const run = setup(1);
     const hp = 300000;
     run('game.wave = 40; game.highestWave = 41');
     const beam = shoot(run, 'boss', hp, 1);
-    assert.equal(beam.earned, beam.base + 900);
+    assert.equal(beam.earned, beam.base + Math.min(900, Math.floor(beam.base * .85)));
     const boundary = run(`[
-        getPlasmaSatelliteBonus(4, {type:'boss',maxHp:100000}, 100, 204),
-        getPlasmaSatelliteBonus(4, {type:'boss',maxHp:100000}, 100, 205)
+        getPlasmaSatelliteBonus(4, {type:'boss',maxHp:100000}, 100, 34),
+        getPlasmaSatelliteBonus(4, {type:'boss',maxHp:100000}, 100, 35)
     ].join(',')`);
     assert.equal(boundary, '2200,85');
 });

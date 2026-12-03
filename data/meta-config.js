@@ -38,11 +38,12 @@ firstDuelSignal:{5:20,10:35},
 starterProtocols:['ark','slow','shield'],
 offline:{maxHours:12,maxCleared:30,maxPending:360,hourMs:3600000,popupMinutes:5},
 returnEvent:{absenceDays:7,durationDays:20,retriggerDays:30,warningHours:48,taskDays:7,tasks:[{id:'login',target:1,reward:10},{id:'waves',target:3,reward:10},{id:'bosses',target:1,reward:15},{id:'summons',target:1,reward:15},{id:'fusions',target:1,reward:20}]},
-season:{days:30,tiers:100,xpPerTier:18,
+season:{firstDays:200,days:90,releaseAt:null,secondReleaseAt:null,legacyDays:30,tiers:100,xpPerTier:18,
+ extraFreeTiers:[37,62,92],
  legacyFreeParts:{1:8,2:6,4:6,6:6,9:5,12:6,15:6,18:6,21:6,24:6,27:6,30:10,33:5,36:5,39:5,42:5,45:5,48:5,51:5,54:5,57:5,60:12,65:5,70:5,75:5,80:5,85:5,90:5,95:5,100:16},
  legacyPremiumPartsPerTier:4,
  boostMs:5*60*1000,
- freeSpecial:{2:['crystals',20],9:['crate',1],15:['boost',1],24:['crystals',30],39:['crate',1],51:['crystals',35],65:['boost',1],75:['crate',1],85:['crystals',45],100:['crate',1]},
+ freeSpecial:{37:['crystals',25],62:['boost',1],92:['crate',1],2:['crystals',20],9:['crate',1],15:['boost',1],24:['crystals',30],39:['crate',1],51:['crystals',35],65:['boost',1],75:['crate',1],85:['crystals',45],100:['crate',1]},
  premiumSpecial:{5:['crystals',10],10:['crate',1],15:['crystals',15],20:['boost',1],25:['crystals',15],35:['crystals',20],40:['crate',1],45:['crystals',20],50:['boost',1],55:['crystals',25],65:['crate',1],70:['crystals',25],75:['boost',1],80:['crystals',30],85:['crate',1],90:['crystals',30],95:['crystals',35]},
  premiumPartsPerTier:2,
  cosmetics:[
@@ -56,6 +57,10 @@ season:{days:30,tiers:100,xpPerTier:18,
   {id:'pass_theme_horizon',track:'premium',tier:100,kind:'theme',set:'horizon'},
   {id:'pass_horizon_signal',track:'premium',tier:100,kind:'tower',set:'horizon'},
   {id:'pass_companion_horizon',track:'premium',tier:100,kind:'companion',set:'horizon'}
+ ],
+ nextCosmetics:[
+  {id:'pass_relay_ceramic',track:'free',tier:30,kind:'tower'},
+  ...[['salt',30],['gully',60],['zenith',100]].flatMap(([set,tier])=>['theme','tower','companion'].map(kind=>({id:'pass_'+kind+'_'+set,track:'premium',tier,kind,set})))
  ]},
 
 limits:{maxCounter:1000000000,maxCurrency:Number.MAX_SAFE_INTEGER,maxKrediDigits:120,ledger:200,receipts:20000,maxIdLength:160}

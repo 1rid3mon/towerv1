@@ -59,8 +59,8 @@ async function testSector46Enemies(page) {
         const draw = CanvasRenderingContext2D.prototype.drawImage;
         CanvasRenderingContext2D.prototype.drawImage = function(img,...args) {
             const result=draw.call(this,img,...args);
-            const match=img?.src?.match(/\/gemini\/([a-z]+)\.webp$/);
-            if(this.canvas===canvas&&match)drawn.add(match[1]);
+            const match=img?.src?.match(/\/v17\/(gemini|repaint)\/([a-z]+)\.webp$/);
+            if(this.canvas===canvas&&match)drawn.add(match[1]+"/"+match[2]);
             return result;
         };
         window.sector46Test=()=>({positions:chosen.map(unit=>[unit.x,unit.y]),drawn:[...drawn]});
@@ -69,7 +69,8 @@ async function testSector46Enemies(page) {
     assert.equal(setup.sector.sector,46);
     assert.equal(setup.sector.stage,9);
     assert.deepEqual(setup.ids,ids,'existing spawn logic selects each art variant');
-    await page.waitForFunction(ids=>ids.every(id=>window.sector46Test().drawn.includes(id)),ids);
+    const expectedBodies = ids.map(id => (id === 'ice' ? 'repaint/' : 'gemini/') + id);
+    await page.waitForFunction(bodies=>bodies.every(body=>window.sector46Test().drawn.includes(body)),expectedBodies);
     const original = await page.evaluate(()=>window.sector46Test().positions);
     await page.evaluate(()=>togglePause());
     await page.waitForFunction(original=>window.sector46Test().positions.every((xy,i)=>

@@ -732,7 +732,7 @@ function updateGame(dt) {
 
         if (p.fromEnemy) {
             if (distToSegment(tower.x, tower.y, prevX, prevY, p.x, p.y) <= 24) {
-                damageTower(p.damage, null);
+                damageTower(p.damage, null, p.duelBoulder ? 'boulder' : p.isBossFrost ? 'frost' : p.isBossAttack ? 'projectile' : '');
                 if (frameInvalidated()) return;
                 if (p.duelBoulder) {
                     // The reticle becomes a compact impact mark; no arena-wide flash.
@@ -1205,9 +1205,10 @@ function killEnemy(enemy) {
     enemies.splice(idx, 1);
     if (window.TowerCombatV12) window.TowerCombatV12.death(enemy.x, enemy.y, enemy.color, enemy.type === 'boss');
 
+    const sectorBossLoot = enemy.type === 'boss' && isEndlessBossDuel() && game.wave % 10 === 0;
     const baseGoldEarned = Math.max(1, Math.round(enemy.gold));
     const goldEarned = baseGoldEarned * (window.MetaRuntime?.passGold?.() || 1); game.gold += goldEarned;
-    addFloatingText(enemy.x, enemy.y - 10, `+${formatNumber(goldEarned)} 🪙`, '#fbbf24', 11);
+    if (!sectorBossLoot) addFloatingText(enemy.x, enemy.y - 10, `+${formatNumber(goldEarned)} 🪙`, '#fbbf24', 11);
 
     let visualCrystals = 0;
     let duelVictory = null;
@@ -1217,7 +1218,7 @@ function killEnemy(enemy) {
         const baseBossCrystals = Math.round((5 + Math.floor(game.wave * 0.75)) * crystalMult);
         const c = game.holdWave ? Math.max(1, Math.round(baseBossCrystals * 0.35)) : baseBossCrystals;
         creditGameplayCrystals(c); visualCrystals = c; game.stats.bossKills++;
-        addFloatingText(enemy.x, enemy.y - 24, `+${formatNumber(c)} 💎`, '#22d3ee', 15);
+        if (!sectorBossLoot) addFloatingText(enemy.x, enemy.y - 24, `+${formatNumber(c)} 💎`, '#22d3ee', 15);
         const defeated = { name: enemy.name || 'Boss', gold: goldEarned, crystals: c };
         if (isEndlessBossDuel()) duelVictory = defeated;
         else showToast(`${enemy.name || 'Boss'} İmha Edildi! +${formatNumber(c)} Kristal!`);
@@ -1233,7 +1234,7 @@ function killEnemy(enemy) {
         addFloatingText(enemy.x, enemy.y - 22, `+${cAmt} 💎`, '#22d3ee', 13);
     }
 
-    window.Fx?.emit('enemyKill', { x: enemy.x, y: enemy.y, gold: goldEarned, crystals: visualCrystals, boss: enemy.type === 'boss' });
+    window.Fx?.emit('enemyKill', { x: enemy.x, y: enemy.y, gold: goldEarned, crystals: visualCrystals, boss: enemy.type === 'boss', receiptOnly:sectorBossLoot });
     createParticles(enemy.x, enemy.y, enemy.color, enemy.type === 'boss' ? 24 : 10, 85);
     rings.push({ x: enemy.x, y: enemy.y, radius: enemy.radius * 0.5, color: enemy.color, life: 1.0, isBossDeath: enemy.type === 'boss' });
     if (enemy.type === 'boss') {
@@ -1257,7 +1258,7 @@ function killEnemy(enemy) {
     if (isDrawerOpen) refreshUpgradeButtonsState();
 }
 
-function damageTower(rawDamage, attacker) {
+function damageTower(rawDamage, attacker, hitKind = '') {
     if (attacker?.metaSilenced > 0) return;
     if (window.TowerOverhaulV11) rawDamage = window.TowerOverhaulV11.incoming(rawDamage);
     const armorVal = getTowerArmor();
@@ -1275,7 +1276,7 @@ function damageTower(rawDamage, attacker) {
     let rem = window.MetaRuntime ? window.MetaRuntime.absorb(reduced) : reduced;
     if (tower.shield > 0) { if (tower.shield >= rem) { tower.shield -= rem; rem = 0; } else { rem -= tower.shield; tower.shield = 0; } }
     if (rem > 0) { tower.hp -= rem; if (window.TowerCombatV12) window.TowerCombatV12.incoming(tower.x, tower.y, '#e5b36b'); createParticles(tower.x, tower.y, '#ef4444', 5, 50); if (typeof playBattleCue === 'function') playBattleCue('towerHit'); }
-    if (tower.hp <= 0) { tower.hp = 0; triggerTowerDefeat(); }
+    if (tower.hp <= 0) { tower.hp = 0; triggerTowerDefeat(hitKind || (attacker?.type === 'boss' ? 'contact' : '')); }
 }
 
 function sectorBossOwner() {
@@ -1329,8 +1330,7 @@ function completeWave(bossDefeated = false, bossReward = null) {
     const bossWon = duel && !!bossDefeated;
     const firstDuel = bossWon && completedWaveNumber === 5 && isFirstEndlessSector();
     const wasHoldWave = game.holdWave;
-    const sectorCleared = bossWon && !wasHoldWave && completedWaveNumber % 10 === 0
-        ? window.EndlessSectors?.describe(completedWaveNumber) : null;
+    const sectorBossWon = bossWon && !wasHoldWave && completedWaveNumber % 10 === 0;
     let waveRewardGold = 0;
     let milestoneCrystalsAwarded = 0;
     if (!game.holdWave) {
@@ -1338,7 +1338,10 @@ function completeWave(bossDefeated = false, bossReward = null) {
         const interestGold = Math.min(interestCap, Math.floor(game.gold * (game.upgrades.interest * 0.004)));
         const total = Math.round(getWaveBonusPreview(game.upgrades.waveGold) + interestGold);
         waveRewardGold = total;
-        if (total > 0) { game.gold += total; addFloatingText(tower.x, tower.y - 35, `Dalga Ödülü: +${formatNumber(total)} 🪙`, '#f59e0b', 14); }
+        if (total > 0) {
+            game.gold += total;
+            if (!sectorBossWon) addFloatingText(tower.x, tower.y - 35, `Dalga Ödülü: +${formatNumber(total)} 🪙`, '#f59e0b', 14);
+        }
 
         if (window.TowerHardV10) window.TowerHardV10.waveClear(tower);
         if (window.TowerOverhaulV11) window.TowerOverhaulV11.waveClear(tower);
@@ -1368,14 +1371,10 @@ function completeWave(bossDefeated = false, bossReward = null) {
             if (game.consecutiveHoldWins >= 4) { game.holdWave = false; game.consecutiveHoldWins = 0; updateHoldWaveButton(); showToast('Farm modunda 4 dalga geçildi! Otomatik İlerleme aktif.'); }
         }
     }
-    if (!wasHoldWave) {
+    if (!wasHoldWave && !sectorBossWon) {
         rings.push({ x: tower.x, y: tower.y, radius: 18, color: '#e8b66b', life: 0.9 });
         rings.push({ x: tower.x, y: tower.y, radius: 30, color: '#f8d9a0', life: 0.58 });
         createParticles(tower.x, tower.y, '#e8b66b', 9, 72);
-        if (sectorCleared && !window.Fx?.settings?.().reduced) {
-            rings.push({ x: tower.x, y: tower.y, radius: 56, color: '#73ead7', life: 1.1 });
-            createParticles(tower.x, tower.y, '#73ead7', 14, 108);
-        }
     }
     waveFrostSpawns = 0;
     game.waveKills = 0; game.waveTargetKills = endlessWaveKillQuota(game.wave); tower.hp = Math.min(tower.maxHp, tower.hp + tower.maxHp * 0.15);
@@ -1390,13 +1389,15 @@ function completeWave(bossDefeated = false, bossReward = null) {
     if (!wasHoldWave) {
         const sectorReward = window.EndlessOperations?.record(completedWaveNumber,bossWon);
         const stationReceipt = window.MetaRuntime?.wave(completedWaveNumber,bossWon);
+        // The route is a first sector clear receipt, not a repeat-boss reward.
+        const sectorCleared = sectorBossWon && sectorReward ? window.EndlessSectors?.describe(completedWaveNumber) : null;
         if (typeof showBattleMoment === 'function') {
             showBattleMoment('clear', {
                 wave: completedWaveNumber, nextWave: game.wave,
                 gold: waveRewardGold + (duel ? bossReward?.gold || 0 : 0),
                 crystals: milestoneCrystalsAwarded + (duel ? bossReward?.crystals || 0 : 0),
                 duelVictory: duel ? bossReward?.name || null : null,
-                signalCrystals: stationReceipt?.ok ? stationReceipt.salvage : 0,
+                signalCrystals: stationReceipt?.ok ? Number(stationReceipt.salvage || 0) + (sectorCleared ? Number(window.MetaConfig?.waveRewards?.kristal || 0) : 0) : 0,
                 sector: sectorCleared,
                 nextSector: sectorCleared ? window.EndlessSectors.describe(game.wave) : null,
                 sectorReward
@@ -1456,7 +1457,7 @@ function resumeEndlessAfterPractice() {
     updateHUD();
     saveGame(true);
 }
-function triggerTowerDefeat() {
+function triggerTowerDefeat(hitKind = '') {
     const bossRetreat = !game.holdWave && (isEndlessBossDuel() || Boolean(endlessBossPressure(game.wave)));
     game.consecutiveDefeats++;
     if (bossRetreat || game.consecutiveDefeats >= 2) {
@@ -1475,10 +1476,23 @@ function triggerTowerDefeat() {
         const title = document.getElementById('defeat-title');
         const detail = document.getElementById('defeat-detail');
         if (title) title.textContent = bossRetreat ? 'BOSS SAVUNMAYI KIRDI' : 'ÇEKİRDEK AŞIRI YÜKLENDİ!';
-        if (detail) detail.textContent = bossRetreat
-            ? 'İki dalga geri çekiliyorsun. Altın topla, Atölye’de yükselt ve tekrar dene.'
-            : bossRematchTarget() > 0 ? 'Kule onarılıyor. Aynı hazırlık dalgasında kalacaksın.'
-            : 'Kule onarılıyor ve güvenli dalgaya çekiliyor...';
+        if (detail) {
+            detail.textContent = bossRetreat
+                ? 'İki dalga geri çekiliyorsun. Altın topla, Atölye’de yükselt ve tekrar dene.'
+                : bossRematchTarget() > 0 ? 'Kule onarılıyor. Aynı hazırlık dalgasında kalacaksın.'
+                : 'Kule onarılıyor ve güvenli dalgaya çekiliyor...';
+            if (bossRetreat && hitKind) {
+                const copy = {
+                    tr:{boulder:'Son darbe: Titan’ın kayası.',frost:'Son darbe: boss’un buz mermisi.',projectile:'Son darbe: boss’un mermisi.',contact:'Son darbe: boss’un yakın saldırısı.'},
+                    en:{boulder:'Final hit: Titan’s boulder.',frost:'Final hit: the boss’s ice shot.',projectile:'Final hit: the boss’s projectile.',contact:'Final hit: the boss’s close attack.'},
+                    de:{boulder:'Letzter Treffer: Titans Felsbrocken.',frost:'Letzter Treffer: der Eisschuss des Bosses.',projectile:'Letzter Treffer: das Geschoss des Bosses.',contact:'Letzter Treffer: der Nahkampfangriff des Bosses.'},
+                    es:{boulder:'Último golpe: la roca del Titán.',frost:'Último golpe: el disparo helado del jefe.',projectile:'Último golpe: el proyectil del jefe.',contact:'Último golpe: el ataque cercano del jefe.'}
+                };
+                const lang = typeof getGameLanguage === 'function' ? getGameLanguage() : 'tr';
+                const hit = (copy[lang] || copy.tr)[hitKind];
+                if (hit) detail.textContent = hit + ' ' + detail.textContent;
+            }
+        }
         overlay.classList.remove('hidden');
     } else {
         showToast(`Kule ağır hasar aldı! 2. yenilgide farm moduna geçilecek.`);

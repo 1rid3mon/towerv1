@@ -579,8 +579,16 @@
 
     
 /* Chapter One story experience — presentation layer only. */
-#mode-story-button.story-locked{opacity:.88}
-#mode-story-button.story-locked .mode-menu-icon{filter:grayscale(.35)}
+#story-preview{margin:auto;width:min(420px,calc(100% - 28px));max-height:calc(100% - 24px);overflow:auto;background:linear-gradient(160deg,#222b2c,#111719 75%);color:#fff4df;border:1px solid #8c6e4d;border-radius:14px;padding:clamp(16px,4vw,28px);box-shadow:0 16px 60px #000a}
+#story-preview::backdrop{background:#0a0c0cdc}
+.story-preview-signal{display:flex;gap:6px;align-items:center;height:48px;border-bottom:1px solid #594a3a;margin-bottom:14px;color:#d9a96d}
+.story-preview-signal span{width:3px;height:25%;background:currentColor;border-radius:4px}
+.story-preview-signal span:nth-child(2n){height:52%}.story-preview-signal span:nth-child(3n){height:77%}.story-preview-signal span:nth-child(5){height:92%}
+.story-preview-kicker{color:#edc78c;font-weight:800;font-size:11px;letter-spacing:.11em}
+#story-preview h2{font-family:Rajdhani,sans-serif;font-weight:800;font-size:30px;line-height:1.05;margin:8px 0}
+#story-preview p{font-size:14px;line-height:1.45;color:#dfd4c2;margin:0 0 14px}
+#story-preview-close{background:#332b23;color:#ffe9c3;min-height:44px;padding:6px 12px;border:1px solid #b18455;border-radius:8px;font-weight:700}
+#story-preview-close:focus-visible{outline:2px solid #ffe9c3;outline-offset:2px}
 #story-mode-screen{position:fixed;inset:0;z-index:90;display:none;overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% 0%,rgba(8,145,178,.18),transparent 52%),linear-gradient(150deg,#030712 0%,#071426 52%,#020617 100%);color:#e2e8f0;padding:max(16px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom));}
 #story-mode-screen.is-open{display:flex;align-items:center;justify-content:center;animation:story-screen-in .42s ease both}
 .story-shell{width:min(100%,880px);margin:auto;position:relative;opacity:0;transform:translateY(18px) scale(.985)}
@@ -757,11 +765,11 @@
         <p id="mode-menu-subtitle" class="mode-menu-subtitle">Bir sinyal kayboldu. İstasyon hâlâ dinliyor. Komuta sende.</p>
         <div class="ls-command-status" aria-label="İstasyon teması: bağlantı kayıp"><span class="ls-status-light" aria-hidden="true"></span><span>BAĞLANTI / SİNYAL KAYIP</span><span class="ls-status-detail">TOWER-01 · STANDBY</span></div>
         <div class="mode-menu-grid">
-            <button type="button" id="mode-story-button" class="mode-menu-card border-violet-400/30 bg-gradient-to-br from-violet-950/65 via-slate-900 to-slate-900" onclick="openStoryMode()">
+            <button type="button" id="mode-story-button" class="mode-menu-card border-violet-400/30 bg-gradient-to-br from-violet-950/65 via-slate-900 to-slate-900" aria-haspopup="dialog" onclick="showStoryModeComingSoon()">
                 <span class="mode-menu-icon bg-violet-500/15 border border-violet-400/25 text-violet-200">✦</span>
                 <span class="mode-menu-card-title">Hikâye Modu</span>
                 <span class="mode-menu-card-desc">Bilinmeyen sinyali araştır, ekibini kur ve istasyonun sırrını ortaya çıkar.</span>
-                <span id="mode-story-action" class="mode-menu-card-action text-violet-300">25. dalgada açılır <span aria-hidden="true">🔒</span></span>
+                <span id="mode-story-action" class="mode-menu-card-action text-violet-300">Yakında</span>
             </button>
             <button type="button" class="mode-menu-card border-cyan-400/35 bg-gradient-to-br from-cyan-950/70 via-slate-900 to-slate-900" onclick="enterGameMode('endless')">
                 <span class="mode-menu-icon bg-cyan-500/15 border border-cyan-400/25 text-cyan-200">∞</span>
@@ -796,6 +804,14 @@
     <div class="ls-command-viewport-label" aria-hidden="true"><span>EXTERNAL OBSERVATION</span><strong>NO RETURN SIGNAL</strong><span>01 / LAST CONTACT UNKNOWN</span></div>
 </div>
 
+
+<dialog id="story-preview" aria-labelledby="story-preview-title" aria-describedby="story-preview-copy">
+ <div class="story-preview-signal" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+ <div class="story-preview-kicker" id="story-preview-kicker">TELSİZ KAYDI 01 · YAKINDA</div>
+ <h2 id="story-preview-title">Sinyalin Ardında</h2>
+ <p id="story-preview-copy">İstasyonun son telsiz kaydı yarıda kesildi. Hikâye Modu açıldığında sinyalin izini sürebileceksin. Mevcut kayıtların olduğu gibi kalır.</p>
+ <form method="dialog"><button type="submit" autofocus id="story-preview-close">Komuta ekranına dön</button></form>
+</dialog>
 
 <section id="story-mode-screen" role="dialog" aria-modal="true" aria-labelledby="story-title" aria-hidden="true">
  <div class="story-shell">

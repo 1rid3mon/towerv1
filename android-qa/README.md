@@ -58,3 +58,22 @@ ID or upload the QA key.
 - Confirm testing eligibility in Play Console. For personal Play developer
   accounts created after 13 November 2023, applying for production access
   requires [twelve continuously opted-in closed testers for at least fourteen days](https://support.google.com/googleplay/android-developer/answer/14151465).
+
+## v0.17 release-candidate boundary
+
+- Offline QA lets testers preview Season 1. Its 200-day release clock is
+  unconfigured in the distributed build; do not promise a countdown until a
+  real launch date is published. The offline package cannot sell Premium. When
+  an online release is scoped, use a separately tested authoritative clock,
+  platform purchase validation and account-scoped entitlements.
+- The public Story button opens a radio-log teaser. The existing campaign and
+  saved progress are retained, with regression coverage independent of the teaser.
+- Shortest useful hardware smoke test: install over the previous QA APK, check
+  saved wave and acquired skins, continue in airplane mode, play a sector-final
+  boss and inspect the receipt, then force-stop and reopen. Verify touch and
+  Android back on the Story preview and Archive.
+- The fastest store candidate would be a deliberately offline build with sign-in
+  and purchase surfaces excluded, after hardware testing, package ID and signing
+  setup, and a truthful store listing and privacy declarations. Online saves and
+  paid Pass remain a separate release path. Do not rename or upload the QA APK
+  as a production bundle.

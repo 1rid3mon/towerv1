@@ -17,7 +17,10 @@ const SKINS=Object.freeze({
  kurt_spirit:{accent:'#9fdcff',feature:'wolf-totem'},
  pass_companion_ash:{accent:'#ff9066',feature:'split-ember-wings',pass:true},
  pass_companion_frost:{accent:'#9be9e7',feature:'frost-hex-and-skids',pass:true},
- pass_companion_horizon:{accent:'#f5c688',feature:'open-star-fork',pass:true}
+ pass_companion_horizon:{accent:'#f5c688',feature:'open-star-fork',pass:true},
+ pass_companion_salt:{accent:'#dfc4a1',feature:'ceramic-baffles',pass:true},
+ pass_companion_gully:{accent:'#b4ba7f',feature:'ravine-glider',pass:true},
+ pass_companion_zenith:{accent:'#dc96a7',feature:'meridian-dish',pass:true}
 });
 const ROLE=Object.freeze({laserDrone:'#fb9ea6',frostOrb:'#9adffa',
  missileBot:'#ffc48c',repairDrone:'#83e4bd',plasmaSatellite:'#d1b5ff'});
@@ -161,6 +164,19 @@ function drawPass(c,id,role) {
   poly(c,[[-4,0],[0,-4],[5,0],[0,4]],'#a3ede6','#fffdf5',.85);
   line(c,[[-4,-7],[6,-7],[10,-2]],'#dceef5',1.0);
   disc(c,-9,0,1.45,role,'#111c30',.6);
+ }else if(id==='pass_companion_salt'){
+  mirror(c,[[-13,-4],[-11,-12],[-4,-11],[0,-5],[-5,-3]],'#b6a487','#eee0c4',1.2);
+  poly(c,[[-12,0],[-5,-6],[7,-6],[14,0],[7,6],[-5,6]],'#333537','#d7bf9e',1.5);
+  line(c,[[0,-3],[7,-3],[10,0],[7,3],[0,3]],'#fff0cf',1.1);
+  disc(c,-6,0,1.6,role,'#272727',.7);
+ }else if(id==='pass_companion_gully'){
+  mirror(c,[[-12,-4],[-6,-16],[-2,-11],[8,-6],[0,-3]],'#596149','#c6c692',1.25);
+  poly(c,[[-14,0],[-6,-4],[9,-4],[16,0],[9,4],[-6,4]],'#2d3830','#cbd2a0',1.4);
+  line(c,[[-9,0],[9,0]],'#e4dcab',1.1);disc(c,-3,0,1.55,role,'#252b29',.7);
+ }else if(id==='pass_companion_zenith'){
+  poly(c,[[-14,0],[-6,-7],[6,-7],[13,0],[6,7],[-6,7]],'#302d40','#d4a2bd',1.4);
+  c.strokeStyle='#dfafc1';c.lineWidth=2;c.beginPath();c.arc(3,0,11,-PI*.67,PI*.68);c.stroke();
+  line(c,[[6,-5],[13,0],[6,5]],'#dbb2ca',1.1);disc(c,13,0,2,'#ffe2ce','#54394b',1);disc(c,-8,0,1.6,role,'#34283a',.7);
  }else{
   // True open tuning-fork. The backdrop between the prongs remains visible.
   poly(c,[[-15,-5],[-9,-9],[3,-9],[13,-14],[17,-11],[12,-6],[2,-3],[-4,-2],[-5,0],[-4,2],[2,3],[12,6],[17,11],[13,14],[3,9],[-9,9],[-15,5]],'#343450','#efbd82',1.45);

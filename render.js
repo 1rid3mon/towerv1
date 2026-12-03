@@ -748,6 +748,24 @@ function drawCustomTowerSkin(c, skinId, angle, recoil, barrelCount, nowTime) {
             c.beginPath(); c.moveTo(8, -4); c.lineTo(2, -1); c.lineTo(7, 2); c.closePath(); c.fill();
             break;
         }
+        case 'pass_relay_ceramic':
+        case 'pass_tower_salt':
+        case 'pass_tower_gully':
+        case 'pass_tower_zenith': {
+            const finish=SKIN_DATABASE[skinId].projColor;
+            const cut=skinId.endsWith('zenith')?3:skinId.endsWith('gully')?6:4;
+            drawBarrels('#575357',finish,'#fff0d8',22,7,cut===3?'cone':undefined);
+            c.save(); c.rotate(angle);
+            c.fillStyle='#273035'; c.strokeStyle=finish; c.lineWidth=1.7;
+            for(const side of [-1,1]){
+                c.save();c.scale(1,side);c.beginPath();c.moveTo(-12,-5);
+                c.lineTo(-18,-cut-8);c.lineTo(cut*2,-17);c.lineTo(13,-9);c.lineTo(8,-5);c.closePath();c.fill();c.stroke();
+                c.fillStyle=finish;c.fillRect(-14,-11,cut*2,2);c.restore();
+            }
+            c.beginPath();c.roundRect(-12,-7,20,14,cut);c.fill();c.stroke();
+            c.fillStyle=finish;c.fillRect(-6,-3,8,6);c.restore();
+            break;
+        }
         case 'pass_relay_copper':
             drawBarrels('#916346', '#f4ce98', '#ffe8a7', 21, 8);
             if (typeof TowerLostSignalTowers !== "undefined") TowerLostSignalTowers.drawPassBody(c, skinId);

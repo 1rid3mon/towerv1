@@ -28,7 +28,9 @@ test('station architecture is deterministic, bounded and restores the canvas at 
 test('cengiz replaces old prop and bullseye loop with a stable foundry while retaining other themes', () => {
     const source=read('render.js');
     const branch=source.slice(source.indexOf("} else if (theme === 'cengiz')"),source.indexOf("} else if (theme === 'snow')"));
-    assert.match(branch,/EndlessSectorScenery\?\.foundry/);
+    const base=source.slice(source.indexOf('function paintArenaBase('),source.indexOf('function renderGame('));
+    assert.match(branch,/drawArenaBase\(ctx, theme/);
+    assert.match(base,/EndlessSectorScenery\?\.foundry/);
     assert.doesNotMatch(branch,/swordPositions|env\.embers|ctx\.rotate|game\.\w+\s*=/);
     assert.match(source,/theme === 'snow'/);
     assert.match(source,/for \(const r of rings\)/);

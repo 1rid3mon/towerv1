@@ -9,7 +9,8 @@ function qaSave() {
 function qaBack() {
     const el = id => document.getElementById(id);
     const shown = id => { const node = el(id); return node && getComputedStyle(node).display !== 'none'; };
-    if (shown('theme-modal')) closeThemeModal();
+    if (el('story-preview')?.open) el('story-preview').close();
+    else if (shown('theme-modal')) closeThemeModal();
     else if (shown('daily-missions-modal')) closeDailyMissionsModal();
     else if (el('meta-overlay')?.open || el('meta-center')?.open) window.MetaUI?.close();
     else if (shown('achievements-modal')) closeAchievementsModal();

@@ -73,7 +73,7 @@ async function main() {
         const before = await page.evaluate(() => ({ game: JSON.stringify(game), save: localStorage.getItem(SAVE_KEY) }));
         // Legacy story isolation assertions remain covered while the new pilot uses its own browser test.
         await page.evaluate(() => { window.LOST_SIGNAL_INTERIOR_MISSION_ONE = false; });
-        await page.locator('#mode-story-button').click();
+        await page.evaluate(()=>openStoryMode()); // Retained campaign regression, not the public teaser.
         await page.locator('#story-skip').click();
         await page.locator('#story-start-mission1').click();
         await page.waitForFunction(() => document.querySelector('#isolated-story-runtime-overlay iframe')?.contentWindow?.location.search.includes('runtime=story'));

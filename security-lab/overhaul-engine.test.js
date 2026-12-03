@@ -71,6 +71,7 @@ test('a legacy farm toggle on a live boss wave still clears exactly once', () =>
  const {run,sandbox}=setup();
  vm.runInContext(fs.readFileSync(path.join(__dirname,'../endless-sectors.js'),'utf8'),sandbox);
  run(`GameModeRuntime.leaveStory();game.wave=10;game.holdWave=true;
+   window.EndlessOperations={bonus(){return 0},record(wave,won){return wave===10&&won?{parts:8}:undefined}};
    globalThis.sectorMoments=[];globalThis.showBattleMoment=(kind,data)=>sectorMoments.push({kind,data});
    completeWave();`);
  assert.equal(run('game.holdWave'),false);
