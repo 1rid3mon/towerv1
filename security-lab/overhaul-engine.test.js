@@ -126,3 +126,20 @@ test('first late boss loss falls back one wave, funds upgrades through combat an
  assert.equal(run('game.wave'),210);
  assert.equal(run('enemies.find(enemy=>enemy.type==="boss").subType'),boss);
 });
+
+test('a first-time loss after the first boss preserves wave six, without changing ordinary retreats', () => {
+ const {run,sandbox}=setup();
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../endless-sectors.js'),'utf8'),sandbox);
+ run('GameModeRuntime.leaveStory();game.wave=6;game.highestWave=6;game.stats.prestiges=0;isPaused=false;');
+ const gold=run('game.gold');
+ run('tower.hp=1;tower.shield=0;damageTower(100,null);recoverFromDefeat()');
+ assert.equal(run('game.wave'),6);
+ assert.equal(run('game.highestWave'),6);
+ assert.equal(run('game.holdWave'),true);
+ assert.ok(run('game.gold')>gold,'normal salvage still granted');
+ assert.equal(run('enemies.some(e=>e.type==="boss")'),false);
+ run('game.wave=7;game.highestWave=7;recoverFromDefeat()');
+ assert.equal(run('game.wave'),6);
+ run('game.wave=6;game.highestWave=6;game.stats.prestiges=1;recoverFromDefeat()');
+ assert.equal(run('game.wave'),5,'prestige runs keep ordinary retreats');
+});

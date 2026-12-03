@@ -1305,18 +1305,25 @@ function recoverFromDefeat() {
         creditGameplayCrystals(salvageCrystal);
     }
 
-    if (game.wave > 1) { 
-        game.wave--; 
-        game.holdWave = true; game.holdWaveTimer = 0; game.consecutiveHoldWins = 0; 
-        updateHoldWaveButton(); 
-        if (bossRetreat) showToast('Boss hazırlığı: Bu dalgada altın topla ve Atölye’den yükselt.');
+    // A first-time player who beat the mid-sector boss may prepare again
+    // after a loss without having to re-earn that boss victory.
+    const firstBossCheckpoint = game.wave === 6 && game.highestWave >= 6 &&
+        game.highestWave <= 10 && !game.stats?.prestiges;
+    if (game.wave > 1) {
+        if (!firstBossCheckpoint) game.wave--;
+        game.holdWave = true; game.holdWaveTimer = 0; game.consecutiveHoldWins = 0;
+        updateHoldWaveButton();
+        if (firstBossCheckpoint) showToast(storyLanguage() === 'en'
+            ? 'First boss cleared. Prepare on wave 6 and try again.'
+            : 'İlk boss geçildi. 6. dalgada altın topla, kuleyi güçlendir.');
+        else if (bossRetreat) showToast('Boss hazırlığı: Bu dalgada altın topla ve Atölye’den yükselt.');
         else showToast(`💥 Kule Yıkıldı! Enkazdan ${formatNumber(salvageGold)} 🪙 ve ${salvageCrystal} 💎 kurtardın. Güvenli dalgaya çekildin.`);
     } else {
         showToast(`💥 Kule Yıkıldı! Enkazdan ${formatNumber(salvageGold)} 🪙 ve ${salvageCrystal} 💎 kurtardın. Yeniden toparlan!`);
     }
 
     game.consecutiveDefeats = 0; game.waveKills = 0; tower.hp = getTowerMaxHp(); tower.shield = getTowerMaxShield(); updateHUD();
-    if (bossRetreat) saveGame(true);
+    if (bossRetreat || firstBossCheckpoint) saveGame(true);
 }
 
 function toggleHoldWave() { game.holdWave = !game.holdWave; game.holdWaveTimer = 0; game.consecutiveHoldWins = 0; updateHoldWaveButton(); showToast(game.holdWave ? 'Farm Modu Açıldı (4 dalga sonra oto döner)' : 'Otomatik İlerleme Açıldı'); }
