@@ -49,8 +49,8 @@ function stop(){clearTimeout(holdTimer);heldKey=null;}
 function buy(key){
  const before=game.upgrades[key],info=getBulkUpgradeInfo(key);
  if(info.lockedReason||info.maxed||!info.canAfford){message(info.lockedReason|| (info.maxed?'Son seviyeye ulaştın.':'✕ Yeterli savaş altını yok.'));window.Fx?.haptic?.(20);if(!window.Fx?.settings().reduced)document.querySelectorAll('[data-upgrade="'+key+'"]').forEach(b=>b.animate?.([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:140}));stop();return;}
- const value=UPGRADE_DEFS[key].getValueText(before);buyUpgrade(key);
- if(game.upgrades[key]>before){message(value+' → '+UPGRADE_DEFS[key].getValueText(game.upgrades[key]));window.Fx?.haptic?.(12);window.TowerCommandSounds?.play('confirm');}
+ buyUpgrade(key);
+ if(game.upgrades[key]>before){window.Fx?.haptic?.(12);window.TowerCommandSounds?.play('confirm');}
  refresh(true);
 }
 function repeat(){if(!heldKey)return;buy(heldKey);if(heldKey)holdTimer=setTimeout(repeat,performance.now()-heldAt>=1000?60:120);}

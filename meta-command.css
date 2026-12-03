@@ -441,3 +441,28 @@ html[data-meta-reduced=true] #signal-wave-meter > i {transition:none}
 #portrait-boss-card .boss-live-readout[data-mode="active"] {width:100%}
 #portrait-boss-card button {flex:none;min-height:44px;min-width:44px;padding:0 9px;pointer-events:auto;font-size:12px;color:#ffebdb;background:#5b392d;border:1px solid #d6a17c;border-radius:7px}
 #portrait-boss-card button:focus-visible {outline:2px solid #ffcc9c;outline-offset:2px}
+
+/* Short purchase receipt: the exact effect, without blocking the battlefield. */
+#battle-upgrade-receipt {
+  --receipt-accent:#91e3d1;
+  position:fixed;z-index:64;top:clamp(58px,9vh,80px);right:max(10px,env(safe-area-inset-right));
+  width:min(218px,calc(100vw - 20px));box-sizing:border-box;display:grid;gap:5px;padding:9px 11px;
+  background:linear-gradient(130deg,#223735,#141f2cf7);color:#e8fffa;pointer-events:none;
+  border:1px solid #8ac2b774;border-left:3px solid var(--receipt-accent);border-radius:9px;
+  box-shadow:0 7px 18px #0006;font:600 12px/1.3 Inter,system-ui,sans-serif;
+  animation:upgrade-receipt-enter .16s ease-out;
+}
+#battle-upgrade-receipt[hidden],body:not([data-game-mode=endless]) #battle-upgrade-receipt {display:none}
+#battle-upgrade-receipt[data-category=attack] {--receipt-accent:#f9c399}
+#battle-upgrade-receipt[data-category=economy] {--receipt-accent:#f5d798}
+.upgrade-receipt-label {font-size:10px;letter-spacing:.11em;color:var(--receipt-accent)}
+.upgrade-receipt-head,.upgrade-receipt-values {display:flex;align-items:baseline;gap:6px;min-width:0;flex-wrap:wrap}
+.upgrade-receipt-head {justify-content:space-between}
+.upgrade-receipt-head strong,.upgrade-receipt-values b {overflow-wrap:anywhere}
+.upgrade-receipt-head > span,.upgrade-receipt-values [data-upgrade-after] {color:var(--receipt-accent)}
+.upgrade-receipt-values [data-upgrade-before] {color:#a6bbb9}
+#meta-command-upgrades .workshop-card[data-recent-upgrade] {border-color:#86d1bb;box-shadow:inset 0 0 0 1px #87d9c023}
+@keyframes upgrade-receipt-enter {from {transform:translateY(-4px);opacity:.35} to {transform:translateY(0);opacity:1}}
+@media(orientation:portrait){#battle-upgrade-receipt {top:auto;bottom:max(104px,calc(env(safe-area-inset-bottom) + 96px))}}
+@media(prefers-reduced-motion:reduce){#battle-upgrade-receipt{animation:none}}
+#battle-upgrade-receipt[data-reduced=true]{animation:none}

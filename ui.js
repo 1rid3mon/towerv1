@@ -515,6 +515,36 @@ function buildUpgradesUI() {
     buildPrestigeUI();
 }
 
+let latestBattleUpgrade = null;
+let upgradeReceiptTimer = null;
+function clearBattleUpgradeReceipt() {
+    clearTimeout(upgradeReceiptTimer);
+    latestBattleUpgrade = null;
+    const receipt = document.getElementById('battle-upgrade-receipt');
+    if (receipt) receipt.hidden = true;
+    document.querySelector('.workshop-card[data-recent-upgrade]')?.removeAttribute('data-recent-upgrade');
+}
+function announceBattleUpgrade(key, def, before, after) {
+    if (document.body.dataset.gameMode !== 'endless' || window.GameModeRuntime?.isStoryActive() ||
+        !document.getElementById('mode-main-menu')?.classList.contains('menu-hidden')) return;
+    const receipt = document.getElementById('battle-upgrade-receipt');
+    if (!receipt) return;
+    const repeated = !receipt.hidden && latestBattleUpgrade?.key === key;
+    const first = repeated ? latestBattleUpgrade.before : before;
+    if (!repeated) document.querySelector('.workshop-card[data-recent-upgrade]')?.removeAttribute('data-recent-upgrade');
+    latestBattleUpgrade = {key,before:first};
+    receipt.dataset.category = def.category;
+    receipt.dataset.reduced = String(Boolean(window.Fx?.settings?.().reduced));
+    receipt.querySelector('.upgrade-receipt-head strong').textContent = localizeGameContent(def.name);
+    receipt.querySelector('.upgrade-receipt-head span').textContent = '+' + formatBattleNumber(after - first) + ' Sv.';
+    receipt.querySelector('[data-upgrade-before]').textContent = def.getValueText(first);
+    receipt.querySelector('[data-upgrade-after]').textContent = def.getValueText(after);
+    receipt.hidden = false;
+    document.querySelector('#meta-command-upgrades [data-upgrade-row="' + key + '"]')?.setAttribute('data-recent-upgrade','true');
+    clearTimeout(upgradeReceiptTimer);
+    upgradeReceiptTimer = setTimeout(clearBattleUpgradeReceipt,2800);
+}
+
 function buyUpgrade(key) {
     // Reject unknown upgrade keys and malformed state before reading costs or mutating progression.
     if (!game || !game.upgrades || !UPGRADE_DEFS ||
@@ -527,6 +557,7 @@ function buyUpgrade(key) {
         !Number.isFinite(info.totalCost) || info.totalCost < 0 || info.totalCost > game.gold ||
         !Number.isInteger(info.count) || info.count < 1 ||
         game.upgrades[key] + info.count > def.maxLevel) return;
+    const previousLevel = game.upgrades[key];
     const prevMaxHp = getTowerMaxHp();
     game.gold -= info.totalCost;
     game.upgrades[key] += info.count;
@@ -543,6 +574,7 @@ function buyUpgrade(key) {
     refreshUpgradeButtonsState();
     updateHUD();
     saveGame(true);
+    if (typeof announceBattleUpgrade === 'function') announceBattleUpgrade(key,def,previousLevel,game.upgrades[key]);
     if (typeof window.pikoReactEvent === 'function') {
         const upgradeName = typeof localizeGameContent === 'function' ? localizeGameContent(def.name) : def.name;
         window.pikoReactEvent('upgrade', { key, name: upgradeName });
@@ -4025,6 +4057,7 @@ function openDailyMissionsFromMainMenu() {
 }
 
 function returnToMainMenu() {
+    if (typeof clearBattleUpgradeReceipt === 'function') clearBattleUpgradeReceipt();
     if (GameModeRuntime.isStoryActive() && typeof exitStoryBattle === 'function') { exitStoryBattle(true); return; }
     if (typeof saveGame === 'function') saveGame(true);
     if (typeof updateStoryUnlockUI === 'function') updateStoryUnlockUI();
