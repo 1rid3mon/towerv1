@@ -38,17 +38,18 @@ function mattePaintedBody(def,img){
    };
    // Warm stone against dark ground, charcoal next to the body on pale ground.
    // The two matte tones follow the sprite alpha rather than drawing a halo.
-   for(const [x,y] of edgeOffsets)stamp(EDGE_PAD+x*6.6,EDGE_PAD+y*6.6);
+   const outer=def.fineEdge?3.8:6.6, inner=def.fineEdge?1.8:3.3;
+   for(const [x,y] of edgeOffsets)stamp(EDGE_PAD+x*outer,EDGE_PAD+y*outer);
    ink.globalCompositeOperation='source-in';
-   ink.fillStyle='rgba(217,203,173,0.88)';
+   ink.fillStyle=def.fineEdge?'rgba(183,174,152,0.72)':'rgba(217,203,173,0.88)';
    ink.fillRect(0,0,tile.width,tile.height);
    const core=root.document.createElement('canvas');
    core.width=core.height=tile.width;
    const charcoal=core.getContext('2d');
    if(charcoal){
     for(const [x,y] of edgeOffsets){
-     if(frame)charcoal.drawImage(img,...frame,EDGE_PAD+x*3.3,EDGE_PAD+y*3.3,EDGE_RES,EDGE_RES);
-     else charcoal.drawImage(img,EDGE_PAD+x*3.3,EDGE_PAD+y*3.3,EDGE_RES,EDGE_RES);
+     if(frame)charcoal.drawImage(img,...frame,EDGE_PAD+x*inner,EDGE_PAD+y*inner,EDGE_RES,EDGE_RES);
+     else charcoal.drawImage(img,EDGE_PAD+x*inner,EDGE_PAD+y*inner,EDGE_RES,EDGE_RES);
     }
     charcoal.globalCompositeOperation='source-in';
     charcoal.fillStyle='#21201c';
@@ -73,6 +74,7 @@ function valid(def){
  if(def.hit!=null&&!safeAsset(def.hit))return false;
  if(def.phases!=null&&(!Array.isArray(def.phases)||def.phases.length>4||!def.phases.every(safeAsset)))return false;
  if(def.preferred!=null&&typeof def.preferred!=='boolean')return false;
+ if(def.fineEdge!=null&&typeof def.fineEdge!=='boolean')return false;
  if(def.pivot!=null&&(!Array.isArray(def.pivot)||def.pivot.length!==2||!def.pivot.every(n=>Number.isFinite(n)&&n>=0&&n<=1)))return false;
  if(def.scale!=null&&(!Number.isFinite(def.scale)||def.scale<=0||def.scale>3))return false;
  if(def.facing!=null&&!['up','down','left','right'].includes(def.facing))return false;
@@ -83,7 +85,7 @@ function valid(def){
 function register(def){
  if(!valid(def))return false;
  registry.set(def.id,Object.freeze({id:def.id,body:def.body,hit:def.hit||null,
-   preferred:def.preferred===true,phases:def.phases?Object.freeze([...def.phases]):null,
+   preferred:def.preferred===true,fineEdge:def.fineEdge===true,phases:def.phases?Object.freeze([...def.phases]):null,
    pivot:Object.freeze(def.pivot?[...def.pivot]:[0.5,0.5]),scale:def.scale||1,facing:def.facing||'up',frame:def.frame?Object.freeze([...def.frame]):null,phaseIntensity:def.phaseIntensity?Object.freeze([...def.phaseIntensity]):null}));
  return true;
 }
@@ -147,7 +149,8 @@ function render(ctx,enemy,tx,ty,timeMs){
     if(animation.bob&&typeof ctx.translate==='function')ctx.translate(0,animation.bob);
     if(animation.tilt&&typeof ctx.rotate==='function')ctx.rotate(animation.tilt);
     if(animation.scale!==1&&typeof ctx.scale==='function')ctx.scale(animation.scale,animation.scale);
-    if(motion.under)motion.under(ctx,enemy,animation,size);
+    // This family already has visible vents; keep hit/attack cues, not extra exhaust dots.
+    if(motion.under&&!def.fineEdge)motion.under(ctx,enemy,animation,size);
    }
    // Only a boss gets a material filter. Applying one to every elite body
    // sends rotated sprites through a costly intermediate canvas layer. The

@@ -31,3 +31,9 @@ Kontrol: 390×780, 844×390 ve geniş ekranda menü girişi; savaşta normal/aza
 - Kilitli temayı seçme, açık temayı dokunarak değiştirme, klavye odağı, kapatınca geri odak, gerçek arena çizimi ve seçimle dalganın yükleme sonrası korunması tarayıcı testinde kontrol edilir.
 - Sonraki yaratık turu: pembe göz/baloncuk, pembe kütle ve krem kanatlı siluet küçük boyutta en fazla ayrışanlar. Önce şekli ve tek rol işaretini çöz; bütün aileye renk filtresi koyma. Çevre kenarı gövdeden daha baskınsa ayrı değerlendir.
 - Sonraki eşya turu: ilk sandık ekranında lacivert kutu/fiş katmanları ve farklı kenarlar aynı anda dikkat çekiyor; sonuç ve takma karşılaştırması öne çıksın. Ödül, kopya, fiyat ve buton davranışı aynen kalsın. Arşiv'deki Tak / Birleştir kararı ve iri Kutup Aynası resmi bu turda korunuyor.
+
+## Gece 02.40: geç dalga yaratık ailesi
+
+- Kuantum Gözü'nde gömülü optik ve açık halka; Sakız Bombacısı'nda iki yan hazne; Kelebek Drone'da kırık seramik kanatlar; Şeker Kristali'nde geniş, eklemli mineral zırh kullanıldı. Dört özgün, tekrar üretilebilir raster, küçük bir saydam WebP olarak yüklenir.
+- Bu çizimler için kenar daha ince; gereksiz egzoz noktaları kaldırıldı. Hareket, vuruş işareti, saldırı uyarısı, boyut ve çarpışma alanı aynı. 61/101'de gerçek düşman üretimi, aynı istatistikler ve koşucunun ilerleyişi eski-yeni karşılaştırılarak kontrol edilir.
+- Aktif 26 yaratık/boss görseli: 7 stüdyo çizimi, 6 repaint ve 13 değiştirilmemiş Gemini dosyası. Sırada diğer aileleri topluca renklendirmek yerine Devre Paraziti ve Kehribar Psişik'in malzeme/rol ayrımı; eşya turunda sandık fişi ve zayıf ikonlar.
