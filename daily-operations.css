@@ -120,3 +120,16 @@
     .daily-ops-card{padding-block:3px;gap:1px 7px}
     .daily-ops-hero p{font-size:12px;margin-top:2px}
 }
+
+#meta-center.meta-daily-supply {position:fixed;inset:0;margin:auto;height:fit-content}
+#meta-center.meta-daily-supply .meta-layout{flex:0 1 auto}
+@media(orientation:portrait){
+    #meta-center.meta-daily-supply .meta-wallet+.meta-close{margin-inline-start:auto}
+}
+@media(orientation:landscape) and (max-height:335px){
+    #daily-missions-modal{padding:4px 8px}
+    #meta-center.meta-daily-supply .meta-footer{min-height:49px;padding:2px 7px}
+    #meta-center .streak-hero p{margin:3px 0 0}
+    #meta-center .streak-day span{font-size:12px}
+    #meta-center .streak-day strong{font-size:14px}
+}

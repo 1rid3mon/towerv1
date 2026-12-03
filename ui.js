@@ -3202,7 +3202,7 @@ function claimDailyMission(missionId) {
     }
     // Client-side daily goals are a convenience feature, not a trusted competitive reward system.
     game.gold = Math.max(0, Number(game.gold) || 0) + mission.rewardGold;
-    game.crystals = Math.max(0, Number(game.crystals) || 0) + mission.rewardCrystals;
+    creditGameplayCrystals(mission.rewardCrystals);
     state.claimed.push(mission.id);
     try { localStorage.setItem(DAILY_MISSION_KEY, JSON.stringify(state)); } catch (e) {}
     if (typeof updateHUD === 'function') updateHUD();

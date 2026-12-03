@@ -51,6 +51,8 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'text/javascript','.sv
                 assert.equal(await board.locator('#daily-missions-count').evaluate(e=>e.value),1);
                 assert.match(await board.locator('#daily-missions-receipt').textContent(),/250.*4/);
                 await page.evaluate(()=>claimDailyMission('daily-kills'));
+                // Wait for the real periodic game economy check, which used to remove a valid payout.
+                await page.waitForTimeout(650);
                 assert.deepEqual(await page.evaluate(()=>[game.gold,game.crystals]),[before[0]+250,before[1]+4]);
                 assert.equal(await board.locator('[data-daily-claim=daily-kills]').count(),0);
                 assert.equal(await board.locator('#daily-missions-close-action').evaluate(e=>e===document.activeElement),true);
@@ -61,6 +63,10 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'text/javascript','.sv
                 if (evidence) { await page.waitForTimeout(525); await page.screenshot({path:path.join(evidence,`${width}x${height}-missions.png`)}); }
                 await board.locator('#daily-missions-close-action').tap();
                 assert.equal(await entry.evaluate(e=>e===document.activeElement),true);
+
+                await page.reload();
+                await page.waitForFunction(()=>typeof qaBack === 'function' && typeof game !== 'undefined');
+                assert.deepEqual(await page.evaluate(()=>[game.gold,game.crystals]),[before[0]+250,before[1]+4]);
 
                 const menu = page.locator('#mode-main-menu');
                 await menu.locator('button[onclick="enterGameMode(\'endless\')"]').tap();
