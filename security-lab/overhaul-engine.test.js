@@ -224,3 +224,27 @@ test('boss farming pays 55% of regular gold and does not change ordinary farm', 
  run('game.bossRetryWave=0;game.highestWave=3');
  assert.ok(Math.abs(run('getGoldMultiplier()')/normal-.35)<1e-9);
 });
+
+test('regular frost cannot refresh its own slow and leaves an active fire window', () => {
+ const {run}=setup();
+ run('GameModeRuntime.leaveStory();document.body.dataset.gameMode="endless";game.wave=6;isPaused=false;spawnTimer=999;enemies=[];projectiles=[];gameSpeed=1;');
+ assert.equal(run('applyFrostToTower(0,3.2,true);tower.frostSlowTimer'),1.6);
+ run('for(let i=0;i<18;i++){updateGame(.1);applyFrostToTower(0,3.2,true);}');
+ assert.equal(run('tower.frostSlowTimer'),0);
+ assert.ok(run('tower.normalFrostCooldown')>0);
+ run('for(let i=0;i<11;i++)updateGame(.1);applyFrostToTower(0,3.2,true)');
+ assert.equal(run('tower.frostSlowTimer'),1.6);
+ run('applyFrostToTower(1.1,4,false)');
+ assert.equal(run('tower.frostSlowTimer'),4,'boss frost retains its own timing and can apply independently');
+});
+
+test('normal frost does not carry into the next solo boss', () => {
+ const {run,sandbox}=setup();
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../endless-sectors.js'),'utf8'),sandbox);
+ run('GameModeRuntime.leaveStory();document.body.dataset.gameMode="endless";game.wave=4;game.highestWave=4;applyFrostToTower(1,3.2,true);completeWave();');
+ assert.equal(run('game.wave'),5);
+ assert.equal(run('enemies.length'),1);
+ assert.equal(run('tower.freezeTimer'),0);
+ assert.equal(run('tower.frostSlowTimer'),0);
+ assert.equal(run('tower.normalFrostCooldown'),0);
+});

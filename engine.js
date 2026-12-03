@@ -14,7 +14,7 @@ const ctx = canvas.getContext('2d');
 let tower = {
     x: 0, y: 0, hp: 100, maxHp: 100, shield: 0, maxShield: 0,
     fireCooldown: 0, angle: 0, recoil: 0,
-    freezeTimer: 0, freezeImmunityTimer: 0, frostSlowTimer: 0, frostVisualTick: 0,
+    freezeTimer: 0, freezeImmunityTimer: 0, frostSlowTimer: 0, normalFrostCooldown: 0, frostVisualTick: 0,
     overdriveTimer: 0, overdriveVisualTick: 0
 };
 let enemies = [];
@@ -267,6 +267,11 @@ function ensureSectorBoss() {
     if (sectorBossWaveKey === key) return;
     sectorBossWaveKey = key;
     if (!duel) return;
+    // A lone boss starts without a leftover normal-enemy frost debuff.
+    if (tower.normalFrostCooldown > 0) {
+        tower.freezeTimer = 0; tower.freezeImmunityTimer = 0;
+        tower.frostSlowTimer = 0; tower.normalFrostCooldown = 0;
+    }
     // Retire the previous wave's stragglers without awarding phantom kills.
     if (enemies.some(enemy => enemy.type !== 'boss')) enemies = enemies.filter(enemy => enemy.type === 'boss');
     if (projectiles.some(shot => shot.fromEnemy)) projectiles = projectiles.filter(shot => !shot.fromEnemy);
@@ -490,7 +495,13 @@ function spawnEnemy(isBoss = false) {
     }
 }
 
-function applyFrostToTower(freezeDur = 0, slowDur = 3.0) {
+function applyFrostToTower(freezeDur = 0, slowDur = 3.0, normalEnemy = false) {
+    if (normalEnemy && !GameModeRuntime.isStoryActive()) {
+        // Extra hits still do damage, but cannot keep control refreshed forever.
+        if (tower.normalFrostCooldown > 0) return;
+        slowDur = Math.min(1.6, Math.max(0, slowDur));
+        tower.normalFrostCooldown = Math.max(freezeDur, slowDur) + 1.0;
+    }
     tower.frostSlowTimer = Math.max(tower.frostSlowTimer || 0, slowDur);
 
     const isImmuneToFreeze = (tower.freezeTimer > 0) || ((tower.freezeImmunityTimer || 0) > 0);
@@ -601,6 +612,9 @@ function updateGame(dt) {
         tower.freezeImmunityTimer = Math.max(0, tower.freezeImmunityTimer - simDt);
     }
 
+    if (tower.normalFrostCooldown > 0) {
+        tower.normalFrostCooldown = Math.max(0, tower.normalFrostCooldown - simDt);
+    }
     if (tower.frostSlowTimer > 0) {
         tower.frostSlowTimer = Math.max(0, tower.frostSlowTimer - simDt);
     }
@@ -726,7 +740,7 @@ function updateGame(dt) {
                         createParticles(p.x, p.y, '#f2ad68', 8, 68);
                     }
                 } else if (p.isFrost) {
-                    applyFrostToTower(p.freezeDuration || 0.8, p.frostSlowDuration || 3.0);
+                    applyFrostToTower(p.freezeDuration || 0.8, p.frostSlowDuration || 3.0, !p.isBossAttack && !p.isBossFrost);
                     // v1.1.0: frost boss impacts leave a readable crystalline burst.
                     if (p.isBossFrost) {
                         rings.push({ x: tower.x, y: tower.y, radius: 22, color: '#7dd3fc', life: 0.72 });
@@ -798,6 +812,9 @@ function updateGame(dt) {
     }
 
     const currentTowerRange = getTowerRange();
+    // Even combined interference/weather must leave a real counter-fire window.
+    const reachableStandoff = Math.max(0, range - Math.min(12, range * .25));
+    const limitRangedStandoff = !GameModeRuntime.isStoryActive();
     for (let i = enemies.length - 1; i >= 0; i--) {
         const e = enemies[i];
         if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - simDt * 6);
@@ -807,12 +824,7 @@ function updateGame(dt) {
         if (e.type === 'boss' && window.TowerCombatDirectorV12) window.TowerCombatDirectorV12.tick(e, simDt, {rings, text:addFloatingText, piko:()=>{if(window.TowerFourSystemsV12)window.TowerFourSystemsV12.bossCue(e);}});
 
         let targetStopDist = e.stopDistOverride || (e.isRanged ? Math.max(95, currentTowerRange - 15) : 30);
-        if (e.isRanged && ((bossDuel && e.type === 'boss') ||
-            (v14Anomaly?.id === 'fog' && e.type !== 'boss'))) {
-            // Once a ranged enemy reaches its firing distance it stays there.
-            // Use effective range so fog cannot put it permanently beyond retaliation.
-            targetStopDist = Math.min(targetStopDist,Math.max(35,range-12));
-        }
+        if (e.isRanged && limitRangedStandoff) targetStopDist = Math.min(targetStopDist, reachableStandoff);
 
         if (e.isTeleporter) {
             e.teleCooldown -= simDt;
@@ -903,6 +915,7 @@ function updateGame(dt) {
                             life: 3.5, fromEnemy: true,
                             isFrost: e.isFrost || false,
                             isBossFrost: e.type === 'boss' && e.subType === 'frost_boss',
+                            isBossAttack: e.type === 'boss',
                             freezeDuration: window.TowerCombatDirectorV12 ? window.TowerCombatDirectorV12.frostDuration(e, e.freezeDuration || 0, shotAngles.length) : (e.freezeDuration || 0),
                             frostSlowDuration: e.frostSlowDuration || 0
                         });
@@ -914,7 +927,7 @@ function updateGame(dt) {
                 } else {
                     damageTower(e.dmg, e);
                     if (frameInvalidated()) return;
-                    if (e.isFrost) applyFrostToTower(e.freezeDuration, e.frostSlowDuration);
+                    if (e.isFrost) applyFrostToTower(e.freezeDuration, e.frostSlowDuration, e.type !== 'boss');
                     if (e.type === 'boss') {
                         rings.push({ x: tower.x, y: tower.y, radius: 14, color: e.color, life: 0.5 });
                         if (e.subType === 'tank_boss') {
@@ -1431,7 +1444,7 @@ function recoverFromDefeat() {
         const overlay = document.getElementById('defeat-overlay');
         if (overlay) overlay.classList.add('hidden');
         enemies = []; projectiles = [];
-        tower.freezeTimer = 0; tower.freezeImmunityTimer = 0; tower.frostSlowTimer = 0; waveFrostSpawns = 0;
+        tower.freezeTimer = 0; tower.freezeImmunityTimer = 0; tower.frostSlowTimer = 0; tower.normalFrostCooldown = 0; waveFrostSpawns = 0;
         game.waveKills = 0; tower.hp = getTowerMaxHp(); tower.shield = getTowerMaxShield();
         isPaused = false;
         if (typeof updateHUD === 'function') updateHUD();
@@ -1442,7 +1455,7 @@ function recoverFromDefeat() {
     const stayedInBossPrep = isBossPreparationWave() || (!bossRetreat && bossRematchTarget() > 0);
     resetSectorBoss();
     isDefeated = false; document.getElementById('defeat-overlay').classList.add('hidden'); enemies = []; projectiles = [];
-    tower.freezeTimer = 0; tower.freezeImmunityTimer = 0; tower.frostSlowTimer = 0; waveFrostSpawns = 0;
+    tower.freezeTimer = 0; tower.freezeImmunityTimer = 0; tower.frostSlowTimer = 0; tower.normalFrostCooldown = 0; waveFrostSpawns = 0;
 
     const salvageGold = Math.floor(getWaveBaseGold(game.wave) * getGoldMultiplier() * 8);
     const salvageCrystal = Math.max(1, Math.floor(game.wave / 4));

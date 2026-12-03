@@ -103,6 +103,26 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
     assert.ok(standoff.moved<standoff.ranged && standoff.start>standoff.ranged);
     assert.equal(standoff.frozenTime,true);
     assert.equal(standoff.returnedFire,true);
+    const frostBarrage=await page.evaluate(()=>{
+     enemies=[];projectiles=[];spawnTimer=999;isPaused=false;gameSpeed=1;
+     tower.freezeTimer=0;tower.freezeImmunityTimer=0;tower.frostSlowTimer=0;
+     tower.normalFrostCooldown=0;tower.hp=tower.maxHp;tower.shield=0;
+     const results=[], random=Math.random;
+     Math.random=()=>.95;
+     try {
+      for(let i=0;i<10;i++){
+       const hp=tower.hp;
+       projectiles.push({x:tower.x,y:tower.y,vx:0,vy:0,life:1,damage:2,
+         fromEnemy:true,isFrost:true,freezeDuration:.85,frostSlowDuration:3.2});
+       updateGame(.1);
+       results.push({slow:tower.frostSlowTimer,hit:tower.hp<hp});
+       updateGame(.2);
+      }
+     } finally {Math.random=random;isPaused=true;}
+     return results;
+    });
+    assert.ok(frostBarrage.every(shot=>shot.hit),'frost recovery does not stop enemy damage');
+    assert.ok(frostBarrage.slice(5,9).some(shot=>shot.slow===0),'sustained frost fire leaves a window to shoot back');
     await jump(8);
     assert.equal(await fog.isVisible(),false);
     await page.evaluate(()=>MetaUI.open('archive'));
