@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const http=require('node:http');
+const {verifyAfkCamp}=require('./meta-afk-camp-assertions.cjs');
 const {verifyCrateResults}=require('./meta-crate-result-assertions.cjs');
 let playwright;try{playwright=require('playwright');}catch(error){if(!process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES)throw error;playwright=require(path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'));}
 const root=path.resolve(__dirname,'..'),engine=process.env.BROWSER_ENGINE||'chromium';
@@ -30,7 +31,7 @@ async function main(){await new Promise((resolve,reject)=>{server.once('error',r
  await page.evaluate(()=>MetaRuntime.route('archive'));
  // Cards describe real roles even before discovery and equip still uses the original item ID.
  const weapon=page.locator('.meta-item[data-item-id="weapon_0"]');
- assert.equal(await page.locator('.meta-item[data-item-id^="weapon_"]').count(),16);
+ assert.equal(await page.locator('.meta-item[data-item-id^="weapon_"]').count(),32);
  assert.match(await weapon.innerText(),/Bakır Yankı[\s\S]*Hasar[\s\S]*1[,.]5/);
  await page.locator('.meta-detail-actions').getByRole('button',{name:'Tak',exact:true}).click();
  assert.equal(await page.evaluate(()=>MetaRuntime.getState().archive.equippedWeapon),'weapon_0');
@@ -305,6 +306,7 @@ async function main(){await new Promise((resolve,reject)=>{server.once('error',r
  await page.locator('#mode-main-menu:not(.menu-hidden)').waitFor();
  assert.equal(await page.evaluate(()=>isPaused),true,'returning to main menu pauses the battle');
  await verifyCrateResults(page);
+ await verifyAfkCamp(page);
  assert.deepEqual(errors,[],'runtime console errors');if(network.length)throw new Error('External layout dependencies failed; screenshots are not visual acceptance: '+network.join(', '));
  }catch(error){failures.push({viewport:width+'x'+height,error:error.message,stack:error.stack,errors,network});await page.screenshot({path:path.join(evidence,width+'x'+height+'-failure.png')}).catch(()=>{});}finally{await context.close();}}
  }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));fs.writeFileSync(path.join(evidence,'report.json'),JSON.stringify({reports,failures},null,2));}

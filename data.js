@@ -309,11 +309,11 @@ function getPermDamageMult() {
     return (1 + game.prestigeUpgrades.permDamage * 0.20) * (1 + game.souls * 0.03) * (1 + (game.lootboxBonuses.extraDamagePct || 0) / 100) * itemMultBonus;
 }
 
-function getTowerDamage(level = game.upgrades.damage) {
+function getTowerDamage(level = game.upgrades.damage, archiveDelta = 0) {
     const lvl = Math.max(1, level);
     const base = (8 + (lvl - 1) * 2.2) * Math.pow(1.045, lvl - 1);
     const milestone = getLevelMilestoneMult(lvl);
-    return Math.round(base * milestone * getPermDamageMult() * (1 + (window.EndlessOperations?.bonus('damage') || 0)));
+    return Math.round(base * milestone * getPermDamageMult() * (1 + (window.EndlessOperations?.bonus('damage') || 0) + archiveDelta));
 }
 
 function getTowerFireRate(level = game.upgrades.attackSpeed) {

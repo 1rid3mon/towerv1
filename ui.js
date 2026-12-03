@@ -3220,7 +3220,7 @@ const DAILY_BOARD_COPY = {
         ['Tehdit Temizliği','50 düşman imha et','Boss Avı','1 boss yen','Nöbet Mesaisi','10 dakika savaş alanında kal','Dalga Dalgaya','5 dalga ilerle']],
     en: ['STATION ORDERS','Daily Missions','Resets at local midnight','Rewards claimed','Claimed','Claim reward','In progress','BACK TO MENU','BACK TO BATTLE','Gold','Crystal',
         ['Threat Sweep','Defeat 50 enemies','Boss Hunt','Defeat 1 boss','Watch Duty','Fight for 10 minutes','Wave Rider','Advance 5 waves']],
-    de: ['STATIONSBEFEHLE','Tagesmissionen','Reset um Mitternacht (Ortszeit)','Belohnungen erhalten','Erhalten','Abholen','Läuft','ZUM MENÜ','ZUR SCHLACHT','Gold','Kristall',
+    de: ['STATIONSBEFEHLE','Tagesmissionen','Reset um Mitternacht (Ortszeit)','Belohnungen erhalten','Erhalten','Abholen','Läuft','ZUM HAUPTMENÜ','ZUR SCHLACHT','Gold','Kristall',
         ['Gefahrenabwehr','Besiege 50 Gegner','Bossjagd','Besiege 1 Boss','Wachdienst','Kämpfe 10 Minuten','Wellenreiter','Schaffe 5 Wellen']],
     es: ['ÓRDENES DE LA ESTACIÓN','Misiones diarias','Se renueva a medianoche local','Recompensas recibidas','Recibida','Recoger','En curso','VOLVER AL MENÚ','VOLVER A LA BATALLA','Oro','Cristal',
         ['Zona despejada','Derrota a 50 enemigos','Caza del jefe','Derrota a 1 jefe','Turno de guardia','Lucha durante 10 minutos','Entre oleadas','Avanza 5 oleadas']]

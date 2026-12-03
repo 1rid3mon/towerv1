@@ -3,10 +3,24 @@
 'use strict';
 const names=['Statik','Taşıyıcı','Kararlı','Rezonans','Çekirdek','Nova','Anomali','Kayıp Sinyal'];
 const probabilities=[40,25,15,10,5,3,1.5,.5], thresholds=[15,15,13,6,6,2,2,1];
-const weapons=['Bakır Yankı','Toz Atıcı','Akım Çatalı','Röle İğnesi','Denge Namlusu','Sessiz Darbe','Rezonans Yayı','Frekans Dişi','Çekirdek Oyuğu','Kızıl Bobin','Nova Çiçeği','Yıldız Kırığı','Anomali Çengeli','Zaman Çentiği','Kayıp İşaret','Son Frekans'];
+const weapons=['Bakır Yankı','Toz Atıcı','Akım Çatalı','Röle İğnesi','Denge Namlusu','Sessiz Darbe','Rezonans Yayı','Frekans Dişi','Çekirdek Oyuğu','Kızıl Bobin','Nova Çiçeği','Yıldız Kırığı','Anomali Çengeli','Zaman Çentiği','Kayıp İşaret','Son Frekans',
+'Katlanır Dürbün','Perçinli Kabuk','Seri Çark','Kum Tokmağı','Gövde Kuşağı','Çift Mercek','Üç Uçlu Darbe','Çift Piston',
+'Parazit Halkası','Köşe Zırhı','Eksen Türbini','Bakır Kamçı','Ufuk Çivisi','Kurşun Mahfaza','Tarama Kanadı','Kor Çekirdek'];
+// Tactical attachments affect only the equipped item. Collection damage remains unchanged.
+const attachments={
+ 1:['range',.05],2:['speed',.045],4:['hp',.06],6:['range',.055],
+ 9:['hp',.065],11:['speed',.055],12:['range',.065],13:['speed',.06],
+ 16:['range',.055],17:['hp',.06],18:['speed',.055],20:['hp',.065],21:['range',.06],
+ 23:['speed',.06],24:['range',.065],25:['hp',.07],26:['speed',.065],28:['range',.07],
+ 29:['hp',.075],30:['speed',.07]
+};
+const heavy=new Set([19,22,27,31]);
+function weaponRarity(i){return Math.floor((i%16)/2);}
 const c={version:1,dayMs:86400000,
 rarities:names.map((name,id)=>({id,name,probability:probabilities[id],color:['#9aa7ad','#4fbf8a','#4a9be8','#a66bf0','#f0a23a','#5fe6d4','#e5544d','#f5d36b'][id]})),
-equipment:weapons.map((name,i)=>({id:'weapon_'+i,name,rarity:Math.floor(i/2),stat:'damage',bonus:.015*(Math.floor(i/2)+1),equippedMultiplier:3,fuseCopies:thresholds[Math.floor(i/2)]})),
+equipment:weapons.map((name,i)=>({id:'weapon_'+i,name,rarity:weaponRarity(i),stat:'damage',bonus:.015*(weaponRarity(i)+1),equippedMultiplier:heavy.has(i)?3.25:3,fuseCopies:thresholds[weaponRarity(i)],
+ ...(attachments[i]?{attachment:{stat:attachments[i][0],base:attachments[i][1],perLevel:.003,cap:.11}}:{})})),
+
 skills:[
 {id:'ark',name:'Ark Darbesi',rarity:0,cooldown:16,power:1.3,duration:0},
 {id:'slow',name:'Yavaşlatma Alanı',rarity:1,cooldown:22,power:.35,duration:5},

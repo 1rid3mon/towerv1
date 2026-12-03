@@ -33,7 +33,7 @@ jobs:
         if: matrix.browser == 'webkit'
         run: npx playwright install --with-deps webkit
         working-directory: security-lab
-      - run: node --test security-lab/endless-sectors.test.js security-lab/enemy-sprites-v17.test.cjs security-lab/station-art.test.cjs security-lab/workshop-preview.test.cjs security-lab/meta-model.test.js security-lab/meta-command-state.test.cjs security-lab/meta-radio.test.cjs security-lab/meta-fx-preferences.test.cjs security-lab/fx-director.test.cjs security-lab/endless-operations.test.js
+      - run: node --test security-lab/endless-sectors.test.js security-lab/enemy-sprites-v17.test.cjs security-lab/station-art.test.cjs security-lab/workshop-preview.test.cjs security-lab/field-scout.test.cjs security-lab/meta-model.test.js security-lab/meta-command-state.test.cjs security-lab/meta-radio.test.cjs security-lab/meta-fx-preferences.test.cjs security-lab/fx-director.test.cjs security-lab/endless-operations.test.js
       - run: node security-lab/meta-ui-browser.cjs
       - name: Verify touch theme selection and saved progress
         run: node security-lab/battle-theme-browser.cjs

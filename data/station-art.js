@@ -9,11 +9,13 @@
     let serial=0;
     const hues={damage:'#fb6557',attackSpeed:'#ff9b50',range:'#55aaf4',critChance:'#b981ff',critMult:'#ef77d2',multishot:'#67d9ed',bounce:'#9b8aff',knockback:'#5de2c7',maxHp:'#62dc99',hpRegen:'#6df0a4',armor:'#8cc8b1',shield:'#59dcf2',lifesteal:'#e76189',thorns:'#e68c93',goldBonus:'#f4bd55',waveGold:'#ffe077',crystalChance:'#62e4ee',interest:'#e4ba67',part:'#d7a46e',crystal:'#69e4f2',credits:'#f5c561',crate:'#b6dded',ark:'#82c9ff',slow:'#91dbff',emp:'#b18bff',overload:'#ff9d5e',signal:'#f4dc8c'};
     const rare=['#a6bcc8','#66d19a','#6ab5ff','#bc8bff','#ffb765','#7ceee0','#ff8176','#ffe496'];
-    const keys=Object.freeze([...Object.keys(hues),...Array.from({length:16},(_,i)=>'weapon_'+i)]);
+    const keys=Object.freeze([...Object.keys(hues),...Array.from({length:32},(_,i)=>'weapon_'+i)]);
     function svg(key,options={}){
         const weapon=/^weapon_(\d+)$/.exec(String(key));
-        const number=weapon?Math.min(15,Math.max(0,Number(weapon[1]))):0;
-        const color=/^#[\da-f]{6}$/i.test(options?.color)?options.color:(weapon?rare[Math.floor(number/2)]:(Object.prototype.hasOwnProperty.call(hues,key)?hues[key]:hues.crate));
+        const requested=weapon ? Number(weapon[1]) : 0;
+        const isFitting=weapon&&requested>=16&&requested<=31&&key==='weapon_'+requested;
+        const number=weapon?Math.min(15,Math.max(0,requested)):0;
+        const color=/^#[\da-f]{6}$/i.test(options?.color)?options.color:(weapon?rare[Math.floor((isFitting?requested-16:number)/2)]:(Object.prototype.hasOwnProperty.call(hues,key)?hues[key]:hues.crate));
         const id='lsa'+(++serial),m=`url(#${id}m)`,dark=`url(#${id}d)`,glow=`url(#${id}g)`,light=`url(#${id}l)`;
         const p=(d,fill=m,stroke='#111c2a',width=1.4)=>`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round"/>`;
         const rect=(x,y,w,h,fill=m,r=2)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="#162434" stroke-width="1.2"/>`;
@@ -38,7 +40,132 @@
             const detail=odd?line('M22 62L29 65M23 67L28 69',color,2)+p('M35 74L38 85L47 82L46 72Z',dark):rect(19,53,7,8,dark);
             return body+barrel+detail;
         }
-        if(weapon)art=cannon(number);
+        // Calibrated fittings use large silhouettes first, then machinery and one status accent.
+        function fitting(index) {
+            const alloy='#93a9b4', ink='#0b1724', edge='#d9e9ec';
+            const stud=(x,y)=>circle(x,y,2.3,alloy,ink,1.4);
+            const bright=(d)=>line(d,edge,1.6);
+            const power=(d,width=3)=>line(d,color,width);
+            const slot=(x,y,w,h)=>rect(x,y,w,h,glow,2);
+            switch(index) {
+                case 16: // Folding survey dish: thin raised lip, open scoop, offset leg.
+                    return p('M18 76L37 70L68 74L73 83L48 89L18 83Z',m)+p('M36 72L40 46L54 47L59 76Z',dark)+
+                        p('M14 27C21 11 51 14 74 31L79 44C64 67 35 61 14 27Z',m)+
+                        p('M14 27C31 11 64 18 74 31C67 48 35 46 14 27Z',dark)+
+                        power('M19 27Q39 41 65 32',2)+p('M46 35L60 14L66 17L52 38Z',light)+circle(63,16,3.8,glow)+
+                        bright('M15 26Q38 13 66 25')+stud(27,80)+stud(65,79);
+                case 17: // Salvaged hull slab: shield profile and heavy side flange.
+                    return p('M22 16L62 11L77 23L78 54L54 83L36 88L19 75L14 47Z',dark)+
+                        p('M24 19L62 14L71 27L70 50L48 76L35 80L20 70L18 45Z',m)+
+                        p('M29 25L58 22L63 30L62 49L46 69L36 72L27 64L24 45Z',alloy)+
+                        p('M29 37L56 31L55 47L42 62L31 57Z',dark)+power('M31 40L56 34',3)+
+                        bright('M25 20L61 16M20 45L24 22')+stud(29,31)+stud(65,31)+stud(34,68)+stud(56,61);
+                case 18: // Open bearing flywheel: off-axis rim and spoke gaps.
+                    return p('M24 63L43 54L69 61L77 74L48 86L23 78Z',dark)+
+                        p('M22 62L30 31L52 17L72 25L79 51L65 69L44 76Z',m)+
+                        circle(49,47,23,dark,alloy,2)+
+                        [0,120,240].map(angle=>`<g transform="rotate(${angle} 49 47)">${p('M47 44L53 26L62 29L58 40L52 49Z',light)}${power('M54 31L51 40',2)}</g>`).join('')+
+                        circle(49,47,8,m,edge,1.5)+circle(49,47,4,glow)+bright('M31 31L47 21L58 22')+stud(28,59)+stud(68,60);
+                case 19: // Flat compaction head: one wide comb, raised eccentric shaft.
+                    return p('M39 21L54 13L66 20L65 46L45 57L32 45Z',dark)+
+                        p('M39 21L54 13L62 20L47 30Z',m)+rect(44,28,12,23,m,2)+
+                        p('M13 52L34 37L66 40L84 54L81 71L58 84L19 77Z',m)+
+                        p('M16 62L47 68L81 56L80 72L57 84L19 77Z',dark)+
+                        [0,1,2,3].map(i=>p(`M${21+i*9} ${65+i}l5 1v13l-5 -1z`,alloy)).join('')+
+                        slot(36,48,22,7)+bright('M15 52L33 40L65 42')+stud(23,55)+stud(74,57);
+                case 20: // Stepped bulkhead: double-sided braces and one large horizontal truss.
+                    return p('M16 31L29 18L66 18L82 30L81 69L67 81L27 81L14 69Z',dark)+
+                        p('M23 32L31 23L63 23L74 33L73 66L65 74L31 74L23 64Z',m)+
+                        p('M30 35L63 35L67 39L65 61L60 66L33 66L28 61Z',ink)+
+                        p('M29 40L63 58L61 65L29 48ZM63 41L64 49L33 65L30 60Z',alloy)+
+                        power('M32 32H62',3)+p('M17 43L24 47V62L16 57ZM74 44L81 40V56L74 61Z',m)+
+                        stud(24,35)+stud(73,35)+stud(26,69)+stud(70,69);
+                case 21: // Twin periscope: forked telescopic eyepieces and narrow vertical mast.
+                    return p('M27 76L44 68L64 70L72 79L51 87L30 84Z',dark)+
+                        p('M43 42L55 41L58 74L44 80L39 70Z',m)+
+                        p('M15 42L24 21L33 18L47 25L42 51L32 55Z',m)+
+                        p('M49 33L57 13L66 11L81 18L76 48L65 52Z',m)+
+                        p('M24 22L39 29L44 26L34 18Z',alloy)+p('M57 13L73 21L79 18L66 11Z',alloy)+
+                        circle(33,40,8,dark)+circle(33,40,4.8,glow)+circle(66,34,8,dark)+circle(66,34,4.8,glow)+
+                        power('M45 57L53 54M45 64L54 61',2)+stud(34,78)+stud(64,77);
+                case 22: // Tri-prong pulse node: exposed core in a three-arm fork.
+                    return p('M42 70L56 68L63 78L53 86L38 84L30 78Z',dark)+
+                        p('M45 59L29 62L12 48L14 31L23 25L23 43L36 51L42 46L40 22L48 12L58 16L53 32L56 45L63 47L74 38L76 22L84 30L84 47L70 63L54 66Z',m)+
+                        p('M37 57L41 45L52 41L63 49L60 62L50 70L39 66Z',dark)+
+                        p('M41 55L49 47L57 52L56 60L50 65L43 62Z',glow)+
+                        power('M22 34L21 43L33 52M76 34L75 42L65 51M47 23L48 38',2.5)+
+                        bright('M15 32L20 28M42 23L48 13M77 23L83 29');
+                case 23: // Paired drive pistons: two contrasting diagonals and a bridge between.
+                    return p('M21 55L47 53L74 42L84 54L62 79L42 83L17 72Z',dark)+
+                        p('M20 49L35 20L47 22L51 32L36 64L25 69L16 62Z',m)+
+                        p('M52 32L62 14L75 16L81 25L68 53L57 60L47 53Z',m)+
+                        p('M24 47L36 25L43 26L31 50Z',light)+p('M56 32L64 19L73 20L65 37Z',light)+
+                        p('M29 56L44 50L52 53L56 64L41 74L29 69Z',m)+
+                        power('M42 58L47 55M45 63L50 60M22 53L29 56M52 40L63 43',2.3)+
+                        stud(24,62)+stud(63,47)+stud(42,68);
+                case 24: // Interference ring: deliberately empty center and a small off-axis probe.
+                    return p('M31 78L46 66L67 70L75 82L50 88L29 85Z',dark)+
+                        p('M41 66L40 51L56 48L61 72L48 77Z',m)+
+                        p('M16 32C18 17 36 11 58 14C77 16 86 30 81 46C77 62 55 67 35 62C22 57 13 47 16 32Z M28 34C25 43 32 50 43 53C57 56 67 49 70 41C74 31 63 24 51 24C40 23 31 26 28 34Z',m)+
+                        bright('M19 28Q31 12 57 16Q72 18 79 27')+
+                        power('M25 35Q23 48 42 54M48 54Q63 54 70 44',3)+
+                        p('M51 40L68 27L75 31L57 44Z',light)+circle(53,43,4.8,glow)+stud(31,22)+stud(74,49);
+                case 25: // Corner shield frame: broad guarded cavity and load-bearing diagonal legs.
+                    return p('M22 20L67 17L80 26L83 63L68 77L26 79L12 65L13 34Z',dark)+
+                        p('M20 30L33 20L31 34L24 41L24 58L35 69L19 69L14 60L15 39Z',m)+
+                        p('M65 20L77 27L81 36L79 62L68 75L56 73L67 62L69 35L59 26Z',m)+
+                        p('M26 43L36 33L58 33L68 43L63 58L46 69L30 59Z',alloy)+
+                        p('M36 42L56 42L61 47L57 55L46 61L35 55L32 47Z',glow)+
+                        power('M46 44V59M38 51H54',2.7)+bright('M18 31L31 22M69 20L77 27')+
+                        stud(21,39)+stud(72,32)+stud(24,66)+stud(72,62);
+                case 26: // Axial turbine: recognizable asymmetric intake, exhaust fins and copper cage.
+                    return p('M32 63L61 56L75 64L78 77L48 88L21 76Z',dark)+
+                        p('M23 37L37 25L68 24L81 37L81 53L64 69L31 69L20 57Z',m)+
+                        p('M56 35L71 22L80 22L77 32L70 39ZM62 49L80 37L87 37L84 50L73 58ZM53 63L73 56L81 56L75 68L60 73Z',alloy)+
+                        circle(39,49,20,dark,edge,1.1)+
+                        [0,90,180,270].map(angle=>`<g transform="rotate(${angle} 39 49)">${p('M38 48Q46 37 52 43L49 49L42 53Z',light)}</g>`).join('')+
+                        circle(39,49,5,m,edge,1.2)+power('M60 44L70 39M63 55L76 49',2.5)+stud(26,64)+stud(60,64);
+                case 27: // Copper coil wedge: a tall broken-outline housing with alternating arcs.
+                    return p('M14 59L36 46L74 46L84 59L70 77L28 84L15 75Z',dark)+
+                        p('M17 59L40 22L71 15L83 34L73 59L41 77L16 72Z',m)+
+                        p('M23 56L43 28L68 22L77 36L68 55L40 70L23 68Z',ink)+
+                        p('M31 57L50 34L61 30L72 37L67 47L42 63Z',glow)+
+                        power('M32 55L38 60M39 47L45 54M46 39L54 47M56 34L64 42',3.1)+
+                        bright('M17 59L41 23L69 17')+stud(23,67)+stud(69,53)+stud(74,38);
+                case 28: // Horizon spire: antenna teeth, sharp cant, narrow pyramid pedestal.
+                    return p('M25 80L45 67L68 75L75 84L52 90L28 87Z',dark)+
+                        p('M44 70L37 42L50 28L61 37L57 54L64 75L52 83Z',m)+
+                        p('M37 45L50 15L61 10L74 18L58 48L53 49L58 33L54 29L44 48Z',alloy)+
+                        p('M23 26L31 20L45 21L39 28L28 32Z',dark)+p('M59 43L70 37L82 38L76 45L63 49Z',dark)+
+                        power('M25 28L39 24M66 44L77 40M49 58L55 57M50 66L57 64',2.3)+
+                        circle(64,19,4,glow)+bright('M50 16L61 11L71 18')+stud(35,82)+stud(66,81);
+                case 29: // Containment vault: heavy cubic face with two exterior clasp arms.
+                    return p('M18 31L47 17L76 27L83 43L81 72L52 85L22 75L14 62Z',dark)+
+                        p('M18 31L48 19L75 30L49 44Z',m)+p('M18 35L48 46L48 79L22 71L16 60Z',m)+
+                        p('M51 46L78 33L80 65L51 79Z',m)+p('M26 49L43 55L43 70L26 64Z',ink)+
+                        p('M56 49L72 41L73 62L56 70Z',ink)+p('M59 51L68 46L69 59L59 65Z',glow)+
+                        p('M24 33L27 28L31 29L32 42L28 48L23 46Z',alloy)+p('M66 33L71 28L75 30L75 44L70 50L66 48Z',alloy)+
+                        power('M29 55L40 59M29 61L40 65',2.2)+bright('M19 31L48 20L75 30')+stud(53,74)+stud(76,64);
+                case 30: // Paired sweep vanes: distinctly horizontal tips, swept proportions and small hub.
+                    return p('M36 73L47 65L67 68L73 77L57 87L42 85Z',dark)+
+                        p('M12 46L17 34L41 38L51 45L69 26L88 17L85 34L70 52L60 61L54 70L38 69L30 58Z',m)+
+                        p('M17 36L41 40L50 47L39 50L19 44Z',alloy)+
+                        p('M57 47L70 29L86 20L82 33L67 49Z',light)+
+                        p('M33 55L49 45L64 48L65 59L55 70L40 67Z',dark)+
+                        power('M23 43L38 47M71 35L80 28M59 53L55 60',3)+
+                        circle(48,57,7,glow)+stud(38,60)+stud(61,54);
+                case 31: // Bright core: upright central faceted prism caged by two articulated jaws.
+                    return p('M17 67L42 56L70 61L83 74L69 84L44 87L15 78Z',dark)+
+                        p('M40 64L36 37L49 14L63 23L68 41L57 64L47 73Z',light)+
+                        p('M49 14L54 40L63 23L68 41L57 64L54 40L47 73L40 64L36 37Z',glow)+
+                        p('M15 56L18 35L29 24L35 31L29 47L32 61L43 71L36 80L23 74Z',m)+
+                        p('M60 75L68 62L72 49L67 35L72 27L82 35L86 51L82 68L71 81Z',m)+
+                        power('M23 40L21 53L27 65M77 37L82 50L78 63',3.6)+
+                        bright('M48 16L52 38L64 42M53 40L48 66')+stud(30,70)+stud(73,71)+stud(28,31);
+                default: return '';
+            }
+        }
+        if(weapon)art=isFitting?fitting(requested):cannon(number);
         else switch(key){
             case 'damage':art=cannon(4);break;
             case 'attackSpeed':art=p('M21 57L33 41L64 39L76 55L63 74L35 79L19 69Z',m)+p('M31 48L47 15L58 18L43 55Z',m)+p('M48 52L66 18L77 23L60 61Z',m)+p('M47 15L58 18L55 26L44 22Z',dark)+p('M66 18L77 23L73 30L63 25Z',dark)+line('M36 44L43 29M54 49L62 34',color,4)+vents(32,61,5)+line('M19 43L25 35M15 36L21 28',color,2);break;

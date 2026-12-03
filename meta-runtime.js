@@ -97,10 +97,23 @@ function wave(waveNumber,bossWon=false){
  });
 }
 function bonus(stat){
- if(!allowed()||!ready||stat!=='damage')return 0;
- const a=state().archive;let owned=0,equipped=0;
- for(const item of C.equipment){const level=a.equipment[item.id]?.level||0;owned+=level*item.bonus;if(a.equippedWeapon===item.id)equipped=level*item.bonus*3;}
- return owned+equipped+state().creditLevel*C.creditUpgrade.damagePerLevel;
+ if(!allowed()||!ready)return 0;
+ if(stat==='damage')return M.arsenalDamage(state()).total;
+ if(!['hp','range','speed'].includes(stat))return 0;
+ const attachment=M.weaponAttachment(state());
+ return attachment?.stat===stat?attachment.amount:0;
+}
+function compareWeapon(id) {
+ if(!allowed()||!ready||typeof getTowerDamage!=='function')return null;
+ const m=state(), target=C.equipment.find(item=>item.id===id);
+ if(!target||!m.archive.equipment[id]?.level)return null;
+ const active=m.archive.equippedWeapon,current=M.arsenalDamage(m),newGear=M.arsenalDamage(m,id);
+ // The collection bonus stays owned either way; only the equipped contribution changes.
+ const diff=newGear.equipped-current.equipped;
+ return {id,active,activeName:C.equipment.find(item=>item.id===active)?.name||'',
+  name:target.name,currentDamage:getTowerDamage(),nextDamage:getTowerDamage(undefined,diff),
+  currentBonus:current.equipped,nextBonus:newGear.equipped,delta:diff,
+  currentAttachment:M.weaponAttachment(m,active),nextAttachment:M.weaponAttachment(m,id)};
 }
 function useSkill(slot,automatic=false){
  if(!allowed()||typeof isPaused==='undefined'||isPaused||isDefeated)return {ok:false,message:'Protokol için aktif savaş gerekli.'};
@@ -124,15 +137,22 @@ function tick(dt){
  if(state().autoSkills)state().archive.skillSlots.forEach((_,slot)=>useSkill(slot,true));
 }
 function absorb(amount){if(!allowed())return amount;const used=Math.min(barrier,amount);barrier-=used;return amount-used;}
+let hiddenCheckpointOwner=null;
 function seen(){
  if(!ready||!allowed())return;
- change('last-seen',null,d=>{d.offline.activeAt=Math.max(d.offline.activeAt,Date.now());d.returnEvent.lastSeenAt=Math.max(d.returnEvent.lastSeenAt,Date.now());return {ok:true};});
+ const leavingOwner=owner();
+ // A browser can discard the page hours after visibilitychange marked departure.
+ // Bind the checkpoint to this in-memory owner and never erase that absence on pagehide.
+ if(hiddenCheckpointOwner===leavingOwner)return;
+ const result=change('last-seen',null,d=>{d.offline.activeAt=Math.max(d.offline.activeAt,Date.now());d.returnEvent.lastSeenAt=Math.max(d.returnEvent.lastSeenAt,Date.now());return {ok:true};});
+ if(result.ok)hiddenCheckpointOwner=leavingOwner;
 }
 document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden)hiddenCheckpointOwner=null;
  if(!ready||!allowed())return;
  if(document.hidden)seen();else {change('resume',null,d=>{M.touchReturn(d);M.accrueOffline(d,Date.now(),legacy().cleared);return {ok:true};});action('daily');window.MetaUI?.refresh();}
 });
 window.addEventListener('pagehide',seen);
-window.MetaRuntime=Object.freeze({getState:()=>JSON.parse(JSON.stringify(state())),getLegacy:()=>JSON.parse(JSON.stringify(legacy())),prepare,action,creditCost,route,eventBriefing:()=>window.EndlessOperations.eventBriefing(),startEvent,wave,bonus,useSkill,tick,absorb,cooldown:slot=>cooldowns[state().archive.skillSlots[slot]]||0,pending:()=>[]});
+window.MetaRuntime=Object.freeze({getState:()=>JSON.parse(JSON.stringify(state())),getLegacy:()=>JSON.parse(JSON.stringify(legacy())),prepare,action,creditCost,route,eventBriefing:()=>window.EndlessOperations.eventBriefing(),startEvent,wave,bonus,compareWeapon,useSkill,tick,absorb,cooldown:slot=>cooldowns[state().archive.skillSlots[slot]]||0,pending:()=>[]});
 window.addEventListener('load',prepare);
 })();

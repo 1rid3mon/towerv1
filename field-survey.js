@@ -59,7 +59,76 @@ function assess({boss=false,hull=1,contacts=0,anomaly=''}={}){
  if(contacts>=8)return 'swarm';
  return 'clear';
 }
-const api=Object.freeze({ labels, assess, fogBrief, asset:'assets/operations/kum-feneri.webp' });
+const scoutCopy = {
+ tr: {
+  ranks:['Saha taraması','Uzak tarama','Taktik dosyası'],
+  gate:n=>n===1?'İlk sektörü tamamla.':'Üç sektör tamamla.',
+  target:['Ara boss','Sektör bossu'], distance:n=>n?n+' dalga kaldı':'Bu dalga',
+  bosses:{
+   tank_boss:['Zırhlı Titan Behemoth','Kaya atışı','Kehribar işaret kuleyi çevrelediğinde kaya geliyor. Kalkan, darbenin bir kısmını karşılar.'],
+   ranged_boss:['Hiperiyon Topçusu','Yelpaze atışı','Üç nişan çizgisi yaylımı haber verir. Menzili artırıp topçu yerleşmeden ateşe başla.'],
+   speed_boss:['Kızıl Fırtına Vektörü','Ani atılım','Kırmızı nişan çizgisinin ardından mesafeyi bir anda kapatır. Gövdeni güçlendir; yakın dövüş erken başlayabilir.'],
+   frost_boss:['Kutup Hükümdarı Kryos','Dondurucu mermi','Buz mermileri kuleyi kısa süre durdurur. Ateş edebildiğin aralarda her isabetten daha çok hasar çıkar.'],
+   leviathan:['Kozmik Leviathan','Faz değişimi','Canı düştükçe yaylımı genişler. Yenilenen bir kalkan, dövüşün sonuna dayanmanı kolaylaştırır.']
+  }
+ },
+ en: {
+  ranks:['Field scan','Long-range scan','Tactical dossier'],
+  gate:n=>n===1?'Clear the first sector.':'Clear three sectors.',
+  target:['Mid boss','Sector boss'], distance:n=>n?n+(n===1?' wave left':' waves left'):'This wave',
+  bosses:{
+   tank_boss:['Armored Titan Behemoth','Boulder throw','An amber mark around the tower means a boulder is coming. A shield absorbs part of the impact.'],
+   ranged_boss:['Hyperion Artillery','Fan volley','Three aim lines telegraph the volley. Upgrade Range to open fire before the artillery unit settles.'],
+   speed_boss:['Red Storm Vector','Sudden dash','After the red aim line appears, it can close the gap in an instant. Upgrade Hull; melee can start early.'],
+   frost_boss:['Kryos, the Polar Ruler','Freezing shot','Ice bolts briefly stop the tower firing. Upgrade Damage to make each shot count between freezes.'],
+   leviathan:['Cosmic Leviathan','Phase shift','Its volleys spread wider as its health drops. A regenerating shield helps you survive the late fight.']
+  }
+ },
+ de: {
+  ranks:['Feldscan','Fernscan','Taktikdossier'],
+  gate:n=>n===1?'Schließe den ersten Sektor ab.':'Schließe drei Sektoren ab.',
+  target:['Zwischenboss','Sektorboss'], distance:n=>n?(n===1?'Noch 1 Welle':'Noch '+n+' Wellen'):'Diese Welle',
+  bosses:{
+   tank_boss:['Gepanzerter Titan Behemoth','Felswurf','Eine bernsteinfarbene Markierung am Turm kündigt den Felswurf an. Ein Schild fängt einen Teil des Treffers ab.'],
+   ranged_boss:['Hyperion-Artillerie','Fächersalve','Drei Ziellinien kündigen die Salve an. Erhöhe die Reichweite, damit der Turm feuert, bevor die Artillerie Stellung bezieht.'],
+   speed_boss:['Roter Sturmvektor','Plötzlicher Sturmangriff','Nach der roten Ziellinie rückt der Boss sprunghaft vor. Stärke den Rumpf: Der Nahkampf kann früh beginnen.'],
+   frost_boss:['Kryos, der Polarherrscher','Frostgeschoss','Eisgeschosse stoppen den Turm kurz. Erhöhe den Schaden, damit zwischen den Frosttreffern jeder Schuss zählt.'],
+   leviathan:['Kosmischer Leviathan','Phasenwechsel','Bei niedriger Gesundheit fächern die Salven breiter auf. Ein regenerierender Schild hilft in der Schlussphase.']
+  }
+ },
+ es: {
+  ranks:['Escaneo de campo','Escaneo de largo alcance','Informe táctico'],
+  gate:n=>n===1?'Completa el primer sector.':'Completa tres sectores.',
+  target:['Minijefe','Jefe de sector'], distance:n=>n?(n===1?'Falta 1 oleada':'Faltan '+n+' oleadas'):'Esta oleada',
+  bosses:{
+   tank_boss:['Titán acorazado Behemoth','Lanzamiento de roca','Una marca ámbar alrededor de la torre anuncia la roca. Un escudo absorbe parte del impacto.'],
+   ranged_boss:['Artillero Hiperión','Descarga en abanico','Tres líneas de puntería anuncian la descarga. Mejora el Alcance para disparar antes de que el artillero se sitúe.'],
+   speed_boss:['Vector de la Tormenta Roja','Embestida súbita','Tras la línea roja, el jefe acorta la distancia de golpe. Refuerza el Casco: el combate cuerpo a cuerpo puede empezar pronto.'],
+   frost_boss:['Kryos, soberano polar','Proyectil congelante','Los proyectiles de hielo frenan la torre unos instantes. Mejora el Daño para aprovechar cada tiro entre congelaciones.'],
+   leviathan:['Leviatán cósmico','Cambio de fase','Sus descargas se abren más al bajar su salud. Un escudo regenerativo ayuda a resistir el tramo final.']
+  }
+ }
+};
+const tacticalUpgrade={tank_boss:'shield',ranged_boss:'range',speed_boss:'maxHp',frost_boss:'damage',leviathan:'shield'};
+function progress(input,lang){
+ const {wave,cleared,skipCurrent=false}=input||{};
+ // Only a recorded sector victory unlocks a tier. Merely reaching its boss does not.
+ const completed=Number.isSafeInteger(cleared)&&cleared>=0 ? Math.min(3,cleared) : 0;
+ const rank=completed===3?3:completed>=1?2:1;
+ const words=Object.prototype.hasOwnProperty.call(scoutCopy,lang)?scoutCopy[lang]:scoutCopy.tr;
+ const required=rank===1?1:3;
+ const next=rank===3?null:{rank:rank+1,name:words.ranks[rank],completed,required,text:words.gate(required)};
+ let boss=null;
+ if(rank>=2&&Number.isSafeInteger(wave)&&wave>=1&&wave<=Number.MAX_SAFE_INTEGER-5&&root.EndlessSectors){
+  const goal=root.EndlessSectors.bossGoal(wave,skipCurrent===true);
+  const bossType=root.EndlessSectors.describe(goal.wave).boss;
+  const [name,title,advice]=words.bosses[bossType]||[goal.bossName];
+  boss={wave:goal.wave,remaining:goal.remaining,kind:goal.kind,name,distance:words.distance(goal.remaining),label:words.target[goal.kind==='sector'?1:0],
+    tactical:rank===3&&title?{title,advice,upgrade:tacticalUpgrade[bossType]}:null};
+ }
+ return {rank,rankName:words.ranks[rank-1],next,boss};
+}
+const api=Object.freeze({ labels, assess, fogBrief, progress, asset:'assets/operations/kum-feneri.webp' });
 if(typeof module!=='undefined')module.exports=api;
 root.FieldSurvey=api;
 })(typeof window==='undefined'?globalThis:window);

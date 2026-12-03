@@ -62,6 +62,25 @@ if(m.progress.summons>C.limits.maxCounter-count||m.archive.summonStats.total>C.l
 function fuse(m,type,id=null){const items=catalog(type);if(!items||id!==null&&!items.some(x=>x.id===id))return fail('Geçersiz arşiv öğesi');const dst=bucket(m,type);let upgrades=0,changed=0;for(const item of items){if(id!==null&&item.id!==id)continue;const e=dst[item.id];if(!e.level)continue;const steps=Math.min(Math.floor(e.copies/item.fuseCopies),C.fusion.maxLevel-e.level);if(steps>0){e.copies-=steps*item.fuseCopies;e.level+=steps;upgrades+=steps;changed++;}}if(!upgrades)return fail('Yeterli kopya yok veya son seviye');m.progress.fusions+=upgrades;return {ok:true,message:changed+' eşya yükseldi',upgrades,changed};}
 function equip(m,type,id,slot=0,sectors=0){const items=catalog(type);if(!items||id!==null&&!items.some(x=>x.id===id))return fail('Geçersiz arşiv öğesi');if(id!==null&&bucket(m,type)[id].level<1)return fail('Öğe kilitli');if(type==='equipment')m.archive.equippedWeapon=id;else{if(!Number.isInteger(slot)||slot<0||slot>=6||integer(sectors)<C.skillUnlockSectors[slot])return fail('Yuva kilitli');if(id!==null&&m.archive.skillSlots.includes(id)&&m.archive.skillSlots[slot]!==id)return fail('Protokol zaten takılı');m.archive.skillSlots[slot]=id;m.offline.cleared=Math.max(m.offline.cleared,integer(sectors));}return ok('Donanım güncellendi');}
 // The two first-sector duel rewards are permanent per save owner, not per run.
+// The comparison and combat use one calculation. A hypothetical item never
+// changes ownership, active gear, wallet, or the player's save.
+function weaponAttachment(m,id=m.archive?.equippedWeapon,previewLevel=0){
+ const item=C.equipment.find(row=>row.id===id), level=m.archive?.equipment?.[id]?.level||previewLevel;
+ const mod=item?.attachment;
+ if(!mod||!level)return null;
+ return {stat:mod.stat,amount:Math.min(mod.cap,mod.base+(level-1)*mod.perLevel)};
+}
+function arsenalDamage(m,equippedId=m.archive?.equippedWeapon){
+ const archive=m.archive||{}, owned=archive.equipment||{};
+ let collection=0,equipped=0;
+ for(const item of C.equipment){
+  const level=owned[item.id]?.level||0;
+  collection+=level*item.bonus;
+  if(item.id===equippedId)equipped=level*item.bonus*item.equippedMultiplier;
+ }
+ const credit=(m.creditLevel||0)*C.creditUpgrade.damagePerLevel;
+ return {collection,equipped,credit,total:collection+equipped+credit};
+}
 function claimFirstDuelSignal(m,wave,bossWon){
  if(!bossWon||(wave!==5&&wave!==10))return 0;
  const bit=wave===5?1:2, amount=C.firstDuelSignal[wave];
@@ -111,5 +130,5 @@ function createNoticeQueue(seen = {},build=2) {
   get pending(){return pending.length;}
  });
 }
-return Object.freeze({sanitizeFx,noticeEligible,createNoticeQueue,welcomeSignals,sanitizeMeta,migrateLegacy,transaction,summon,fuse,equip,localDay,claimFirstDuelSignal,claimDaily,accrueOffline,claimOffline,touchReturn,claimReturn,claimSeason});
+return Object.freeze({sanitizeFx,noticeEligible,createNoticeQueue,welcomeSignals,sanitizeMeta,migrateLegacy,transaction,summon,fuse,equip,arsenalDamage,weaponAttachment,localDay,claimFirstDuelSignal,claimDaily,accrueOffline,claimOffline,touchReturn,claimReturn,claimSeason});
 });

@@ -31,7 +31,7 @@ const iconPaths={
  auto:'M7 4a9 9 0 1 1-4 8 M3 3v5h5 M12 7v5l3 2',
  pause:'M8 5v14 M16 5v14',play:'M8 4l12 8-12 8z',plus:'M12 6v12 M6 12h12',check:'m5 12 4 4L19 6'
 };
-function icon(name){return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+(iconPaths[name]||iconPaths.pulse)+'"/></svg>';}
+function icon(name){if(name==='camp')return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 20h18L12 5 3 20Zm9-8 4 8m-4-8-4 8M5 7h3M6.5 5.5v3M18 7h3M19.5 5.5v3"/></svg>';return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+(iconPaths[name]||iconPaths.pulse)+'"/></svg>';}
 function upgradeMarkup(button,key,info){
  const label=UPGRADE_DEFS[key].name,price=info.maxed?'MAKS':fmt(info.totalCost),onShelf=button.closest('#meta-command-shelf');
  const stamp=key+':'+price+':'+!!onShelf+':'+!!info.maxed+':'+!!info.lockedReason;
@@ -184,6 +184,11 @@ function mount(){
  theme.setAttribute('aria-controls','theme-modal');
  theme.innerHTML = '<span class="command-nav-icon">'+icon('theme')+'</span><span>Tema seç</span>';
  rail.insertBefore(theme, inventory);
+ const camp=btn('',()=>R().route('camp'));
+ camp.dataset.view='camp';
+ camp.innerHTML='<span class="command-nav-icon">'+icon('camp')+'</span><span>AFK</span>';
+ camp.setAttribute('aria-label','AFK Kampı');camp.setAttribute('aria-haspopup','dialog');
+ rail.insertBefore(camp,rail.querySelector('[data-view="season"]'));
  const shortcuts = document.createElement('div');
  shortcuts.id = 'meta-command-shortcuts';
  const sectorBoss = document.createElement('div');
@@ -379,6 +384,7 @@ function refresh(force=false){
   }
  }
  rail.querySelector('[data-view="archive"]').dataset.badge=String(Object.entries(m.archive.equipment).some(([id,v])=>v.level&&(!v.seen||v.copies>=MetaConfig.equipment.find(x=>x.id===id).fuseCopies)));
+ rail.querySelector('[data-view="camp"]').dataset.badge=String(m.offline.pending>0);
  rail.querySelector('[data-view="supply"]').dataset.badge=String(m.offline.pending>0||R().pending().length>0);
  rail.querySelector('[data-view="season"]').dataset.badge=String(Math.floor(m.season.xp/MetaConfig.season.xpPerTier)>m.season.claimed);
 }

@@ -19,14 +19,14 @@ async function verifyCrateResults(page){
  const read=()=>page.evaluate(()=>{const m=MetaRuntime.getState();return {currencies:m.currencies,weapons:m.archive.equipment,progress:m.progress.summons,equipped:m.archive.equippedWeapon}});
  const before=await read();
  function expectedCurrency(start,cost){return {...start,kristal:start.kristal-cost};}
- async function pull(ten,pick){
+ async function pull(ten,pick,rarity=.10){
   // Use a disposable deterministic draw so the same batch contains one discovery and nine copies.
-  await page.evaluate(({ten,pick})=>{
+  await page.evaluate(({ten,pick,rarity})=>{
    const r=Math.random;let call=0;
-   Math.random=()=>++call%2?.10:pick;
+   Math.random=()=>++call%2?rarity:pick;
    try{document.querySelectorAll('#meta-center .meta-footer button')[ten?1:0].click();}
    finally{Math.random=r;}
-  },{ten,pick});
+  },{ten,pick,rarity});
   await overlay.waitFor({state:'visible'});
  }
  await pull(true,.00);
@@ -47,7 +47,7 @@ async function verifyCrateResults(page){
  await page.waitForFunction(()=>!document.querySelector('#meta-overlay').open&&history.state?.metaUI==='main');
  assert.equal(await carousel.locator('[data-item-id="weapon_0"]').getAttribute('aria-pressed'),'true');
  assert.deepEqual(await read(),first,'inspecting is not equip or another purchase');
- await pull(false,.9);
+ await pull(false,.30);
  assert.equal(await overlay.locator('.meta-result[data-result="duplicate"]').count(),1);
  assert.match(await overlay.locator('.meta-crate-next').textContent(),/15\/15.*Birleştirmeye hazır/);
  const second=await read();
@@ -59,6 +59,47 @@ async function verifyCrateResults(page){
  assert.equal(await carousel.locator('[data-item-id="weapon_1"]').getAttribute('aria-pressed'),'true');
  assert.ok(await carousel.locator('.meta-detail-actions').getByRole('button',{name:'Birleştir',exact:true}).isEnabled());
  assert.deepEqual(await read(),second,'opening Archive to fuse does not actually fuse');
+ await page.evaluate(()=>{
+  const fixture=EndlessOperations.transactMeta('qa:comparison','disposable comparison fixture',d=>{
+   d.archive.equippedWeapon='weapon_1';
+   d.archive.equipment.weapon_31={level:0,copies:0,seen:false};
+   return {ok:true};
+  });
+  if(!fixture.ok)throw Error(fixture.message);
+  MetaUI.refresh();
+ });
+ const beforeCompare=await read();
+ await pull(false,.9,.999);
+ const forecast=await page.evaluate(()=>MetaRuntime.compareWeapon('weapon_31'));
+ assert.equal(forecast.active,'weapon_1');
+ assert.ok(forecast.delta>0);
+ const comparison=overlay.locator('.loadout-compare[data-delta=gain]');
+ assert.equal(await comparison.count(),1);
+ const numbers=(await comparison.locator('.loadout-value>strong').allTextContents()).map(str=>Number(str.replace(/\D/g,'')));
+ assert.deepEqual(numbers,[forecast.currentDamage,forecast.nextDamage]);
+ const bought=await read();
+ assert.deepEqual(bought.currencies,expectedCurrency(beforeCompare.currencies,100));
+ assert.equal(bought.equipped,'weapon_1','preview does not equip');
+ await overlay.locator('.meta-apply-loot').tap();
+ await page.waitForFunction(()=>!document.querySelector('#meta-overlay')?.open);
+ const fitted=await read();
+ assert.deepEqual(fitted.currencies,bought.currencies);
+ assert.equal(fitted.equipped,'weapon_31');
+ assert.equal(await page.evaluate(()=>getTowerDamage()),forecast.nextDamage,'live damage matches the preview');
+ await pull(false,.55,.10); // third item in tier 0: the new survey attachment.
+ const rangeItem=await page.evaluate(()=>MetaRuntime.compareWeapon('weapon_16'));
+ assert.equal(rangeItem.currentAttachment,null);
+ assert.equal(rangeItem.nextAttachment.stat,'range');
+ const tradeoff=overlay.locator('.loadout-compare[data-delta=loss]');
+ assert.match(await tradeoff.locator('.loadout-attachment').textContent(),/Menzil/);
+ const beforeRange=await page.evaluate(()=>getTowerRange());
+ await overlay.getByRole('button',{name:'Arşivde incele',exact:true}).tap();
+ await page.waitForFunction(()=>!document.querySelector('#meta-overlay')?.open);
+ assert.equal(await page.evaluate(()=>getTowerRange()),beforeRange);
+ await carousel.locator('.meta-detail-actions').getByRole('button',{name:'Tak',exact:true}).tap();
+ const afterRange=await page.evaluate(()=>getTowerRange());
+ assert.ok(afterRange>beforeRange,'range attachment affects actual tower range only when fitted');
+ assert.ok(Math.abs(await page.evaluate(()=>MetaRuntime.bonus('range'))-rangeItem.nextAttachment.amount)<1e-8);
  await carousel.locator('.meta-close').click();
 }
 module.exports={verifyCrateResults};

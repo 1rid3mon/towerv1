@@ -423,3 +423,60 @@ html[data-meta-reduced=true] .meta-radio-card{animation:none!important}
  #meta-overlay .meta-crate .meta-painted-item{width:34px;height:34px}
  #meta-overlay .meta-crate-emblem{width:36px;height:36px}
 }
+
+/* A weapon swap is an explicit choice, not an automatic effect of opening a crate. */
+:is(#meta-center,#meta-overlay) .loadout-compare{
+    margin:5px 0 6px;padding:6px 8px;border:1px solid #7896a268;border-radius:8px;background:#122630;
+}
+:is(#meta-center,#meta-overlay) .loadout-compare h4{
+    margin:0 0 5px;color:#e2edf1;font:700 13px/1.15 Inter,system-ui;
+}
+.loadout-endpoints{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.loadout-value{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:1px 4px;
+    border-radius:6px;padding:4px 6px;background:#0a1823;color:#bcd0dc;border:1px solid #38596992
+}
+.loadout-value strong{font:700 20px/1 Rajdhani,system-ui;color:#f0f5f7}
+:is(#meta-center,#meta-overlay) .loadout-value small,:is(#meta-center,#meta-overlay) .loadout-value span{font-size:12px;line-height:1.2}
+.loadout-value span{overflow-wrap:anywhere}
+.loadout-compare[data-delta=gain] .loadout-value:last-child{border-color:#7abc99;background:#163831;color:#c3f2d8}
+.loadout-compare[data-delta=loss] .loadout-value:last-child{border-color:#ae7d65;background:#30272a;color:#ffe3cb}
+:is(#meta-center,#meta-overlay) .loadout-note{margin:4px 0 0;color:#b7cfd8;font-size:12px;line-height:1.25}
+#meta-overlay .loadout-compare.is-compact{margin:0}
+:is(#meta-center,#meta-overlay) .loadout-value .loadout-attachment{
+    grid-column:1/-1;color:#afecf0;border-top:1px solid #73b2b444;padding-top:2px;margin-top:1px;
+}
+#meta-center .meta-detail-actions button:disabled{opacity:.64;cursor:default}
+
+/* A short station-light sweep celebrates the delivery, never gates its controls. */
+#meta-overlay .meta-crate-ledger{position:relative;isolation:isolate}
+#meta-overlay .meta-crate-ledger::after{
+    content:'';position:absolute;inset:0;pointer-events:none;opacity:0;z-index:-1;
+    background:linear-gradient(100deg,transparent 16%,var(--crate-signal,#e6b378) 50%,transparent 84%);
+    animation:crate-readout-sweep 520ms ease-out both;
+}
+@keyframes crate-readout-sweep{
+    0%{opacity:0;transform:translateX(-65%)}
+    32%{opacity:.22}
+    100%{opacity:0;transform:translateX(65%)}
+}
+#meta-overlay .meta-crate.meta-skip .meta-crate-ledger::after,
+html[data-meta-reduced=true] #meta-overlay .meta-crate-ledger::after{animation:none}
+@media(prefers-reduced-motion:reduce){#meta-overlay .meta-crate-ledger::after{animation:none}}
+/* AFK is a leave-and-return supply screen, not a second running battle. */
+#meta-center .meta-afk-camp{display:grid;align-content:start;gap:8px;text-align:left}
+.afk-camp-transmission{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;overflow:hidden;isolation:isolate;border:1px solid #83bbb376;border-radius:10px;padding:10px 13px;background:linear-gradient(90deg,#101e29 12%,#11232ee6 47%,#172a3455),url('assets/station/relay-keyart.webp') 66% 46%/cover}
+#meta-center .afk-camp-signal{display:inline-block;margin-bottom:3px;color:#a5dfd1;font-size:12px;font-weight:750;letter-spacing:.11em;text-transform:uppercase}
+#meta-center .afk-camp-info h3{margin:0;color:#edfcf7;font:700 clamp(20px,4vw,35px)/1 Rajdhani,system-ui}
+#meta-center .afk-camp-info p{margin:5px 0 0;color:#d2e7e0;font-size:13px}
+.afk-camp-beacon{width:clamp(48px,14vw,106px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#97cdbf60,transparent 70%);filter:drop-shadow(0 7px 11px #031818b3)}
+.afk-camp-beacon svg{width:100%;height:100%}
+.afk-camp-readout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0}
+.afk-camp-readout>div{padding:5px 8px;border:1px solid #7799a651;background:#0e2130;border-radius:7px}
+.afk-camp-readout>div:first-child{border-color:#d4b47793;background:#2c2b29}
+.afk-camp-readout dt{font-size:12px;line-height:1.2;color:#c0d7e0;overflow-wrap:anywhere}
+.afk-camp-readout dd{margin:2px 0 0;color:#f6dcaa;font:700 clamp(20px,4vw,26px)/1 Rajdhani,system-ui}
+#meta-center .afk-camp-note p{margin:0;font-size:12px;color:#b6ced8}
+#meta-center .afk-camp-note .afk-camp-state{color:#d6eddf;margin-block-start:4px}
+#meta-center:has(.meta-afk-camp) [data-afk-claim]:disabled{opacity:.52;cursor:default}
+#meta-center .afk-camp-beacon.afk-scout{object-fit:contain;filter:drop-shadow(0 6px 4px #0009)}

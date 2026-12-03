@@ -29,3 +29,9 @@ body[data-game-mode=endless] #game-mascot-bubble{visibility:hidden}
 #meta-overlay .archive-crystal-sources li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #80bbcf35}
 #meta-overlay .archive-crystal-sources b{flex:none;color:#9deafa}
 #meta-overlay .archive-crystal-sources p{font-size:13px}
+
+#meta-center .scout-rank{display:inline-block;margin-top:5px;padding:2px 5px;border-radius:4px;background:#252f33;border:1px solid #8d795c66;color:#f1cc92;font-size:12px}
+#meta-center .scout-dossier{padding:5px 8px;margin-top:6px;border:1px solid #7ba6ba56;border-radius:7px;background:#132a36}
+.scout-contact{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;align-items:baseline;color:#e8fbff;font-size:13px}
+#meta-center .scout-contact span,#meta-center .scout-rank-next,#meta-center .scout-tactics p{margin:2px 0;color:#c5dce6;font-size:12px}
+#meta-center .scout-tactics summary{color:#f7d49d;padding:5px 0;font-size:12px;cursor:pointer}

@@ -105,7 +105,7 @@ assert.equal(M.claimSeason(r.state,now-40*DAY).ok,false);assert.equal(M.claimSea
 });
 
 test('browser globals expose same frozen model/config without CommonJS',()=>{
-const window={};const context=vm.createContext({window,Date,BigInt});vm.runInContext(fs.readFileSync(require.resolve('../data/meta-config.js'),'utf8'),context);vm.runInContext(fs.readFileSync(require.resolve('../meta-model.js'),'utf8'),context);assert.equal(window.MetaConfig.equipment.length,16);assert.equal(window.MetaModel.sanitizeMeta(null,now).currencies.kredi,'0');assert.equal(Object.isFrozen(window.MetaConfig),true);
+const window={};const context=vm.createContext({window,Date,BigInt});vm.runInContext(fs.readFileSync(require.resolve('../data/meta-config.js'),'utf8'),context);vm.runInContext(fs.readFileSync(require.resolve('../meta-model.js'),'utf8'),context);assert.equal(window.MetaConfig.equipment.length,32);assert.equal(window.MetaModel.sanitizeMeta(null,now).currencies.kredi,'0');assert.equal(Object.isFrozen(window.MetaConfig),true);
 });
 
 test('first-section actual duels credit each permanent signal-crystal reward once; no replay or pretend clear',()=>{
@@ -119,4 +119,29 @@ test('first-section actual duels credit each permanent signal-crystal reward onc
  const later=apply(ten.state,'later-fifteen',15,true);assert.equal(later.result.paid,0);
  assert.equal(later.state.currencies.kristal,55);
  assert.equal(later.state.salvage.firstDuels,3);
+});
+
+
+test('archive swap preserves passive and credit bonuses without mutating ownership',()=>{
+ const m=M.sanitizeMeta({creditLevel:5,archive:{equipment:{weapon_0:{level:2},weapon_4:{level:1}},equippedWeapon:'weapon_0'}},now);
+ const before=JSON.stringify(m);
+ const active=M.arsenalDamage(m),swap=M.arsenalDamage(m,'weapon_4');
+ assert.equal(active.collection,swap.collection);
+ assert.equal(active.credit,swap.credit);
+ assert.equal(active.equipped,C.equipment[0].bonus*2*C.equipment[0].equippedMultiplier);
+ assert.equal(swap.equipped,C.equipment[4].bonus*C.equipment[4].equippedMultiplier);
+ assert.equal(JSON.stringify(m),before);
+});
+
+test('sixteen additional archive items retain original tier odds and durable old ownership',()=>{
+ assert.equal(C.equipment.length,32);
+ for(let tier=0;tier<8;tier++)assert.equal(C.equipment.filter(w=>w.rarity===tier).length,4);
+ const original=[40,25,15,10,5,3,1.5,.5];
+ assert.deepEqual(C.rarities.map(t=>t.probability),original);
+ const m=M.sanitizeMeta({archive:{equipment:{weapon_1:{level:2},weapon_16:{level:20}},equippedWeapon:'weapon_1'}},now);
+ assert.equal(m.archive.equipment.weapon_1.level,2);
+ assert.equal(m.archive.equippedWeapon,'weapon_1');
+ assert.equal(M.weaponAttachment(m).stat,'range');
+ assert.equal(M.weaponAttachment(m,'weapon_16').amount,.11);
+ assert.equal(M.weaponAttachment(m,'weapon_19'),null);
 });
