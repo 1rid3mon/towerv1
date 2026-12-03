@@ -83,11 +83,13 @@ async function main() {
                 assert.equal(await menu.isVisible(),false);
                 assert.equal(await page.evaluate(() => document.body.dataset.gameMode),'endless');
                 if (width > height) await page.locator('#meta-command-bar').waitFor({state:'visible'});
-                // Existing first-run reward UI can open after the command bar mounts.
+                // Existing first-run rewards are queued independently of the command bar.
+                // Wait for either a delivered reward or the empty queue, not a guessed delay.
                 const startup = page.locator('#meta-center[open] .meta-close');
-                for (let i = 0; i < 3; i++) {
-                    const appeared = await startup.waitFor({state:'visible',timeout:450}).then(()=>true,()=>false);
-                    if (!appeared) break;
+                for (let i = 0; i < 2; i++) {
+                    await page.waitForFunction(() => document.querySelector('#meta-center[open]')
+                        || window.MetaRuntime?.pending().length === 0);
+                    if (!await startup.isVisible()) break;
                     await startup.click();
                 }
                 const home = page.locator(width > height ? '.command-main-menu' : '#battle-main-menu');
