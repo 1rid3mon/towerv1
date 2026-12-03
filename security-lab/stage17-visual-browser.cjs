@@ -32,7 +32,7 @@ const p95=values=>values.slice().sort((a,b)=>a-b)[Math.min(values.length-1,Math.
 const p50=values=>values.slice().sort((a,b)=>a-b)[Math.floor(values.length*.5)];
 async function main(){
  await new Promise(resolve=>server.listen(port,'127.0.0.1',resolve));
- const browser=await ({chromium,webkit})[engine].launch({headless:true});
+ const browser=await ({chromium,webkit})[engine].launch({headless:true,executablePath:engine==='chromium'?process.env.CHROMIUM_PATH:undefined});
  const all=[];
  try{
   for(const viewport of [
@@ -45,6 +45,7 @@ async function main(){
     hasTouch:true,deviceScaleFactor:2
    });
    await context.route(/firestore\.googleapis\.com|identitytoolkit\.googleapis\.com|securetoken\.googleapis\.com/,r=>r.abort());
+   if(process.env.DECK_TAILWIND_PATH)await context.route('https://cdn.tailwindcss.com/',r=>r.fulfill({path:process.env.DECK_TAILWIND_PATH,contentType:'text/javascript'}));
    const page=await context.newPage(),errors=[];
    page.on('pageerror',error=>errors.push(error.message));
    try{
@@ -67,6 +68,7 @@ async function main(){
      const bosses=window.TowerBossFamiliesV17.IDS;
      const bodies=window.TowerUnifiedEnemyFamiliesV17.IDS;
      const painter=window.TowerCombatArtV17;
+     const sprites=window.TowerEnemySpritesV17, spritesWereEnabled=sprites.getState().enabled;
      const resolutions=[];
      try{
       const ids=families.map(e=>e.id);
@@ -124,7 +126,16 @@ async function main(){
         maxMs:sorted[sorted.length-1],screenshot,
         canvas:{width:canvas.width,height:canvas.height}});
       }
+      // The live samples above exercise the preferred sprite path. Explicitly
+      // exercise all vector families once too: lazy raster timing alone must
+      // not determine how many fallback cache entries are covered.
+      sprites.setEnabled(false);
+      for(const theme of ['cyber','cengiz']){
+       snapshot(100,theme);
+       for(let i=0;i<4;i++)renderGame();
+      }
      }finally{
+      sprites.setEnabled(spritesWereEnabled);
       // Restore every mutable global before the test exits. No saveGame call.
       enemies=original.foes;projectiles=original.shots;
       lightningBeams=original.beams;rings=original.rings;

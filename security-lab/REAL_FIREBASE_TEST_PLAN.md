@@ -19,7 +19,7 @@ The passing GitHub Actions run uses the local Firestore Emulator with a `demo-` 
 - [ ] Enable Email/Password in Authentication.
 - [ ] Create Firestore in the test project.
 - [ ] Back up/export the test project's initial rules.
-- [ ] Review `security-lab/firestore.rules` against the app's expected document paths and writes.
+- [ ] Review the canonical root `firestore.rules` against the app's expected document paths and writes.
 - [ ] Apply candidate rules to the test project only.
 - [ ] Point a staging copy of the game at this test project; verify the project ID before signing in.
 

@@ -98,7 +98,7 @@ assert(html.indexOf('lost-signal-bosses-v17.js')>=0 &&
  html.indexOf('lost-signal-bosses-v17.js')<html.indexOf('render.js'),
  'boss module loaded ahead of render.js');
 assert.match(render,/TowerBossFamiliesV17\.drawEnemy\(ctx, e, tx, ty, nowCompTime\)/);
-assert.match(render,/bossFamilyDrawn \|\| unifiedEnemyDrawn \|\| unifiedFamilyDrawn \|\|/);
+assert.match(render,/bossFamilyDrawn \|\| texturedEnemyDrawn \|\| unifiedEnemyDrawn \|\| unifiedFamilyDrawn \|\|/);
 assert.match(render,/if \(!v17SpriteDrawn\) \{\s*drawCustomEnemy\(/,
  'no double painting; legacy fallback intact');
 for(const signal of ['BOSS / FAZ ','e.attackCooldown > 0','e.dashCooldown > 0'])

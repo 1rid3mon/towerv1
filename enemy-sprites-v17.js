@@ -5,9 +5,65 @@
 const VARIANTS=['scout','circuit','drone','shield','raider','amber','violet','prism','ice','glacier','snowghost','redrunner','scorpion','cactus','sand','void','nebula','pulse','bubble','butterfly','candy'];
 const BOSSES=['tank_boss','ranged_boss','speed_boss','frost_boss','leviathan'];
 const ids=new Set([...VARIANTS,...BOSSES]);
+// Combat archetypes exist before their first theme-specific art unlock. Route
+// those spawns to a readable painted body instead of the old geometric fallback.
+// Elites use the same mapping; their separate gold rank marker is unchanged.
+const paintedFamily=new Map([
+ ['green','scout'],['tank','shield'],['runner','redrunner'],
+ ['ranged','drone'],['teleporter','amber'],['purple','amber'],['frost','ice']
+]);
 const registry=new Map([...ids].map(id=>[id,Object.freeze({id,body:null,hit:null,phases:null,pivot:[0.5,0.5],scale:1,facing:'up'})]));
 const images=new Map();
 const MAX_CACHE=64;
+// Bake each painted body once with matte edges, keeping one scene draw per
+// creature; no live shadow, filter or pixel read.
+const paintedBodies=new Map();
+const EDGE_RES=160;
+const EDGE_PAD=8;
+const edgeOffsets=[[-1,0],[1,0],[0,-1],[0,1],[-0.707,-0.707],[-0.707,0.707],[0.707,-0.707],[0.707,0.707]];
+function mattePaintedBody(def,img){
+ const frame=def.frame;
+ if(paintedBodies.has(def))return paintedBodies.get(def);
+ if(paintedBodies.size>=MAX_CACHE||!root.document?.createElement)return null;
+ if(frame&&(frame[0]+frame[2]>img.naturalWidth||frame[1]+frame[3]>img.naturalHeight))return null;
+ let body=null;
+ try{
+  const tile=root.document.createElement('canvas');
+  tile.width=tile.height=EDGE_RES+EDGE_PAD*2;
+  const ink=tile.getContext('2d');
+  if(ink){
+   const stamp=(x,y)=>{
+    if(frame)ink.drawImage(img,...frame,x,y,EDGE_RES,EDGE_RES);
+    else ink.drawImage(img,x,y,EDGE_RES,EDGE_RES);
+   };
+   // Warm stone against dark ground, charcoal next to the body on pale ground.
+   // The two matte tones follow the sprite alpha rather than drawing a halo.
+   for(const [x,y] of edgeOffsets)stamp(EDGE_PAD+x*6.6,EDGE_PAD+y*6.6);
+   ink.globalCompositeOperation='source-in';
+   ink.fillStyle='rgba(217,203,173,0.88)';
+   ink.fillRect(0,0,tile.width,tile.height);
+   const core=root.document.createElement('canvas');
+   core.width=core.height=tile.width;
+   const charcoal=core.getContext('2d');
+   if(charcoal){
+    for(const [x,y] of edgeOffsets){
+     if(frame)charcoal.drawImage(img,...frame,EDGE_PAD+x*3.3,EDGE_PAD+y*3.3,EDGE_RES,EDGE_RES);
+     else charcoal.drawImage(img,EDGE_PAD+x*3.3,EDGE_PAD+y*3.3,EDGE_RES,EDGE_RES);
+    }
+    charcoal.globalCompositeOperation='source-in';
+    charcoal.fillStyle='#21201c';
+    charcoal.fillRect(0,0,core.width,core.height);
+    ink.globalCompositeOperation='source-over';
+    ink.drawImage(core,0,0);
+    stamp(EDGE_PAD,EDGE_PAD);
+    if(tile.dataset)tile.dataset.enemySpriteSource=img.src;
+    body=tile;
+   }
+  }
+ }catch(_){/* Original sprite remains usable if the composite cannot be made. */}
+ paintedBodies.set(def,body);
+ return body;
+}
 let enabled=true;
 function safeAsset(src){
  return typeof src==='string' && /^assets\/enemies\/v17\/[a-z0-9_-]+\/[a-z0-9_-]+\.(?:webp|png)$/.test(src);
@@ -16,6 +72,7 @@ function valid(def){
  if(!def||!ids.has(def.id)||!safeAsset(def.body))return false;
  if(def.hit!=null&&!safeAsset(def.hit))return false;
  if(def.phases!=null&&(!Array.isArray(def.phases)||def.phases.length>4||!def.phases.every(safeAsset)))return false;
+ if(def.preferred!=null&&typeof def.preferred!=='boolean')return false;
  if(def.pivot!=null&&(!Array.isArray(def.pivot)||def.pivot.length!==2||!def.pivot.every(n=>Number.isFinite(n)&&n>=0&&n<=1)))return false;
  if(def.scale!=null&&(!Number.isFinite(def.scale)||def.scale<=0||def.scale>3))return false;
  if(def.facing!=null&&!['up','down','left','right'].includes(def.facing))return false;
@@ -26,7 +83,7 @@ function valid(def){
 function register(def){
  if(!valid(def))return false;
  registry.set(def.id,Object.freeze({id:def.id,body:def.body,hit:def.hit||null,
-   phases:def.phases?Object.freeze([...def.phases]):null,
+   preferred:def.preferred===true,phases:def.phases?Object.freeze([...def.phases]):null,
    pivot:Object.freeze(def.pivot?[...def.pivot]:[0.5,0.5]),scale:def.scale||1,facing:def.facing||'up',frame:def.frame?Object.freeze([...def.frame]):null,phaseIntensity:def.phaseIntensity?Object.freeze([...def.phaseIntensity]):null}));
  return true;
 }
@@ -49,14 +106,8 @@ function imageFor(src){
 function idFor(enemy){
  if(!enemy)return null;
  if(enemy.type==='boss')return enemy.subType||'leviathan';
- if(enemy.variantId)return enemy.variantId;
- // Elites intentionally skip diversity.decorate(); reuse an existing body sprite,
- // while the gameplay's gold elite marker remains independently visible.
- if(enemy.isElite){
-  const family={green:'scout',tank:'shield',runner:'redrunner',ranged:'drone',teleporter:'amber',frost:'ice'};
-  return family[enemy.subType]||family[enemy.type]||null;
- }
- return null;
+ if(ids.has(enemy.variantId))return enemy.variantId;
+ return paintedFamily.get(enemy.subType)||paintedFamily.get(enemy.type)||null;
 }
 function render(ctx,enemy,tx,ty,timeMs){
  if(!enabled||!ctx||!enemy||!Number.isFinite(enemy.radius)||enemy.radius<=0)return false;
@@ -98,23 +149,28 @@ function render(ctx,enemy,tx,ty,timeMs){
     if(animation.scale!==1&&typeof ctx.scale==='function')ctx.scale(animation.scale,animation.scale);
     if(motion.under)motion.under(ctx,enemy,animation,size);
    }
-   // Phase shifts are material response only; never change movement or attack logic.
-   if(typeof ctx.filter==='string'){
+   // Only a boss gets a material filter. Applying one to every elite body
+   // sends rotated sprites through a costly intermediate canvas layer. The
+   // combat painter already uses a gold ring/markers for the elite rank.
+   if(boss&&typeof ctx.filter==='string'){
     const effects=[];
-    if(enemy.type==='boss'&&def.phaseIntensity&&phase>1){
+    if(def.phaseIntensity&&phase>1){
      const factor=def.phaseIntensity[Math.min(phase-2,1)];
      effects.push('brightness('+factor.toFixed(2)+') saturate('+Math.min(1.6,factor+0.15).toFixed(2)+')');
     }
-    if(enemy.isElite)effects.push('brightness(1.12) saturate(1.14)');
-    if(enemy.type==='boss'&&Number(enemy.maxHp)>0&&Number(enemy.hp)/enemy.maxHp<0.35){
+    if(Number(enemy.maxHp)>0&&Number(enemy.hp)/enemy.maxHp<0.35){
      effects.push('contrast(1.15) saturate(0.90)');
     }
     if(effects.length)ctx.filter=effects.join(' ');
    }
    // LOST SIGNAL visual language: dark tactical backing + thin colored
    // signature rim. Draw BEFORE sprite, never over enemy detail or hit indicators.
-   // High contrast even in the saturated Cengiz/red environment.
-   if(typeof ctx.beginPath==='function'&&typeof ctx.arc==='function'&&typeof ctx.fill==='function'){
+   // The textured creatures have their own silhouette. A small ground shadow
+   // separates them from the grid without enclosing them in a white vector ring.
+   if(def.preferred && typeof ctx.ellipse==='function'){
+    ctx.fillStyle='rgba(0,4,10,0.55)';
+    ctx.beginPath();ctx.ellipse(0,size*0.14,size*0.37,size*0.27,0,0,Math.PI*2);ctx.fill();
+   }else if(!def.preferred && typeof ctx.beginPath==='function'&&typeof ctx.arc==='function'&&typeof ctx.fill==='function'){
     ctx.save();
     try{
      // Red/redrunner sprites on the saturated red arena need a cool neutral edge;
@@ -137,7 +193,7 @@ function render(ctx,enemy,tx,ty,timeMs){
      }
     }finally{ctx.restore();}
    }
-   // Explicit atlas crop: one WebP shared by several enemies, drawn once per frame.
+   // The original bitmap remains available for fallback and the brief hit overlay.
    const drawBody=()=>{
     if(def.frame&&chosenSrc===def.body){
       const [sx,sy,sw,sh]=def.frame;
@@ -147,10 +203,15 @@ function render(ctx,enemy,tx,ty,timeMs){
       ctx.drawImage(img,-size*def.pivot[0],-size*def.pivot[1],size,size);
     }
    };
-   drawBody();
+   // Boss cues, explicit hit frames, and classic vector art keep their own treatment.
+   const matte=def.preferred&&!boss&&chosenSrc===def.body ? mattePaintedBody(def,img) : null;
+   if(matte){
+    const pad=size*EDGE_PAD/EDGE_RES;
+    ctx.drawImage(matte,-size*def.pivot[0]-pad,-size*def.pivot[1]-pad,size+2*pad,size+2*pad);
+   }else drawBody();
    if(animation&&motion.over){
     // Restore the boss material filter after drawing FX, even in lightweight test contexts.
-    const materialFilter=typeof ctx.filter==='string'?ctx.filter:null;
+    const materialFilter=boss&&typeof ctx.filter==='string'&&ctx.filter!=='none'?ctx.filter:null;
     try{
      if(materialFilter!==null)ctx.filter='none';
      motion.over(ctx,enemy,animation,size);
@@ -168,6 +229,9 @@ function render(ctx,enemy,tx,ty,timeMs){
   return true;
  }catch(_){return false;}
 }
+function renderPreferred(ctx,enemy,tx,ty,timeMs){
+ return registry.get(idFor(enemy))?.preferred===true && render(ctx,enemy,tx,ty,timeMs);
+}
 function preload(idsToLoad){
  for(const id of idsToLoad||[]){
   const def=registry.get(id);
@@ -176,7 +240,7 @@ function preload(idsToLoad){
 }
 root.TowerEnemySpritesV17=Object.freeze({
  VARIANTS:Object.freeze([...VARIANTS]),BOSSES:Object.freeze([...BOSSES]),
- register,render,preload,idFor,
+ register,render,renderPreferred,preload,idFor,
  setEnabled(v){enabled=!!v;},
  getState(){return {enabled,registered:[...registry.values()].filter(d=>d.body).length,cacheSize:images.size};}
 });

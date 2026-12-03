@@ -11,6 +11,8 @@ on:
       - "security-lab/**"
       - "firestore.rules"
       - "firebase.json"
+      - "firebase-auth-save-e2e.json"
+      - "scripts/build-firebase-staging.cjs"
       - "DATA_STORAGE_ARCHITECTURE.md"
       - ".github/workflows/security-lab.yml"
       - "ui.js"
@@ -46,6 +48,8 @@ on:
       - "security-lab/**"
       - "firestore.rules"
       - "firebase.json"
+      - "firebase-auth-save-e2e.json"
+      - "scripts/build-firebase-staging.cjs"
       - "DATA_STORAGE_ARCHITECTURE.md"
       - ".github/workflows/security-lab.yml"
       - "ui.js"
@@ -108,6 +112,9 @@ jobs:
           node --check render.js
           for file in *.js; do node --check "$file"; done
 
+      - name: Verify the Firebase staging build cannot select production
+        run: node --test security-lab/firebase-staging-build.test.cjs
+
       - name: Verify V12 bounded visual feedback
         run: node security-lab/combat-v12.test.cjs
 
@@ -145,6 +152,10 @@ jobs:
       - name: Run Firestore Rules tests in local emulator
         working-directory: security-lab
         run: npm test
+
+      - name: Verify account and both save types with local Firebase Auth and Firestore
+        working-directory: security-lab
+        run: npm run test:firebase-release
 
   browser-smoke:
     runs-on: ubuntu-latest

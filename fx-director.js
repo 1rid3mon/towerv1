@@ -63,7 +63,6 @@
             if (now - killTimes[killCursor % 5] <= 2000 && now - lastChain >= 2000) {
                 lastChain = now; chainUntil = now + 600;
                 emit('chain', { count: 5 });
-                globalThis.TowerCommandSounds?.play('collect', { step: 1 });
             }
         }
         function drawChain(ctx, target) {
@@ -83,7 +82,8 @@
         function diagnostics() { return { drops: drops.size, drawn, updateCostMs: updateCost, frameBudgetMs: config.frameBudgetMs }; }
         const pending = { gold: 0, crystal: 0 };
         let seed = 72541, unlocked = false, lastVibration = -Infinity;
-        let stopUntil = 0, slowUntil = 0, shakeUntil = 0, lastImpact = -Infinity, lastBoss = -Infinity;
+        let lastImpact = -Infinity, lastBoss = -Infinity, lastCollectCue = -Infinity;
+        const bossAccent = { started: -Infinity, x: 0, y: 0 };
         // Presentation randomness must never consume the gameplay random stream.
         const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
         function unlockHaptics() { unlocked = true; }
@@ -96,23 +96,25 @@
         function clearVisuals() {
             for (const drop of drops) dropPool.release(drop);
             drops.clear(); pending.gold = pending.crystal = 0;
-            stopUntil = slowUntil = shakeUntil = 0;
+            bossAccent.started = -Infinity;
             for (const halo of halos) halo.age = 1;
             chainUntil = 0; killTimes.fill(-Infinity); killCursor = 0;
         }
         function displayValue(kind, actual) {
             const current = settings();
             if (current.reduced || current.effectiveIntensity === 'low') return actual;
-            return Math.max(0, actual - (pending[kind] || 0));
+            const visible=actual - (pending[kind] || 0);
+            return visible>1e-9?visible:0;
         }
         function reward(kind, value, x, y, boss) {
             const current = settings();
             if (!Number.isFinite(value) || value <= 0 || current.reduced || current.effectiveIntensity === 'low') return;
-            const count = boss ? Math.min(12, Math.ceil(value)) : 1;
+            const count = boss ? Math.min(6, Math.ceil(value)) : 1;
             for (let i = 0; i < count; i++) {
                 const amount = value / count;
-                const merged = drops.size >= 40 ? Array.from(drops).find(d => d.kind === kind) : null;
-                if (merged) { merged.value += amount; merged.size = 1.4; pending[kind] += amount; continue; }
+                let merged;
+                if (drops.size >= 16) for (const d of drops) if (d.kind === kind) { merged = d; break; }
+                if (merged) { merged.value += amount; merged.size = 1.2; pending[kind] += amount; continue; }
                 const drop = dropPool.acquire();
                 if (!drop) continue; // At budget: show credited value immediately.
                 const angle = boss ? i / count * Math.PI * 2 : random() * Math.PI * 2;
@@ -123,26 +125,32 @@
                 drops.add(drop); pending[kind] += amount;
             }
         }
-        function impact(boss) {
+        function impact(boss, payload) {
             const now = clock();
-            haptic(boss ? [20, 40, 30] : 10);
-            if (settings().reduced || now - (boss ? lastBoss : lastImpact) < (boss ? 180 : 120)) return;
-            lastImpact = now;
-            if (boss) lastBoss = now;
-            stopUntil = now + (boss ? 60 : 40);
-            if (boss) { slowUntil = now + 310; shakeUntil = now + 180; }
+            if (boss) {
+                if (now - lastBoss < 450) return;
+                lastBoss = now;
+                haptic([20, 40, 30]);
+                const current = settings();
+                if (current.reduced || current.effectiveIntensity === 'low') return;
+                if (!Number.isFinite(payload?.x) || !Number.isFinite(payload?.y)) return;
+                bossAccent.started = now;
+                bossAccent.x = payload.x; bossAccent.y = payload.y;
+            } else if (now - lastImpact >= 320) {
+                lastImpact = now;
+                haptic(8);
+            }
         }
-        function simulationScale() {
-            if (settings().reduced) return 1;
-            const now = clock();
-            return now < stopUntil ? 0 : now < slowUntil ? .35 : 1;
-        }
+        // Presentation intensity must not change damage, cooldowns, or a player's
+        // real time on the current wave; retain this API for existing loops.
+        function simulationScale() { return 1; }
         function updateVisuals(dt, target) {
             const started = clock();
             const current = settings();
             if (current.reduced || current.effectiveIntensity === 'low') { clearVisuals(); return; }
             const seconds = Math.min(.1, Math.max(0, dt));
             for (const halo of halos) halo.age += seconds;
+            let arrived = 0, crystalArrived = false;
             for (const d of drops) {
                 d.age += seconds;
                 if (d.age < .22) {
@@ -155,17 +163,27 @@
                     d.speed = Math.min(900, d.speed + 1400 * seconds);
                     const travel = d.speed * seconds;
                     if (distance <= Math.max(14, travel)) {
-                        pending[d.kind] = Math.max(0, pending[d.kind] - d.value);
+                        const {kind,value} = d;
+                        pending[kind] = Math.max(0, pending[kind] - value);
                         drops.delete(d); dropPool.release(d);
-                        const halo = halos[haloCursor++ % halos.length];
-                        halo.x = target.x; halo.y = target.y; halo.age = 0;
-                        emit('collected', { kind: d.kind, value: d.value });
-                        globalThis.TowerCommandSounds?.play('collect');
+                        arrived++; crystalArrived ||= kind === 'crystal';
+                        emit('collected', { kind, value });
                     } else {
                         const curve = Math.sin(Math.min(1, (d.age - .57) / .5) * Math.PI) * .12;
                         d.x += (dx - dy * curve) / distance * travel;
                         d.y += (dy + dx * curve) / distance * travel;
                     }
+                }
+            }
+            if (arrived) {
+                // One arrival ripple and sound receipt for this batch, not every bit.
+                const halo = halos[haloCursor++ % halos.length];
+                halo.x = target.x; halo.y = target.y; halo.age = 0;
+                halo.crystal = crystalArrived;
+                const now = clock();
+                if (now - lastCollectCue >= config.collectReceiptGapMs) {
+                    lastCollectCue = now;
+                    globalThis.TowerCommandSounds?.play(crystalArrived ? 'crystal' : 'collect');
                 }
             }
             if (!drops.size) pending.gold = pending.crystal = 0;
@@ -178,15 +196,26 @@
             }
             return picked;
         }
+        function drawBossAccent(ctx) {
+            const age = (clock() - bossAccent.started) / config.bossAccentMs;
+            if (!(age >= 0 && age < 1) || !takeBudget()) return;
+            const radius = 14 + 45 * (1 - (1 - age) ** 3);
+            ctx.save();ctx.translate(bossAccent.x,bossAccent.y);
+            ctx.globalAlpha = .76 * (1 - age) ** 2;ctx.strokeStyle = '#ffe0a9';ctx.lineWidth = 2 - age;
+            ctx.beginPath();ctx.arc(0,0,radius,Math.PI*.13,Math.PI*.86);ctx.stroke();
+            ctx.beginPath();ctx.arc(0,0,radius,Math.PI*1.13,Math.PI*1.86);ctx.stroke();
+            ctx.restore();
+        }
         function drawVisuals(ctx) {
             if (settings().reduced) return;
+            drawBossAccent(ctx);
             for (const d of drops) {
                 if (!takeBudget()) break;
-                const size = (d.kind === 'gold' ? 5 : 6) * d.size * Math.min(1, d.age / .12);
+                const size = (d.kind === 'gold' ? 3.5 : 5) * d.size * Math.min(1, d.age / .12);
                 ctx.save(); ctx.translate(d.x, d.y);
                 ctx.fillStyle = d.kind === 'gold' ? '#f6bd66' : '#69e9f1';
                 ctx.strokeStyle = '#e9fdff'; ctx.lineWidth = 1;
-                ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 7;
+                ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 3;
                 ctx.beginPath();
                 if (d.kind === 'gold') ctx.arc(0, 0, size, 0, Math.PI * 2);
                 else { ctx.moveTo(0, -size); ctx.lineTo(size * .8, 0); ctx.lineTo(0, size); ctx.lineTo(-size * .8, 0); ctx.closePath(); }
@@ -200,15 +229,19 @@
                 if (halo.age >= .12 || !takeBudget()) continue;
                 const progress = halo.age / .12;
                 ctx.save(); ctx.globalAlpha = (1 - progress) * .65;
-                ctx.strokeStyle = '#78e7ef'; ctx.lineWidth = 1.5;
+                ctx.strokeStyle = halo.crystal ? '#92e7e8' : '#e7c889'; ctx.lineWidth = 1.5;
                 ctx.beginPath(); ctx.arc(halo.x, halo.y, 12 + progress * 16, 0, Math.PI * 2);
                 ctx.stroke(); ctx.restore();
             }
         }
         function applyShake(ctx) {
-            if (settings().reduced) return;
-            const remaining = shakeUntil - clock();
-            if (remaining > 0) { const size = 6 * Math.min(1, remaining / 180); ctx.translate(Math.sin(clock() * .09) * size, Math.cos(clock() * .12) * size); }
+            const current = settings();
+            if (current.reduced || current.effectiveIntensity === 'low') return;
+            const elapsed = clock() - bossAccent.started;
+            if (!(elapsed >= 0 && elapsed < config.bossShakeMs)) return;
+            const decay = (1 - elapsed / config.bossShakeMs) ** 2;
+            const size = (current.effectiveIntensity === 'high' ? 3.2 : 2.2) * decay;
+            ctx.translate(Math.sin(elapsed * .085) * size, Math.sin(elapsed * .117) * size * .65);
         }
 
         function settings() {
@@ -289,9 +322,11 @@
         dropPool = createPool('drop');
         on('enemyKill', payload => {
             recordKill();
-            reward('gold', payload.gold, payload.x, payload.y, payload.boss);
-            reward('crystal', payload.crystals || 0, payload.x, payload.y, payload.boss);
-            if (payload.boss) { impact(true); globalThis.TowerCommandSounds?.play('boss'); }
+            if (!payload.receiptOnly) {
+                reward('gold', payload.gold, payload.x, payload.y, payload.boss);
+                reward('crystal', payload.crystals || 0, payload.x, payload.y, payload.boss);
+            }
+            if (payload.boss) impact(true, payload);
         });
         on('critical', () => impact(false));
         return Object.freeze({ unlockHaptics, haptic, clearVisuals, displayValue, simulationScale,

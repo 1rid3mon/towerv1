@@ -17,7 +17,7 @@ const server=http.createServer((req,res)=>{const pathname=new URL(req.url,'http:
   await page.evaluate(()=>{startLootboxModalAnimation('item',1,[],0);clearTimeout(lootboxAnimTimer)});
   await page.locator('#loot-close-always').tap();
   assert.equal(await page.locator('#lootbox-anim-modal').isVisible(),false,'A stalled reveal can be dismissed');
-  await page.evaluate(()=>EndlessOperations.record(10));
+  await page.evaluate(()=>EndlessOperations.record(10,true));
   await page.waitForFunction(()=>MetaRuntime.getState().streak.day > 0);
   await page.evaluate(()=>MetaRuntime.route('supply'));
   const supply=page.locator('#meta-center');

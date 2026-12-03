@@ -1,0 +1,216 @@
+// Disposable guest verifies boss HUD, recovery, and real touch retry across orientations.
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const playwright = require('playwright');
+const root = path.resolve(__dirname, '..');
+const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp'};
+const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    const file = path.resolve(root, '.' + (url.pathname === '/' ? '/index.html' : url.pathname));
+    if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return res.writeHead(404).end();
+    res.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream');
+    fs.createReadStream(file).pipe(res);
+});
+
+async function main() {
+    const engine = process.env.BROWSER_ENGINE || 'chromium';
+    await new Promise((resolve,reject) => server.once('error',reject).listen(0,'127.0.0.1',resolve));
+    const url = 'http://127.0.0.1:' + server.address().port + '/';
+    let browser;
+    try {
+        browser = await playwright[engine].launch({headless:true,executablePath:engine === 'chromium' ? process.env.CHROMIUM_PATH : undefined});
+        for (const [width,height] of [[568,320],[390,780],[1376,975]]) {
+            const c = await browser.newContext({viewport:{width,height},hasTouch:true});
+            try {
+                await c.route('**/*', route => {
+                    const request = route.request().url();
+                    if (request.startsWith(url)) return route.continue();
+                    if (!request.startsWith('https://cdn.tailwindcss.com')) return route.abort();
+                    return process.env.DECK_TAILWIND_PATH
+                        ? route.fulfill({contentType:'text/javascript',path:process.env.DECK_TAILWIND_PATH})
+                        : route.continue();
+                });
+                await c.addInitScript(() => localStorage.setItem('towerDefenseLanguage','tr'));
+                const page=await c.newPage(), errors=[];
+                page.on('pageerror',e=>errors.push(e.message));
+                await page.goto(url,{waitUntil:'domcontentloaded'});
+                await page.waitForFunction(() => typeof GameModeRuntime !== 'undefined' && typeof game !== 'undefined');
+                await page.locator("#mode-main-menu button[onclick=\"enterGameMode('endless')\"]").tap();
+                const startup=page.locator('#meta-center[open] .meta-close');
+                for (let i=0;i<4;i++) {
+                    await page.waitForFunction(() => document.querySelector('#meta-center[open]') || window.MetaRuntime?.pending().length===0);
+                    if (!await startup.isVisible()) break;
+                    await startup.tap();
+                }
+                const portrait=height>width;
+                const goal=page.locator(portrait ? '#ui-sector-countdown' : '#signal-sector-boss [data-boss-status]');
+                await goal.waitFor();
+                assert.match(await goal.textContent(),/Ara boss · 4 dalga/);
+                await page.evaluate(() => {
+                    if (!isPaused) togglePause();
+                    game.wave=4;game.highestWave=4;game.waveKills=6;game.waveTargetKills=15;
+                    enemies.length=0; resetSectorBoss(); window._syncShadow?.(); updateHUD(); MetaCommand.refresh(true);
+                });
+                assert.match(await goal.textContent(),/Ara boss · 1 dalga/);
+                const waveReadout=page.locator(portrait ? '#ui-wave-progress-text' : '#signal-wave-meter [data-wave-count]');
+                assert.equal((await waveReadout.textContent()).replace(/\s/g,''),'6/15');
+                const reading=await waveReadout.boundingBox();
+                assert.ok(reading.width>0 && reading.x>=0 && reading.x+reading.width<=width && reading.y>=0 && reading.y+reading.height<=height);
+                if(!portrait)assert.equal(await page.locator('#signal-wave-meter').getAttribute('aria-valuetext'),'6 / 15 düşman');
+                const duel=await page.evaluate(() => {
+                    // Carry a normal enemy and enemy shot over from the old wave deliberately.
+                    spawnEnemy(false);
+                    spawnCargoDrone();
+                    const cargo = cargoDrones[0], cargoLife = cargo?.life;
+                    projectiles.push({fromEnemy:true,legacyFixture:true});
+                    game.waveKills=game.waveTargetKills;completeWave();
+                    const initial={wave:game.wave,types:enemies.map(e=>e.type),oldShots:projectiles.some(p=>p.legacyFixture),
+                        hiddenToast:document.getElementById('toast-msg').classList.contains('opacity-0'),
+                        doubleEntrance:window.TowerBossCinemaV15?.state().phase==='1'};
+                    const boss=enemies[0];
+                    initial.inFrame=boss.x>0&&boss.x<canvas.width&&boss.y>0&&boss.y<canvas.height;
+                    boss.x=tower.x+Math.min(82,canvas.width*.25);boss.y=tower.y;
+                    boss.duelRockCooldown=0;
+                    let paintedWarning=0,paintedRock=0,paintedCargo=0;
+                    const oldWarn=drawDuelBoulderWarning,oldRock=drawDuelBoulder,oldCargo=drawCargoDrone;
+                    drawDuelBoulderWarning=function(...args){paintedWarning++;return oldWarn(...args);};
+                    drawDuelBoulder=function(...args){paintedRock++;return oldRock(...args);};
+                    drawCargoDrone=function(...args){paintedCargo++;return oldCargo(...args);};
+                    game.settings.showRange=false;
+                    isPaused=false;spawnTimer=0;updateGame(.05);renderGame();
+                    const warning=boss.duelRockWindup>0;
+                    const hasStaleWarning=()=>floatingTexts.some(text=>text.text==='KAYA ATIŞI');
+                    const warningUsesLiveState = !hasStaleWarning();
+                    for(let i=0;i<17;i++)updateGame(.05);
+                    renderGame();
+                    drawDuelBoulderWarning=oldWarn;drawDuelBoulder=oldRock;
+                    const rock=projectiles.find(p=>p.duelBoulder);
+                    const open={warning,paintedWarning,paintedRock,paintedCargo,cargoFrozen:Boolean(cargo&&cargo.life===cargoLife),
+                        rock:!!rock,hostiles:enemies.length,kills:game.waveKills};
+                    const balance = [game.gold,game.crystals,MetaRuntime.getState().currencies.kristal];
+                    // Win while a projectile and a subsequent windup are present.
+                    // No quota was fulfilled; use the real damage path.
+                    boss.duelRockCooldown=0;
+                    tickTitanBoulder(boss,.05,Math.hypot(boss.x-tower.x,boss.y-tower.y),getTowerRange());
+                    const interrupted=boss.duelRockWindup>0;
+                    dealDamageToEnemy(boss,boss.maxHp*5);
+                    if(!isPaused)togglePause();
+                    renderGame();drawCargoDrone=oldCargo;
+                    const moment = document.getElementById('battle-moment');
+                    updateHUD();MetaCommand.refresh(true);
+                    return {initial,open,finished:game.wave,hostileShots:projectiles.filter(p=>p.fromEnemy).length,
+                        warningUsesLiveState,interrupted,staleAfterWin:hasStaleWarning(),
+                        resumedCargo:paintedCargo===1&&cargoDrones[0]===cargo, victory:moment.dataset.duelVictory,
+                        receipt:[...moment.querySelectorAll('.battle-reward')].map(node=>node.getAttribute('aria-label')),
+                        earned:[game.gold-balance[0],game.crystals-balance[1]], stationEarned:MetaRuntime.getState().currencies.kristal-balance[2], respite:spawnTimer, hp:tower.hp/tower.maxHp};
+                });
+                assert.deepEqual(duel.initial,{wave:5,types:['boss'],oldShots:false,inFrame:true,hiddenToast:true,doubleEntrance:false});
+                assert.deepEqual(duel.open,{warning:true,paintedWarning:1,paintedRock:1,paintedCargo:0,cargoFrozen:true,rock:true,hostiles:1,kills:0});
+                assert.equal(duel.finished,6,'only the boss is needed to finish the duel');
+                assert.equal(duel.hostileShots,0,'no boss projectile survives victory');
+                assert.ok(duel.warningUsesLiveState && duel.interrupted && !duel.staleAfterWin,'windup is visible but leaves no warning once the boss falls');
+                assert.equal(duel.resumedCargo,true,'pending cargo continues after the solo encounter without being lost');
+                assert.equal(duel.victory,'true');
+                assert.ok(duel.respite>=5.4&&duel.hp>=.5,'a successful first duel grants a clean reset window');
+                assert.equal(duel.stationEarned,23,'three normal signal crystals plus twenty once-only duel crystals');
+                assert.deepEqual(duel.receipt,['+20 SİNYAL KRİSTALİ','+'+duel.earned[0]+' ALTIN','+'+duel.earned[1]+' KRİSTAL'],'the single receipt distinguishes the currencies actually credited');
+                const victor=page.locator('#battle-moment.is-visible');
+                assert.match((await victor.innerText()).toLocaleLowerCase('tr'),/düello zaferi.*titan/);
+                const victoryRect = await victor.evaluate(el=>{
+                    const r=el.querySelector('.battle-frame').getBoundingClientRect();
+                    return {x:r.x,y:r.y,w:r.width,h:r.height,top:getComputedStyle(el).top,bottom:getComputedStyle(el).bottom};
+                });
+                assert.ok(victoryRect.x>=-1 && victoryRect.x+victoryRect.w<=width+1 &&
+                    victoryRect.y>=-1 && victoryRect.y+victoryRect.h<=height+1,JSON.stringify({width,height,victoryRect}));
+                assert.equal(await victor.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+                assert.match(await goal.textContent(),/Sektör bossu · 4 dalga/);
+                if(!portrait)assert.deepEqual(await page.locator('#meta-command-shelf [data-upgrade]').evaluateAll(nodes=>nodes.map(n=>n.dataset.upgrade)),['damage','maxHp']);
+                const card=page.locator(portrait ? '#portrait-boss-card' : '#signal-sector-boss');
+                const normalResume=page.locator(portrait ? '#portrait-practice-resume' : '#command-practice-resume');
+                await page.evaluate(()=>{
+                    game.wave=3;game.highestWave=3;game.upgrades.damage=4;game.consecutiveDefeats=1;window._syncShadow?.();
+                    triggerTowerDefeat();recoverFromDefeat();updateHUD();MetaCommand.refresh(true);
+                });
+                await normalResume.waitFor();
+                assert.match(await card.innerText(),/Toparlanma/);
+                await normalResume.tap();
+                assert.deepEqual(await page.evaluate(()=>[game.wave,game.highestWave,game.holdWave,game.upgrades.damage]),[2,3,false,4]);
+                await normalResume.waitFor({state:'hidden'});
+                const retry=page.locator(portrait ? '#portrait-boss-retry' : '#command-boss-retry');
+                const meter=card.getByRole('progressbar',{name:'Boss canı'});
+                const fight=await page.evaluate(() => {
+                    if (!isPaused) togglePause();
+                    game.wave=210; game.highestWave=210; game.holdWave=false;
+                    game.upgrades.damage=4;
+                    enemies.length=0;
+                    resetSectorBoss(); window._syncShadow?.(); ensureSectorBoss();
+                    const boss=enemies.find(e=>e.type==='boss');
+                    updateHUD(); MetaCommand.refresh(true); window.TowerBossCinemaV15?.dismiss();
+                    return {name:boss.name,max:boss.maxHp};
+                });
+                await meter.waitFor();
+                assert.match(await card.innerText(),/%100/);
+                assert.ok((await card.innerText()).includes(fight.name));
+                const onHit=await page.evaluate(() => {
+                    const boss=enemies.find(e=>e.type==='boss');
+                    dealDamageToEnemy(boss,boss.maxHp*.36,true);
+                    updateHUD(); MetaCommand.refresh(true);
+                    return Math.ceil(boss.hp/boss.maxHp*100);
+                });
+                assert.ok(onHit>0 && onHit<100);
+                assert.equal(await meter.getAttribute('aria-valuenow'),String(onHit));
+                let bounds=await card.boundingBox();
+                assert.ok(bounds.x>=0 && bounds.y>=0 && bounds.x+bounds.width<=width && bounds.y+bounds.height<=height);
+                await page.evaluate(() => {
+                    const boss=enemies.find(e=>e.type==='boss');
+                    boss.duelRockWindup=.3;
+                    projectiles.push({fromEnemy:true,duelBoulder:true});
+                    triggerTowerDefeat();
+                    // The arena no longer advertises an attack during the retreat overlay.
+                    const persisting=projectiles.some(p=>p.duelBoulder)||boss.duelRockWindup>0;
+                    recoverFromDefeat();
+                    window.TowerBossCinemaV15?.dismiss(); updateHUD(); MetaCommand.refresh(true);
+                    if(persisting)throw new Error('Boulder visuals persisted into retreat');
+                });
+                assert.deepEqual(await page.evaluate(() => [game.wave,game.highestWave,game.upgrades.damage,game.holdWave]),[208,210,4,true]);
+                await meter.waitFor({state:'hidden'});
+                assert.match(await card.innerText(),/Rövanş hazırlığı/);
+                assert.match(await card.innerText(),/Acele yok · Boss dalgası 210/);
+                bounds=await retry.boundingBox();
+                assert.ok(bounds.width>=44 && bounds.height>=44 && bounds.x>=0 && bounds.y>=0 && bounds.x+bounds.width<=width && bounds.y+bounds.height<=height);
+                await retry.tap();
+                assert.deepEqual(await page.evaluate(() => [game.wave,game.holdWave]),[208,false]);
+                await retry.waitFor({state:'hidden'});
+                assert.match(await card.innerText(),/İki dalga kaldı · Boss dalgası 210/);
+                await page.evaluate(() => {
+                    if (!isPaused) togglePause();
+                    game.waveKills=game.waveTargetKills;
+                    completeWave(); updateHUD(); MetaCommand.refresh(true);
+                });
+                assert.equal(await page.evaluate(() => game.wave),209);
+                assert.match(await card.innerText(),/Bu dalgayı bitir · Sırada boss/);
+                await page.evaluate(() => {
+                    if (!isPaused) togglePause();
+                    game.waveKills=game.waveTargetKills;
+                    completeWave(); updateHUD(); MetaCommand.refresh(true);
+                });
+                const returned=await page.evaluate(() => {
+                    const bosses=enemies.filter(e=>e.type==='boss');
+                    return {wave:game.wave,upgrade:game.upgrades.damage,count:bosses.length,max:bosses[0]?.maxHp};
+                });
+                assert.deepEqual(returned,{wave:210,upgrade:4,count:1,max:fight.max});
+                await meter.waitFor();
+                assert.equal(await meter.getAttribute('aria-valuenow'),'100');
+                assert.deepEqual(errors,[]);
+                console.log('PASS',engine,width+'x'+height,'solo boss matchup, boulder telegraph, no kill quota, health and retry');
+            } finally { await c.close(); }
+        }
+    } finally {
+        if (browser) await browser.close();
+        server.close();
+    }
+}
+main().catch(e=>{console.error(e);process.exitCode=1});

@@ -28,7 +28,8 @@ async function main() {
     // Keep this existing 27-mission regression on legacy mechanics while the new pilot covers 1–5 separately.
     await page.evaluate(()=>{ window.LOST_SIGNAL_INTERIOR_MISSION_ONE = false; });
     const parentBefore = await page.evaluate(()=>JSON.stringify(game));
-    await page.locator('#mode-story-button').click(); await page.locator('#story-skip').click();
+    await page.evaluate(()=>openStoryMode()); // Retained campaign regression, not the public teaser.
+    await page.locator('#story-skip').click();
     const controls = {
       stabilize:'#story-stabilize-action', scan:'#story-scan-action', investigate:'[data-story-ui="arrayChoice"]',
       powerChoice:'[data-story-ui="shieldChoice"]', repair:'#story-repair-action', memory:'#story-memory-action',

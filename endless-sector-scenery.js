@@ -56,6 +56,44 @@
         for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .2; c.beginPath(); c.arc(0, 0, 47, a, a + .62); c.stroke(); }
         c.restore();
     }
+    const dockPaint = [null,null];
+    function drawPaintedDock(c,side) {
+        if (!dockPaint[side] && typeof root.Image === 'function') {
+            const image = dockPaint[side] = new root.Image();
+            image.decoding = 'async';
+            image.src = 'assets/station/workshop-visuals/' + (side ? 'sag-servis-kapagi':'sol-menfez') + '.webp';
+        }
+        const image = dockPaint[side];
+        if (!image?.complete || !image.naturalWidth) return false;
+        c.save();
+        c.globalAlpha *= .68;
+        // Outer structures stay smaller than their original thumbnails; no battlefield overlap.
+        if (side) { c.translate(-9,70); c.scale(-1,-1); }
+        c.drawImage(image,side ? -126 : -21,5,144,72);
+        c.restore();
+        return true;
+    }
+    function blindSandsDock(c, side) {
+        // A maintenance hatch and a directional antenna share the station's metalwork,
+        // instead of oversized brown shapes behind unrelated instruments.
+        c.globalAlpha *= .78;
+        plate(c,[0,16,88,16,113,40,113,65,89,77,0,77],'#0a151f','#3b505b');
+        plate(c,[0,24,83,24,102,43,102,61,84,69,0,69],'#182933','#324652');
+        c.strokeStyle='#728f93';c.lineWidth=1;
+        c.beginPath();c.moveTo(0,29);c.lineTo(79,29);c.lineTo(93,44);c.stroke();
+        if(side===0){
+            plate(c,[15,34,59,34,70,44,70,56,59,62,15,62],'#0d1921','#4b6170');
+            c.fillStyle='#445860';for(let x=22;x<57;x+=8)c.fillRect(x,38,2,20);
+            c.fillStyle='#b99162';c.fillRect(79,54,9,2);
+        }else{
+            c.strokeStyle='#718a94';c.lineWidth=2;
+            c.beginPath();c.moveTo(26,63);c.lineTo(53,42);c.lineTo(87,42);c.stroke();
+            c.beginPath();c.moveTo(64,34);c.lineTo(64,50);c.moveTo(72,35);c.lineTo(72,49);c.stroke();
+            c.fillStyle='#b99162';c.fillRect(84,40,6,3);
+        }
+        c.fillStyle='#687f86';
+        for(const [x,y] of [[8,32],[80,36],[87,63],[8,64]]) c.fillRect(x,y,2,2);
+    }
     function draw(c, width, height, wave, theme) {
         if (!c || width <= 0 || height <= 0) return;
         const sector = root.EndlessSectors?.describe(wave);
@@ -70,6 +108,11 @@
         for (let side = 0; side < 2; side++) {
             c.save(); c.translate(side ? width : 0, side ? height - 50 : 65);
             c.scale((side ? -scale : scale) * span, (side ? -scale : scale) * depth);
+            if (theme === 'aurora' && sector?.boss === 'tank_boss') {
+                if (!drawPaintedDock(c,side)) blindSandsDock(c,side);
+                c.restore();
+                continue;
+            }
             c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, 9, 198, 99);
             plate(c, [0,0,160,0,194,34,194,64,161,96,0,96], '#0c1118', '#3b383b');
             plate(c, [0,6,153,6,182,35,182,60,155,86,0,86], hull, '#594b45');

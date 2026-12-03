@@ -579,8 +579,16 @@
 
     
 /* Chapter One story experience — presentation layer only. */
-#mode-story-button.story-locked{opacity:.88}
-#mode-story-button.story-locked .mode-menu-icon{filter:grayscale(.35)}
+#story-preview{margin:auto;width:min(420px,calc(100% - 28px));max-height:calc(100% - 24px);overflow:auto;background:linear-gradient(160deg,#222b2c,#111719 75%);color:#fff4df;border:1px solid #8c6e4d;border-radius:14px;padding:clamp(16px,4vw,28px);box-shadow:0 16px 60px #000a}
+#story-preview::backdrop{background:#0a0c0cdc}
+.story-preview-signal{display:flex;gap:6px;align-items:center;height:48px;border-bottom:1px solid #594a3a;margin-bottom:14px;color:#d9a96d}
+.story-preview-signal span{width:3px;height:25%;background:currentColor;border-radius:4px}
+.story-preview-signal span:nth-child(2n){height:52%}.story-preview-signal span:nth-child(3n){height:77%}.story-preview-signal span:nth-child(5){height:92%}
+.story-preview-kicker{color:#edc78c;font-weight:800;font-size:11px;letter-spacing:.11em}
+#story-preview h2{font-family:Rajdhani,sans-serif;font-weight:800;font-size:30px;line-height:1.05;margin:8px 0}
+#story-preview p{font-size:14px;line-height:1.45;color:#dfd4c2;margin:0 0 14px}
+#story-preview-close{background:#332b23;color:#ffe9c3;min-height:44px;padding:6px 12px;border:1px solid #b18455;border-radius:8px;font-weight:700}
+#story-preview-close:focus-visible{outline:2px solid #ffe9c3;outline-offset:2px}
 #story-mode-screen{position:fixed;inset:0;z-index:90;display:none;overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% 0%,rgba(8,145,178,.18),transparent 52%),linear-gradient(150deg,#030712 0%,#071426 52%,#020617 100%);color:#e2e8f0;padding:max(16px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom));}
 #story-mode-screen.is-open{display:flex;align-items:center;justify-content:center;animation:story-screen-in .42s ease both}
 .story-shell{width:min(100%,880px);margin:auto;position:relative;opacity:0;transform:translateY(18px) scale(.985)}
@@ -742,7 +750,10 @@
 <link rel="stylesheet" href="lost-signal-stage16.css">
 <link rel="stylesheet" href="command-hud-refresh.css">
     <link rel="stylesheet" href="meta-ui.css">
+    <link rel="stylesheet" href="daily-operations.css">
+    <link rel="stylesheet" href="field-survey.css">
     <link rel="stylesheet" href="meta-command.css">
+    <link rel="stylesheet" href="battle-themes.css">
     <link rel="stylesheet" href="signal-settings.css">
 </head>
 <body class="h-screen w-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden device-pc color-pastel" id="main-body">
@@ -754,11 +765,11 @@
         <p id="mode-menu-subtitle" class="mode-menu-subtitle">Bir sinyal kayboldu. İstasyon hâlâ dinliyor. Komuta sende.</p>
         <div class="ls-command-status" aria-label="İstasyon teması: bağlantı kayıp"><span class="ls-status-light" aria-hidden="true"></span><span>BAĞLANTI / SİNYAL KAYIP</span><span class="ls-status-detail">TOWER-01 · STANDBY</span></div>
         <div class="mode-menu-grid">
-            <button type="button" id="mode-story-button" class="mode-menu-card border-violet-400/30 bg-gradient-to-br from-violet-950/65 via-slate-900 to-slate-900" onclick="openStoryMode()">
+            <button type="button" id="mode-story-button" class="mode-menu-card border-violet-400/30 bg-gradient-to-br from-violet-950/65 via-slate-900 to-slate-900" aria-haspopup="dialog" onclick="showStoryModeComingSoon()">
                 <span class="mode-menu-icon bg-violet-500/15 border border-violet-400/25 text-violet-200">✦</span>
                 <span class="mode-menu-card-title">Hikâye Modu</span>
                 <span class="mode-menu-card-desc">Bilinmeyen sinyali araştır, ekibini kur ve istasyonun sırrını ortaya çıkar.</span>
-                <span id="mode-story-action" class="mode-menu-card-action text-violet-300">25. dalgada açılır <span aria-hidden="true">🔒</span></span>
+                <span id="mode-story-action" class="mode-menu-card-action text-violet-300">Yakında</span>
             </button>
             <button type="button" class="mode-menu-card border-cyan-400/35 bg-gradient-to-br from-cyan-950/70 via-slate-900 to-slate-900" onclick="enterGameMode('endless')">
                 <span class="mode-menu-icon bg-cyan-500/15 border border-cyan-400/25 text-cyan-200">∞</span>
@@ -778,7 +789,13 @@
             <button type="button" class="mode-menu-tool" onclick="openSettingsModal()">
                 <i class="fa-solid fa-gear text-slate-300"></i><span class="mode-menu-tool-label">Ayarlar</span>
             </button>
-            <button type="button" class="mode-menu-tool" onclick="openDailyMissionsFromMainMenu()">
+            <button type="button" id="mode-menu-season-pass" class="mode-menu-tool" aria-haspopup="dialog" onclick="MetaRuntime.route('season')">
+                <i class="fa-solid fa-ticket text-amber-300" aria-hidden="true"></i><span class="mode-menu-tool-label">Sezon Geçidi</span>
+            </button>
+            <button type="button" id="mode-menu-afk-camp" class="mode-menu-tool" aria-haspopup="dialog" onclick="MetaRuntime.route('camp')">
+                <i class="fa-solid fa-campground text-teal-300" aria-hidden="true"></i><span class="mode-menu-tool-label">AFK Kampı</span>
+            </button>
+            <button type="button" id="mode-menu-daily-missions" tabindex="0" class="mode-menu-tool" onclick="openDailyMissionsFromMainMenu()">
                 <i class="fa-solid fa-list-check text-teal-300"></i><span class="mode-menu-tool-label">Görevler</span>
             </button>
         </nav>
@@ -787,6 +804,14 @@
     <div class="ls-command-viewport-label" aria-hidden="true"><span>EXTERNAL OBSERVATION</span><strong>NO RETURN SIGNAL</strong><span>01 / LAST CONTACT UNKNOWN</span></div>
 </div>
 
+
+<dialog id="story-preview" aria-labelledby="story-preview-title" aria-describedby="story-preview-copy">
+ <div class="story-preview-signal" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+ <div class="story-preview-kicker" id="story-preview-kicker">TELSİZ KAYDI 01 · YAKINDA</div>
+ <h2 id="story-preview-title">Sinyalin Ardında</h2>
+ <p id="story-preview-copy">İstasyonun son telsiz kaydı yarıda kesildi. Hikâye Modu açıldığında sinyalin izini sürebileceksin. Mevcut kayıtların olduğu gibi kalır.</p>
+ <form method="dialog"><button type="submit" autofocus id="story-preview-close">Komuta ekranına dön</button></form>
+</dialog>
 
 <section id="story-mode-screen" role="dialog" aria-modal="true" aria-labelledby="story-title" aria-hidden="true">
  <div class="story-shell">
@@ -936,12 +961,12 @@
         </div>
 
         <div class="flex items-center space-x-1 sm:space-x-2">
-            <button type="button" onclick="returnToMainMenu()" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-slate-200 font-tech font-bold text-xs transition flex items-center gap-1" title="Ana Menü" aria-label="Ana Menü">
-                <i class="fa-solid fa-house text-xs"></i><span class="hidden sm:inline">Ana Menü</span>
+            <button id="battle-main-menu" type="button" onclick="returnToMainMenu()" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-slate-200 font-tech font-bold text-xs transition flex items-center gap-1" title="Ana Menü" aria-label="Ana Menü">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg><span class="hidden sm:inline">Ana Menü</span>
             </button>
-            <button onclick="openThemeModal()" class="px-2 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-tech font-bold text-xs transition flex items-center gap-1" title="Tema seç">
-                <i id="ui-theme-icon" class="fa-solid fa-palette text-xs"></i>
-                <span id="ui-theme-name" class="hidden lg:inline">Siber</span>
+            <button id="battle-theme-button" type="button" onclick="openThemeModal(this)" class="px-2 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-tech font-bold text-xs transition flex items-center gap-1" aria-haspopup="dialog" aria-controls="theme-modal">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 1.8 1.8 0 0 1 1.4-3h2.9a2.2 2.2 0 0 0 2.2-2.2C21 7.2 17 3 12 3z M7 11h.01 M10 7.5h.01 M14.5 7.5h.01 M17.5 10.5h.01"/></svg>
+                <span>Tema seç</span>
             </button>
             <button id="btn-speed" aria-label="Oyun hızı 1x" onclick="toggleGameSpeed()" class="px-2 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-300 font-tech font-bold text-xs transition flex items-center gap-1">
                 <i class="fa-solid fa-forward-fast text-xs"></i>
@@ -1011,6 +1036,11 @@
                         </button>
                     </div>
                 </div>
+                <div id="portrait-boss-card" class="sector-boss-live" hidden>
+                    <div class="boss-live-readout" data-boss-readout></div>
+                    <button type="button" id="portrait-boss-retry" onclick="retrySectorBoss()" hidden>Boss’a dön</button>
+                    <button type="button" id="portrait-practice-resume" onclick="resumeEndlessAfterPractice()" hidden>İlerle</button>
+                </div>
             </div>
 
             <div id="hud-quick-stats" class="absolute bottom-2 left-2 bg-slate-900/90 backdrop-blur-md border border-slate-800/90 px-3 py-1.5 rounded-xl pointer-events-none flex items-center space-x-3 text-xs z-10 shadow-lg">
@@ -1052,7 +1082,7 @@
                     </span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button type="button" class="inventory-theme-button" onclick="openThemeModal()">Tema seç</button>
+                    <button type="button" class="inventory-theme-button" onclick="openThemeModal(this)">Tema seç</button>
                     <div class="legacy-upgrade-multipliers flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-800">
                         <button onclick="setBuyMultiplier(1)" id="mult-1" class="px-2.5 py-0.5 rounded text-xs font-tech font-bold bg-blue-600 text-white transition">1x</button>
                         <button onclick="setBuyMultiplier(5)" id="mult-5" class="px-2.5 py-0.5 rounded text-xs font-tech font-bold text-slate-400 hover:text-white transition">5x</button>
@@ -1108,6 +1138,9 @@
                 </div>
                 
                 <div id="tab-items" class="hidden space-y-3">
+                    <button id="inventory-open-archive" type="button" onclick="openArchiveFromInventory()" aria-haspopup="dialog">
+                        <span aria-hidden="true">◈</span> <span>Arşiv · Sandıklar ve Protokoller</span><small data-first-crate hidden></small>
+                    </button>
                     <div class="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
                         <button onclick="switchInventorySubTab('gear')" id="inv-sub-gear" class="py-1.5 rounded-lg font-tech font-bold text-[11px] bg-blue-600 text-white transition"><i class="fa-solid fa-toolbox mr-1"></i>Eşyalar (<span id="owned-items-count">0/0</span>)</button>
                         <button onclick="switchInventorySubTab('skins')" id="inv-sub-skins" class="py-1.5 rounded-lg font-tech font-bold text-[11px] text-slate-400 hover:text-white transition"><i class="fa-solid fa-chess-rook mr-1"></i>Kule (<span id="owned-skins-count">1/26</span>)</button>
@@ -1373,7 +1406,7 @@
                         <label class="text-[11px] text-slate-400 font-semibold block mb-1">Şifre:</label>
                         <div class="relative">
                             <i class="fa-solid fa-lock absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
-                            <input type="password" id="auth-password" placeholder="En az 4 karakter" class="w-full bg-slate-950 border border-white/10 rounded-xl pl-8 pr-3 py-2 text-xs text-white font-medium focus:outline-none focus:border-emerald-500">
+                            <input type="password" id="auth-password" placeholder="Şifre" autocomplete="current-password" class="w-full bg-slate-950 border border-white/10 rounded-xl pl-8 pr-3 py-2 text-xs text-white font-medium focus:outline-none focus:border-emerald-500">
                         </div>
                     </div>
                 </div>
@@ -1405,7 +1438,7 @@
                         <div>
                             <div class="text-[10px] text-emerald-400 font-tech font-bold uppercase">Aktif Komutan Hesabı</div>
                             <div id="auth-profile-name" class="font-tech font-bold text-base text-white">Oyuncu</div>
-                            <div id="auth-last-sync" class="text-[10px] text-slate-400">Son Bulut Kaydı: Az önce</div>
+                            <div id="auth-last-sync" class="text-[10px] text-slate-400">Bulut kaydı henüz doğrulanmadı.</div>
                         </div>
                     </div>
                     <button onclick="changeDisplayNickname()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-300 text-[11px] font-tech font-bold transition" title="İsim Değiştir">
@@ -1433,16 +1466,17 @@
         </div>
     </div>
 
-      <div id="theme-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 z-50">
-        <div class="bg-slate-900 border border-indigo-500/40 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div class="flex items-center justify-between border-b border-white/10 pb-3">
-                <h3 class="font-tech font-bold text-xl text-white flex items-center gap-2"><i class="fa-solid fa-wand-magic-sparkles text-indigo-400"></i> Tema Seçimi</h3>
-                <button type="button" onclick="closeThemeModal()" aria-label="Temaları kapat" class="text-slate-400 hover:text-white min-w-[44px] min-h-[44px]"><i class="fa-solid fa-xmark text-lg"></i></button>
+    <div id="theme-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="theme-dialog-title" onclick="if (event.target === this) closeThemeModal()" onkeydown="handleThemeModalKeydown(event)">
+        <div class="theme-picker">
+            <div class="theme-picker-head">
+                <h3 id="theme-dialog-title" class="font-tech">Tema Seçimi</h3>
+                <button id="theme-modal-close" type="button" onclick="closeThemeModal()" aria-label="Kapat">
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                </button>
             </div>
-            <div id="theme-list" class="space-y-2.5"></div>
+            <div id="theme-list"></div>
         </div>
     </div>
-
 
     <div id="settings-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
         <div class="bg-slate-900 border border-white/10 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
@@ -1544,25 +1578,27 @@
     </div>
 
     <!-- V2.0.0 — Günlük görevler ve sezon hedefleri -->
-    <div id="daily-missions-modal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md items-center justify-center p-3 sm:p-4 z-[76]" role="dialog" aria-modal="true" aria-labelledby="daily-missions-title" onclick="if(event.target === this) closeDailyMissionsModal()">
-        <div class="w-full max-w-xl max-h-[92dvh] overflow-y-auto rounded-2xl border border-teal-400/25 bg-slate-900 p-4 sm:p-5 shadow-2xl">
-            <div class="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+    <dialog id="daily-missions-modal" tabindex="-1" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md items-center justify-center p-3 sm:p-4 z-[76]" role="dialog" aria-modal="true" aria-labelledby="daily-missions-title" onkeydown="if(event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeDailyMissionsModal(); }" onclick="if(event.target === this) closeDailyMissionsModal()">
+        <div class="daily-ops-panel">
+            <header class="daily-ops-hero">
                 <div>
-                    <div class="text-[10px] font-bold uppercase tracking-[0.2em] text-teal-300">KUZEY IŞIKLARI SEZONU</div>
-                    <h2 id="daily-missions-title" class="mt-1 font-tech text-xl sm:text-2xl font-bold text-white">Günlük Görevler</h2>
-                    <p id="daily-missions-date" class="mt-1 text-xs text-slate-400">Günlük hedefler</p>
+                    <span id="daily-missions-kicker" class="daily-ops-kicker">İSTASYON EMİRLERİ</span>
+                    <h2 id="daily-missions-title">Günlük Görevler</h2>
+                    <p id="daily-missions-date">Yerel gün değiştiğinde yenilenir</p>
                 </div>
-                <button type="button" onclick="closeDailyMissionsModal()" aria-label="Günlük görevleri kapat" class="rounded-lg bg-slate-800 px-3 py-2 text-slate-300 hover:bg-slate-700">✕</button>
+                <button id="daily-missions-close-icon" type="button" autofocus onclick="closeDailyMissionsModal()" aria-label="Günlük görevleri kapat">×</button>
+            </header>
+            <div class="daily-ops-meter">
+                <span id="daily-missions-progress">0 / 4 ödül alındı</span>
+                <progress id="daily-missions-count" value="0" max="4" aria-labelledby="daily-missions-progress"></progress>
             </div>
-            <div class="mt-3 flex items-center justify-between gap-2 rounded-xl border border-teal-400/20 bg-teal-500/5 p-3">
-                <div class="text-[10px] leading-relaxed text-slate-300">Hedefleri tamamla, altın ve kristal kazan. Görevler yerel gün değiştiğinde yenilenir.</div>
-                <div id="daily-missions-progress" class="shrink-0 font-tech text-xs font-bold text-teal-300">0 / 4 ödül alındı</div>
-            </div>
-            <div id="daily-missions-list" class="mt-3 space-y-2"></div>
-            <p class="mt-3 text-[10px] leading-relaxed text-slate-500">Günlük görevler bu cihazda saklanır ve istemci tarafında hesaplanır. Ödüller rekabetçi veya gerçek para değeri taşıyan ödüller değildir.</p>
-            <button id="daily-missions-close-action" type="button" onclick="closeDailyMissionsModal()" class="mt-4 w-full rounded-xl border border-teal-400/30 bg-teal-500/10 py-2.5 font-tech font-bold text-teal-200 transition hover:bg-teal-500/20">SAVAŞ ALANINA DÖN</button>
+            <div id="daily-missions-list" class="daily-ops-grid"></div>
+            <footer class="daily-ops-footer">
+                <p id="daily-missions-receipt" role="status" aria-live="polite"></p>
+                <button id="daily-missions-close-action" type="button" onclick="closeDailyMissionsModal()">SAVAŞ ALANINA DÖN</button>
+            </footer>
         </div>
-    </div>
+    </dialog>
 
     <!-- V2.0.0 — Başarımlar, istatistikler ve komutan profili -->
     <div id="achievements-modal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md items-center justify-center p-3 sm:p-4 z-[75]" role="dialog" aria-modal="true" aria-labelledby="achievements-title" onclick="if(event.target === this) closeAchievementsModal()">
@@ -1675,13 +1711,16 @@
     <!-- Bildirim (Toast) Kutusu -->
     <div id="toast-msg" class="fixed bottom-14 left-1/2 -translate-x-1/2 bg-slate-900/95 border border-blue-500/40 text-slate-100 px-4 py-2 rounded-xl shadow-2xl pointer-events-none opacity-0 transition-opacity duration-300 z-50 flex items-center gap-2 text-xs font-tech font-bold">
         <i class="fa-solid fa-circle-info text-blue-400"></i>
-        <span id="toast-text">Bildirim</span>
+        <span id="toast-text" aria-live="polite">Bildirim</span>
     </div>
 
+
+    <span id="cargo-live" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></span>
 
     <!-- Interactive cosmetic companion; draggable and independent from the game simulation. -->
     <div id="game-mascot-bubble" role="status" aria-live="polite"></div>
     <button id="game-mascot" type="button" aria-label="Piko — konuşmak için dokun" title="Piko · Astral mekanik yoldaş">
+        <img id="game-mascot-scout" src="assets/operations/kum-feneri.webp" alt="" width="64" height="64">
         <svg id="game-mascot-face" viewBox="0 0 96 96" role="img" aria-label="Piko, sevimli astral mekanik uzay yoldaşı" xmlns="http://www.w3.org/2000/svg">
             <defs>
                 <linearGradient id="piko-shell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1f5f9"/><stop offset=".42" stop-color="#94a3b8"/><stop offset="1" stop-color="#334155"/></linearGradient>
@@ -1730,7 +1769,15 @@
         </svg>
     </button>
 
+    <div id="battle-upgrade-receipt" role="status" aria-atomic="true" hidden>
+        <div class="upgrade-receipt-label" aria-hidden="true">YÜKSELTME</div>
+        <div class="upgrade-receipt-head"><strong></strong><span></span></div>
+        <div class="upgrade-receipt-values"><span data-upgrade-before></span><span aria-hidden="true">→</span><b data-upgrade-after></b></div>
+    </div>
+
     <!-- V2.3: battle moments are presentation-only and do not affect rewards or simulation. -->
+    <p id="battle-first-upgrade" role="status" hidden></p>
+    <button id="field-fog" type="button" aria-haspopup="dialog" onclick="MetaUI.open('field')" hidden><span aria-hidden="true" class="field-fog-mark">≋</span><span data-field-fog-label></span></button>
     <section id="battle-moment" data-kind="wave" aria-live="polite" aria-atomic="true">
         <div class="battle-frame">
             <div id="battle-kicker" class="battle-kicker">SAVUNMA HATTI</div>
@@ -1748,6 +1795,7 @@
     <script src="data.js"></script>
 <script src="locales.js"></script>
 <script src="i18n.js"></script>
+<script src="field-survey.js"></script>
 <script src="ui.js"></script>
 <script src="signal-training.js"></script>
 <script src="story.js"></script>
@@ -1759,6 +1807,8 @@
 <script src="lost-signal-enemy-families-v17.js"></script>
 <script src="lost-signal-bosses-v17.js"></script>
 <script src="lost-signal-combat-art-v17.js"></script>
+<script src="premium-battle-themes.js"></script>
+<script src="lost-signal-towers.js"></script>
 <script src="render.js"></script>
 <script src="fluidity-v16.js"></script>
 <script src="data/fx-config.js"></script>
@@ -1783,7 +1833,6 @@
 <script src="enemy-sprite-manifest-v17.js"></script>
 <script src="enemy-diversity.js"></script>
 <script src="command-sounds.js"></script>
-<script src="lost-signal-towers.js"></script>
 <script src="lost-signal-runtime.js"></script>
 <script src="lost-signal-atmosphere.js"></script>
 <script src="signal-settings.js"></script>

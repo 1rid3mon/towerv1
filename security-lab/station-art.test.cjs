@@ -1,6 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const crypto=require('node:crypto');
 const art=require('../data/station-art.js');
 
 test('every real workshop upgrade and weapon has a complete filled illustration',()=>{
@@ -8,7 +9,7 @@ test('every real workshop upgrade and weapon has a complete filled illustration'
     const defs=data.slice(data.indexOf('const UPGRADE_DEFS = {'),data.indexOf('const COMPANION_DEFS'));
     const upgrades=[...defs.matchAll(/^    (\w+): \{ category:/gm)].map(x=>x[1]);
     assert.equal(upgrades.length,18);
-    const wanted=[...upgrades,...Array.from({length:16},(_,i)=>'weapon_'+i),'part','crystal','credits','crate','ark','slow','shield','emp','overload','signal'];
+    const wanted=[...upgrades,...Array.from({length:60},(_,i)=>'weapon_'+i),'part','crystal','credits','crate','ark','slow','shield','emp','overload','signal'];
     for(const key of wanted){
         assert.ok(art.keys.includes(key),key+' is supported');
         const svg=art.svg(key);
@@ -19,10 +20,29 @@ test('every real workshop upgrade and weapon has a complete filled illustration'
     }
 });
 
-test('sixteen weapons retain sixteen individual silhouettes after removing gradient IDs',()=>{
-    const bodies=Array.from({length:16},(_,i)=>art.svg('weapon_'+i).replace(/lsa\d+/g,'art').replace(/data-station-art="[^"]+"/g,''));
-    assert.equal(new Set(bodies).size,16);
-    for(const svg of bodies)assert.ok(svg.includes('<path'),'weapon body exists');
+test('non-equipment skill, resource and upgrade miniatures keep identical markup',()=>{
+    const legacy=art.keys.filter(key=>!key.startsWith('weapon_'));
+    const norm=svg=>svg.replace(/lsa\d+/g,'art');
+    const baseline=JSON.stringify(legacy.map(k=>[norm(art.svg(k)),norm(art.svg(k,{color:'#ABC123'})),norm(art.markup(k))]));
+    assert.equal(crypto.createHash('sha256').update(baseline).digest('hex'),
+        'd4d3eabcd98ec2af8165899946f8adf0e3b4063743486a679b1680f15275bda0');
+});
+
+test('60 equipment records have individually authored geometry and no neon glows',()=>{
+    const bodies=Array.from({length:60},(_,i)=>{
+        const svg=art.svg('weapon_'+i,{color:'#abc123'});
+        return [...svg.matchAll(/<path d="([^"]+)"/g)].map(match=>match[1]).join('|');
+    });
+    assert.equal(new Set(bodies).size,60);
+    for(const geometry of bodies)assert.ok(geometry.length>40);
+    const outlines=bodies.map(geometry=>geometry.split('|')[0]);
+    assert.equal(new Set(outlines).size,60,'every silhouette differs before fine details');
+    for(let i=0;i<60;i++){
+        const markup=art.markup('weapon_'+i,{color:'#ff00ff'});
+        assert.match(markup,new RegExp('data-station-art="weapon_'+i+'"'));
+        assert.match(markup,/fill-rule="evenodd"/);
+        assert.doesNotMatch(markup,/<filter|<radialGradient|#ff00ff|<image/i);
+    }
 });
 
 test('SVG gradient IDs never collide when icons are repeated in one page',()=>{
@@ -36,7 +56,10 @@ test('SVG gradient IDs never collide when icons are repeated in one page',()=>{
 });
 
 test('rarity accents accept hex colors and reject injected markup',()=>{
-    assert.ok(art.svg('weapon_15',{color:'#ABC123'}).includes('#ABC123'));
+    assert.ok(art.svg('part',{color:'#ABC123'}).includes('#ABC123'));
+    const norm=svg=>svg.replace(/lsa\d+/g,'art');
+    assert.notEqual(norm(art.svg('weapon_15',{color:'#abc123'})),norm(art.svg('weapon_15')));
+    assert.equal(norm(art.svg('weapon_15',{color:'<spoof>'})),norm(art.svg('weapon_15')));
     const svg=art.svg('part',{color:'"><script>alert(1)</script>'});
     assert.doesNotMatch(svg,/<script|alert\(1\)/);
     assert.match(art.svg('unknown'),/data-station-art="crate"/);

@@ -9,7 +9,7 @@ const uiSource = fs.readFileSync(path.join(__dirname, '..', 'ui.js'), 'utf8');
 test('local save loading fails closed if the verifier is missing or rejects the save', () => {
   assert.match(
     uiSource,
-    /if \(typeof window\._verifySaveSignature !== 'function' \|\| !window\._verifySaveSignature\(parsed\)\)/
+    /if \(\(saveKey !== SAVE_KEY && !parsed\._sig\) \|\| typeof window\._verifySaveSignature !== 'function' \|\| !window\._verifySaveSignature\(parsed\)\)/
   );
 });
 
@@ -115,7 +115,7 @@ test('boss wave HUD warning is visibly labelled and accessible', () => {
   assert.match(indexSource, /fa-skull mr-0\.5" aria-hidden="true">/);
   assert.match(indexSource, />BOSS<\/span>/);
   assert.match(indexSource, /motion-safe:animate-pulse/);
-  assert.match(uiSource, /bossWarn\.classList\.toggle\('hidden', game\.wave % 5 !== 0\)/);
+  assert.match(uiSource, /bossWarn\.classList\.toggle\('hidden', !duel && \(!GameModeRuntime\.isStoryActive\(\) \|\| game\.wave % 5 !== 0\)\)/);
 });
 
 

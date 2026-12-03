@@ -92,26 +92,268 @@ body:not([data-game-mode="story"]) #battle-moment[data-kind="clear"] .battle-rew
     min-height: 44px;
 }
 
-body:not([data-game-mode="story"]) #battle-moment[data-kind="clear"][data-sector-clear="true"] {
-    top: 112px;
-    bottom: auto;
-    width: min(350px, 44vw);
-    pointer-events: none;
+/* A clear result is a receipt, not another dialog: it never takes input. */
+body:not([data-game-mode="story"]) #battle-moment[data-kind="clear"] .battle-frame {
+    display:grid;
+    grid-template-columns:auto auto;
+    column-gap:12px;
+    row-gap:3px;
+    background:#212522!important;
+    border-color:#535650!important;
+    border-left:2px solid #a5a999!important;
 }
-body:not([data-game-mode="story"]) #battle-moment[data-kind="clear"][data-sector-clear="true"] .battle-frame {
-    display: grid;
-    justify-items: center;
-    gap: 3px;
-    padding: 9px 12px;
-    text-align: center;
-    border-left-color: #e8b66b !important;
-    background: linear-gradient(110deg, #132734f7, #253130f7) !important;
+body:not([data-game-mode="story"]) #battle-moment[data-kind="clear"] .battle-title {
+    color:#eeeae0;
+    letter-spacing:.045em!important;
 }
-body:not([data-game-mode="story"]) #battle-moment[data-kind="clear"][data-sector-clear="true"] :is(.battle-kicker, .battle-subtitle) {
-    display: block;
-    font-size: 12px;
+body:not([data-game-mode="story"]) #battle-moment[data-kind="clear"] .battle-rewards {justify-content:end}
+body:not([data-game-mode="story"]) #battle-moment[data-kind="clear"] .battle-subtitle {
+    display:block;
+    grid-column:1/-1;
+    grid-row:2;
+    margin:0;
+    color:#cbc9bf!important;
 }
-body:not([data-game-mode="story"]) #battle-moment[data-kind="clear"][data-sector-clear="true"] .battle-title {
-    color: #ffe1a9;
-    font-size: clamp(15px, 2.4vw, 23px);
+#battle-moment[data-reduced="true"],#battle-moment[data-reduced="true"].is-visible {transition:none;transform:translate(-50%,0)}
+#battle-moment[data-reduced="true"].is-visible :is(.battle-frame,.battle-reward),
+#battle-moment[data-reduced="true"].is-visible .battle-frame::before {animation:none!important}
+
+/* One loot receipt for a duel: boss bounty, wave pay and unlocks without pausing combat. */
+body[data-game-mode="endless"] #battle-moment[data-kind="clear"][data-duel-victory="true"] {
+    top:max(104px,calc(env(safe-area-inset-top) + 98px));
+    bottom:auto;
+    width:min(335px,calc(100vw - 30px));
+    max-width:none;
 }
+body[data-game-mode="endless"] #battle-moment[data-kind="clear"][data-duel-victory="true"] .battle-frame {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    justify-items:center;
+    gap:4px;
+    padding:8px 11px;
+    text-align:center;
+    background:#262622!important;
+    border-color:#666158!important;
+    border-left:2px solid #b4a686!important;
+}
+body[data-game-mode="endless"] #battle-moment[data-kind="clear"][data-duel-victory="true"] .battle-kicker {
+    display:block;
+    color:#f7d69c!important;
+    font-size:10px;
+    overflow-wrap:anywhere;
+}
+body[data-game-mode="endless"] #battle-moment[data-kind="clear"][data-duel-victory="true"] .battle-title {
+    color:#fff1ce;
+    font-size:clamp(15px,2.9vw,22px);
+}
+body[data-game-mode="endless"] #battle-moment[data-kind="clear"][data-duel-victory="true"] .battle-subtitle {
+    display:block;
+    grid-column:auto;
+    grid-row:auto;
+    font-size:11px;
+}
+body[data-game-mode="endless"] #battle-moment[data-kind="clear"][data-duel-victory="true"] .battle-rewards {justify-content:center}
+
+#battle-first-upgrade {
+    position:fixed;
+    pointer-events:none;
+    z-index:25;
+    right:max(12px,env(safe-area-inset-right));
+    bottom:max(68px,calc(env(safe-area-inset-bottom) + 62px));
+    max-width:min(264px,calc(100vw - 24px));
+    padding:6px 10px;
+    border:1px solid #7ecbb27d;
+    border-radius:7px;
+    color:#d9fff2;
+    background:#102832f2;
+    font:600 12px/1.3 Inter,system-ui,sans-serif;
+}
+#battle-first-upgrade[hidden],body:not([data-game-mode="endless"]) #battle-first-upgrade,
+body:has(#mode-main-menu:not(.menu-hidden),#upgrade-drawer:not(.-translate-x-full),#meta-command-upgrades:not([hidden]),dialog[open],#settings-modal:not(.hidden)) #battle-first-upgrade {display:none}
+@media (orientation:portrait) {
+    #battle-first-upgrade {right:50%;bottom:max(96px,calc(env(safe-area-inset-bottom) + 88px));transform:translateX(50%);width:max-content;text-align:center}
+}
+
+/* Keep the existing full-screen daily layout when opened as a native dialog. */
+#daily-missions-modal {
+    inset:0;
+    margin:0;
+    width:100%;
+    height:100%;
+    max-width:none;
+    max-height:none;
+    border:0;
+    color:inherit;
+}
+#daily-missions-modal::backdrop {background:transparent}
+
+/* Show the boss itself, not a stack of alerts, on the narrow battle viewport. */
+body[data-game-mode="endless"] #battle-moment[data-kind="boss"][data-duel-opening="true"] {
+    top:max(58px,calc(env(safe-area-inset-top) + 52px));
+    width:min(320px,calc(100vw - 24px));
+}
+body[data-game-mode="endless"] #battle-moment[data-kind="boss"][data-duel-opening="true"] .battle-frame {
+    padding:7px 10px;
+    background:linear-gradient(110deg,#302730e8,#131e2aee)!important;
+}
+body[data-game-mode="endless"] #battle-moment[data-kind="boss"][data-duel-opening="true"] .battle-kicker {font-size:9px}
+body[data-game-mode="endless"] #battle-moment[data-kind="boss"][data-duel-opening="true"] .battle-title {font-size:clamp(13px,2.4vw,18px)}
+body[data-game-mode="endless"] #battle-moment[data-kind="boss"][data-duel-opening="true"] .battle-subtitle {font-size:10px;line-height:1.3}
+body[data-game-mode="endless"] #battle-moment[data-kind="boss"][data-duel-opening="true"] .battle-rewards {display:none}
+@media(orientation:portrait) {
+    body[data-game-mode="endless"] #battle-moment[data-kind="boss"][data-duel-opening="true"] {top:max(160px,calc(env(safe-area-inset-top) + 148px))}
+    body[data-game-mode="endless"] #battle-moment[data-kind="clear"][data-duel-victory="true"] {top:max(158px,calc(env(safe-area-inset-top) + 146px))}
+}
+
+/* Endless telemetry: stable reading surfaces that remain neutral over every battle theme. */
+body[data-game-mode="endless"].meta-command-active #meta-command-status .signal-sector {
+    grid-template-columns:minmax(0,1fr);
+    align-content:center;
+}
+body[data-game-mode="endless"].meta-command-active #signal-sector-label {
+    min-width:0;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    line-height:1.12;
+}
+body[data-game-mode="endless"].meta-command-active #meta-command-bar .signal-health {
+    --readout-track:#333a32;
+    --readout-fill:#a9bb9d;
+    height:34px;
+    padding:1px 2px 5px;
+    border:1px solid #62695d;
+    border-radius:7px;
+    color:#eef0e8;
+    background:#262e28;
+}
+body[data-game-mode="endless"].meta-command-active #meta-command-bar .signal-health::before {
+    content:"";
+    position:absolute;
+    inset:auto 0 0;
+    height:5px;
+    background:var(--readout-track);
+}
+body[data-game-mode="endless"].meta-command-active #signal-health-fill {
+    inset:auto auto 0 0;
+    height:5px;
+    background:var(--readout-fill);
+    box-shadow:0 -1px #ffffff28 inset;
+}
+body[data-game-mode="endless"].meta-command-active #signal-health-label {
+    font-weight:750;
+    font-variant-numeric:tabular-nums;
+}
+body[data-game-mode="endless"].meta-command-active #meta-command-bar .signal-health[data-low="true"] {
+    --readout-track:#633735;
+    --readout-fill:#ff947b;
+    color:#ffe8de;
+    background:#462a2d;
+    border-color:#e28d7ec4;
+}
+body[data-game-mode="endless"].meta-command-active .signal-health[data-low="true"] .command-health-icon svg {color:#ffc1aa}
+body[data-game-mode="endless"].meta-command-active #signal-wave-meter .signal-wave-track {
+    height:5px;
+    background:#4a514b;
+}
+body[data-game-mode="endless"].meta-command-active #signal-wave-meter:not([data-duel="true"]) small {
+    color:#e9e9e0;
+    font-size:11px;
+}
+body[data-game-mode="endless"].meta-command-active #signal-sector-boss {
+    border-inline-start:3px solid currentColor;
+}
+body[data-game-mode="endless"].meta-command-active #signal-sector-boss:not([data-state="active"]) [data-boss-status] {
+    font-weight:650;
+    letter-spacing:.008em;
+}
+body[data-game-mode="endless"].meta-command-active #signal-sector-boss .boss-live-heading strong {
+    color:#fff1db;
+    font-weight:750;
+}
+body[data-game-mode="endless"].meta-command-active #signal-sector-boss .boss-live-heading span {color:#fff0c6}
+body[data-game-mode="endless"].meta-command-active #signal-sector-boss .boss-live-track {
+    height:6px;
+    background:#774839;
+}
+body[data-game-mode="endless"].meta-command-active #signal-sector-boss .boss-live-detail {
+    color:#f3d7c4;
+    line-height:1.25;
+}
+body[data-game-mode="endless"] #battle-moment[data-kind="boss"][data-duel-opening="true"] .battle-subtitle {
+    color:#f3ddca!important;
+    font-size:12px;
+    line-height:1.3;
+    overflow-wrap:anywhere;
+}
+body[data-game-mode="endless"] #battle-moment[data-kind="boss"][data-duel-opening="true"] .battle-kicker {
+    color:#f3c789!important;
+    font-size:10px;
+}
+body[data-game-mode="endless"] #battle-moment[data-kind="boss"][data-duel-opening="true"] .battle-frame {
+    border-inline-start-color:#ae987b!important;
+    background:#2b2724!important;
+}
+@media (orientation:landscape) and (max-height:500px) and (max-width:660px) {
+    body[data-game-mode="endless"].meta-command-active .command-sector-caption {display:none}
+    body[data-game-mode="endless"].meta-command-active #signal-sector-label {
+        display:-webkit-box;
+        -webkit-box-orient:vertical;
+        -webkit-line-clamp:2;
+        white-space:normal;
+        overflow-wrap:anywhere;
+    }
+    body[data-game-mode="endless"].meta-command-active #signal-wave-meter {gap:3px}
+}
+@media(prefers-reduced-motion:reduce) {
+    body[data-game-mode="endless"].meta-command-active #signal-health-fill {transition:none}
+}
+html[data-meta-reduced="true"] body[data-game-mode="endless"].meta-command-active #signal-health-fill {transition:none}
+@media (orientation:landscape) and (min-width:661px) {
+    body[data-game-mode="endless"].meta-command-active #meta-command-status .signal-sector {
+        width:134px;
+    }
+}
+@media (orientation:landscape) and (min-width:950px) {
+    body[data-game-mode="endless"].meta-command-active #meta-command-status .signal-sector {
+        width:166px;
+    }
+}
+
+/* Optional warnings never take a combat button's touch area. */
+#field-fog{
+    position:fixed;z-index:26;right:max(9px,env(safe-area-inset-right));top:max(62px,calc(env(safe-area-inset-top) + 58px));
+    display:flex;align-items:center;gap:6px;min-height:44px;max-width:min(205px,35vw);
+    padding:5px 8px;border:1px solid #79a99e;border-radius:8px;background:#122c37ef;color:#d0fcf2;
+    text-align:left;font:700 12px/1.14 Inter,system-ui,sans-serif;touch-action:manipulation;
+}
+#field-fog[data-state=active]{border-color:#e4ba7c;background:#352d28f2;color:#ffe6b9}
+#field-fog:focus-visible{outline:2px solid #a8f7ea;outline-offset:2px}
+.field-fog-mark{flex:none;color:inherit;font:bold 24px/.85 system-ui,sans-serif}
+#field-fog[hidden],body:has(#field-fog:not([hidden])) #v14-anomaly,
+body[data-game-mode=story] #field-fog,
+body:has(#mode-main-menu:not(.menu-hidden),#upgrade-drawer:not(.-translate-x-full),#meta-command-upgrades:not([hidden]),dialog[open],#settings-modal:not(.hidden),#defeat-overlay:not(.hidden)) #field-fog{display:none}
+/* Later weather alerts also stay out of the fixed top bar controls. */
+body.meta-command-active #v14-anomaly{top:max(62px,calc(env(safe-area-inset-top) + 58px));right:9px;left:auto;transform:none;width:max-content;max-width:36vw}
+@media(orientation:landscape) and (max-width:1050px) and (max-height:500px){
+    #meta-radio.meta-radio-card{top:auto;bottom:max(66px,calc(env(safe-area-inset-bottom) + 61px));right:max(9px,env(safe-area-inset-right));width:min(260px,48vw);height:auto;min-height:58px;}
+}
+@media(orientation:portrait){
+    #field-fog{top:max(111px,calc(env(safe-area-inset-top) + 105px));max-width:45vw}
+    #meta-radio.meta-radio-card{top:auto;bottom:max(172px,calc(env(safe-area-inset-bottom) + 162px));right:max(9px,env(safe-area-inset-right));width:min(260px,70vw);height:auto;min-height:58px;}
+}
+body[data-game-mode=endless] #meta-radio.meta-radio-card{animation:field-radio-in 170ms ease-out}
+@keyframes field-radio-in{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+body[data-game-mode=endless] #meta-radio.meta-radio-card[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){body[data-game-mode=endless] #meta-radio.meta-radio-card{animation:none}}
+@media(orientation:landscape) and (min-width:1051px){#meta-radio.meta-radio-card{top:max(64px,calc(env(safe-area-inset-top) + 58px));}}
+
+#inventory-open-archive{
+    display:flex;align-items:center;gap:8px;min-height:44px;width:100%;
+    padding:6px 10px;border:1px solid #78aaa574;border-radius:8px;
+    background:linear-gradient(130deg,#193946,#15303d);color:#def7f1;
+    text-align:left;font:700 13px/1.25 Inter,system-ui,sans-serif;
+}
+#inventory-open-archive:focus-visible{outline:2px solid #adf4ec;outline-offset:2px}
+body[data-game-mode=story] #inventory-open-archive{display:none}
+
+#toast-msg[data-parked]{visibility:hidden;transition:none}

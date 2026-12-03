@@ -253,3 +253,286 @@ body.meta-command-active:has(#upgrade-drawer:not(.-translate-x-full)) :is(#meta-
   body.meta-command-active #upgrade-drawer:not(.-translate-x-full) > div:first-child { padding-block: 4px; }
   body.meta-command-active #upgrade-drawer > nav button { min-height: 44px; padding-block: 4px; }
 }
+
+#command-sector-reward{grid-column:1 / -1;justify-self:start;max-width:min(280px, calc(100vw - 100px))}
+#meta-command-shortcuts #command-sector-reward [hidden],#command-sector-reward[hidden]{display:none!important}
+#command-sector-reward [data-sector-preview]{display:block;padding:4px 8px;border:1px solid #79cdb54d;border-radius:8px;background:#102925df;color:#b4efd8;font-size:12px}
+#meta-command-shortcuts #command-sector-reward button{border-color:#6fb8a66a;color:#c2f2e2;background:#17342f}
+
+/* Field console — the hull, resource readouts and active controls have distinct materials. */
+:root{
+  --cmd-plate:linear-gradient(155deg,#263b48,#182a37 47%,#101c27);
+  --cmd-instrument:linear-gradient(155deg,#192c36,#12222e 46%,#0e1922);
+  --cmd-frame:#a2c8d04d;
+  --cmd-reading:#e7f1f7;
+  --cmd-cyan:#9cdbd0;
+  --cmd-copper:#ebc392;
+}
+body.meta-command-active #meta-command-bar {
+  background:linear-gradient(180deg,#1d3440,#14252f 58%,#0e1923);
+  border-bottom:1px solid #86b7bf57;
+  box-shadow:inset 0 1px #c0e5ed31,0 5px 16px #05101a65;
+}
+.signal-sector { border-right-color:#92b5bc50; }
+.command-sector-caption { color:#b1c6d1; font-size:11px; }
+.signal-sector strong { color:var(--cmd-reading); }
+.signal-health {
+  color:#e2f6ed; background:#102b2d; border-color:#7caba366;
+  box-shadow:inset 0 2px 5px #071619a6;
+}
+.signal-pill { background:#0d1c25; border-color:#86aebb41; }
+.signal-pill b { color:var(--cmd-reading); }
+#meta-command-bar>button {
+  color:#d0e5ed; background:#08131b44; border:1px solid #9cc6cf28;
+  border-radius:5px 10px 5px 5px;
+}
+body.meta-command-active #meta-command-rail,
+body.meta-command-active #meta-command-skills {
+  background:var(--cmd-instrument);
+  border:1px solid var(--cmd-frame);
+  border-radius:6px 13px 6px 6px;
+  box-shadow:inset 0 1px #c9e7f122,0 7px 24px #0007;
+}
+body.meta-command-active>#meta-command-rail>button {
+  color:#ccdae2; border-radius:4px 8px 4px 4px;
+}
+body.meta-command-active>#meta-command-rail>button:hover,
+body.meta-command-active>#meta-command-rail>button[aria-pressed=true] {
+  background:linear-gradient(110deg,#376661,#203d44);
+  color:#f1fffa;
+}
+#meta-command-shortcuts button,
+#meta-command-skills button {
+  background:var(--cmd-plate); border-color:var(--cmd-frame);
+  color:#e3eef3; border-radius:5px 10px 5px 5px;
+}
+#meta-command-shortcuts #signal-sector-boss,
+#meta-command-shortcuts #command-boss-retry {
+  background:linear-gradient(150deg,#503930,#232a33);
+  border-color:#e1aa7688; color:#ffdfb5;
+}
+#meta-command-shortcuts #signal-sector-boss[data-state=cleared] {
+  background:linear-gradient(150deg,#294b48,#172e35);
+  border-color:#8fcbb87a; color:#beefdc;
+}
+#meta-command-skills button[data-state=ready] {
+  background:radial-gradient(ellipse at 50% 0%,#42766e,#1b393d 74%);
+  border-color:#92d5c57a;
+}
+#meta-command-shelf button[data-upgrade],
+#meta-command-shelf .command-all-upgrades {
+  border-radius:5px 11px 5px 5px;
+  border-color:#d1ac7860;
+  background:linear-gradient(150deg,#3e3c35,#212e35 63%,#17252e);
+}
+#meta-command-shelf .command-all-upgrades {
+  background:linear-gradient(150deg,#315353,#1a333a);
+  border-color:#83beb479; color:#d5ede8;
+}
+.command-upgrade-name { color:#dce7ee; }
+.command-upgrade-price { color:#ffe1b3; }
+#meta-command-shelf button[data-affordable=false] .command-upgrade-price { color:#bdcbd4; }
+
+body.meta-command-active #meta-command-upgrades:not([hidden]) {
+  border:1px solid var(--cmd-frame); border-radius:6px 16px 6px 6px;
+  background:var(--cmd-instrument);
+  box-shadow:inset 0 1px #d0f7ff24,0 12px 34px #0008;
+}
+#meta-command-upgrades .workshop-header {
+  background:linear-gradient(90deg,#27424a,#162631 72%);
+  border-bottom-color:#a7ced043;
+}
+#meta-command-upgrades .workshop-categories {
+  background:#0d1923; border-bottom-color:#86aab631;
+}
+#meta-command-upgrades .workshop-categories button { color:#b7cbd7; }
+#meta-command-upgrades .workshop-categories button[aria-pressed=true] { color:#e4fbf7; }
+#meta-command-upgrades .workshop-card {
+  background:linear-gradient(105deg,var(--workshop-tint),transparent 54%),var(--cmd-plate);
+  border-color:#89aeb045; border-left:2px solid var(--workshop-accent);
+  border-radius:4px 10px 4px 4px;
+}
+#meta-command-upgrades .workshop-art {
+  background:radial-gradient(ellipse,#647e8637,transparent 72%),#0917215e;
+}
+.workshop-description { color:#b5c8d3; }
+
+/* On short phones the upgrade cards and horizontally scrollable skills share one dock.
+   The dock never takes up a second row, keeping the central battle path visible. */
+@media (orientation:landscape) and (max-height:500px) and (max-width:1049px) {
+  body.meta-command-active {
+    --field-dock-gap:8px;
+    --field-dock-left:max(76px,calc(env(safe-area-inset-left) + 76px));
+    --field-dock-right:max(8px,env(safe-area-inset-right));
+    --field-quick-width:clamp(80px,13vw,122px);
+    --field-shelf-span:calc(2 * var(--field-quick-width) + 59px);
+    --workshop-width:min(clamp(325px,54vw,440px),calc(100vw - var(--field-dock-left) - var(--field-dock-right) - 12px));
+  }
+  body.meta-command-active #meta-command-rail { width:62px; }
+  body.meta-command-active #meta-command-shortcuts,
+  body.meta-command-active #meta-command-upgrades:not([hidden]),
+  body.meta-command-active #upgrade-drawer:not(.-translate-x-full) { left:var(--field-dock-left); }
+  body.meta-command-active #meta-command-shelf {
+    gap:4px; right:var(--field-dock-right);
+    bottom:max(8px,env(safe-area-inset-bottom));
+    max-width:var(--field-shelf-span);
+  }
+  #meta-command-shelf button[data-upgrade] {
+    width:var(--field-quick-width); min-height:49px;
+    gap:3px; padding:4px;
+  }
+  #meta-command-shelf .command-upgrade-icon,
+  #meta-command-shelf .command-upgrade-icon :is(svg,.station-sprite) { width:24px; height:24px; }
+  #meta-command-shelf .command-all-upgrades { width:51px; min-height:49px; }
+  #meta-command-shelf .command-upgrade-arrow { display:none; }
+  .command-upgrade-copy { gap:3px; }
+  .command-upgrade-name { font-size:11px; }
+  .command-upgrade-price { font-size:12px; }
+  body.meta-command-active #meta-command-skills {
+    left:var(--field-dock-left); bottom:max(8px,env(safe-area-inset-bottom));
+    gap:4px; padding:2px;
+    max-width:calc(100% - var(--field-dock-left) - var(--field-shelf-span) - var(--field-dock-right) - var(--field-dock-gap));
+  }
+  #meta-command-skills button { height:44px; min-height:44px; }
+  body.command-workshop-open.meta-command-active #canvas-container {
+    left:calc(var(--field-dock-left) + var(--workshop-width) + var(--field-dock-gap)) !important;
+  }
+}
+@media (orientation:landscape) and (max-height:500px) and (max-width:660px) {
+  body.meta-command-active #meta-command-bar { gap:2px; }
+  #meta-command-status { gap:3px; }
+  .signal-sector { width:70px; padding-right:3px; }
+  .signal-health { width:64px; gap:3px; }
+  .signal-pill { min-width:0; padding:0 4px; gap:3px; }
+}
+@media (orientation:landscape) and (max-height:360px) {
+  #meta-command-upgrades .meta-upgrade-rows { padding:5px 6px; }
+  #meta-command-upgrades .workshop-card {
+    grid-template-columns:56px minmax(0,1fr) 78px;
+    min-height:76px; padding:5px;
+  }
+  #meta-command-upgrades .workshop-art { width:56px; height:56px; }
+  #meta-command-upgrades .workshop-art :is(svg,.station-sprite) { width:56px; height:56px; }
+  #meta-command-upgrades .workshop-description { -webkit-line-clamp:1; }
+}
+
+/* Sector checkpoints and the current wave are separate readings. */
+#signal-wave-meter {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center;margin-top:1px;min-width:0}
+.signal-wave-track {display:block;height:4px;border-radius:3px;background:#314a58;overflow:hidden}
+.signal-wave-track > i {display:block;width:var(--wave-fill,0%);height:100%;background:#75e1c9;border-radius:inherit;transition:width .12s ease-out}
+#signal-wave-meter small {font:700 10px/1.05 Inter,system-ui,sans-serif;color:#c0e1dc;font-variant-numeric:tabular-nums}
+.signal-sector[data-boss=true] .signal-wave-track > i {background:#ffd393}
+@media(prefers-reduced-motion:reduce){.signal-wave-track > i {transition:none}}
+html[data-meta-reduced=true] .signal-wave-track > i {transition:none}
+#meta-command-shortcuts #signal-sector-boss[data-distance="1"] {border-color:#d2a571;color:#ffe0ae;background:#382f31}
+#meta-command-shortcuts #signal-sector-boss[data-distance="0"] {border-color:#cf8d7a;color:#ffe1ce;background:#432c2e}
+
+/* Boss telemetry stays on the HUD; no overlay or interaction during the fight. */
+.boss-live-readout {min-width:0;max-width:100%;text-align:start;font:600 12px/1.25 Inter,system-ui,sans-serif;color:#ffeadb}
+.boss-live-readout[data-mode="active"] {width:min(180px,100%)}
+.boss-live-heading {display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.boss-live-heading strong {min-width:0;white-space:normal;overflow-wrap:anywhere}
+.boss-live-heading span {flex:none;color:#ffd5ae;font-variant-numeric:tabular-nums}
+.boss-live-track {height:5px;margin:4px 0 1px;border-radius:4px;overflow:hidden;background:#744b444f}
+.boss-live-track i {display:block;height:100%;width:var(--boss-health,100%);background:linear-gradient(90deg,#ea8c75,#ffd197);border-radius:inherit;transition:width .14s ease-out}
+.boss-live-detail {display:block;margin-top:3px;font-size:11px;color:#edc3a8}
+.boss-live-readout [hidden],#portrait-boss-card[hidden],#portrait-boss-card > button[hidden],#signal-sector-boss [hidden] {display:none!important}
+.boss-live-readout[data-reduced=true] .boss-live-track i {transition:none}
+@media(prefers-reduced-motion:reduce){.boss-live-track i{transition:none}}
+#meta-command-shortcuts #signal-sector-boss:is([data-state=active],[data-state=preparing],[data-state=returning]) {border-color:#cb9670a3;background:linear-gradient(125deg,#4a302a,#242531);gap:7px}
+#meta-command-shortcuts #signal-sector-boss[data-state=active] .boss-live-slot {width:174px}
+#portrait-boss-card {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:6px 9px;background:#272530f7;border:1px solid #c99169a3;border-radius:8px;color:#ffeadb}
+#portrait-boss-card .boss-live-readout[data-mode="active"] {width:100%}
+#portrait-boss-card button {flex:none;min-height:44px;min-width:44px;padding:0 9px;pointer-events:auto;font-size:12px;color:#ffebdb;background:#5b392d;border:1px solid #d6a17c;border-radius:7px}
+#portrait-boss-card button:focus-visible {outline:2px solid #ffcc9c;outline-offset:2px}
+
+/* Short purchase receipt: the exact effect, without blocking the battlefield. */
+#battle-upgrade-receipt {
+  --receipt-accent:#91e3d1;
+  position:fixed;z-index:64;top:clamp(58px,9vh,80px);right:max(10px,env(safe-area-inset-right));
+  width:min(218px,calc(100vw - 20px));box-sizing:border-box;display:grid;gap:5px;padding:9px 11px;
+  background:linear-gradient(130deg,#223735,#141f2cf7);color:#e8fffa;pointer-events:none;
+  border:1px solid #8ac2b774;border-left:3px solid var(--receipt-accent);border-radius:9px;
+  box-shadow:0 7px 18px #0006;font:600 12px/1.3 Inter,system-ui,sans-serif;
+  animation:upgrade-receipt-enter .16s ease-out;
+}
+#battle-upgrade-receipt[hidden],body:not([data-game-mode=endless]) #battle-upgrade-receipt {display:none}
+#battle-upgrade-receipt[data-category=attack] {--receipt-accent:#f9c399}
+#battle-upgrade-receipt[data-category=economy] {--receipt-accent:#f5d798}
+.upgrade-receipt-label {font-size:10px;letter-spacing:.11em;color:var(--receipt-accent)}
+.upgrade-receipt-head,.upgrade-receipt-values {display:flex;align-items:baseline;gap:6px;min-width:0;flex-wrap:wrap}
+.upgrade-receipt-head {justify-content:space-between}
+.upgrade-receipt-head strong,.upgrade-receipt-values b {overflow-wrap:anywhere}
+.upgrade-receipt-head > span,.upgrade-receipt-values [data-upgrade-after] {color:var(--receipt-accent)}
+.upgrade-receipt-values [data-upgrade-before] {color:#a6bbb9}
+#meta-command-upgrades .workshop-card[data-recent-upgrade] {border-color:#86d1bb;box-shadow:inset 0 0 0 1px #87d9c023}
+@keyframes upgrade-receipt-enter {from {transform:translateY(-4px);opacity:.35} to {transform:translateY(0);opacity:1}}
+@media(orientation:portrait){#battle-upgrade-receipt {top:auto;bottom:max(104px,calc(env(safe-area-inset-bottom) + 96px))}}
+@media(prefers-reduced-motion:reduce){#battle-upgrade-receipt{animation:none}}
+#battle-upgrade-receipt[data-reduced=true]{animation:none}
+
+#signal-wave-meter[data-duel=true] {display:block}
+#signal-wave-meter[data-duel=true] .signal-wave-track {display:none}
+#signal-wave-meter[data-duel=true] small {color:#ffd39d}
+#btn-hold-wave:disabled {opacity:.48;cursor:default}
+
+#meta-command-shortcuts #command-practice-resume {
+  grid-column:1 / -1;
+  justify-self:start;
+  min-height:44px;
+  color:#d6fff0;
+  border-color:#63b9a7;
+}
+#meta-command-shortcuts #command-practice-resume[hidden] {display:none}
+#meta-command-shortcuts #signal-sector-boss[data-state=practice] {
+  border-color:#76b5a484;
+  gap:7px;
+  background:#183438;
+}
+
+
+/* Fit label and tap target inside the same quiet instrument panel. */
+body.meta-command-active > #meta-command-rail{
+ background:#12212deb;border-color:#88a0b12e;box-shadow:0 4px 12px #0004;border-radius:10px;overflow-x:hidden;
+}
+body.meta-command-active > #meta-command-rail > button{
+ width:100%;padding-inline:1px;gap:2px;color:#c2d0d8;white-space:normal;line-height:1.08;border-radius:6px;
+}
+#meta-command-rail .command-nav-icon{height:20px;color:#acbdc8}
+#meta-command-rail > #command-theme-button .command-nav-icon{color:#acbdc8}
+#meta-command-rail .command-nav-icon svg{width:19px;height:19px}
+#meta-command-rail > button > span:last-child{max-width:100%;overflow-wrap:normal}
+@media (orientation:landscape) and (max-height:500px) and (max-width:1049px){
+ body.meta-command-active{--field-dock-left:max(82px,calc(env(safe-area-inset-left) + 82px))}
+ body.meta-command-active #meta-command-rail{width:68px}
+}
+#meta-command-rail > button > span:last-child{overflow-wrap:anywhere}
+#meta-command-bar [data-pass-gold=true]{position:relative;border-color:#dfbc78}
+#meta-command-bar [data-pass-gold=true]::after{content:'2×';position:absolute;right:0;top:-6px;padding:0 3px;border-radius:3px;background:#e7bc73;color:#221b11;font:700 10px/1.25 Inter,sans-serif}
+
+
+/* Matte instrument panels over live combat, with color reserved for meaning. */
+body[data-game-mode="endless"].meta-command-active :is(#meta-command-bar,#meta-command-rail,#meta-command-skills) {
+  background:#202320; border-color:#454a43; box-shadow:none;
+}
+body[data-game-mode="endless"].meta-command-active :is(.signal-pill,#meta-command-shortcuts button:not(#command-boss-retry):not(#command-practice-resume),#meta-command-shortcuts #command-sector-reward [data-sector-preview],#meta-command-shelf button,#meta-command-skills button[data-state=ready],#meta-command-skills .command-protocols) {
+  background:#282c26; border-color:#52574d; color:#ece9df; box-shadow:none;
+}
+body[data-game-mode="endless"].meta-command-active :is(.signal-pill>span,.command-nav-icon,#meta-command-shortcuts .command-raid svg) {color:#aea78f}
+body[data-game-mode="endless"].meta-command-active .signal-pill[data-currency=crystal]>span {color:#a2b5b1}
+body[data-game-mode="endless"].meta-command-active .signal-pill[data-currency=power]>span {color:#b6adbd}
+body[data-game-mode="endless"].meta-command-active #meta-command-rail button::after,
+body[data-game-mode="endless"].meta-command-active #meta-command-rail button::before {box-shadow:none}
+body[data-game-mode="endless"].meta-command-active #signal-sector-boss:not([data-state=active]):not([data-state=preparing]) {
+  background:#292b24; border-color:#656655; color:#e1d6b8; box-shadow:none;
+}
+
+#meta-command-rail .command-first-crate:not([hidden]){
+ order:-1;display:grid;place-items:center;min-height:18px;max-width:calc(100% - 4px);
+ background:#34372d;color:#dfd4b3;border-radius:3px;padding:0 3px;
+ font:700 10px/1.25 Inter,system-ui,sans-serif;pointer-events:none
+}
+#meta-command-rail [data-view='archive']:has(.command-first-crate:not([hidden])) .command-nav-icon{display:none}
+#meta-command-rail .command-first-crate[hidden],#inventory-open-archive [data-first-crate][hidden]{display:none!important}
+#inventory-open-archive:not(:has([data-first-crate][hidden])){flex-wrap:wrap}
+#inventory-open-archive [data-first-crate]{color:#e1d6b7;font-size:12px;line-height:1.3}

@@ -30,6 +30,12 @@ assert.equal(sprites.render(ctx,enemy),true,'loaded image must draw');
 assert.deepEqual(calls,['save','draw','restore']);
 assert.equal(sprites.render(ctx,enemy),true,'cache should reuse image');
 assert.equal(art.length,1);
+const eliteTrace=[];
+const eliteCanvas={filter:'none',save(){},restore(){},drawImage(){eliteTrace.push(this.filter);}};
+const elite={...enemy,isElite:true},gameplay=JSON.stringify(elite);
+assert.equal(sprites.render(eliteCanvas,elite),true);
+assert.deepEqual(eliteTrace,['none'],'elite uses its native sprite without a per-entity filter');
+assert.equal(JSON.stringify(elite),gameplay,'presentation does not mutate the elite');
 sprites.setEnabled(false);
 assert.equal(sprites.render(ctx,enemy),false,'disabled adapter must preserve legacy');
 sprites.setEnabled(true);
@@ -67,6 +73,7 @@ const atlasBytes=fs.readFileSync(repoFile('assets/enemies/v17/atlas/late-eras.we
 assert.equal(atlasBytes.subarray(0,4).toString('ascii'),'RIFF');
 assert.equal(atlasBytes.subarray(8,12).toString('ascii'),'WEBP');
 assert.equal(atlasBytes.readUInt32LE(4)+8,atlasBytes.length,'atlas RIFF size');
+root.location={search:'?enemyArt=classic'};
 vm.runInNewContext(manifest,{window:root,globalThis:root});
 assert.equal(sprites.getState().registered,26,'21 normal variants and all 5 boss sprites');
 const atlasImages=art.filter(img=>img.src==='assets/enemies/v17/atlas/late-eras.webp');
@@ -74,7 +81,7 @@ assert.equal(atlasImages.length,1,'all 14 late variants share one cached image')
 atlasImages[0].naturalWidth=392;atlasImages[0].naturalHeight=112;atlasImages[0].complete=true;atlasImages[0].onload();
 const drawArity=[];
 const tileCtx={save(){},restore(){},drawImage(...args){drawArity.push(args.length)}};
-assert.equal(sprites.render(tileCtx,{type:'frost',variantId:'ice',radius:13,hitFlash:0}),true);
+assert.equal(sprites.render(tileCtx,{type:'frost',variantId:'glacier',radius:13,hitFlash:0}),true);
 assert.equal(sprites.render(tileCtx,{type:'tank',variantId:'candy',radius:20,hitFlash:0}),true);
 assert.deepEqual(drawArity,[9,9],'atlas frame must use 9-argument source crop, not full atlas');
 
@@ -104,6 +111,21 @@ assert.equal(sprites.render(bossCtx,{type:'boss',subType:'leviathan',radius:32,h
 assert.equal(sprites.idFor({type:'tank',subType:'tank',isElite:true}),'shield','elite tank uses armored sprite');
 assert.equal(sprites.idFor({type:'runner',subType:'runner',isElite:true}),'redrunner');
 assert.equal(sprites.idFor({type:'unknown',isElite:true}),null,'unknown elite keeps legacy fallback');
+for(const [e,id] of [
+ [{type:'frost',subType:'frost'},'ice'],
+ [{type:'teleporter',subType:'purple'},'amber'],
+ [{type:'green',subType:'normal'},'scout'],
+ [{type:'ranged',subType:'ranged'},'drone'],
+ [{type:'tank',subType:'tank'},'shield'],
+ [{type:'runner',subType:'runner'},'redrunner'],
+ [{type:'frost',subType:'frost',variantId:'ice'},'ice'],
+ [{type:'tank',subType:'tank',variantId:'glacier'},'glacier']
+]){
+ const saved=JSON.stringify(e);
+ assert.equal(sprites.idFor(e),id,'archetype fallback uses painted art without replacing a real themed variant');
+ assert.equal(JSON.stringify(e),saved,'choosing a material never changes gameplay state');
+}
+assert.equal(sprites.idFor({type:'__proto__'}),null,'unknown type keeps Canvas fallback');
 const visualCtx={filter:'none',save(){},restore(){},drawImage(){}};
 assert.equal(sprites.render(visualCtx,{type:'boss',subType:'leviathan',radius:32,
   hp:25,maxHp:100,hitFlash:0,v12Combat:{phase:3}}),true);
@@ -123,4 +145,107 @@ assert(smallDraw.length>0,'raster drawn');
 const last=smallDraw[smallDraw.length-1];
 assert(last[3]>=23,'tiny enemy display footprint is enlarged');
 assert.equal(JSON.stringify(tiny),original,'readability does not change gameplay hitbox or stats');
+const replacements={circuit:'green',cactus:'tank',ice:'frost',scorpion:'runner'};
+for(const [id,type] of Object.entries(replacements)){
+ const src='assets/enemies/v17/gemini/'+id+'.webp';
+ const bytes=fs.readFileSync(repoFile(src));
+ assert.equal(bytes.toString('ascii',8,12),'WEBP');
+ assert.equal(bytes.toString('ascii',12,16),'VP8X');
+ assert(bytes[20]&0x10,id+' asset has real transparency');
+ assert(bytes.length<32*1024,id+' compressed tablet asset stays small');
+ const entry=art.find(img=>img.src===src);
+ assert(entry,id+' preloads');
+ const unit={type,variantId:id,radius:13,hitFlash:0};
+ assert.equal(sprites.renderPreferred(tileCtx,unit),false,id+' initially falls back');
+ entry.naturalWidth=224; entry.naturalHeight=224;
+ if(id==='cactus'){
+  entry.onerror();
+  assert.equal(sprites.renderPreferred(tileCtx,unit),false,'load error still falls back');
+ }else{
+  entry.onload();
+  assert.equal(sprites.renderPreferred(tileCtx,unit),true,id+' draws before Canvas');
+  assert.equal(drawArity.at(-1),5,'transparent image is not cropped as an atlas');
+  sprites.setEnabled(false);
+  assert.equal(sprites.renderPreferred(tileCtx,unit),false,'legacy mode suppresses new art');
+  sprites.setEnabled(true);
+ }
+}
+assert.equal(sprites.renderPreferred(tileCtx,{type:'tank',variantId:'candy',radius:13}),false,
+ 'non-replaced variant retains its existing renderer order');
+assert.match(render,/!texturedEnemyDrawn && !unifiedEnemyDrawn && window.TowerUnifiedEnemyFamiliesV17/);
+// Default mode opts every existing identity into textured artwork without
+// loading all late-area assets during menu startup.
+const modern={Image:FakeImage,location:{search:''}};modern.window=modern;
+const oldCount=art.length;
+vm.runInNewContext(source,{window:modern,globalThis:modern});
+vm.runInNewContext(manifest,{window:modern,globalThis:modern});
+const painted=modern.TowerEnemySpritesV17;
+assert.equal(painted.getState().registered,26);
+assert.equal(painted.getState().cacheSize,7,'first screen only preloads early art');
+let total=0;
+for(const id of [...painted.VARIANTS,...painted.BOSSES]){
+ const boss=painted.BOSSES.includes(id);
+ const file='assets/enemies/v17/'+(['scout','drone','shield','redrunner','prism','ice'].includes(id)?'repaint':'gemini')+'/'+id+'.webp';
+ const bytes=fs.readFileSync(repoFile(file));
+ total+=bytes.length;
+ assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X',id+' is extended WebP');
+ assert(bytes[20]&0x10,id+' has a transparent background');
+ assert(bytes.length<45*1024,id+' is a small game asset');
+ const e=boss?{type:'boss',subType:id,radius:32}:{type:'green',variantId:id,radius:13};
+ assert.equal(painted.renderPreferred(tileCtx,e),false,id+' safe before image load');
+ const image=art.slice(oldCount).find(a=>a.src===file);
+ assert(image,id+' resolves to distinct local art');
+ image.naturalWidth=image.naturalHeight=boss?256:224;image.onload();
+ assert.equal(painted.renderPreferred(tileCtx,e),true,id+' painted body draws when ready');
+}
+assert(total<550*1024,'all painted enemies fit within half a MiB-ish budget');
+assert.match(render,/bossFamilyDrawn = !texturedEnemyDrawn && window.TowerBossFamiliesV17/);
+
+// Preferred ordinary sprites bake the matte contour once and keep their
+// original bitmap, rotation and game radius. A boss never draws this layer.
+const layers=[];
+root.document={createElement(tag){
+ assert.equal(tag,'canvas');
+ const layer={dataset:{},stamps:[],getContext(){return {
+  drawImage(...args){layer.stamps.push(args);},
+  fillRect(){}
+ };}};
+ layers.push(layer);
+ return layer;
+}};
+const markArtReady=(src,w=128,h=128)=>{
+ const img=art.find(img=>img.src.endsWith(src));
+ assert.ok(img,src+' expected in the loader');
+ img.naturalWidth=w;img.naturalHeight=h;img.complete=true;img.onload();
+ return img;
+};
+const tracedActions=[];
+const battle={save(){},restore(){},drawImage(...args){tracedActions.push(args);}};
+assert.equal(sprites.register({id:'circuit',body:'assets/enemies/v17/test/edge.webp',preferred:true,frame:[64,0,64,64]}),true);
+const paintedEnemy={type:'green',variantId:'circuit',radius:12};
+assert.equal(sprites.renderPreferred(battle,paintedEnemy),false);
+const paintedImage=markArtReady('/test/edge.webp');
+assert.equal(sprites.renderPreferred(battle,paintedEnemy),true);
+assert.equal(sprites.renderPreferred(battle,paintedEnemy),true);
+assert.equal(layers.length,2,'warm draws reuse the baked contour');
+assert.deepEqual(layers[0].stamps[0].slice(1,5),[64,0,64,64],'contour cannot sample neighbouring atlas tiles');
+assert.equal(tracedActions.length,2,'ordinary enemies use one cached draw per frame');
+assert.equal(tracedActions[0][0],layers[0]);
+assert.equal(layers[0].stamps.at(-1)[0],paintedImage,'full-detail original bitmap is drawn above matte edges');
+assert.equal(layers[0].dataset.enemySpriteSource,paintedImage.src,'composite retains source attribution');
+assert.equal(tracedActions[1][0],layers[0],'same composite is reused');
+assert.equal(paintedEnemy.radius,12);
+assert.equal(sprites.register({id:'tank_boss',body:'assets/enemies/v17/tank_boss/body.webp',preferred:true}),true);
+assert.equal(sprites.renderPreferred(battle,{type:'boss',subType:'tank_boss',radius:25}),true);
+assert.equal(tracedActions.length,3,'boss incurs only its existing sprite draw');
+assert.equal(layers.length,2,'no boss canvas allocation');
+
+const withAlternateHit={...paintedEnemy,hitFlash:1};
+assert.equal(sprites.register({id:'circuit',body:'assets/enemies/v17/test/edge.webp',hit:'assets/enemies/v17/test/hit.webp',preferred:true}),true);
+assert.equal(sprites.renderPreferred(battle,withAlternateHit),true,'base body still available while alternate hit bitmap loads');
+const alternateHit=markArtReady('/test/hit.webp');
+const preHitDraws=tracedActions.length;
+assert.equal(sprites.renderPreferred(battle,withAlternateHit),true);
+assert.equal(tracedActions.length,preHitDraws+1,'alternate hit frame draws once without old silhouette');
+assert.equal(tracedActions.at(-1)[0],alternateHit);
 console.log('V17 sprite registry/loader/fallback and raster assets checks passed');

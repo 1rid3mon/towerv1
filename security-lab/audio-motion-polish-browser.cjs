@@ -1,0 +1,120 @@
+// Exercise the actual offline game and synth schedule with a disposable guest.
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const {chromium,webkit}=require('playwright');
+const root=path.resolve(process.argv[2]), origin='https://appassets.androidplatform.net';
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2'};
+(async()=>{
+ const engine=process.env.BROWSER_ENGINE||'chromium';
+ const browser=await (engine==='webkit'?webkit:chromium).launch({headless:true,
+  executablePath:engine==='webkit'?undefined:process.env.CHROMIUM_PATH});
+ try {
+  for(const [width,height] of [[568,320],[390,780],[1180,820]]){
+   const portrait=height>width;
+   const context=await browser.newContext({viewport:{width,height},hasTouch:true,reducedMotion:portrait?'reduce':'no-preference'});
+   try{
+    await context.addInitScript(()=>{
+     localStorage.setItem('towerV1LostSignalSoundV5','on');
+     const Audio=window.AudioContext||window.webkitAudioContext;
+     if(!Audio)return;
+     window.scheduledNotes=[];
+     window.scheduledTextures=[];
+     class TracedAudio extends Audio{
+      createBufferSource(){
+       const src=super.createBufferSource(),start=src.start.bind(src);
+       src.start=(...args)=>{
+        const pcm=src.buffer.getChannelData(0);
+        const energy=pcm.subarray(0,Math.min(2048,pcm.length)).reduce((sum,x)=>sum+x*x,0);
+        scheduledTextures.push({length:pcm.length,rate:src.buffer.sampleRate,energy});
+        return start(...args);
+       };
+       return src;
+      }
+      createOscillator(){
+       const osc=super.createOscillator();
+       const start=osc.start.bind(osc),setAt=osc.frequency.setValueAtTime.bind(osc.frequency);
+       let initial=null;
+       osc.frequency.setValueAtTime=(f,t)=>{if(initial===null)initial=f;return setAt(f,t);};
+       osc.start=(...args)=>{scheduledNotes.push(initial??osc.frequency.value);return start(...args);};
+       return osc;
+      }
+     }
+     window.AudioContext=TracedAudio;
+    });
+    const page=await context.newPage(),errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.route('**/*',route=>{
+     const url=new URL(route.request().url()),file=path.resolve(root,'.'+url.pathname);
+     if(url.origin!==origin||!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();
+     return route.fulfill({path:file,contentType:types[path.extname(file)]||'application/octet-stream'});
+    });
+    await page.goto(origin+'/index.html');
+    assert.equal(await page.evaluate(()=>{
+     TowerCommandSounds.setEnabled(true);
+     return TowerCommandSounds.play('tap')||TowerCommandSounds.play('crate');
+    }),false,'never synthesize before a user gesture');
+    await page.locator('#mode-main-menu button[onclick*=endless]').tap();
+    await page.evaluate(()=>{
+     isPaused=true;game.gold=200;window._syncShadow?.();setBuyMultiplier(1);MetaCommand.refresh(true);
+    });
+    if(portrait)await page.locator('header button[onclick="toggleUpgradeDrawer()"]').tap();
+    const notes=()=>page.evaluate(()=>[...scheduledNotes]);
+    const resetNotes=()=>page.evaluate(()=>{scheduledNotes.length=0;scheduledTextures.length=0;});
+    const textures=(...keys)=>page.evaluate(keys=>scheduledTextures.filter(v=>
+     keys.some(key=>TowerCommandSounds.makeMaterial(key,v.rate).length===v.length)&&v.energy>.004),keys);
+    const near=(actual,expected)=>Math.abs(actual-expected)<.08;
+    const count=(arr,f)=>arr.filter(v=>near(v,f)).length;
+    await resetNotes();
+    const upgrade=portrait?page.locator('#upg-btn-damage'):page.locator('#meta-command-shelf [data-upgrade="damage"]');
+    await upgrade.tap();
+    assert.equal((await textures('upgrade')).length,1,'upgrade cue plays one tactile sound');
+    assert.equal(count(await notes(),588),0,'legacy confirmation no longer doubles the upgrade');
+    if(portrait)await page.evaluate(()=>toggleUpgradeDrawer());
+
+    await resetNotes();
+    await page.evaluate(()=>{
+     game.wave=5;game.highestWave=5;game.holdWave=false;enemies=[];projectiles=[];
+     resetSectorBoss();window._syncShadow?.();ensureSectorBoss();
+    });
+    await page.waitForFunction(()=>scheduledTextures.some(v=>v.length===Math.ceil(.44*v.rate)),null,{timeout:4000});
+    assert.equal((await textures('boss')).length,1,'one audible boss entry cue');
+    let got=await notes();
+    assert.equal(count(got,132),0,'legacy entry cue is not layered over main score');
+    assert.equal(count(got,115),0,'radio entry cue is not layered over main score');
+
+    await resetNotes();
+    await page.evaluate(()=>killEnemy(enemies.find(e=>e.type==='boss')));
+    got=await notes();
+    assert.equal((await textures('bossKill')).length,1,'one audible boss victory cue');
+    assert.equal(count(got,588),0,'legacy victory cue is not layered over main score');
+    assert.equal(count(got,300),0,'radio victory cue is not layered over main score');
+    assert.equal(await page.evaluate(()=>Fx.simulationScale()),1);
+    assert.equal(await page.evaluate(()=>Fx.settings().reduced),portrait);
+
+    await page.evaluate(()=>MetaUI.open('archive'));
+    await resetNotes();
+    await page.getByRole('button',{name:'Sandık aç · 100',exact:true}).tap();
+    await page.locator('#meta-overlay[open] .meta-crate').waitFor();
+    got=await notes();
+    assert.equal((await textures('crate','crateRare')).length,1,'crate latch and reveal are one tactile sound');
+    assert.equal(count(got,460),0,'the initiating tap does not pile on top of the crate reveal');
+    await page.evaluate(()=>MetaUI.close());
+    await page.locator('#meta-overlay[open]').waitFor({state:'hidden'});
+    await page.evaluate(()=>MetaUI.close());
+    await page.locator('#meta-center[open]').waitFor({state:'hidden'});
+    await page.evaluate(()=>openSettingsModal());
+    const effects=page.locator('#settings-modal .signal-settings-section').first().getByRole('switch');
+    assert.equal(await effects.getAttribute('aria-checked'),'true');
+    await effects.tap();
+    assert.equal(await effects.getAttribute('aria-checked'),'false');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('lostSignal:battleSfx')),'off');
+    assert.equal(await page.evaluate(()=>TowerCommandSounds.play('crate')),false,'battle mute silences crate');
+    await resetNotes();
+    await page.evaluate(()=>LostSignalAtmosphereV5.handleMoment('boss'));
+    assert.equal(count(await notes(),115),1,'opted-in radio works independently when battle sound is off');
+    assert.deepEqual(errors,[]);
+    console.log('PASS audio + motion',engine,width,height);
+   }finally{await context.close();}
+  }
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

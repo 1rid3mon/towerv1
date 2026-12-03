@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {describe} = require('../endless-sectors.js');
+const {describe,bossGoal,bossDuel} = require('../endless-sectors.js');
 test('legacy waves map to sector boundaries and retain increasing sector numbers', () => {
     assert.deepEqual([1,5,10,11,50,51].map(w => [describe(w).sector,describe(w).stage]), [[1,1],[1,5],[1,10],[2,1],[5,10],[6,1]]);
     assert.equal(describe(10).bossWave,true);
@@ -41,4 +41,39 @@ test('each sector has a distinct edge silhouette within portrait, landscape and 
         }
         assert.equal(variants.size,5);
     }
+});
+
+test('each live boss checkpoint is a solo duel except a beaten wave-five practice', () => {
+    const game = {wave:5,highestWave:5,stats:{prestiges:0},holdWave:false};
+    for(const wave of [5,10,15,25,205,210])assert.equal(bossDuel(game,wave),true);
+    for(const wave of [1,4,6,209,211,NaN])assert.equal(bossDuel(game,wave),false);
+    assert.equal(bossDuel({...game,highestWave:6}),false);
+    assert.equal(bossDuel({...game,highestWave:6,stats:{prestiges:1}}),true);
+    assert.equal(bossDuel({...game,holdWave:true}),true,'legacy farm flag does not turn a live boss into a mixed wave');
+});
+
+
+test('next boss distance distinguishes mid-sector, sector and defeated checkpoints', () => {
+    const row=(n,done=false)=>{const g=bossGoal(n,done);return [g.wave,g.remaining,g.kind];};
+    assert.deepEqual([1,4,5,6,9,10,11,459].map(n=>row(n)),[
+        [5,4,'mid'],[5,1,'mid'],[5,0,'mid'],[10,4,'sector'],[10,1,'sector'],
+        [10,0,'sector'],[15,4,'mid'],[460,1,'sector']
+    ]);
+    assert.deepEqual(row(5,true),[10,5,'sector']);
+    assert.deepEqual(row(10,true),[15,5,'mid']);
+    assert.deepEqual(row(9,true),[10,1,'sector']);
+    assert.equal(bossGoal(10,true).bossName,describe(15).bossName);
+    assert.equal(bossGoal(Infinity).wave,5);
+});
+
+test('first-sector swarms introduce freeze pressure gradually without changing later waves', () => {
+    const {spawnPacing} = require('../endless-sectors.js');
+    assert.deepEqual(spawnPacing(3, true), {cap:1.27,interval:.81,simultaneousFrost:1,totalFrost:2});
+    assert.deepEqual(spawnPacing(6, true, 7), {cap:1.06,interval:1.06,simultaneousFrost:1,totalFrost:2});
+    assert.deepEqual(spawnPacing(6, true, 8), {cap:1.32,interval:.83,simultaneousFrost:1,totalFrost:2});
+    assert.deepEqual(spawnPacing(6, false, 8), spawnPacing(9, true));
+    assert.deepEqual(spawnPacing(9, true), {cap:1.8,interval:.5});
+    assert.deepEqual(spawnPacing(3, false), spawnPacing(9, true));
+    assert.deepEqual(spawnPacing(15, true), spawnPacing(9, true));
+    assert.deepEqual(spawnPacing(5, true), {cap:1,interval:1});
 });

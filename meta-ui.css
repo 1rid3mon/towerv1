@@ -295,3 +295,447 @@ html[data-meta-reduced=true] .meta-radio-card{animation:none!important}
 #meta-center .meta-footer .meta-raid-move[data-move="strike"] { border-color: #b87a58; background: #52382f; }
 #meta-center .meta-raid-active .meta-boss-briefing { justify-content: flex-start; }
 #meta-center .meta-raid-active .meta-boss-reward { margin-top: 8px; }
+
+/* Archive and rewards share the same material hierarchy as the field console. */
+#meta-center,#meta-overlay{
+  --meta-cyan:#a1d9cf;
+  --meta-amber:#edc494;
+  --meta-line:#92afb843;
+  color:#e6f0f5;
+  border:1px solid #accad457;
+  border-radius:6px 16px 6px 6px;
+  background:
+    radial-gradient(ellipse at 16% 0%,#26444b 0%,transparent 52%),
+    #101d27;
+  box-shadow:inset 0 1px #c4e6ee29,0 20px 68px #0009;
+}
+#meta-center .meta-header,#meta-overlay .meta-header {
+  background:linear-gradient(110deg,#28434a,#172933 74%);
+  border-bottom-color:var(--meta-line);
+}
+#meta-center h2,#meta-overlay h2 {
+  color:#f5fafb;
+  font-size:clamp(18px,2.2vw,23px);
+  font-weight:700;
+}
+#meta-center p,#meta-overlay p { color:#b7cad4; }
+#meta-center .meta-nav { background:#0d1922; }
+#meta-center .meta-nav button {
+  border:1px solid transparent;
+  color:#c0d4de;
+  border-radius:4px 9px 4px 4px;
+}
+#meta-center .meta-nav button[aria-pressed=true] {
+  color:#eefbf8;
+  background:linear-gradient(90deg,#38625d,#20393e);
+  border-color:#86c3b46b;
+  box-shadow:inset 3px 0 var(--meta-cyan);
+}
+#meta-center .meta-wallet span {
+  background:#12222b;
+  border-color:#90b3bb47;
+  color:#e2edf3;
+}
+#meta-center .meta-footer,#meta-overlay .meta-overlay-footer {
+  background:#12212c; border-top-color:var(--meta-line);
+}
+#meta-center button.meta-primary,#meta-overlay button.meta-primary {
+  color:#fff0d8;
+  background:linear-gradient(155deg,#735332,#422e25);
+  border-color:#ceab748c;
+}
+#meta-center .meta-card,#meta-overlay .meta-card {
+  background:linear-gradient(145deg,#233a44,#172a36 58%,#14242e);
+  border-radius:5px 12px 5px 5px;
+  box-shadow:inset 0 1px #c0e0ed18,0 4px 13px #0003;
+}
+#meta-center .meta-season-summary,#meta-center .meta-boss-briefing {
+  background:radial-gradient(ellipse at 12% 0%,#b691561e,transparent 56%),linear-gradient(140deg,#343837,#192b35);
+}
+#meta-center .meta-nav button:focus-visible,
+#meta-center .meta-close:focus-visible,#meta-overlay .meta-close:focus-visible {
+  outline:2px solid var(--meta-amber);
+  outline-offset:-3px;
+}
+@media (orientation:landscape) and (max-height:500px) {
+  #meta-center .meta-header,#meta-overlay .meta-header { min-height:48px; }
+  #meta-center h2,#meta-overlay h2 { font-size:18px; }
+}
+@media (orientation:landscape) and (max-height:400px) {
+  #meta-center .meta-streak-number { font-size:46px; }
+  #meta-center .meta-piko-line { min-height:40px; }
+  #meta-center .meta-piko-line img { width:40px; height:40px; }
+  #meta-center .meta-three-rewards { gap:6px; margin-block:5px; }
+}
+
+/* Archive dossiers: names and actual roles remain visible while inspecting locked entries. */
+#meta-center .meta-archive .meta-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+#meta-center .meta-archive .meta-item{display:grid;grid-template-columns:54px minmax(0,1fr);grid-template-rows:minmax(56px,auto) auto auto;align-items:center;column-gap:6px;row-gap:3px;width:100%;height:auto;min-height:99px;padding:5px 7px;text-align:left;border-left:2px solid var(--rarity);overflow:visible}
+#meta-center .meta-archive .meta-item .meta-painted-item{margin:0;opacity:1;filter:none}
+#meta-center .meta-archive .meta-item[data-owned=false] .meta-painted-item{opacity:.78;filter:saturate(.8)}
+#meta-center .meta-archive .meta-item :is(.meta-item-name,.meta-item-role,.meta-item-effect){display:block;text-align:left;line-height:1.2;overflow-wrap:anywhere}
+#meta-center .meta-archive .meta-item-name{color:#f1f6f8;font-weight:700;font-size:13px}
+#meta-center .meta-archive .meta-item-role{color:#bdd3df;font-size:12px}
+#meta-center .meta-archive .meta-item-effect{font-size:13px;color:#f1d29a}
+#meta-center .meta-archive .meta-item-record{grid-column:1/-1;display:flex;justify-content:space-between;color:#b9cdd8}
+#meta-center .meta-archive .meta-item-level{position:static;background:none;text-shadow:none}
+#meta-center .meta-archive .meta-item progress{width:100%;grid-column:1/-1;margin:0}
+#meta-center .meta-archive-treatment{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:center}
+#meta-center .meta-archive-treatment>.meta-painted-item{width:62px;height:62px;margin:auto 0}
+#meta-center .meta-archive-intro h3{color:#f2f7fb;margin:3px 0 0;font-size:20px}
+#meta-center .meta-archive-intro p,#meta-center .meta-archive-role{font-size:12px;margin:1px 0 0;color:#c1d5e0}
+#meta-center .meta-archive-role{color:#e8c68d;letter-spacing:.05em;font-weight:700}
+#meta-center .meta-archive-description{margin:7px 0;color:#dceaf0;font-size:13px}
+#meta-center .meta-archive-values{display:grid;gap:1px;margin:7px 0;border:1px solid #6f89943b;border-radius:6px;overflow:hidden}
+#meta-center .meta-archive-values>div{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 6px;background:#102431;font-size:12px}
+#meta-center .meta-archive-values dd{margin:0;color:#edd5a5;font-weight:700;white-space:nowrap}
+@media (max-width:720px){#meta-center .meta-archive .meta-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}}
+@media (max-width:540px){#meta-center .meta-archive .meta-grid{grid-template-columns:1fr}}
+
+/* The sealed delivery becomes a readable receipt; nothing here grants rewards. */
+#meta-overlay:has(.meta-crate){width:min(760px,calc(100vw - 20px));max-height:calc(100dvh - 14px);box-shadow:0 22px 85px #000c,0 0 0 1px #9b784d3a}
+#meta-overlay:has(.meta-crate) .meta-header{border-bottom:1px solid #ddaa6849}
+#meta-overlay:has(.meta-crate) .meta-overlay-content{padding:0}
+#meta-overlay .meta-crate{display:grid;gap:9px;padding:10px 12px;background:linear-gradient(180deg,#152632 0,#0b1622 56%);isolation:isolate}
+#meta-overlay .meta-crate-ledger{display:grid;grid-template-columns:44px 1fr;gap:0 7px;align-items:center;padding:4px 8px;border:1px solid #58748565;border-radius:7px;background:linear-gradient(110deg,#2b302f,#152633);overflow:hidden}
+#meta-overlay .meta-crate-ledger p{margin:0;font-size:12px}
+#meta-overlay .meta-crate-ledger .meta-crate-tally{font-size:15px;color:#f6dfa8;font-weight:750}
+#meta-overlay .meta-crate-emblem{width:44px;height:44px;grid-row:span 2}
+#meta-overlay .meta-crate-emblem svg{width:100%;height:100%;display:block}
+#meta-overlay .meta-crate .meta-result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:7px}
+#meta-overlay .meta-crate .meta-result-grid::before{content:none}
+#meta-overlay .meta-crate .meta-result-grid:has(.meta-result:only-child){grid-template-columns:minmax(0,220px);justify-content:center}
+#meta-overlay .meta-crate .meta-result{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:101px;padding:5px 5px 6px;animation:meta-crate-card-in 300ms cubic-bezier(.2,.72,.28,1) both;animation-delay:var(--reveal-delay)}
+#meta-overlay .meta-crate .meta-result[data-result=new]{box-shadow:inset 0 1px 0 #85d7bc7d,0 2px 16px #58beaa20;border-bottom-color:#85d7bc70}
+#meta-overlay .meta-crate .meta-result strong,#meta-overlay .meta-crate .meta-result p{font-size:12px;line-height:1.18;overflow-wrap:anywhere;margin:0}
+#meta-overlay .meta-crate .meta-painted-item{width:48px;height:48px;margin:0}
+#meta-overlay .meta-crate .meta-crate-state{font-size:12px;color:#d1e0e9;border-radius:4px;padding:1px 5px;background:#0d1a26;font-weight:680}
+#meta-overlay .meta-crate [data-result=new] .meta-crate-state{color:#c7f4d7;background:#214338}
+#meta-overlay .meta-crate .meta-crate-next{margin:0;padding:6px 8px;border-left:2px solid #d3ab68;background:#1c272d;color:#f1dbb0;font-size:12px}
+#meta-overlay .meta-crate.meta-skip .meta-result{animation:none}
+#meta-overlay:has(.meta-crate) button[hidden]{display:none}
+#meta-overlay:has(.meta-crate) .meta-overlay-footer{flex-wrap:wrap;gap:6px;padding:5px 10px}
+#meta-overlay:has(.meta-crate) .meta-overlay-footer button{font-size:12px}
+@keyframes meta-crate-card-in{0%{opacity:.15;transform:translateY(7px) scale(.96)}55%{opacity:1;transform:translateY(-2px) scale(1)}100%{transform:none}}
+@media (max-height:380px) and (orientation:landscape){
+ #meta-overlay .meta-crate{gap:5px;padding:5px 8px}
+ #meta-overlay .meta-crate .meta-result{min-height:79px;padding:3px 4px}
+ #meta-overlay .meta-crate .meta-painted-item{width:34px;height:34px}
+ #meta-overlay .meta-crate-emblem{width:36px;height:36px}
+}
+
+/* A weapon swap is an explicit choice, not an automatic effect of opening a crate. */
+:is(#meta-center,#meta-overlay) .loadout-compare{
+    margin:5px 0 6px;padding:6px 8px;border:1px solid #7896a268;border-radius:8px;background:#122630;
+}
+:is(#meta-center,#meta-overlay) .loadout-compare h4{
+    margin:0 0 5px;color:#e2edf1;font:700 13px/1.15 Inter,system-ui;
+}
+.loadout-endpoints{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.loadout-value{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:1px 4px;
+    border-radius:6px;padding:4px 6px;background:#0a1823;color:#bcd0dc;border:1px solid #38596992
+}
+.loadout-value strong{font:700 20px/1 Rajdhani,system-ui;color:#f0f5f7}
+:is(#meta-center,#meta-overlay) .loadout-value small,:is(#meta-center,#meta-overlay) .loadout-value span{font-size:12px;line-height:1.2}
+.loadout-value span{overflow-wrap:anywhere}
+.loadout-compare[data-delta=gain] .loadout-value:last-child{border-color:#7abc99;background:#163831;color:#c3f2d8}
+.loadout-compare[data-delta=loss] .loadout-value:last-child{border-color:#ae7d65;background:#30272a;color:#ffe3cb}
+:is(#meta-center,#meta-overlay) .loadout-note{margin:4px 0 0;color:#b7cfd8;font-size:12px;line-height:1.25}
+#meta-overlay .loadout-compare.is-compact{margin:0}
+:is(#meta-center,#meta-overlay) .loadout-value .loadout-attachment{
+    grid-column:1/-1;color:#afecf0;border-top:1px solid #73b2b444;padding-top:2px;margin-top:1px;
+}
+#meta-center .meta-detail-actions button:disabled{opacity:.64;cursor:default}
+
+/* A short station-light sweep celebrates the delivery, never gates its controls. */
+#meta-overlay .meta-crate-ledger{position:relative;isolation:isolate}
+#meta-overlay .meta-crate-ledger::after{
+    content:'';position:absolute;inset:0;pointer-events:none;opacity:0;z-index:-1;
+    background:linear-gradient(100deg,transparent 16%,var(--crate-signal,#e6b378) 50%,transparent 84%);
+    animation:crate-readout-sweep 520ms ease-out both;
+}
+@keyframes crate-readout-sweep{
+    0%{opacity:0;transform:translateX(-65%)}
+    32%{opacity:.22}
+    100%{opacity:0;transform:translateX(65%)}
+}
+#meta-overlay .meta-crate.meta-skip .meta-crate-ledger::after,
+html[data-meta-reduced=true] #meta-overlay .meta-crate-ledger::after{animation:none}
+@media(prefers-reduced-motion:reduce){#meta-overlay .meta-crate-ledger::after{animation:none}}
+/* AFK is a leave-and-return supply screen, not a second running battle. */
+#meta-center .meta-afk-camp{display:grid;align-content:start;gap:8px;text-align:left}
+.afk-camp-transmission{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;overflow:hidden;isolation:isolate;border:1px solid #83bbb376;border-radius:10px;padding:10px 13px;background:linear-gradient(90deg,#101e29 12%,#11232ee6 47%,#172a3455),url('assets/station/relay-keyart.webp') 66% 46%/cover}
+#meta-center .afk-camp-signal{display:inline-block;margin-bottom:3px;color:#a5dfd1;font-size:12px;font-weight:750;letter-spacing:.11em;text-transform:uppercase}
+#meta-center .afk-camp-info h3{margin:0;color:#edfcf7;font:700 clamp(20px,4vw,35px)/1 Rajdhani,system-ui}
+#meta-center .afk-camp-info p{margin:5px 0 0;color:#d2e7e0;font-size:13px}
+.afk-camp-beacon{width:clamp(48px,14vw,106px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#97cdbf60,transparent 70%);filter:drop-shadow(0 7px 11px #031818b3)}
+.afk-camp-beacon svg{width:100%;height:100%}
+.afk-camp-readout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0}
+.afk-camp-readout>div{padding:5px 8px;border:1px solid #7799a651;background:#0e2130;border-radius:7px}
+.afk-camp-readout>div:first-child{border-color:#d4b47793;background:#2c2b29}
+.afk-camp-readout dt{font-size:12px;line-height:1.2;color:#c0d7e0;overflow-wrap:anywhere}
+.afk-camp-readout dd{margin:2px 0 0;color:#f6dcaa;font:700 clamp(20px,4vw,26px)/1 Rajdhani,system-ui}
+#meta-center .afk-camp-note p{margin:0;font-size:12px;color:#b6ced8}
+#meta-center .afk-camp-note .afk-camp-state{color:#d6eddf;margin-block-start:4px}
+#meta-center:has(.meta-afk-camp) [data-afk-claim]:disabled{opacity:.52;cursor:default}
+#meta-center .afk-camp-beacon.afk-scout{object-fit:contain;filter:drop-shadow(0 6px 4px #0009)}
+
+#meta-center .archive-starter-picker{
+    margin:5px 0 8px;padding:7px;border:1px solid #bf975c8c;border-radius:8px;
+    background:linear-gradient(125deg,#322f31,#1c2b34);
+}
+#meta-center .archive-starter-picker>h3{color:#f7d8a2;margin:0;font-size:17px}
+#meta-center .archive-starter-picker>p{margin:3px 0 6px;line-height:1.25;font-size:12px}
+.archive-starter-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:4px}
+#meta-center .archive-starter-choices button{
+    min-height:44px;display:grid;justify-items:center;align-content:center;gap:2px;
+    padding:4px;color:#f9e8c9;border-color:#977e5d80;background:#25313a;overflow-wrap:anywhere;
+}
+#meta-center .archive-starter-choices button span,#meta-center .archive-starter-choices button small{font-size:12px;line-height:1.15}
+.archive-starter-art{width:29px;height:29px;display:block}
+.archive-starter-art :is(svg,img){width:100%;height:100%;object-fit:contain}
+
+/* Pass cells are receipts/requirements. One explicit action collects every eligible reward. */
+#meta-center .meta-season-page .meta-season-summary{margin-bottom:7px;gap:4px 10px}
+#meta-center .meta-season-page .meta-season-next small{color:#dbebec;line-height:1.2}
+#meta-center .meta-season-page .meta-track{position:relative;padding-bottom:5px;outline-offset:-3px}
+#meta-center .meta-season-page .meta-track:focus-visible{outline:2px solid #a8d3d2}
+#meta-center .meta-season-page .meta-reward-cell{padding-block:4px;min-height:100px}
+#meta-center .meta-season-page .meta-reward-cell[data-status=unclaimed]{background:#394035;border-color:#e4c7889c;color:#fff0bd}
+#meta-center .meta-season-page .meta-reward-cell[data-status=unclaimed] .meta-reward-state{color:#ffdda2}
+#meta-center .meta-season-page .meta-reward-cell[data-status=claimed]{opacity:1;background:#122b33;border-color:#83b9ae68}
+#meta-center .meta-season-page .meta-reward-cell[data-status=claimed] .meta-reward-state{color:#a4e1cc}
+#meta-center .meta-season-page .meta-reward-cell:is([data-status=passLock],[data-status=tierLock]) .meta-item-art{opacity:.58}
+#meta-center .meta-season-page .meta-reward-state{text-align:center;overflow-wrap:anywhere;line-height:1.15}
+#meta-center:has(.meta-season-page) [data-pass-claim]:disabled{opacity:.55;cursor:default}
+#meta-overlay .meta-pass-preview-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:0;margin:10px auto;border:0}
+#meta-overlay .meta-pass-preview-facts>div{padding:6px 8px;border:1px solid #af966440;border-radius:6px;background:#142635}
+#meta-overlay .meta-pass-preview-facts dt{color:#e3c795;font-weight:700}
+#meta-overlay .meta-pass-preview-facts dd{margin:2px 0 0;font-size:12px;color:#b8d0da}
+#meta-center .meta-pass-track-heading{display:grid;align-content:center;gap:3px}
+#meta-center .meta-pass-track-heading small{font-size:12px;color:#a2bac8}
+#meta-center .meta-season-copy [data-pass-calendar]{font-size:12px;line-height:1.3;color:#f1e4cb;overflow-wrap:anywhere}
+#meta-center .meta-season-page .meta-reward-cell[data-status=empty]{background:#0d1925;border-color:#58748640;justify-content:flex-end}
+#meta-center .meta-season-page .meta-pass-cosmetic{font-size:12px;line-height:1.1;color:#f2cf92;text-align:center}
+#meta-center .meta-pass-notice,#meta-overlay .meta-pass-notice{color:#c2d3dd;font-size:12px;margin:5px 0}
+@media(orientation:landscape) and (max-height:390px){
+ #meta-center .meta-season-page .meta-reward-cell{min-height:76px}
+ #meta-overlay.meta-season-preview .meta-season-emblem{width:64px;height:64px;margin-bottom:4px}
+}
+
+/* Milestone sets group the three cosmetics without changing the reward track. */
+#meta-center .meta-reward-cell[data-pass-set]{min-width:156px;border-color:color-mix(in srgb,var(--pass-set-accent),transparent 44%);padding:6px}
+#meta-center .meta-set-title{color:var(--pass-set-accent);text-align:center;line-height:1.15;font-size:13px}
+#meta-center .meta-set-pieces{list-style:none;padding:0;margin:0;width:100%;display:grid;gap:2px}
+#meta-center .meta-set-pieces li{display:grid;grid-template-columns:minmax(40px,auto) 1fr;gap:4px;align-items:baseline;text-align:left;padding:2px 3px;border-top:1px solid #826f6a5e}
+#meta-center .meta-set-pieces li small{color:#b0c6d0;font-size:12px}
+#meta-center .meta-set-pieces li span{font-size:12px;overflow-wrap:anywhere}
+#meta-center .meta-pass-set-jumps{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:4px}
+#meta-center .meta-pass-set-jumps button{min-height:44px;min-width:44px;font-size:12px}
+#meta-center [data-equip-pass-set]{min-height:44px;min-width:44px}
+#meta-center .meta-set-preview{display:block;width:100%;height:auto;max-height:56px;border-radius:4px;border:1px solid #86a2b247;object-fit:cover;background:#0c1a24}
+#meta-center .meta-season-page .meta-reward-cell .meta-set-title{color:var(--pass-set-accent)}
+#meta-center .meta-pass-rewards-guide{display:flex;flex-wrap:wrap;gap:5px 8px;align-items:center;padding:6px 8px;border:1px solid #6f8d9d3f;border-radius:7px;margin-top:6px}
+#meta-center .meta-pass-rewards-guide p{font-size:12px;color:#d1dbe2}
+#meta-center .meta-pass-rewards-guide button{min-height:44px}
+#meta-center .meta-reward-cell strong{text-align:center}
+
+
+/* Painted station assets stay inside the existing touch targets and layout. */
+.station-ui-sprite{display:block;width:100%;height:100%;object-fit:contain}
+.archive-earn-summary{display:flex;align-items:center;gap:6px;min-width:0}
+.archive-earn-crate{display:block;flex:0 0 30px;width:30px;height:30px}
+.archive-earn-crate svg,.meta-crate-emblem>.meta-item-art svg{width:100%;height:100%}
+
+/* Season station briefing: the original canyon/relay matte painting is the one
+   existing Gemini asset explicitly kept. UI uses warm paper/steel, not neon. */
+#meta-center .meta-season-page {
+    background:#252421;
+    color:#f2e9d5;
+}
+#meta-center .meta-season-page .meta-season-summary {
+    isolation:isolate;
+    position:relative;
+    overflow:hidden;
+    background:#2a2925;
+    border-color:#9b886450;
+}
+#meta-center .meta-season-page .meta-season-summary::before,
+#meta-overlay.meta-season-preview .meta-overlay-content::before {
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    background:linear-gradient(90deg,#25231f 6%,#25231ff0 32%,#2926209e 68%,#25231f30),
+        url("assets/station/relay-keyart.webp") right 56%/cover no-repeat;
+    filter:saturate(.52) sepia(.24);
+}
+#meta-center .meta-season-page .meta-season-copy span,
+#meta-center .meta-season-page .meta-season-next small {color:#f1e4cb}
+#meta-center .meta-season-page .meta-season-row[data-track=free]{--track-color:#ddd0aa}
+#meta-center .meta-season-page .meta-season-row[data-track=premium]{--track-color:#e1b780}
+#meta-center .meta-season-page .meta-reward-cell{background:#332f29;border-color:#75674b90}
+#meta-center .meta-season-page .meta-reward-cell[data-status=empty]{background:#22211f;border-color:#6e655153}
+#meta-center .meta-season-page .meta-reward-cell[data-status=claimed]{background:#363c30;border-color:#89916b80}
+#meta-center .meta-season-page .meta-reward-cell[data-status=unclaimed]{background:#4b4030;border-color:#c7a471b0}
+#meta-center .meta-season-page .meta-reward-cell .meta-reward-state{color:#e1d6bf}
+#meta-center .meta-season-page .meta-set-preview{background:#292a24;border-color:#86755688}
+#meta-overlay.meta-season-preview .meta-overlay-content{
+    isolation:isolate;position:relative;background:#25231f;
+}
+#meta-overlay.meta-season-preview .meta-season-feature{
+    padding:10px clamp(12px,3vw,24px);max-width:100%;
+    border:1px solid #b7a07866;border-radius:10px;background:#26231edf;
+}
+#meta-overlay.meta-season-preview .meta-season-emblem{background:#4b4030;box-shadow:none;border-color:#ad925e}
+#meta-overlay.meta-season-preview .meta-pass-preview-facts>div{background:#373227}
+#meta-overlay.meta-season-preview .meta-pass-preview-facts dd{color:#e1d6bf}
+#meta-overlay.meta-season-preview .meta-header,
+#meta-overlay.meta-season-preview .meta-overlay-footer {background:#2e2a24;border-color:#8c7a5a70}
+#meta-overlay.meta-season-preview .meta-season-feature h3{margin:3px 0;font-size:15px}
+@media(orientation:landscape) and (max-height:390px){
+ #meta-overlay.meta-season-preview .meta-season-feature{padding:6px 10px}
+ #meta-overlay.meta-season-preview .meta-season-emblem{width:44px;height:44px}
+ #meta-overlay.meta-season-preview .meta-pass-preview-facts{margin:5px auto}
+ #meta-overlay.meta-season-preview .meta-pass-preview-facts>div{padding:4px 6px}
+}
+
+/* Loadout impact and the exact copy credit, kept compact for landscape. */
+.loadout-stat-ledger{margin:5px 0 0;padding:0;border-top:1px solid #4c6472}
+.loadout-stat-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px;padding:3px 0;color:#d2e2e8;font-size:12px;line-height:1.3}
+.loadout-stat-row dd{margin:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.loadout-stat-row strong{color:#f4f8fa}
+#meta-overlay .meta-crate-copy-count{color:#afcbd8;font-size:12px;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+
+
+#meta-center .meta-archive-filters{display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding:4px 0 7px;border-bottom:1px solid #64665a80}
+#meta-center .meta-archive-filters button{width:auto;min-height:44px;padding:5px 9px;font-size:12px;background:#292c27;border-color:#606359;color:#eeeae0}
+#meta-center .meta-archive-filters button[aria-pressed=true]{background:#3c3e33;border-color:#b2ad94;color:#fff6dd}
+
+/* Foundry parts sit on inventory trays, not saturated rarity cards. */
+#meta-center .meta-archive .meta-item[data-item-id^="weapon_"]{
+ background:#292d28;border-color:#52574e;box-shadow:none;color:#e7e6dc
+}
+#meta-center .meta-archive .meta-item[data-item-id^="weapon_"][data-owned=false]{background:#222621;color:#c4c7bb}
+#meta-center .meta-archive .meta-item[data-item-id^="weapon_"][data-equipped=true]{border-color:#88967b;box-shadow:inset 3px 0 #88967b}
+#meta-center .meta-archive .meta-item[data-item-id^="weapon_"][aria-pressed=true]{background:#383a30;outline-color:#b9ac8e}
+#meta-center [data-foundry-detail]{background:#222620;border-right-color:#53594c}
+#meta-center [data-foundry-detail] .meta-detail-actions{background:#222620;border-bottom-color:#53594c}
+#meta-center [data-foundry-detail] .meta-painted-item,#meta-overlay .meta-result[data-item-id^="weapon_"] .meta-painted-item{background:none}
+#meta-overlay .meta-crate .meta-result[data-item-id^="weapon_"]{background:#292d28;border-color:#626658;box-shadow:0 4px 8px #12141180}
+#meta-overlay .meta-crate .meta-result[data-item-id^="weapon_"][data-result="new"]{border-color:#a89d80}
+
+/* Equipment: a large, quiet parts tray, live forecast, then actions.
+   Scope strictly to equipment (not skills, loot receipts, or combat themes). */
+#meta-center .meta-equipment-archive{grid-template-columns:minmax(254px,34%) minmax(0,1fr)}
+#meta-center [data-foundry-detail]{
+  padding:12px; background:#21241e; border-right:1px solid #4f5145;
+  scrollbar-color:#727060 #22241f;
+}
+#meta-center [data-foundry-detail] .meta-archive-treatment{
+  display:grid;grid-template-columns:1fr;gap:0;text-align:left;overflow:hidden;
+  border:1px solid #525348;border-radius:9px;
+  background:#2c2f27;
+}
+#meta-center [data-foundry-detail] .meta-archive-treatment>.meta-painted-item{
+  display:grid;place-items:center;margin:0;width:100%;height:132px;
+  background:radial-gradient(ellipse at 50% 42%,#49483b,#32352c 60%,#2a2d25);
+  border-bottom:1px solid #514f43;filter:none;
+}
+#meta-center [data-foundry-detail] .meta-archive-treatment>.meta-painted-item :is(img,svg){
+  width:120px;height:120px;max-width:85%;object-fit:contain;
+  filter:drop-shadow(0 8px 6px #10110f91);
+}
+#meta-center [data-foundry-detail] .meta-archive-intro{padding:8px 11px 9px}
+#meta-center [data-foundry-detail] .meta-archive-intro h3{
+  margin:2px 0;font-size:clamp(24px,2vw,31px);line-height:1.05;color:#f6efe0;overflow-wrap:anywhere
+}
+#meta-center [data-foundry-detail] .meta-archive-role{color:#e8ca99;letter-spacing:0;font-size:13px}
+#meta-center [data-foundry-detail] .meta-archive-intro p{margin:4px 0 0;color:#c6c3b5;font-size:12px}
+#meta-center .meta-gear-decision{margin-top:9px;padding:8px 10px;border:1px solid #555746;border-radius:7px;background:#2c3027}
+#meta-center .meta-gear-decision h4{font-size:13px;color:#ded9c9;line-height:1.2;margin:0 0 6px}
+#meta-center .meta-gear-decision dl{margin:0;display:grid;gap:3px}
+#meta-center .meta-gear-decision dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:13px}
+#meta-center .meta-gear-decision dd{margin:0;text-align:right;color:#f2ebda;font-variant-numeric:tabular-nums}
+#meta-center .meta-gear-decision dd span{font-size:12px;color:#c6c3b5}
+#meta-center .meta-gear-decision dd strong{font-size:17px}
+#meta-center .meta-gear-decision [data-change=down] dd strong{color:#e5bba5}
+#meta-center .meta-gear-decision [data-change=up] dd strong{color:#c9d9aa}
+#meta-center .meta-gear-preview>strong{font-size:17px;color:#f2ebda}
+#meta-center [data-foundry-detail] .meta-detail-actions{
+  position:static;margin:8px 0 0;gap:7px;padding:0;border:0;
+}
+#meta-center [data-foundry-detail] .meta-detail-actions button{
+  background:#33352c;color:#eee6d5;border-color:#626051;min-height:44px;padding:5px 4px;
+}
+#meta-center [data-foundry-detail] .meta-detail-actions button:first-child{
+  background:#d4bb8d;color:#282418;border-color:#dfc89d;font-weight:750
+}
+#meta-center [data-foundry-detail] .meta-detail-actions button:hover:not(:disabled){outline:1px solid #e4c58c;outline-offset:-2px}
+#meta-center [data-foundry-detail] .meta-gear-fusion p{
+  display:flex;justify-content:space-between;gap:4px;margin:7px 0 0;color:#c6c3b5;font-size:12px
+}
+#meta-center [data-foundry-detail] .meta-gear-fusion p span{font-size:12px}
+#meta-center [data-foundry-detail] .meta-gear-fusion progress{
+  min-height:4px;height:4px;accent-color:#c3aa80;margin:4px 0 6px;
+}
+#meta-center .meta-gear-extra{border-top:1px solid #505143;margin-top:7px}
+#meta-center .meta-gear-extra summary{min-height:44px;padding:11px 3px;cursor:pointer;font-size:13px;color:#d5d0c0}
+#meta-center .meta-gear-extra summary:focus-visible{outline:2px solid #d4bb8d}
+#meta-center .meta-gear-extra .meta-archive-values>div{background:#2c3027;color:#ded9c9}
+#meta-center .meta-gear-extra .meta-archive-values dd{white-space:normal;color:#f1dec0}
+#meta-center .meta-equipment-archive .meta-item{
+  grid-template-columns:52px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;min-height:73px;gap:3px 7px;
+}
+#meta-center .meta-equipment-archive .meta-item .meta-painted-item{grid-row:span 2;width:52px;height:52px}
+#meta-center .meta-equipment-archive .meta-item .meta-item-record{grid-column:2;justify-content:flex-start}
+#meta-center .meta-equipment-archive .meta-item .meta-item-role{color:#cfc9b7;font-weight:500}
+#meta-center .meta-equipment-archive .meta-item .meta-item-level{color:#c5baa0}
+@media (orientation:landscape) and (max-height:500px){
+ #meta-center .meta-equipment-archive{grid-template-columns:minmax(197px,34%) minmax(0,1fr)}
+ #meta-center [data-foundry-detail]{padding:7px}
+ #meta-center [data-foundry-detail] .meta-archive-treatment{grid-template-columns:75px minmax(0,1fr);align-items:center}
+ #meta-center [data-foundry-detail] .meta-archive-treatment>.meta-painted-item{height:77px;border-bottom:0;border-right:1px solid #514f43}
+ #meta-center [data-foundry-detail] .meta-archive-treatment>.meta-painted-item :is(img,svg){width:66px;height:66px}
+ #meta-center [data-foundry-detail] .meta-archive-intro{padding:4px 6px}
+ #meta-center [data-foundry-detail] .meta-archive-intro h3{font-size:19px}
+ #meta-center .meta-gear-decision{margin-top:5px;padding:5px 7px}
+ #meta-center .meta-gear-decision h4{margin-bottom:3px}
+ #meta-center [data-foundry-detail] .meta-detail-actions{margin-top:5px}
+}
+@media (orientation:portrait) and (max-width:540px){
+ #meta-center .meta-equipment-archive{grid-template-columns:1fr}
+ #meta-center [data-foundry-detail] .meta-archive-treatment>.meta-painted-item{height:120px}
+ #meta-center [data-foundry-detail] .meta-archive-treatment>.meta-painted-item :is(img,svg){width:104px;height:104px}
+}
+@media (orientation:landscape) and (max-height:400px){
+ #meta-center [data-foundry-detail]{display:flex;flex-direction:column}
+ #meta-center [data-foundry-detail]>*{flex-shrink:0}
+ #meta-center [data-foundry-detail] .meta-archive-treatment{order:0}
+ #meta-center [data-foundry-detail] .meta-archive-treatment>.meta-painted-item{height:67px}
+ #meta-center [data-foundry-detail] .meta-archive-treatment>.meta-painted-item :is(img,svg){width:64px;height:64px;max-width:none}
+ #meta-center [data-foundry-detail] .meta-detail-actions{order:1}
+ #meta-center [data-foundry-detail] .meta-gear-decision{order:2}
+ #meta-center [data-foundry-detail] .meta-gear-fusion{order:3}
+ #meta-center [data-foundry-detail] .meta-gear-extra{order:4}
+}
+/* Keep the Archive equipment screen on the same matte palette as its parts. */
+#meta-center:has(.meta-equipment-archive){background:#22241f;border-color:#676556}
+#meta-center:has(.meta-equipment-archive) :is(.meta-header,.meta-footer,.meta-nav){
+  background:#252821;border-color:#55564a
+}
+#meta-center:has(.meta-equipment-archive) .meta-header h2{color:#efeadb}
+#meta-center:has(.meta-equipment-archive) .meta-wallet span{color:#d6c299;background:#303329;border-color:#555746}
+#meta-center:has(.meta-equipment-archive) :is(.meta-footer,.meta-nav) button:not(.meta-primary){
+  background:#2d3028;border-color:#57594a;color:#e2ddce;box-shadow:none
+}
+#meta-center:has(.meta-equipment-archive) .meta-nav button[aria-pressed=true]{
+  background:#393c30;border-color:#9f9878;box-shadow:inset 3px 0 #b8a279
+}
+#meta-center .meta-equipment-archive .meta-collection{background:#292c25;scrollbar-color:#727060 #292c25}
+#meta-center .meta-equipment-archive .meta-rarity-heading{color:#c3baa6;border-bottom-color:#4c4e41}
+#meta-center .meta-equipment-archive .archive-earn{background:#31352b;border-color:#5d6050}
+#meta-center .meta-equipment-archive .archive-earn-summary strong{color:#e7dcc5}
+#meta-center .meta-equipment-archive .archive-earn-summary p{color:#cec5b1}
+#meta-center .meta-equipment-archive .archive-earn-help{background:#292c24;border-color:#585b4c;color:#e4ddcb}
+@media (max-width:540px){
+ #meta-center:has(.meta-equipment-archive) .meta-header .meta-close{margin-left:auto}
+}

@@ -291,6 +291,7 @@ async function pullStoryProgressFromCloud(silent = true) {
 function storyLanguage() { return getGameLanguage() === 'tr' ? 'tr' : 'en'; }
 function storyCopy(pair) { return pair[storyLanguage() === 'en' ? 1 : 0]; }
 function applyStoryUiLanguage() {
+    updateStoryPreviewLanguage();
     const en = storyLanguage() === 'en';
     document.querySelectorAll('[data-story-ui]').forEach(node => {
         const pair = STORY_UI_COPY[node.dataset.storyUi];
@@ -1842,15 +1843,7 @@ function updateStoryUnlockUI() {
     const wave = getStoryUnlockWave();
     const cleared = Math.max(0, wave - 1);
     const unlocked = cleared >= 25;
-    const action = document.getElementById('mode-story-action');
-    const button = document.getElementById('mode-story-button');
-    if (action) action.innerHTML = unlocked
-        ? (storyLanguage() === 'en' ? 'ENTER CHAPTER <span aria-hidden="true">→</span>' : 'BÖLÜME GİR <span aria-hidden="true">→</span>')
-        : (storyLanguage() === 'en' ? `CLEAR 25 WAVES · ${Math.min(25, cleared)}/25 <span aria-hidden="true">🔒</span>` : `İLK 25 DALGAYI TAMAMLA · ${Math.min(25, cleared)}/25 <span aria-hidden="true">🔒</span>`);
-    if (button) {
-        button.setAttribute('aria-disabled', unlocked ? 'false' : 'true');
-        button.classList.toggle('story-locked', !unlocked);
-    }
+    updateStoryPreviewLanguage();
     return unlocked;
 }
 function openStoryMode() {
@@ -1911,7 +1904,25 @@ function closeStoryMode() {
         : 'Görevini seç, komutan. Bilinmeyen sinyal bizi bekliyor.';
 }
 
-function showStoryModeComingSoon() { openStoryMode(); }
+function updateStoryPreviewLanguage() {
+    const copy = {
+    tr:['Yakında','TELSİZ KAYDI 01 · YAKINDA','Sinyalin Ardında','İstasyonun son telsiz kaydı yarıda kesildi. Hikâye Modu açıldığında sinyalin izini sürebileceksin. Mevcut kayıtların olduğu gibi kalır.','Komuta ekranına dön'],
+    en:['Coming soon','RADIO LOG 01 · COMING SOON','Beyond the Signal','The station’s last radio transmission cut off mid-message. Follow the signal when Story Mode opens. Your existing saves stay intact.','Return to command'],
+    de:['Demnächst','FUNKPROTOKOLL 01 · DEMNÄCHST','Hinter dem Signal','Der letzte Funkspruch der Station brach mitten im Satz ab. Folge dem Signal, sobald der Story-Modus öffnet. Deine Spielstände bleiben erhalten.','Zur Kommandozentrale'],
+    es:['Próximamente','REGISTRO DE RADIO 01 · PRÓXIMAMENTE','Tras la señal','La última transmisión de la estación se cortó a mitad del mensaje. Sigue la señal cuando abra el modo historia. Conservas tus partidas guardadas.','Volver al centro de mando']
+    };
+    const labels = copy[getGameLanguage()] || copy.tr;
+    ['mode-story-action','story-preview-kicker','story-preview-title','story-preview-copy','story-preview-close'].forEach((id,i)=>{
+        const el = document.getElementById(id);
+        if (el && el.textContent !== labels[i]) el.textContent = labels[i];
+    });
+}
+function showStoryModeComingSoon() {
+    const preview = document.getElementById('story-preview');
+    if (!preview || preview.open) return;
+    updateStoryPreviewLanguage();
+    preview.showModal();
+}
 
 // Configure the isolated Story page after the normal engine has initialized. It reads the
 // existing Endless save only for the 25-wave unlock check; all mission mutations stay here.

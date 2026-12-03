@@ -13,10 +13,12 @@ if(/story-interior-missions(?:11-15|16-20|21-27)\.js$/.test(file)){
 }
 fs.createReadStream(file).pipe(res)});
 async function main(){
-await new Promise(resolve=>server.listen(4202,'127.0.0.1',resolve));const browser=await (process.env.BROWSER_ENGINE==='webkit'?webkit:chromium).launch({headless:true});
+await new Promise(resolve=>server.listen(4202,'127.0.0.1',resolve));const browser=await (process.env.BROWSER_ENGINE==='webkit'?webkit:chromium).launch({headless:true,executablePath:process.env.BROWSER_ENGINE==='webkit'?undefined:process.env.CHROMIUM_PATH});
 try{
  const context=await browser.newContext({viewport:{width:1024,height:768},hasTouch:true});
- await context.route(/(?:googleapis\.com|firestore\.googleapis\.com|identitytoolkit\.googleapis\.com|securetoken\.googleapis\.com)/,r=>r.abort());
+ // This guest-only flow verifies the local iframe, game state and board.
+ // Remote fonts/analytics/auth are not test inputs and must not stall load.
+ await context.route('**/*',r=>new URL(r.request().url()).origin==='http://127.0.0.1:4202'?r.continue():r.abort());
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:4202/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof startStoryMission==='function'&&typeof game!=='undefined');
  await page.evaluate(()=>{game.wave=26;game.highestWave=26;window._syncShadow?.();saveGame(true);updateStoryUnlockUI()});

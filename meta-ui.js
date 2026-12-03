@@ -1,7 +1,8 @@
 /* Native, keyboard-accessible landscape meta interface. Gameplay lives in MetaRuntime. */
 (function(){'use strict';
 let dialog,overlay,body,footer,nav,wallet,title,view='menu',type='equipment',selected=null,slot=0,returnDay=1,oldOverflow='',toastTimer,seasonPreviewTimer,suppressPop=0,historySerial=0;
-let lastActionRect;
+let lastActionRect, celebratedDailyDay,lastCampClaim=0;
+let archiveFilter='all';
 const colors=['#9aa7ad','#4fbf8a','#4a9be8','#a66bf0','#f0a23a','#5fe6d4','#e5544d','#f5d36b'];
 const S=()=>window.MetaStrings||{},C=()=>window.MetaConfig||{},R=()=>window.MetaRuntime,t=k=>S()[k]||k;
 const n=v=>typeof formatNumber==='function'?formatNumber(v??0):String(v??0);
@@ -19,6 +20,14 @@ function itemArt(key,color,cls='meta-item-art'){
  const art=el('span',null,cls);art.setAttribute('aria-hidden','true');
  if(window.StationArt)art.innerHTML=window.StationArt.markup(key,{color});
  else art.append(outlineGlyph({id:key,rarity:0},'equipment'));
+ return art;
+}
+function stationSprite(name,cls,fallback){
+ const art=el('span',null,cls);art.setAttribute('aria-hidden','true');
+ const img=el('img',null,'station-ui-sprite');
+ img.alt='';img.width=144;img.height=144;img.decoding='async';
+ img.addEventListener('error',()=>art.replaceChildren(fallback()),{once:true});
+ img.src='assets/station/workshop-visuals/'+name+'.webp';art.append(img);
  return art;
 }
 function glyph(item,kind){const art=itemArt(item?.id||'part',colors[item?.rarity||0],'meta-glyph meta-painted-item');art.style.setProperty('--rarity',colors[item?.rarity||0]);return art;}
@@ -39,11 +48,19 @@ function flyRewards(source,count=3){
 function card(parent,name,description){const e=el('article',null,'meta-card');e.append(el('h3',name));if(description)e.append(el('p',description));parent.append(e);return e;}
 function progress(parent,value,max,label){const p=el('progress');p.max=max||1;p.value=value||0;p.setAttribute('aria-label',label);parent.append(p);}
 function remaining(end){const minutes=Math.max(0,Math.ceil((end-Date.now())/60000));return Math.floor(minutes/1440)+t('days')+' '+Math.floor(minutes%1440/60)+t('hours')+' '+minutes%60+t('minutes');}
-function action(name,args={}){if(!R()?.action){notify(t('unavailable'));return {ok:false};}try{const result=R().action(name,args);if(result?.then){notify(t('failed'));return {ok:false};}refresh();if(result?.message)notify(result.message);else if(!result?.ok)notify(t('failed'));if(result?.ok&&name==='fuse'){body.classList.add('meta-fusion-success');setTimeout(()=>body.classList.remove('meta-fusion-success'),300);}if(result?.ok&&['seasonClaim','offline','returnClaim'].includes(name)){flyRewards(lastActionRect);wallet.classList.add('meta-wallet-reward');setTimeout(()=>wallet.classList.remove('meta-wallet-reward'),600);}if(result?.ok&&name==='summon')showResults(result.results||result.items||[],args.type);return result;}catch(error){console.error('Meta action',error);notify(t('failed'));return {ok:false};}}
+function action(name,args={}){if(!R()?.action){notify(t('unavailable'));return {ok:false};}try{
+ const priorOwned=(name==='summon'||name==='seasonCrate')?Object.entries(state().archive?.[name==='seasonCrate'||args.type==='equipment'?'equipment':'skills']||{}).filter(([,record])=>record.level>0).map(([id,record])=>[id,record.copies||0]):null;
+ const result=R().action(name,args);if(result?.then){notify(t('failed'));return {ok:false};}refresh();if(result?.message)notify(result.message);else if(!result?.ok)notify(t('failed'));if(result?.ok&&name==='fuse'){body.classList.add('meta-fusion-success');setTimeout(()=>body.classList.remove('meta-fusion-success'),300);}if(result?.ok&&['seasonClaim','offline','returnClaim'].includes(name)){flyRewards(lastActionRect);wallet.classList.add('meta-wallet-reward');setTimeout(()=>wallet.classList.remove('meta-wallet-reward'),600);}if(result?.ok&&(name==='summon'||name==='seasonCrate'))showResults(result.results||result.items||[],name==='seasonCrate'?'equipment':args.type,priorOwned,result.cost);return result;}catch(error){console.error('Meta action',error);notify(t('failed'));return {ok:false};}}
 function push(layer){history.pushState({...history.state,metaUI:layer,metaSerial:++historySerial},'');}
 function unwind(layer){if(history.state?.metaUI===layer){suppressPop++;history.back();}}
 function mount(){if(dialog||!document.body)return;dialog=el('dialog');dialog.id='meta-center';dialog.setAttribute('aria-labelledby','meta-title');const header=el('header',null,'meta-header');title=el('h2',t('title'));title.id='meta-title';wallet=el('div',null,'meta-wallet');const closeBtn=button('×',close,'meta-close');closeBtn.setAttribute('aria-label',t('close'));header.append(title,wallet,closeBtn);nav=el('nav',null,'meta-nav');nav.setAttribute('aria-label',t('menu'));body=el('div',null,'meta-body');footer=el('footer',null,'meta-footer');const layout=el('div',null,'meta-layout'),main=el('div',null,'meta-main');main.append(body,footer);layout.append(nav,main);dialog.append(header,layout);overlay=el('dialog');overlay.id='meta-overlay';overlay.setAttribute('aria-labelledby','meta-overlay-title');const toast=el('div');toast.id='meta-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');document.body.append(dialog,overlay,toast);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});overlay.addEventListener('cancel',e=>{e.preventDefault();closeOverlay();});dialog.addEventListener('close',()=>{document.body.style.overflow=oldOverflow;document.dispatchEvent(new Event('meta-dialog-closed'));});window.addEventListener('popstate',()=>{if(suppressPop){suppressPop--;return;}if(overlay.open)overlay.close();else if(dialog.open)dialog.close();});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});}
-function open(next='menu'){mount();if(!dialog)return;if(next==='notice'&&!window.MetaNotices?.length)return;dialog.classList.toggle('meta-notice-panel',next==='notice');view=next==='gear'?'archive':next==='offline'?'supply':next;if(next==='skills'){view='archive';type='skills';}else if(next==='archive'||next==='gear'){type='equipment';}selected=null;if(!dialog.open){oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';dialog.showModal();push('main');}refresh();}
+function open(next='menu'){mount();if(!dialog)return;if(next==='notice'&&!window.MetaNotices?.length)return;
+ if(next==='season')R()?.action('seasonSync');
+ if(next==='camp'&&(!dialog.open||view!=='camp')){
+  lastCampClaim=0;
+  if(document.body.dataset.gameMode==='endless'&&document.getElementById('mode-main-menu')?.classList.contains('menu-hidden')&&typeof saveGame==='function')saveGame(true);
+ }
+ dialog.classList.toggle('meta-notice-panel',next==='notice');view=next==='gear'?'archive':next==='offline'?'supply':next;if(next==='skills'){view='archive';type='skills';}else if(next==='archive'||next==='gear'){type='equipment';}selected=null;if(!dialog.open){oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';dialog.showModal();push('main');}refresh();}
 function close(){if(overlay?.open){closeOverlay();return;}if(!dialog?.open)return;dialog.close();unwind('main');}
 function closeForRoute(callback){
  // Consume both owned history entries before the next screen can push its own.
@@ -56,65 +73,819 @@ function closeForRoute(callback){
 function closeOverlay(){if(!overlay?.open)return;clearTimeout(seasonPreviewTimer);overlay.classList.remove('meta-season-preview');overlay.close();unwind('overlay');}
 function popup(heading,content,buttons){motionReduced();const already=overlay.open;clearTimeout(seasonPreviewTimer);overlay.classList.remove('meta-season-preview');if(already)overlay.close();overlay.replaceChildren();const h=el('header',null,'meta-header'),name=el('h2',heading);name.id='meta-overlay-title';const x=button('×',closeOverlay,'meta-close');x.setAttribute('aria-label',t('close'));h.append(name,x);const c=el('div',null,'meta-overlay-content');c.append(content);const f=el('footer',null,'meta-overlay-footer');(buttons||[button(t('done'),closeOverlay)]).forEach(b=>f.append(b));overlay.append(h,c,f);overlay.showModal();if(!already)push('overlay');}
 function probabilities(){const wrap=el('div');wrap.append(el('p',t('probabilityNote')));const table=el('table'),catalog=C()[type]||[],rates=new Map();for(const r of C().rarities||[]){let rarity=r.id;if(type==='skills')while(rarity>0&&!catalog.some(i=>i.rarity===rarity))rarity--;rates.set(rarity,(rates.get(rarity)||0)+r.probability);}for(const [id,rate]of rates){if(!rate)continue;const tr=el('tr');tr.append(el('th',C().rarities[id]?.name),el('td',rate.toLocaleString('tr-TR')+'%'));table.append(tr);}wrap.append(table);popup(t('probability'),wrap);}
-function showResults(results,kind){const catalog=C()[kind==='skill'?'skills':kind]||[],grid=el('div',null,'meta-result-grid');let revealIndex=0;for(const result of results){const item=typeof result==='string'?catalog.find(x=>x.id===result):(catalog.find(x=>x.id===result.id)||result);const c=el('div',null,'meta-result');c.style.setProperty('--rarity',colors[item?.rarity||0]);c.style.setProperty('--reveal-delay',(300+90*revealIndex++)+'ms');c.append(glyph(item,kind),el('strong',item?.name||t('unknown')),el('p',C().rarities?.[item?.rarity]?.name||''));if(typeof result==='object')c.append(el('small',result.isNew?t('newSignal'):t('duplicate')));grid.append(c);}if(!results.length)grid.append(el('p',t('claimed')));popup(t('results'),grid,[button(t('skip'),()=>grid.classList.add('meta-skip')),button(t('done'),closeOverlay,'meta-primary')]);}
-function footerAction(label,fn,primary=false){footer.append(button(label,fn,primary?'meta-primary':''));}
-function refresh(){motionReduced();if(!dialog?.open)return;const m=state(),curr=m.currencies||{};wallet.replaceChildren(...['kredi','kristal','parca'].map(k=>el('span',n(curr[k])+' '+t(k))));title.textContent=t(view);nav.replaceChildren();body.replaceChildren();footer.replaceChildren();body.className='meta-body';body.onclick=null;footer.hidden=false;const entries=view==='archive'?['menu','equipment','skills','companion','relic','trait']:['menu','archive','supply','season','return','event','notice'];entries.forEach(key=>{const b=button(t(key),()=>{if(['companion','relic','trait'].includes(key)){notify(t('noSignal'));return;}if(view==='archive'&&['equipment','skills'].includes(key)){type=key;selected=null;refresh();}else open(key);});b.setAttribute('aria-pressed',String(view==='archive'?type===key:view===key));b.prepend(navIcon(key));nav.append(b);});if(view==='archive')renderArchive(m);else if(view==='supply')renderSupply(m);else if(view==='streak')renderStreak(m);else if(view==='season')renderSeason(m);else if(view==='return')renderReturn(m);else if(view==='notice')renderNotices();else if(view==='event')renderEvent();else renderMenu();if(!footer.childElementCount)footer.hidden=true;}
-function renderArchive(m){body.classList.add('meta-archive');const a=m.archive||{},catalog=C()[type]||[],owned=a[type]||{},detail=el('section',null,'meta-detail'),collection=el('section',null,'meta-collection');detail.setAttribute('aria-label',t('choose'));collection.setAttribute('aria-label',t(type));const item=catalog.find(i=>i.id===selected)||catalog[0];selected=item?.id;for(const rarity of C().rarities||[]){const items=catalog.filter(i=>i.rarity===rarity.id);if(!items.length)continue;const h=el('h3',t('class')+' '+(rarity.id+1)+' · '+rarity.name+' '+ '◆'.repeat(rarity.id+1),'meta-rarity-heading');const grid=el('div',null,'meta-grid');for(const i of items){const rec=owned[i.id],has=rec?.level>0,equipped=type==='equipment'?a.equippedWeapon===i.id:a.skillSlots?.includes(i.id),b=button('',()=>{selected=i.id;if(has&&!rec.seen)action('seen',{type,id:i.id});else refresh();},'meta-item');b.dataset.owned=String(has);b.dataset.equipped=String(equipped);b.setAttribute('aria-pressed',String(selected===i.id));b.style.setProperty('--rarity',colors[i.rarity]);b.setAttribute('aria-label',i.name+' · '+(has?t('level')+' '+rec.level:t('locked')));b.title=i.name;b.append(glyph(i,type),el('span',has?'LV '+rec.level:'—','meta-item-level'),el('small',(rec?.copies||0)+'/'+i.fuseCopies,'meta-item-count'));progress(b,rec?.copies||0,i.fuseCopies,i.name);if(equipped)b.append(badge(t('equipped')));else if(has&&!rec.seen)b.append(badge(t('newRecord')));else if(has&&rec.copies>=i.fuseCopies)b.append(badge(t('ready')));grid.append(b);}collection.append(h,grid);}if(item){const rec=owned[item.id],has=rec?.level>0,rarity=C().rarities?.[item.rarity];detail.append(glyph(item,type),el('h3',item.name),el('p',rarity?.name+' '+ '◆'.repeat((item.rarity||0)+1)));if(type==='equipment'){const value=item.bonus*(has?rec.level:0);detail.append(el('p',t('owned')+' +'+(value*100).toLocaleString('tr-TR',{maximumFractionDigits:2})+'%'),el('p',t('equippedEffect')+' +'+(value*100*(item.equippedMultiplier||3)).toLocaleString('tr-TR',{maximumFractionDigits:2})+'%'),el('p',t('totalOwned')+' +'+(catalog.reduce((sum,i)=>sum+i.bonus*(owned[i.id]?.level||0),0)*100).toLocaleString('tr-TR',{maximumFractionDigits:2})+'%'));}else detail.append(el('p',t('cooldown')+' '+item.cooldown+' '+t('seconds')));detail.append(el('p',has?t('level')+' '+rec.level+' · '+t('copies')+' '+(rec.copies||0)+'/'+item.fuseCopies:t('empty')));progress(detail,rec?.copies||0,item.fuseCopies,item.name);if(type==='skills'){const slots=el('div',null,'meta-slot-grid');slots.setAttribute('aria-label',t('slots'));(C().skillUnlockSectors||[]).forEach((unlock,index)=>{const id=a.skillSlots?.[index],skill=C().skills?.find(s=>s.id===id),isLocked=(m.offline?.cleared||legacy().cleared||0)<unlock,b=button((index+1)+'. '+(isLocked?t('sector')+' '+unlock:skill?.name||t('emptySlot')),()=>{slot=index;if(isLocked)notify(t('sector')+' '+unlock+' · '+t('locked'));refresh();});b.setAttribute('aria-pressed',String(slot===index));slots.append(b);});detail.append(slots);}const actions=el('div',null,'meta-detail-actions'),equipped=type==='equipment'?a.equippedWeapon===item.id:a.skillSlots?.[slot]===item.id;actions.append(button(equipped?t('remove'):t('equip'),()=>action('equip',{type,id:equipped?null:item.id,slot})),button(t('fuse'),()=>action('fuse',{type,id:item.id})));detail.prepend(actions);detail.append(el('p',item.fuseCopies+' '+t('fusionNote'),'meta-note'));}body.append(detail,collection);const prices=C().summon?.[type==='skills'?'skill':type]||{};footerAction(t('summonOne')+' · '+n(prices.one),()=>action('summon',{type,count:1}),true);footerAction(t('summonTen')+' · '+n(prices.ten),()=>action('summon',{type,count:10}));footerAction(t('fuseAll'),()=>action('fuse',{type,id:null}));footerAction(t('probability'),probabilities);}
-function renderSupply(m){body.classList.add('meta-cards');const c=card(body,t('offlineTitle'),n(m.offline?.pending??0)+' '+t('parca'));c.append(el('p',t('offlineNote')));progress(c,m.offline?.pending||0,C().offline?.maxPending||360,t('offlineTitle'));const d=card(body,t('dailyTitle'),t('dailyNote'));d.append(el('p',t('dailyAuto')),el('strong',t('day')+' '+(m.streak?.day||0)),button(t('streak'),()=>open('streak')));footerAction(t('offlineClaim')+' · '+n(m.offline?.pending||0)+' '+t('parca'),()=>action('offline'),true);}
-function renderStreak(m){
- const day=m.streak?.day||1,total=m.streak?.totalDays||day,reduced=window.Fx?.settings().reduced||matchMedia('(prefers-reduced-motion: reduce)').matches;
- body.classList.add('meta-streak');body.dataset.reduced=String(reduced);
- const number=el('strong',String(total),'meta-streak-number');
- body.append(number,el('h3',t('streakLine')),el('p',t('dailyAuto')));
- const rail=el('div',null,'meta-three-rewards'),rewards=C().daily?.rewards||[];
- for(let offset=0;offset<3;offset++){const index=(day-1+offset)%7,c=card(rail,t(['today','tomorrow','nextDay'][offset]),rewards[index]+' '+t('parca'));c.style.setProperty('--card-delay',(300+offset*80)+'ms');c.append(el('strong',offset===0?t('claimed'):t('day')+' '+(index+1)));}
- const piko=el('div',null,'meta-piko-line'),avatar=el('img'),line=el('span',t('dailySignalLine'));avatar.src='assets/operations/piko-supply.png';avatar.alt='';avatar.width=56;avatar.height=56;piko.append(avatar,line);body.append(rail,piko);if(!reduced)setTimeout(()=>{if(rail.isConnected&&!done)flyRewards(rail.firstElementChild.getBoundingClientRect());},700);
- if([3,7,14,30].includes(total))body.append(el('strong',t('milestone'),'meta-milestone'));
- footerAction(t('done'),close,true);
- const started=performance.now();let done=reduced;
- function finish(){done=true;number.textContent=String(total);line.textContent=t('dailySignalLine');body.classList.add('meta-streak-skip');dialog.querySelectorAll('.meta-wallet-flight').forEach(e=>e.remove());}
- if(!reduced){number.textContent='0';const frame=now=>{if(done||!number.isConnected)return;const f=Math.min(1,(now-started)/500);number.textContent=String(Math.round(total*(1-Math.pow(1-f,3))));if(f<1)requestAnimationFrame(frame);};requestAnimationFrame(frame);}
- if(!reduced){line.textContent='';const full=t('dailySignalLine');const type=now=>{if(done||!line.isConnected)return;line.textContent=full.slice(0,Math.max(0,Math.floor((now-started-1300)/18)));if(line.textContent.length<full.length)requestAnimationFrame(type);};requestAnimationFrame(type);}
- body.onclick=finish;
+function loadoutWords(locale){
+ return ({
+  tr:['Kule hasarı · vuruş başına','Takılı','Bunu takarsan','Takılı eşya yok','Tak','Takılı eşya','Eşyayı takmak sadece etkin bonusu değiştirir.'],
+  en:['Tower damage · per hit','Equipped','If equipped','No weapon equipped','Equip','Active weapon','Equipping swaps only the active bonus.'],
+  de:['Turmschaden · pro Treffer','Ausgerüstet','Nach Ausrüsten','Keine Waffe ausgerüstet','Ausrüsten','Aktive Waffe','Ausrüsten wechselt nur den aktiven Bonus.'],
+  es:['Daño de torre · por golpe','Equipado','Al equipar','No hay arma equipada','Equipar','Arma activa','Equipar solo cambia el bono activo.']
+ })[locale]||['Tower damage · per hit','Equipped','If equipped','No weapon equipped','Equip','Active weapon','Equipping swaps only the active bonus.'];
 }
-function showSeasonPreview() {
-  mount();
-  if (overlay.open) return;
-  const season = state().season;
-  if (!season) return;
-  const config = C().season;
-  const currentPeriod = Math.floor(Date.now() / C().dayMs / config.days);
-  const period = Math.max(currentPeriod, season.period);
-  const tier = period === season.period ? Math.min(config.tiers, Math.floor(season.xp / config.xpPerTier)) : 0;
-  const milestone = tier;
-  const reward = el('article', null, 'meta-season-feature');
-  reward.append(itemArt('part','#e6b578','meta-season-emblem meta-painted-item'),el('h3',t('seasonTitle')),
-    el('p',milestone ? t('tier') + ' ' + milestone : t('seasonStart')),
-    el('strong',n(config.partsPerTier) + ' ' + t('parca') + ' / ' + t('tier')));
-  popup(t('seasonPreview'),reward,[button(t('skip'),closeOverlay),button(t('viewPass'),closeOverlay,'meta-primary')]);
-  overlay.classList.add('meta-season-preview');
-  // Preview is opened explicitly, so keep it readable until dismissed.
+function attachmentName(stat,locale){
+ return ({tr:{range:'Menzil',speed:'Atış hızı',hp:'Maks. can'},en:{range:'Range',speed:'Fire rate',hp:'Max HP'},
+  de:{range:'Reichweite',speed:'Feuerrate',hp:'Max. LP'},es:{range:'Alcance',speed:'Cadencia',hp:'Vida máx.'}})[locale]?.[stat]||stat;
+}
+function weaponPreview(comp,locale,compact=false){
+ if(!comp)return null;
+ const [heading,from,to,empty]=loadoutWords(locale);
+ const count=value=>new Intl.NumberFormat(locale,{maximumFractionDigits:0}).format(value);
+ const pct=value=>new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:2}).format(value);
+ const compare=el('section',null,'loadout-compare'+(compact?' is-compact':''));
+ compare.dataset.delta=comp.delta>1e-10?'gain':comp.delta< -1e-10?'loss':'same';
+ compare.setAttribute('aria-label',heading);
+ compare.append(el('h4',heading));
+ const endpoints=el('div',null,'loadout-endpoints');
+ for(const [label,name,hits,bonus,attachment] of [[from,comp.activeName||empty,comp.currentDamage,comp.currentBonus,comp.currentAttachment],[to,comp.name,comp.nextDamage,comp.nextBonus,comp.nextAttachment]]){
+  const endpoint=el('div',null,'loadout-value');
+  endpoint.append(el('small',label),el('strong',count(hits)),el('span',name),el('small','+'+pct(bonus)));
+  if(attachment)endpoint.append(el('span','+'+pct(attachment.amount)+' '+attachmentName(attachment.stat,locale),'loadout-attachment'));
+  endpoints.append(endpoint);
+ }
+ compare.append(endpoints);
+ if(comp.attachmentStats?.length){
+  const stats=el('dl',null,'loadout-stat-ledger');
+  for(const {stat,before,after} of comp.attachmentStats){
+   const row=el('div',null,'loadout-stat-row'),value=el('dd');
+   const format=new Intl.NumberFormat(locale,{maximumFractionDigits:stat==='hp'?0:2});
+   const unit=stat==='speed'?' / '+({tr:'sn',en:'s',de:'s',es:'s'}[locale]||'s'):'';
+   const from=el('span',format.format(before)+unit),to=el('strong',format.format(after)+unit);
+   from.dataset.statValue='before';to.dataset.statValue='after';
+   row.dataset.loadoutStat=stat;
+   value.append(from,el('span',' → '),to);
+   row.append(el('dt',attachmentName(stat,locale)),value);stats.append(row);
+  }
+  compare.append(stats);
+ }
+ if(!compact)compare.append(el('p',loadoutWords(locale)[6],'loadout-note'));
+ return compare;
+}
+function showResults(results,kind,priorOwned,cost){
+ const skillMode=kind==='skill'||kind==='skills',group=skillMode?'skills':'equipment';
+ const catalog=C()[group]||[],known=new Map(priorOwned||[]),received=state().archive?.[group]||{};
+ const locale=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ const copy=({
+  tr:['TESLİMAT AÇILDI','Yeni','Kopya','Birleştirmeye hazır','Arşivde incele','Takmak için Arşivde incele','Yeterli kopya olduğunda Arşivde birleştir','Harcanan'],
+  en:['DELIVERY OPENED','New','Duplicate','Ready to fuse','Inspect in Archive','Inspect in Archive to equip','Fuse in Archive when you have enough copies','Spent'],
+  de:['LIEFERUNG GEÖFFNET','Neu','Kopie','Bereit zum Kombinieren','Im Archiv ansehen','Zum Ausrüsten im Archiv ansehen','Mit genug Kopien im Archiv kombinieren','Ausgegeben'],
+  es:['ENVÍO ABIERTO','Nuevo','Copia','Listo para fusionar','Ver en el archivo','Ve al archivo para equipar','Fusiona en el archivo cuando tengas suficientes copias','Gastado']
+ })[locale]||['DELIVERY OPENED','New','Duplicate','Ready to fuse','Inspect in Archive','Inspect in Archive to equip','Fuse in Archive when you have enough copies','Spent'];
+ const content=el('section',null,'meta-crate'),grid=el('div',null,'meta-result-grid');
+ const rendered=[];
+ for(const result of results){
+  const id=typeof result==='string'?result:result?.id,item=catalog.find(x=>x.id===id);
+  if(!item)continue;
+  const isNew=!known.has(id),copiesBefore=known.get(id)||0,copiesAfter=copiesBefore+(isNew?0:1);
+  known.set(id,copiesAfter);
+  rendered.push({item,isNew});
+  const c=el('article',null,'meta-result');
+  c.dataset.itemId=id;c.dataset.result=isNew?'new':'duplicate';
+  c.style.setProperty('--rarity',colors[item.rarity]||colors[0]);
+  c.style.setProperty('--reveal-delay',(rendered.length*32+75)+'ms');
+  c.append(el('span',isNew?copy[1]:'+1 '+copy[2],'meta-crate-state'),glyph(item,kind),el('strong',item.name),
+    el('p',C().rarities?.[item.rarity]?.name||''));
+  if(!isNew){
+   const emit=({
+    tr:['Kopya stoku','Birleştirmek için'],en:['Copy stock','Required to fuse'],
+    de:['Kopienbestand','Zum Kombinieren nötig'],es:['Copias guardadas','Necesarias para fusionar']
+   })[locale]||['Copy stock','Required to fuse'];
+   const maxed=received[id]?.level>=C().fusion?.maxLevel;
+   const count=el('span',n(copiesBefore)+' → '+n(copiesAfter)+(maxed?'':' / '+n(item.fuseCopies)),'meta-crate-copy-count');
+   count.dataset.copyBefore=String(copiesBefore);count.dataset.copyAfter=String(copiesAfter);
+   count.setAttribute('aria-label',emit[0]+': '+n(copiesBefore)+' → '+n(copiesAfter)+(maxed?'':'. '+emit[1]+': '+n(item.fuseCopies)));
+   c.append(count);
+  }
+  grid.append(c);
+ }
+ const newly=rendered.filter(r=>r.isNew).length;
+ const duplicates=rendered.filter(r=>!r.isNew).length;
+ const rarity=Math.max(0,...rendered.map(r=>r.item.rarity));
+ content.style.setProperty('--crate-signal',colors[rarity]||colors[0]);
+ const ledger=el('div',null,'meta-crate-ledger'),
+  tally=el('p',[newly+' '+copy[1],duplicates+' '+copy[2]].join(' · '),'meta-crate-tally');
+ ledger.append(stationSprite('acik-sandik','meta-crate-emblem',()=>itemArt('crate','#e5a561')),tally);
+ if(Number.isSafeInteger(cost)&&cost>=0)ledger.append(el('p',copy[7]+': '+cost.toLocaleString(locale)+' '+t('kristal'),'meta-crate-spend'));
+ content.append(ledger,grid);
+ if(!rendered.length)grid.append(el('p',t('claimed')));
+ const fuse=rendered.find(r=>!r.isNew&&received[r.item.id]?.copies>=r.item.fuseCopies&&received[r.item.id]?.level<C().fusion?.maxLevel);
+ const found=fuse||rendered.find(r=>r.isNew)||rendered[0];
+ const preview=!skillMode?rendered.map(r=>R().compareWeapon?.(r.item.id))
+   .filter(r=>r&&r.id!==r.active).sort((a,b)=>b.delta-a.delta)[0]:null;
+ if(found){
+  const fitNow=({tr:'Aşağıdaki Tak düğmesiyle hemen kuşanabilirsin.',en:'Use Equip below to fit it now.',de:'Mit Ausrüsten gleich einbauen.',es:'Usa Equipar para colocarlo ahora.'})[locale]||'Use Equip below to fit it now.';
+  const hint=fuse?copy[3]:found.isNew?(preview?.id===found.item.id&&preview.delta>1e-10?fitNow:copy[5]):copy[6];
+  const rec=received[found.item.id];
+  const maxed=!found.isNew&&!fuse&&rec?.level>=C().fusion?.maxLevel;
+  const stat=!found.isNew&&!maxed?' · '+(rec?.copies||0)+'/'+found.item.fuseCopies:'';
+  const step=el('p',found.item.name+stat+' · '+(maxed?copy[4]:hint),'meta-crate-next');
+  content.append(step);
+ }
+ if(preview)content.append(weaponPreview(preview,locale,true));
+ const actions=[];
+ if(!motionReduced())actions.push(button(t('skip'),(event)=>{
+  content.classList.add('meta-skip');
+  const next=event.currentTarget.nextElementSibling;event.currentTarget.hidden=true;next?.focus();
+ }));
+ if(found)actions.push(button(copy[4],()=>{
+  closeOverlay();view='archive';type=group;selected=found.item.id;if(group==='equipment')archiveFilter='all';
+  refresh();body.querySelector('.meta-archive-intro h3')?.focus({preventScroll:true});
+ },'meta-primary'));
+ if(preview?.delta>1e-10){
+  actions.push(button(loadoutWords(locale)[4]+' · '+preview.name,()=>{
+   const result=action('equip',{type:'equipment',id:preview.id});
+   if(result?.ok){closeOverlay();view='archive';type='equipment';selected=preview.id;archiveFilter='all';refresh();}
+  },'meta-primary meta-apply-loot'));
+ }
+ actions.push(button(t('done'),closeOverlay,found?'':'meta-primary'));
+ popup(copy[0],content,actions);
+ window.TowerCommandSounds?.play('crate',{rare:rarity>=4});
+}
+function footerAction(label,fn,primary=false){footer.append(button(label,fn,primary?'meta-primary':''));}
+function refresh(){motionReduced();if(!dialog?.open)return;dialog.classList.toggle('meta-daily-supply',view==='streak'||view==='field'||view==='camp');const m=state(),curr=m.currencies||{};wallet.replaceChildren(...['kredi','kristal','parca'].map(k=>el('span',n(curr[k])+' '+t(k))));title.textContent=view==='camp'?campCopy().title:view==='field'&&window.FieldSurvey?FieldSurvey.labels(getGameLanguage()).name:t(view);nav.replaceChildren();body.replaceChildren();footer.replaceChildren();body.className='meta-body';body.onclick=null;footer.hidden=false;const entries=view==='archive'?['menu','equipment','skills','companion','relic','trait']:['menu','archive','supply','season','return','event','notice'];entries.forEach(key=>{const companionLabel={tr:'Yoldaşlar',en:'Companions',de:'Begleiter',es:'Compañeros'};const b=button(key==='companion'?companionLabel[getGameLanguage()]||companionLabel.tr:t(key),()=>{if(key==='companion'){R().route('companions');return;}if(['relic','trait'].includes(key)){notify(t('noSignal'));return;}if(view==='archive'&&['equipment','skills'].includes(key)){type=key;selected=null;refresh();}else open(key);});b.dataset.route=key;b.setAttribute('aria-pressed',String(view==='archive'?type===key:view===key));b.prepend(navIcon(key));nav.append(b);});if(view==='archive')renderArchive(m);else if(view==='supply')renderSupply(m);else if(view==='camp')renderAfkCamp(m);else if(view==='streak')renderStreak(m);else if(view==='field')renderField();else if(view==='season')renderSeason(m);else if(view==='return')renderReturn(m);else if(view==='notice')renderNotices();else if(view==='event')renderEvent();else renderMenu();if(!footer.childElementCount)footer.hidden=true;}
+function acquisitionWords(){
+ const lang=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ const [title,stock,price,earn,daily,waves,duels,note,supply,returnLabel]=({
+  tr:['Sinyal kristali','Kasanda','Tek sandık','Nasıl kazanırım?','Günlük giriş','Geçilen her dalga','İlk 5. ve 10. dalga boss zaferi (birer kez)','Sandıklar sinyal kristaliyle açılır. Savaş kristali, yoldaşları açmak ve yükseltmek içindir.','Giriş ikmalini gör','Savaşa dön'],
+  en:['Signal crystals','In wallet','Single crate','Where do I earn them?','Daily check-in','Each cleared wave','First wins against the wave 5 and 10 bosses (once each)','Crates use signal crystals. Battle crystals unlock and upgrade companions.','See daily supply','Back to battle'],
+  de:['Signalkristalle','Im Vorrat','Einzelkiste','Wie verdiene ich sie?','Tägliche Anmeldung','Jede geschaffte Welle','Erste Siege gegen Bosse in Welle 5 und 10 (je einmal)','Kisten kosten Signalkristalle. Gefechtskristalle schalten Begleiter frei und verbessern sie.','Zum Tagesvorrat','Zur Schlacht'],
+  es:['Cristales de señal','En tu saldo','Una caja','¿Cómo se consiguen?','Entrada diaria','Cada oleada superada','Primeras victorias ante los jefes de las oleadas 5 y 10 (una vez cada uno)','Las cajas usan cristales de señal. Los cristales de combate desbloquean y mejoran compañeros.','Ver suministro diario','Volver al combate']
+ })[lang]||['Signal crystals','In wallet','Single crate','Where do I earn them?','Daily check-in','Each cleared wave','First wins against wave 5 and 10 bosses','Battle crystals upgrade companions.','See daily supply','Back to battle'];
+ return {title,stock,price,earn,daily,waves,duels,note,supply,returnLabel};
+}
+function showCrystalSources(){
+ const c=acquisitionWords(), cfg=C();
+ const panel=el('div',null,'archive-crystal-sources');
+ const list=el('ul');
+ for(const [key,value] of [[c.daily,'+'+n(cfg.daily.kristal)],[c.waves,'+'+n(cfg.waveRewards.kristal)],[c.duels,'+'+n(cfg.firstDuelSignal[5])+' / +'+n(cfg.firstDuelSignal[10])]]){
+  const row=el('li');row.append(el('span',key),el('b',value));list.append(row);
+ }
+ panel.append(list,el('p',c.note));
+ popup(c.title,panel,[button(c.supply,()=>closeForRoute(()=>open('streak'))),button(c.returnLabel,()=>R().route('battle'),'meta-primary')]);
+}
+const archiveCopy={
+ tr:{damage:'Hasar', owned:'Sahipken', equip:'Takınca ek', total:'Tüm eşyalardan', lockedPreview:'1. seviye önizleme', roles:{
+  ark:['Zincir Hasarı','En fazla 3 düşmana hasar verir.'],slow:['Yavaşlatma','Düşmanları normal hızlarının %35’ine indirir.'],shield:['Kalkan','Kule canının %15’i kadar hasar emer.'],emp:['Durdurma','Düşmanları durdurur ve saldırılarını keser.'],overload:['Hızlı Atış','Kule iki kat hızlı ateş eder.'],signal:['Altın','Kule hasarına ve protokol seviyesine göre savaş altını verir.']}},
+ en:{damage:'Damage', owned:'When owned', equip:'Extra equipped', total:'From all items', lockedPreview:'Level 1 preview', roles:{
+  ark:['Chain Damage','Damages up to 3 enemies.'],slow:['Slow','Limits enemies to 35% of their normal speed.'],shield:['Shield','Absorbs damage up to 15% of the tower’s max health.'],emp:['Shutdown','Stops enemies and interrupts their attacks.'],overload:['Rapid Fire','The tower fires twice as fast.'],signal:['Gold','Grants battle gold based on tower damage and protocol level.']}},
+ de:{damage:'Schaden', owned:'Im Besitz', equip:'Zusätzlich aktiv', total:'Alle Gegenstände', lockedPreview:'Vorschau: Stufe 1', roles:{
+  ark:['Kettenschaden','Trifft bis zu 3 Gegner.'],slow:['Bremse','Senkt das Gegnertempo auf 35 %.'],shield:['Schild','Absorbiert Schaden bis zu 15 % der maximalen Turmgesundheit.'],emp:['Stillstand','Stoppt Gegner und unterbricht ihre Angriffe.'],overload:['Schnellfeuer','Der Turm feuert doppelt so schnell.'],signal:['Gold','Gewährt Kampfgold abhängig von Turmschaden und Protokollstufe.']}},
+ es:{damage:'Daño', owned:'Al poseer', equip:'Extra equipado', total:'De todos los objetos', lockedPreview:'Vista previa: nivel 1', roles:{
+  ark:['Daño en cadena','Daña hasta a 3 enemigos.'],slow:['Ralentizar','Reduce la velocidad enemiga al 35 % de la habitual.'],shield:['Escudo','Absorbe daño hasta el 15 % de la salud máxima de la torre.'],emp:['Bloqueo','Detiene a los enemigos e interrumpe sus ataques.'],overload:['Fuego rápido','La torre dispara el doble de rápido.'],signal:['Oro','Da oro de combate según el daño de la torre y el nivel del protocolo.']}}
+};
+function starterProtocolPicker(m,locale) {
+ const options=window.MetaModel?.starterOptions(m,legacy().cleared)||[];
+ if(!options.length)return null;
+ const [title,bodyText,choose]=({
+  tr:['Titan ganimeti · Bir protokol seç','Tek seferlik, kristal harcamaz. Seçtiğini bir yuvaya kendin takarsın.','Aç'],
+  en:['Titan salvage · Choose a protocol','One-time, no crystal cost. You can equip your pick in a skill slot.','Unlock'],
+  de:['Titan-Beute · Wähle ein Protokoll','Einmalig, ohne Kristalle. Du rüstest deine Wahl selbst in einem Slot aus.','Freischalten'],
+  es:['Botín del titán · Elige un protocolo','Una vez, sin gastar cristales. Equipa tu elección en una ranura.','Desbloquear']
+ })[locale]||['Titan salvage · Choose a protocol','One-time, no crystal cost. Equip your pick in a skill slot.','Unlock'];
+ const box=el('section',null,'archive-starter-picker');
+ box.append(el('h3',title),el('p',bodyText));
+ const roles=(archiveCopy[locale]||archiveCopy.tr).roles;
+ const choices=el('div',null,'archive-starter-choices');
+ for(const id of options){
+  const item=C().skills.find(row=>row.id===id);
+  if(!item)continue;
+  const option=button('',()=>{
+   const result=action('starterProtocol',{id});
+   if(!result?.ok)return;
+   selected=id;refresh();
+   body.querySelector('.meta-archive-intro h3')?.focus({preventScroll:true});
+  });
+  option.dataset.starterSkill=id;
+  option.append(itemArt(id,colors[item.rarity],'archive-starter-art'),el('span',roles[id][0]),el('small',choose));
+  option.setAttribute('aria-label',choose+' · '+roles[id][0]+' · '+roles[id][1]);
+  choices.append(option);
+ }
+ box.append(choices);return box;
+}
+// Decision card for equipment only. The crate comparison and skill dossier
+// retain their own layouts; all values come from the existing live forecast.
+function foundryWords(locale){
+ const all={
+  tr:['Takınca ne değişir?','Şu an takılı','Bonus ayrıntıları','Birleştirme kopyaları','Vuruş hasarı','sn','Maks. seviye'],
+  en:['Tower after equipping','Currently equipped','Bonus details','Copies to fuse','Damage per hit','s','Max level'],
+  de:['Turm nach dem Ausrüsten','Aktiv ausgerüstet','Bonusdetails','Kopien zum Kombinieren','Schaden pro Treffer','s','Maximalstufe'],
+  es:['Torre al equipar','Equipado ahora','Detalles del bono','Copias para fusionar','Daño por golpe','s','Nivel máximo']
+ };
+ return all[locale]||all.en;
+}
+function foundryDecision(comp,mainStat,locale,equipped){
+ if(!comp)return null;
+ const w=foundryWords(locale),view=el('section',null,'meta-gear-decision');
+ view.append(el('h4',equipped?w[1]:w[0]));
+ const damage={id:'damage',label:w[4],before:comp.currentDamage,after:comp.nextDamage};
+ const values=[damage,...(comp.attachmentStats||[]).map(r=>({
+  id:r.stat,label:attachmentName(r.stat,locale),before:r.before,after:r.after
+ }))];
+ values.sort((a,b)=>Number(b.id===mainStat)-Number(a.id===mainStat));
+ const rows=el('dl');
+ for(const item of values){
+  if(!Number.isFinite(item.before)||!Number.isFinite(item.after))continue;
+  if(equipped&&item.id!==mainStat)continue;
+  const fmt=new Intl.NumberFormat(locale,{maximumFractionDigits:item.id==='speed'||item.id==='range'?2:0});
+  const unit=item.id==='speed'?' / '+w[5]:'';
+  const before=fmt.format(item.before)+unit,after=fmt.format(item.after)+unit;
+  if(item.id!==mainStat&&before===after)continue;
+  const row=el('div'),value=el('dd');row.dataset.gearMetric=item.id;
+  row.dataset.change=item.after<item.before?'down':item.after>item.before?'up':'same';
+  if(!equipped&&before!==after)value.append(el('span',before),el('span',' → '));
+  value.append(el('strong',after));
+  row.append(el('dt',item.label),value);rows.append(row);
+ }
+ if(!rows.childElementCount)return null;
+ view.append(rows);return view;
+}
+function renderArchive(m){
+ body.classList.add('meta-archive');
+ const a=m.archive||{},catalog=C()[type]||[],owned=a[type]||{},skillMode=type==='skills';
+ const language=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ const copy=archiveCopy[language]||archiveCopy.tr;
+ const percent=value=>new Intl.NumberFormat(language,{style:'percent',maximumFractionDigits:2}).format(value);
+ const sec=value=>n(value)+' s';
+ const multiplier=value=>new Intl.NumberFormat(language,{maximumFractionDigits:2}).format(value);
+ const role=item=>skillMode?(copy.roles[item.id]||[item.name,'']):[item.attachment?attachmentName(item.attachment.stat,language):copy.damage,''];
+ const quickValue=(item,level)=>skillMode?(item.duration?sec(item.duration):(item.id==='ark'?'×'+multiplier(item.power*level):'+'+copy.roles.signal[0])):'+'+percent(window.MetaModel?.weaponAttachment(m,item.id,level)?.amount??window.MetaModel.equippedItemDamage(item,level));
+ const detail=el('section',null,'meta-detail'),collection=el('section',null,'meta-collection');
+ detail.setAttribute('aria-label',t('choose'));collection.setAttribute('aria-label',t(type));
+ if(!skillMode){detail.dataset.foundryDetail='';body.classList.add('meta-equipment-archive');}
+ const source=acquisitionWords(), walletBalance=m.currencies?.kristal||0;
+ const cost=C().summon?.[skillMode?'skill':type]?.one||0;
+ const earn=el('section',null,'archive-earn');
+ earn.setAttribute('aria-label',source.title);
+ const tally=el('div',null,'archive-earn-summary');tally.append(stationSprite('kapali-sandik','archive-earn-crate',()=>itemArt('crate','#e5a561')));
+ const amounts=el('div');amounts.append(el('strong',source.title),el('p',source.stock+' '+n(walletBalance)+' · '+source.price+' '+n(cost)));tally.append(amounts);
+ earn.append(tally,button(source.earn,showCrystalSources,'archive-earn-help'));
+ collection.append(earn);
+ const starter=skillMode?starterProtocolPicker(m,language):null;
+ if(starter)collection.append(starter);
+ const [allFilter,ownedFilter,emptyOwned,filterLabel]=({
+  tr:['Tümü','Sahip olduklarım','Henüz Arşiv eşyan yok.','Eşya filtresi'],en:['All','Owned','No Archive equipment owned yet.','Equipment filter'],
+  de:['Alle','Im Besitz','Noch keine Archivausrüstung.','Ausrüstungsfilter'],es:['Todo','En propiedad','Aún no tienes equipo de Archivo.','Filtro de equipo']
+ })[language]||['All','Owned','No Archive equipment owned yet.','Equipment filter'];
+ const filtered=skillMode||archiveFilter==='all'?catalog:catalog.filter(i=>archiveFilter==='owned'?owned[i.id]?.level>0:(i.attachment?.stat||'damage')===archiveFilter);
+ if(!skillMode){
+  const filters=el('div',null,'meta-archive-filters');filters.setAttribute('role','group');filters.setAttribute('aria-label',filterLabel);
+  const count=catalog.filter(i=>owned[i.id]?.level>0).length;
+  const options=[['all',allFilter+' · '+catalog.length],['owned',ownedFilter+' · '+count],
+   ['damage',copy.damage],...['range','speed','hp'].map(stat=>[stat,attachmentName(stat,language)])];
+  for(const [key,label] of options){
+   const control=button(label,()=>{
+    archiveFilter=key;refresh();
+    body.querySelector('[data-archive-filter="'+key+'"]')?.focus({preventScroll:true});
+   });
+   control.dataset.archiveFilter=key;control.setAttribute('aria-pressed',String(archiveFilter===key));filters.append(control);
+  }
+  collection.append(filters);
+  if(!filtered.length)collection.append(el('p',emptyOwned,'meta-archive-description'));
+ }
+ const selectedItem=filtered.find(i=>i.id===selected)||filtered[0];selected=selectedItem?.id;
+ for(const rarity of C().rarities||[]){
+  const items=filtered.filter(i=>i.rarity===rarity.id);if(!items.length)continue;
+  const heading=el('h3',t('class')+' '+(rarity.id+1)+' · '+rarity.name+' '+ '◆'.repeat(rarity.id+1),'meta-rarity-heading');
+  const grid=el('div',null,'meta-grid');
+  for(const item of items){
+   const rec=owned[item.id],has=rec?.level>0,equipped=skillMode?a.skillSlots?.includes(item.id):a.equippedWeapon===item.id;
+   const name=role(item)[0],status=has?t('level')+' '+rec.level:t('locked');
+   const b=button('',()=>{
+    const position=collection.scrollTop;
+    selected=item.id;if(has&&!rec.seen)action('seen',{type,id:item.id});else refresh();
+    if(matchMedia('(max-width: 540px)').matches){
+     body.scrollTop=0;body.querySelector('.meta-archive-intro h3')?.focus({preventScroll:true});
+    }else{
+     body.querySelector('.meta-collection').scrollTop=position;
+     body.querySelector('[data-item-id="'+item.id+'"]')?.focus({preventScroll:true});
+    }
+   },'meta-item');
+   b.dataset.owned=String(has);b.dataset.equipped=String(!!equipped);b.dataset.itemId=item.id;
+   b.setAttribute('aria-pressed',String(selected===item.id));b.style.setProperty('--rarity',colors[item.rarity]);
+   b.setAttribute('aria-label',item.name+' · '+name+' · '+status);b.title=item.name+' · '+status;
+   const appearance=glyph(item,type);
+   const heading=el('span',item.name,'meta-item-name');
+   const identity=el('span',null,'meta-item-identity');identity.append(heading,el('span',name,'meta-item-role'));
+   if(skillMode)identity.append(el('strong',quickValue(item,has?rec.level:1),'meta-item-effect'));
+   const record=el('span',null,'meta-item-record');record.append(el('span',status,'meta-item-level'));
+   if(skillMode)record.append(el('small',(rec?.copies||0)+'/'+item.fuseCopies,'meta-item-count'));
+   b.append(appearance,identity,record);
+   if(skillMode)progress(b,rec?.copies||0,item.fuseCopies,item.name);
+   if(equipped)b.append(badge(t('equipped')));else if(has&&!rec.seen)b.append(badge(t('newRecord')));else if(has&&rec.copies>=item.fuseCopies)b.append(badge(t('ready')));
+   grid.append(b);
+  }
+  collection.append(heading,grid);
+ }
+ if(selectedItem){
+  const item=selectedItem,rec=owned[item.id],has=rec?.level>0,rarity=C().rarities?.[item.rarity];
+  const equipped=skillMode?a.skillSlots?.[slot]===item.id:a.equippedWeapon===item.id;
+  const treatment=el('div',null,'meta-archive-treatment'),intro=el('div',null,'meta-archive-intro');
+  const heading=el('h3',item.name);heading.tabIndex=-1;
+  intro.append(el('span',role(item)[0],'meta-archive-role'),heading);
+  if(skillMode)intro.append(el('p',(rarity?.name||'')+' '+ '◆'.repeat((item.rarity||0)+1)));
+  else intro.append(el('p',[rarity?.name,has?t('level')+' '+rec.level:t('locked')].filter(Boolean).join(' · ')));
+  treatment.append(glyph(item,type),intro);detail.append(treatment);
+  const values=el('dl',null,'meta-archive-values');
+  const row=(label,value)=>{const group=el('div');group.append(el('dt',label),el('dd',value));values.append(group);};
+  const actions=el('div',null,'meta-detail-actions');
+  const equipButton=button(equipped?t('remove'):t('equip'),()=>action('equip',{type,id:equipped?null:item.id,slot}));
+  const fuseButton=button(t('fuse'),()=>action('fuse',{type,id:item.id}));
+  equipButton.disabled=!has||Boolean(skillMode&&(m.offline?.cleared||legacy().cleared||0)<(C().skillUnlockSectors||[])[slot]&&!equipped);
+  fuseButton.disabled=!has||(rec?.copies||0)<item.fuseCopies||rec.level>=C().fusion.maxLevel;
+  actions.append(equipButton,fuseButton);
+  if(!skillMode){
+   const w=foundryWords(language),level=has?rec.level:1,stat=item.attachment?.stat||'damage';
+   const equippedDamage=window.MetaModel.equippedItemDamage(item,level);
+   const attachment=window.MetaModel.weaponAttachment(m,item.id,level);
+   const forecast=has?foundryDecision(R().compareWeapon?.(item.id),stat,language,equipped):null;
+   if(forecast)detail.append(forecast);
+   else if(!has){
+    const preview=el('section',null,'meta-gear-decision meta-gear-preview');
+    preview.append(el('h4',copy.lockedPreview),el('strong','+'+percent(attachment?.amount??equippedDamage)+' '+role(item)[0]));
+    detail.append(preview);
+   }
+   if(has){
+    const copies=el('div',null,'meta-gear-fusion'),line=el('p');
+    line.append(el('span',rec.level>=C().fusion.maxLevel?w[6]:w[3]),el('strong',(rec.copies||0)+' / '+item.fuseCopies));
+    copies.append(line);progress(copies,rec.copies||0,item.fuseCopies,item.name);
+    detail.append(actions,copies);
+   }
+   const extra=el('details',null,'meta-gear-extra');
+   row(copy.owned,'+'+percent(item.bonus*level));
+   row(copy.equip+' · '+copy.damage,'+'+percent(equippedDamage));
+   if(attachment)row(copy.equip+' · '+attachmentName(attachment.stat,language),'+'+percent(attachment.amount));
+   row(copy.total,'+'+percent(catalog.reduce((sum,i)=>sum+i.bonus*(owned[i.id]?.level||0),0)));
+   extra.append(el('summary',w[2]),values);
+   if(has)extra.append(el('p',item.fuseCopies+' '+t('fusionNote'),'meta-note'));
+   detail.append(extra);
+  }else{
+   detail.append(el('p',role(item)[1],'meta-archive-description'));
+   if(item.duration)row(role(item)[0],sec(item.duration));
+   row(t('cooldown'),sec(item.cooldown));
+   detail.append(values,el('p',has?t('level')+' '+rec.level+' · '+t('copies')+' '+(rec.copies||0)+'/'+item.fuseCopies:t('empty')));
+   progress(detail,rec?.copies||0,item.fuseCopies,item.name);
+   const slots=el('div',null,'meta-slot-grid');slots.setAttribute('aria-label',t('slots'));
+   (C().skillUnlockSectors||[]).forEach((unlock,index)=>{
+    const id=a.skillSlots?.[index],skill=C().skills?.find(s=>s.id===id),isLocked=(m.offline?.cleared||legacy().cleared||0)<unlock;
+    const b=button((index+1)+'. '+(isLocked?t('sector')+' '+unlock:skill?.name||t('emptySlot')),()=>{slot=index;if(isLocked)notify(t('sector')+' '+unlock+' · '+t('locked'));refresh();});
+    b.setAttribute('aria-pressed',String(slot===index));slots.append(b);
+   });
+   detail.append(slots,actions,el('p',item.fuseCopies+' '+t('fusionNote'),'meta-note'));
+  }
+ }
+ body.append(detail,collection);
+ const prices=C().summon?.[skillMode?'skill':type]||{};
+ const [crateOne,crateTen]=({tr:['Sandık aç','10 sandık aç'],en:['Open crate','Open 10 crates'],
+  de:['Kiste öffnen','10 Kisten öffnen'],es:['Abrir caja','Abrir 10 cajas']})[language]||['Open crate','Open 10 crates'];
+ footerAction((skillMode?t('summonOne'):crateOne)+' · '+n(prices.one),()=>action('summon',{type,count:1}),true);
+ footerAction((skillMode?t('summonTen'):crateTen)+' · '+n(prices.ten),()=>action('summon',{type,count:10}));
+ footerAction(t('fuseAll'),()=>action('fuse',{type,id:null}));footerAction(t('probability'),probabilities);
+}
+const afkLabels={
+ tr:{title:'AFK Kampı',name:'Çevrimdışı ikmal',resume:'Savaşa dön',menu:'Ana menüye dön',
+ paused:'Savaş durdu. Döndüğünde aynı dalgadan devam edersin.',
+ standby:'Kampı açık bırakman gerekmiyor.',
+ note:'Sekmeden ayrılınca veya oyunu kapatınca ikmal başlar. Dalga, altın veya kristal kazanılmaz.',
+ rate:'Parça / saat',available:'Toplanabilir parça',limit:'Bir ayrılışta en fazla',hour:'sa.',wave:'Dalga',
+ first:'İlk sektörü tamamla; sonraki tam saatlerde ikmal birikir.',ready:'İkmal depoda. Toplamadan da oyuna dönebilirsin.',
+ empty:'Henüz ikmal yok. Yalnızca tam saatler sayılır.',claim:'Parçaları topla',collected:'Depoya eklendi',supply:'AFK Kampını aç'},
+ en:{title:'AFK Camp',name:'Offline supply',resume:'Return to battle',menu:'Return to main menu',
+ paused:'Battle is paused. You will continue from the same wave.',
+ standby:'You can safely close this screen.',
+ note:'Supply accumulates while the tab is hidden or the game is closed. No wave progress, gold or crystals.',
+ rate:'Parts / hour',available:'Parts ready to collect',limit:'Maximum per absence',hour:'hr',wave:'Wave',
+ first:'Clear your first sector to earn supply for each full hour away.',ready:'Supply is ready. You can return to battle without collecting it.',
+ empty:'No supply yet. Only full hours away count.',claim:'Collect parts',collected:'Added to storage',supply:'Open AFK Camp'},
+ de:{title:'AFK-Lager',name:'Offline-Vorräte',resume:'Zurück in den Kampf',menu:'Zum Hauptmenü',
+ paused:'Der Kampf pausiert. Du setzt dieselbe Welle fort.',
+ standby:'Du kannst dieses Fenster schließen.',
+ note:'Vorräte sammeln sich im Hintergrund oder bei geschlossenem Spiel. Keine Wellen, kein Gold und keine Kristalle.',
+ rate:'Teile / Stunde',available:'Teile zum Abholen',limit:'Höchstens pro Abwesenheit',hour:'Std.',wave:'Welle',
+ first:'Schließe den ersten Sektor ab. Jede volle Stunde Abwesenheit zählt.',ready:'Vorräte sind bereit. Du kannst sie später abholen.',
+ empty:'Noch keine Vorräte. Nur volle Stunden zählen.',claim:'Teile abholen',collected:'Eingelagert',supply:'AFK-Lager öffnen'},
+ es:{title:'Campamento AFK',name:'Suministros sin conexión',resume:'Volver al combate',menu:'Volver al menú',
+ paused:'El combate está en pausa. Continuarás en la misma oleada.',
+ standby:'Puedes cerrar esta pantalla.',
+ note:'Los suministros se acumulan con la pestaña oculta o el juego cerrado. No avanzan oleadas ni dan oro o cristales.',
+ rate:'Piezas / hora',available:'Piezas disponibles',limit:'Máximo por ausencia',hour:'h',wave:'Oleada',
+ first:'Completa el primer sector para ganar suministros por cada hora completa fuera.',ready:'Hay suministros. Puedes volver sin recogerlos.',
+ empty:'Aún no hay suministros. Solo cuentan las horas completas.',claim:'Recoger piezas',collected:'Guardadas en el almacén',supply:'Abrir campamento AFK'}
+};
+function campCopy(){
+ const lang=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ return afkLabels[lang]||afkLabels.tr;
+}
+function renderAfkCamp(m){
+ body.classList.add('meta-afk-camp');
+ const copy=campCopy(),cfg=C().offline||{},pending=m.offline?.pending||0;
+ const rate=Math.min(cfg.maxCleared||30,m.offline?.cleared||0);
+ const inBattle=document.getElementById('mode-main-menu')?.classList.contains('menu-hidden')&&typeof game!=='undefined';
+ const transmission=el('section',null,'afk-camp-transmission'),info=el('div',null,'afk-camp-info');
+ const art=stationSprite('enkaz-yoldasi','afk-camp-beacon afk-scout',()=>itemArt('shield','#79c4ba'));
+ info.append(el('span',inBattle?copy.wave+' '+n(game.wave):copy.title,'afk-camp-signal'),
+   el('h3',copy.name),el('p',inBattle?copy.paused:copy.standby));
+ transmission.append(info,art);
+ const readout=el('dl',null,'afk-camp-readout');
+ for(const [key,label,value] of [['pending',copy.available,n(pending)],['rate',copy.rate,n(rate)],['limit',copy.limit,n(cfg.maxHours||12)+' '+copy.hour]]){
+  const item=el('div');
+  const output=el('dd',value);output.dataset.afkValue=key;
+  item.append(el('dt',label),output);readout.append(item);
+ }
+ const note=el('div',null,'afk-camp-note');
+ note.append(el('p',copy.note),el('p',lastCampClaim?copy.collected+': +'+n(lastCampClaim)+' '+t('parca'):pending?copy.ready:rate?copy.empty:copy.first,'afk-camp-state'));
+ const status=note.lastElementChild;status.setAttribute('role','status');
+ body.append(transmission,readout,note);
+ const claim=button(copy.claim+' · '+n(pending),()=>{
+  const result=action('offline');
+  if(result?.ok){lastCampClaim=result.reward;refresh();footer.querySelector('[data-afk-return]')?.focus({preventScroll:true});}
+ },pending?'meta-primary':'');
+ claim.dataset.afkClaim='';claim.disabled=pending<=0;
+ const back=button(inBattle?copy.resume:copy.menu,close,pending?'':'meta-primary');
+ back.dataset.afkReturn='';
+ footer.append(claim);
+ if(inBattle&&lastCampClaim&&Object.values(legacy().owned||{}).some(level=>level>0)){
+  const spend={tr:'Parçaları kullan',en:'Spend parts',de:'Teile einsetzen',es:'Usar piezas'};
+  footer.append(button(spend[getGameLanguage()]||spend.tr,()=>R().route('gear')));
+ }
+ footer.append(back);
+}
+function renderSupply(m){
+ body.classList.add('meta-cards');
+ const pending=m.offline?.pending||0;
+ const c=card(body,t('offlineTitle'),n(pending)+' '+t('parca'));
+ c.append(el('p',t('offlineNote')));
+ progress(c,pending,C().offline?.maxPending||360,t('offlineTitle'));
+ const camp=button(campCopy().supply,()=>open('camp'));camp.dataset.openAfkCamp='';c.append(camp);
+ const hasGear=Object.values(legacy().owned||{}).some(level=>level>0);
+ const lang=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ const [heading,equipped,fresh,gearLabel,towerLabel,bossLabel]=({
+  tr:['Sıradaki hamle','Topladığın parçalarla ekipmanını geliştir, sonra akına dön.','Kuleyi güçlendir veya Boss Akını’nda ilk ekipmanını kazan.','Ekipmanı geliştir','Kuleyi yükselt','Boss Akını'],
+  en:['Next move','Spend your collected parts on equipment, then return to the raid.','Upgrade your tower or win your first piece of gear in Boss Rush.','Upgrade equipment','Upgrade tower','Boss Rush'],
+  de:['Nächster Zug','Verbessere deine Ausrüstung mit den gesammelten Teilen und kehre zum Angriff zurück.','Verbessere deinen Turm oder gewinne deine erste Ausrüstung im Boss-Angriff.','Ausrüstung verbessern','Turm verbessern','Boss-Angriff'],
+  es:['Siguiente paso','Mejora tu equipo con las piezas recogidas y vuelve al asalto.','Mejora tu torre o consigue tu primer equipo en el asalto de jefes.','Mejorar equipo','Mejorar torre','Asalto de jefes']
+ })[lang]||['Next move','Spend your collected parts on equipment, then return to the raid.','Upgrade your tower or win your first piece of gear in Boss Rush.','Upgrade equipment','Upgrade tower','Boss Rush'];
+ const next=card(body,heading,hasGear?equipped:fresh);
+ next.dataset.supplyNext='';
+ next.append(button(hasGear?gearLabel:towerLabel,()=>R().route(hasGear?'gear':'upgrade'),'meta-primary'),
+             button(bossLabel,()=>open('event')));
+ const d=card(body,t('dailyTitle'),t('dailyNote'));
+ d.append(el('p',t('dailyAuto')),el('strong',t('day')+' '+(m.streak?.day||0)),button(t('streak'),()=>open('streak')));
+ const claim=button(t('offlineClaim')+' · '+n(pending)+' '+t('parca'),()=>action('offline'),'meta-primary');
+ claim.dataset.supplyClaim='';
+ claim.disabled=pending<=0;
+ footer.append(claim);
+}
+function renderStreak(m){
+ const cfg=C().daily||{},rewards=cfg.rewards||[],streak=m.streak||{};
+ const total=streak.totalDays||0,day=streak.day||0;
+ const key=window.MetaModel?.localDay?.(Date.now());
+ const received=day>0&&streak.lastClaimDay===key;
+ const celebrate=received&&celebratedDailyDay!==key&&!motionReduced();
+ if(received)celebratedDailyDay=key;
+ body.classList.add('meta-streak');
+ const lang=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ const [eyebrow,ready,pending,days,cycle]=({
+  tr:['İSTASYON İKMALİ','İkmal kasası teslim edildi','Bugünün ikmali','günlük seri','İkmal döngüsü'],
+  en:['STATION SUPPLY','Supply crate delivered','Today’s supply','day streak','Supply cycle'],
+  de:['STATIONSVERSORGUNG','Vorratskiste geliefert','Heutige Versorgung','Tage in Serie','Versorgungszyklus'],
+  es:['SUMINISTRO DE LA ESTACIÓN','Caja de suministros entregada','Suministro de hoy','días de racha','Ciclo de suministros']
+ })[lang]||['STATION SUPPLY','Supply crate delivered','Today’s supply','day streak','Supply cycle'];
+ const nextIndex=received?day-1:!day||key-streak.lastClaimDay>=cfg.resetGapDays?0:day%rewards.length;
+ const transmission=el('section',null,'streak-transmission');
+ if(celebrate)transmission.classList.add('is-new');
+ const scene=el('div',null,'streak-scene');
+ scene.setAttribute('aria-hidden','true');
+ const scout=el('img',null,'streak-piko streak-scout');
+ scout.src=window.FieldSurvey?.asset||'assets/operations/piko-supply.png';scout.alt='';scout.width=110;scout.height=110;
+ scene.append(stationSprite('gunluk-odul-rozeti','streak-crate',()=>itemArt('crate','#f6c67f')),scout);
+ const hero=el('div',null,'streak-hero');
+ const supplyLine={tr:'Kum Feneri ikmali rıhtıma ulaştırdı.',en:'Sand Lantern brought the supply to the dock.',de:'Sandlaterne hat den Vorrat zum Dock gebracht.',es:'Farol de Arena trajo los suministros al muelle.'};
+ hero.append(el('span',eyebrow,'streak-kicker'),el('h3',received?ready:pending),el('p',received?supplyLine[lang]||supplyLine.tr:t('dailyAuto')));
+ const loot=el('ul',null,'streak-loot');
+ for(const [asset,label,amount,color] of [['part','parca',rewards[nextIndex],'#dcb084'],['crystal','kristal',cfg.kristal,'#79e5ff'],['credits','kredi',cfg.kredi,'#ffd27f']]){
+  const row=el('li');row.style.setProperty('--loot-color',color);
+  row.append(itemArt(asset,color,'streak-loot-art'),el('strong','+'+n(amount||0)),el('span',t(label)));
+  loot.append(row);
+ }
+ transmission.append(hero,scene,loot);body.append(transmission);
+ const schedule=el('section',null,'streak-schedule');
+ schedule.setAttribute('aria-label',cycle);
+ const header=el('div',null,'streak-schedule-header');
+ header.append(el('strong',total+' '+days,'streak-counter'));
+ if([3,7,14,30].includes(total))header.append(el('span',t('milestone'),'streak-milestone'));
+ const rail=el('ol',null,'streak-rail');
+ rewards.forEach((count,index)=>{
+  const tile=el('li',null,'streak-day');
+  tile.dataset.state=index===nextIndex?'current':index<nextIndex?'past':'next';
+  if(index===nextIndex)tile.setAttribute('aria-current','step');
+  const dayLabel=t('day')+' '+(index+1);
+  tile.append(el('span',received&&index===nextIndex?'✓ '+dayLabel:dayLabel),el('strong',n(count)));
+  tile.setAttribute('aria-label',dayLabel+': '+n(count)+' '+t('parca')+(received&&index===nextIndex?' · '+t('claimed'):''));
+  rail.append(tile);
+ });
+ schedule.append(header,rail);body.append(schedule);
+ const freshBattle=total===1&&typeof game!=='undefined'&&game.wave===1&&
+  game.upgrades?.damage===1&&game.upgrades?.maxHp===1&&document.body.classList.contains('meta-command-active');
+ if(freshBattle){
+  const lang=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+  const help=({
+   tr:'İlk yükseltmeye bak',en:'See your first upgrade',de:'Erste Verbesserung ansehen',es:'Ver primera mejora'
+  })[lang]||'See your first upgrade';
+  footerAction(t('done'),close);
+  footerAction(help,()=>R().route('upgrade'),true);
+ }else footerAction(t('done'),close,true);
+
+}
+function renderField(){
+ const atlas=window.FieldSurvey;
+ if(!atlas||typeof game==='undefined')return;
+ const lang=getGameLanguage(), words=atlas.labels(lang), wave=game.wave;
+ const area=window.EndlessSectors?.describe(wave);
+ const contacts=typeof enemies==='undefined'?[]:enemies.filter(e=>e.hp>0);
+ const anomaly=window.TowerStationSystemsV14?.anomalyFor(wave,false);
+ const hull=typeof tower==='undefined'?1:tower.hp/Math.max(1,tower.maxHp);
+ const fog=atlas.fogBrief(wave,lang);
+ const cue=fog?'fog':atlas.assess({boss:contacts.some(e=>e.type==='boss'),hull,contacts:contacts.length,anomaly:anomaly?.id});
+ const nextBoss=window.EndlessSectors?.bossDuel(game,wave)===false&&Boolean(area?.bossWave);
+ const raid=atlas.progress?.({wave,cleared:legacy().cleared,skipCurrent:nextBoss},lang);
+ body.classList.add('field-survey');
+ const hero=el('section',null,'field-survey-scene'),info=el('div'),sprite=el('img');
+ sprite.src=atlas.asset;sprite.alt='';sprite.width=128;sprite.height=128;
+ info.append(el('span',words.role,'streak-kicker'),el('h3',window.EndlessSectors?.label(area,lang)),el('p',words.wave+' '+wave));
+ if(raid)info.append(el('span',raid.rankName,'scout-rank'));
+ hero.append(info,sprite);
+ const readout=el('section',null,'field-survey-readout');
+ readout.dataset.cue=cue;
+ const [headline,advice]=fog?[fog.title,fog.advice]:words.lines[cue];
+ readout.append(itemArt(cue==='hull'?'armor':cue==='swarm'?'multishot':cue==='boss'?'shield':'range','#efbc74','field-survey-icon'));
+ const brief=el('div');brief.append(el('span',fog?.when||words.local),el('h3',headline),el('p',advice));
+ readout.append(brief);body.append(hero,readout);
+ if(raid?.boss||raid?.next){
+  const dossier=el('section',null,'scout-dossier');
+  dossier.dataset.rank=String(raid.rank);
+  if(raid.boss){
+   const contact=el('div',null,'scout-contact');
+   contact.append(el('strong',raid.boss.name),el('span',raid.boss.label+' · '+raid.boss.distance));
+   dossier.append(contact);
+   if(raid.boss.tactical){
+    const tactics=el('details',null,'scout-tactics');
+    tactics.append(el('summary',raid.boss.tactical.title),el('p',raid.boss.tactical.advice));
+    dossier.append(tactics);
+   }
+  }
+  if(raid.next){
+   const lock=el('p',raid.next.name+' · '+raid.next.completed+'/'+raid.next.required+' · '+raid.next.text,'scout-rank-next');
+   dossier.append(lock);
+  }
+  body.append(dossier);
+ }
+ footerAction(words.back,close);
+ footerAction(cue==='fog'?words.range:words.workshop,()=>closeForRoute(()=>{
+  const upgrade=(cue==='clear'?raid?.boss?.tactical?.upgrade:null)||{boss:'maxHp',hull:'maxHp',fog:'range',ion:'attackSpeed',swarm:'attackSpeed',gravity:'damage',clear:'damage'}[cue];
+  if(document.body.classList.contains('meta-command-active'))window.MetaCommand?.inspectUpgrade(upgrade);
+  else if(typeof isDrawerOpen!=='undefined'&&typeof toggleUpgradeDrawer==='function'){
+   if(!isDrawerOpen)toggleUpgradeDrawer();
+   switchTab(UPGRADE_DEFS[upgrade].category);
+   document.getElementById('upg-btn-'+upgrade)?.scrollIntoView({block:'nearest'});
+  }
+ }),true);
+}
+const seasonWords={
+ tr:{title:'Sinyal Sezonu',tier:'Kademe',parts:'parça',premium:'Premium',free:'Ücretsiz',rewards:'Sezon ödülü',view:'Geçide git',
+  claim:'Ödülleri al',none:'Alınacak ödül yok',done:'Son kademe tamam',next:'Sonraki kademe',needed:'XP kaldı',current:'Kademe ilerlemesi',
+  unclaimed:'Alınabilir',claimed:'Alındı',tierLock:'Kademe bekliyor',passLock:'Önizleme',empty:'Bu kademede ödül yok',tasks:'Görevler',gain:'Sonsuz Modda tamamlanan her dalga',
+  earned:'ödül kademesi',carry:'Önceki geçitten kalan',noCheckout:'Premium şu anda satışta değil. Önceden açanların bu sezondaki hakkı korunur.',
+  active:'Bu sezon Premium açık',skin:'kule kostümü',skins:['Bakır Röle','Yitik Ufuk Feneri']},
+ en:{title:'Signal Season',tier:'Tier',parts:'parts',premium:'Premium',free:'Free',rewards:'Season rewards',view:'Back to pass',
+  claim:'Collect rewards',none:'Nothing to collect',done:'Final tier complete',next:'Next tier',needed:'XP to go',current:'Tier progress',
+  unclaimed:'Ready',claimed:'Collected',tierLock:'Tier not reached',passLock:'Preview',empty:'No reward at this tier',tasks:'Tasks',gain:'Each wave cleared in Endless Mode',
+  earned:'reward tiers',carry:'Carried over from the previous pass',noCheckout:'Premium is not for sale now. Existing unlocks for this season are kept.',
+  active:'Premium unlocked this season',skin:'tower skin',skins:['Copper Relay','Lost Horizon Beacon']},
+ de:{title:'Signalsaison',tier:'Stufe',parts:'Teile',premium:'Premium',free:'Gratis',rewards:'Saisonbelohnungen',view:'Zum Pass',
+  claim:'Abholen',none:'Nichts zum Abholen',done:'Letzte Stufe erreicht',next:'Nächste Stufe',needed:'XP fehlen',current:'Stufenfortschritt',
+  unclaimed:'Bereit',claimed:'Abgeholt',tierLock:'Stufe fehlt',passLock:'Vorschau',empty:'Keine Belohnung auf dieser Stufe',tasks:'Aufgaben',gain:'Jede abgeschlossene Welle im Endlosmodus',
+  earned:'Belohnungsstufen',carry:'Vom vorherigen Pass übernommen',noCheckout:'Premium wird derzeit nicht verkauft. Bestehende Freischaltungen dieser Saison bleiben erhalten.',
+  active:'Premium für diese Saison frei',skin:'Turmdesign',skins:['Kupferrelais','Leuchtfeuer des verlorenen Horizonts']},
+ es:{title:'Temporada de Señales',tier:'Nivel',parts:'piezas',premium:'Prémium',free:'Gratis',rewards:'Recompensas',view:'Volver al pase',
+  claim:'Recoger premios',none:'Nada que recoger',done:'Último nivel completado',next:'Próximo nivel',needed:'XP restantes',current:'Progreso de nivel',
+  unclaimed:'Disponible',claimed:'Recogido',tierLock:'Falta nivel',passLock:'Vista previa',empty:'Nivel sin recompensa',tasks:'Misiones',gain:'Por cada oleada completada en el modo infinito',
+  earned:'niveles con premio',carry:'Transferido del pase anterior',noCheckout:'Prémium no está a la venta. Se conservan los desbloqueos de esta temporada.',
+  active:'Prémium abierto esta temporada',skin:'aspecto de torre',skins:['Relé de cobre','Faro del Horizonte Perdido']}
+};
+const passSetWords={
+ tr:{name:['Kül Hattı','Ayaz İstasyonu','Yitik Ufuk'],kind:{theme:'Tema',tower:'Kule',companion:'Yoldaş'},equip:'Seti tak',equipped:'Set takıldı',count:'görünüm'},
+ en:{name:['Ash Line','Frost Station','Lost Horizon'],kind:{theme:'Theme',tower:'Tower',companion:'Companion'},equip:'Equip set',equipped:'Set equipped',count:'cosmetics'},
+ es:{name:['Línea de ceniza','Estación helada','Horizonte perdido'],kind:{theme:'Tema',tower:'Torre',companion:'Compañero'},equip:'Equipar conjunto',equipped:'Conjunto equipado',count:'aspectos'},
+ de:{name:['Aschelinie','Froststation','Verlorener Horizont'],kind:{theme:'Design',tower:'Turm',companion:'Begleiter'},equip:'Set anlegen',equipped:'Set angelegt',count:'Designs'}
+};
+const passRewardWords={
+ tr:{crystals:'Kristal',crate:'Ekipman sandığı',boost:'2× Altın · 5 dk',partsHint:'Parça, Sektör Ekipmanını geliştirmek için harcanır.',gear:'Sektör ekipmanı',open:'Sandık aç',start:'2× altın başlat',back:'Savaşa gir ve',active:'2× altın etkin',effect:'Düşman ve dalga ödülü altınını ikiye katlar. Süre başlatınca işler.'},
+ en:{crystals:'Crystals',crate:'Equipment crate',boost:'2× Gold · 5 min',partsHint:'Use parts to upgrade Sector Equipment.',gear:'Sector equipment',open:'Open crate',start:'Activate 2× gold',back:'Enter battle and',active:'2× gold active',effect:'Doubles gold from enemies and wave rewards. Time starts on activation.'},
+ de:{crystals:'Kristalle',crate:'Ausrüstungskiste',boost:'2× Gold · 5 Min.',partsHint:'Verwende Teile zum Aufwerten von Sektorausrüstung.',gear:'Sektorausrüstung',open:'Kiste öffnen',start:'2× Gold aktivieren',back:'Kampf starten und',active:'2× Gold aktiv',effect:'Verdoppelt Gold von Gegnern und Wellenbelohnungen. Die Zeit beginnt bei Aktivierung.'},
+ es:{crystals:'Cristales',crate:'Cofre de equipo',boost:'2× Oro · 5 min',partsHint:'Usa piezas para mejorar el equipo de sector.',gear:'Equipo de sector',open:'Abrir cofre',start:'Activar oro 2×',back:'Ir a la batalla y',active:'Oro 2× activo',effect:'Duplica el oro de enemigos y oleadas. El tiempo empieza al activarlo.'}
+};
+function passRewardText(r,words,rw,number){
+ if(!r)return '';
+ if(r.kind==='parts')return number(r.amount)+' '+words.parts;
+ if(r.kind==='crystals')return number(r.amount)+' '+rw.crystals;
+ return (r.amount>1?number(r.amount)+' × ':'')+rw[r.kind];
+}
+function passRewardBreakdown(summary,words,rw,sets,number){
+ const line=Object.entries(summary.rewards).filter(([,amount])=>amount>0).map(([kind,amount])=>passRewardText({kind,amount},words,rw,number));
+ if(summary.skins.length)line.push(number(summary.skins.length)+' '+sets.count);
+ return line.join(' + ');
+}
+const passSetStyle={ash:{index:0,accent:'#f58c73'},frost:{index:1,accent:'#8bdbd8'},horizon:{index:2,accent:'#edc478'},salt:{accent:'#f0d7b2'},gully:{accent:'#a8ab73'},zenith:{accent:'#d996a8'}};
+const passCalendarWords={
+ tr:{season:'Sezon',end:'Bitiş',days:'gün kaldı',carry:'Önceki sezonun kalan ödülleri',preview:'Önizleme · başlangıç tarihi duyurulmadı',between:'Yeni sezon henüz başlamadı',late:'Son günler'},
+ en:{season:'Season',end:'Ends',days:'days left',carry:'Rewards remaining from last season',preview:'Preview · start date not announced',between:'The new season has not started',late:'Final days'},
+ de:{season:'Saison',end:'Ende',days:'Tage verbleiben',carry:'Ausstehende Belohnungen der letzten Saison',preview:'Vorschau · Startdatum noch offen',between:'Die neue Saison hat noch nicht begonnen',late:'Letzte Tage'},
+ es:{season:'Temporada',end:'Termina',days:'días restantes',carry:'Recompensas pendientes de la última temporada',preview:'Vista previa · fecha de inicio sin anunciar',between:'La próxima temporada aún no ha comenzado',late:'Últimos días'}
+};
+function passSetName(c,sets){
+ const index=passSetStyle[c.set]?.index;
+ if(index!==undefined)return sets.name[index];
+ const theme=THEME_DEFS['pass_theme_'+c.set];
+ return theme?cosmeticName(theme):c.id;
+}
+function passCosmeticLabel(c,words){
+ const lookup=c.kind==='theme'?(typeof THEME_DEFS!=='undefined'&&THEME_DEFS):c.kind==='companion'?(typeof COMPANION_SKIN_DATABASE!=='undefined'&&COMPANION_SKIN_DATABASE):(typeof SKIN_DATABASE!=='undefined'&&SKIN_DATABASE);
+ const def=lookup?.[c.id];
+ return def&&typeof cosmeticName==='function'?cosmeticName(def):c.track==='free'?words.skins[0]:words.skins[1];
+}
+const passSetPreviews=new Map();
+function passSetPreview(group){
+ const set=group[0].set,ids=Object.fromEntries(group.map(c=>[c.kind,c.id]));
+ const preview=el('canvas',null,'meta-set-preview');preview.width=218;preview.height=84;
+ preview.setAttribute('aria-hidden','true');
+ const c=preview.getContext('2d');
+ if(!c)return preview;
+ let cached=passSetPreviews.get(set);
+ if(!cached){
+  cached=el('canvas');cached.width=preview.width;cached.height=preview.height;
+  const art=cached.getContext('2d');
+  if(!art||!window.TowerPremiumThemes?.draw(art,ids.theme,cached.width,cached.height))return preview;
+  if(typeof drawCustomTowerSkin==='function'){
+   art.save();art.translate(87,48);art.scale(.72,.72);
+   drawCustomTowerSkin(art,ids.tower,-.55,0,1,0);
+   art.restore();
+  }
+  art.save();art.translate(151,37);art.scale(.78,.78);
+  window.TowerCompanionSkinsV17?.drawCompanion(art,ids.companion,'laserDrone',1,-.55,0);
+  art.restore();
+  passSetPreviews.set(set,cached);
+ }
+ c.drawImage(cached,0,0);
+ return preview;
+}
+function passInfo(m,now=Date.now()){
+ const config=C().season,language=typeof getGameLanguage==='function'?getGameLanguage():'tr',words=seasonWords[language]||seasonWords.tr;
+ const summary=window.MetaModel.seasonSummary(m,now),s=summary.season,tier=summary.level,full=tier>=config.tiers;
+ const step=full?config.xpPerTier:s.xp%config.xpPerTier;
+ const number=value=>new Intl.NumberFormat(language).format(value||0);
+ return {config,words,calendar:passCalendarWords[language]||passCalendarWords.tr,language,rw:passRewardWords[language]||passRewardWords.tr,sets:passSetWords[language]||passSetWords.tr,summary,s,tier,full,step,number};
+}
+function showSeasonPreview(){
+ mount();if(overlay.open)return;
+ const {words,sets,config,summary,number,calendar}=passInfo(state());
+ const reward=el('article',null,'meta-season-feature');
+ reward.append(itemArt('part','#e6b578','meta-season-emblem meta-painted-item'),el('h3',calendar.season+' '+number(summary.season.period)+' · '+number(config.tiers)));
+ const table=el('dl',null,'meta-pass-preview-facts'),free=Object.keys(config.legacyFreeParts).length+config.extraFreeTiers.length;
+ for(const track of ['free','premium']){
+  const cell=el('div'),rewards=summary.cosmetics.filter(c=>c.track===track&&(track==='free'||c.kind==='theme'));
+  const count=track==='free'?free:config.tiers;
+  cell.append(el('dt',words[track]),el('dd',number(count)+' / '+number(config.tiers)+' '+words.earned));
+  for(const reward of rewards)cell.append(el('dd',words.tier+' '+reward.tier+' · '+(reward.set?passSetName(reward,sets):passCosmeticLabel(reward,words))));
+  table.append(cell);
+ }
+ if(summary.valid)reward.append(table);
+ reward.append(el('p',summary.season.premiumUnlocked?words.active:words.noCheckout,'meta-pass-notice'));
+ popup(words.rewards,reward,[button(words.view,closeOverlay,'meta-primary')]);
+ overlay.classList.add('meta-season-preview');
 }
 function renderSeason(m){
- const s=m.season||{},config=C().season,tier=Math.min(config.tiers,Math.floor((s.xp||0)/config.xpPerTier)),summary=el('div',null,'meta-season-summary'),copy=el('div',null,'meta-season-copy');
+ const {config,s,words,rw,sets,summary,tier,full,step,number,calendar,language}=passInfo(m);
+ const header=el('section',null,'meta-season-summary'),copy=el('div',null,'meta-season-copy'),next=el('div',null,'meta-season-next');
  body.classList.add('meta-season-page');
- copy.append(el('strong',t('seasonTitle')),el('span',t('tier')+' '+tier+' / '+config.tiers));
- const next=el('div',null,'meta-season-next');next.append(el('strong',n(config.partsPerTier)+' '+t('parca')),el('small',tier===config.tiers?t('maxLevel'):n(config.xpPerTier-(s.xp||0)%config.xpPerTier)+' '+t('xp')+' → '+t('tier')+' '+(tier+1)));
- summary.append(itemArt('part','#e6b578'),copy,next);progress(summary,tier===config.tiers?config.xpPerTier:(s.xp||0)%config.xpPerTier,config.xpPerTier,t('seasonTitle'));body.append(summary);
- for(const track of ['elite','premium','free']){
-  const amount=track==='elite'?config.elitePartsPerTier:track==='premium'?config.premiumPartsPerTier:config.partsPerTier;
-  const row=el('section',null,'meta-season-row');row.dataset.track=track;row.append(el('h3',t(track)));
-  const rail=el('div',null,'meta-track');rail.setAttribute('aria-label',t(track));
-  for(let i=1;i<=config.tiers;i++){
-   const unlocked=track==='free'||s.premiumUnlocked,claimed=i<=(track==='free'?(s.claimed||0):(s.premiumClaimed||0)),ready=i<=tier&&unlocked;
-   const cell=button('',()=>unlocked?action('seasonClaim',{track,tier:i}):notify(t('premiumUnlock')+' · '+n(config.premiumCost)+' '+t('kristal')),'meta-reward-cell');
-   const status=claimed?t('claimed'):ready?t('ready'):t('locked');
-   cell.dataset.claimed=String(claimed);cell.dataset.ready=String(ready&&!claimed);cell.setAttribute('aria-label',t(track)+' · '+t('tier')+' '+i+' · '+amount+' '+t('parca')+' · '+status);
-   cell.append(el('small',String(i),'meta-reward-tier'),itemArt('part',track==='elite'?'#b4a3f4':track==='premium'?'#e6b578':'#70d9d5'),el('strong',n(amount)+' '+t('parca')),el('small',status,'meta-reward-state'));rail.append(cell);
+ const end=summary.endsAt?new Intl.DateTimeFormat(language,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(summary.endsAt):'';
+ const date=el('small',end?(summary.daysLeft<=7?calendar.late+' · ':'')+calendar.end+' '+end+' · '+number(summary.daysLeft)+' '+calendar.days:summary.phase==='preview'?calendar.preview:calendar.between);
+ date.dataset.passCalendar='';date.dataset.period=String(s.period);date.dataset.days=String(summary.daysLeft);date.dataset.phase=summary.phase;
+ copy.append(el('strong',calendar.season+' '+number(s.period)),el('span',words.tier+' '+tier+' / '+config.tiers),date);
+ const nextTier=el('strong',full?words.done:words.next+' · '+words.tier+' '+(tier+1));
+ const remaining=el('small',full?number(config.tiers)+' / '+number(config.tiers):number(step)+' / '+number(config.xpPerTier)+' XP · '+number(config.xpPerTier-step)+' '+words.needed);
+ remaining.dataset.passXp='';
+ next.append(nextTier,remaining);
+ header.append(itemArt('part','#e6b578'),copy);
+ if(summary.valid){header.append(next);progress(header,step,config.xpPerTier,words.current);}
+ body.append(header);
+ for(const {track,claimed,unlocked} of (summary.valid?summary.tracks:[])){
+  const color=track==='free'?'#70d9d5':'#e6b578',row=el('section',null,'meta-season-row'),rail=el('div',null,'meta-track');
+  const count=track==='free'?Object.keys(config.legacyFreeParts).length+config.extraFreeTiers.length:config.tiers;
+  const heading=el('div',null,'meta-pass-track-heading');
+  heading.append(el('h3',words[track]),el('small',number(count)+' / '+number(config.tiers)));
+  row.dataset.track=track;row.append(heading);
+  rail.setAttribute('role','group');rail.setAttribute('aria-label',words[track]);rail.tabIndex=0;
+  let anchor=null,upcoming=null,last=null;
+  const byTier=new Map();
+  for(const cosmetic of summary.cosmetics.filter(c=>c.track===track)){
+   if(!byTier.has(cosmetic.tier))byTier.set(cosmetic.tier,[]);
+   byTier.get(cosmetic.tier).push(cosmetic);
   }
-  row.append(rail);body.append(row);requestAnimationFrame(()=>{if(rail.isConnected)rail.scrollLeft=Math.max(0,tier-1)*(rail.firstElementChild.getBoundingClientRect().width+8);});
+  for(let i=1;i<=config.tiers;i++){
+   const payout=window.MetaModel.seasonRewardAt(track,i),cosmetics=byTier.get(i)||[],set=cosmetics[0]?.set;
+   const owned=cosmetics.every(c=>m.passSkins?.includes(c.id)),reward=!!payout||cosmetics.length>0;
+   const key=!reward?'empty':i<=claimed&&owned?'claimed':!unlocked?'passLock':i<=tier?'unclaimed':'tierLock';
+   const cell=el('article',null,'meta-reward-cell');
+   const names=cosmetics.map(c=>passCosmeticLabel(c,words));
+   cell.dataset.status=key;cell.dataset.tier=String(i);cell.dataset.claimed=String(key==='claimed');cell.dataset.ready=String(key==='unclaimed');cell.dataset.reward=String(reward);
+   const rewardLabel=passRewardText(payout,words,rw,number);
+   if(payout)cell.dataset.rewardKind=payout.kind;
+   cell.setAttribute('aria-label',[words.tier+' '+i,rewardLabel,...names,words[key]].filter(Boolean).join(' · '));
+   cell.append(el('small',String(i),'meta-reward-tier'));
+   if(reward&&!set){
+    const kind={parts:'part',crystals:'crystal',crate:'crate',boost:'overload'}[payout?.kind]||'shield';
+    const rewardTint={crystals:'#9de9f7',crate:'#f1b884',boost:'#f7d67a'}[payout?.kind]||color;
+    cell.append(itemArt(kind,rewardTint),el('strong',rewardLabel));
+    if(payout?.kind==='parts')cell.title=rw.partsHint;
+   }
+   if(set){
+    cell.dataset.passSet=set;
+    cell.style.setProperty('--pass-set-accent',passSetStyle[set].accent);
+    cell.append(passSetPreview(cosmetics),el('strong',passSetName(cosmetics[0],sets),'meta-set-title'),el('strong',rewardLabel));
+    const pieces=el('ul',null,'meta-set-pieces');
+    cosmetics.forEach((c,index)=>{
+     const li=el('li',null);
+     li.dataset.passCosmetic=c.id;
+     li.append(el('small',sets.kind[c.kind]),el('span',names[index]));pieces.append(li);
+    });
+    cell.append(pieces);
+    if(owned&&typeof equipPassSet==='function') {
+     const use=button(sets.equip,()=>{if(equipPassSet(i,s.period))notify(sets.equipped);});
+     use.dataset.equipPassSet=String(i);cell.append(use);
+    }
+   } else if(cosmetics.length) {
+    const name=el('span',names[0],'meta-pass-cosmetic');name.dataset.passCosmetic=cosmetics[0].id;cell.append(name);
+   }
+   cell.append(el('small',key==='empty'?'—':words[key],'meta-reward-state'));
+   if(key==='unclaimed'&&!anchor)anchor=cell;
+   if(i>tier&&!upcoming&&reward)upcoming=cell;
+   last=cell;rail.append(cell);
+  }
+  row.append(rail);
+  if(track==='premium'){
+   const jumps=el('div',null,'meta-pass-set-jumps');
+   for(const [level,group] of byTier){
+    if(!group[0]?.set)continue;
+    const choice=button(String(level)+' · '+passSetName(group[0],sets),()=>{
+     const cell=rail.querySelector('[data-tier="'+level+'"]');
+     if(cell)rail.scrollLeft=cell.offsetLeft;
+    });
+    choice.dataset.passJump=String(level);jumps.append(choice);
+   }
+   row.append(jumps);
+  }
+  body.append(row);
+  requestAnimationFrame(()=>{if(rail.isConnected)rail.scrollLeft=Math.max(0,(anchor||upcoming||last)?.offsetLeft||0);});
  }
- footerAction(t('claimAll'),()=>action('seasonClaim'),true);if(!s.premiumUnlocked)footerAction(t('premiumUnlock')+' · '+n(config.premiumCost),()=>action('seasonUnlock'));else footer.append(el('span',t('premiumNote'),'meta-note'));footerAction(t('seasonPreview'),showSeasonPreview);footerAction(t('seasonTasks'),()=>R()?.route?.('tasks'));
+ const claimable=summary.ready||summary.skins.length>0||summary.carryReady;
+ const claimBreakdown=passRewardBreakdown(summary,words,rw,sets,number);
+ const stock=m.passStock||{},boostActive=window.MetaModel.passGoldMultiplier(m)===2;
+ const tools=el('section',null,'meta-pass-rewards-guide');
+ tools.append(el('p',rw.partsHint),button(rw.gear,()=>R()?.route?.('gear')));
+ if(stock.crate>0){
+  const open=button(rw.open+' · '+number(stock.crate),()=>action('seasonCrate'));
+  open.dataset.passCrate='';tools.append(open);
+ }
+ if(stock.boost>0||boostActive){
+  const inBattle=R()?.inEndlessBattle?.();
+  const label=boostActive?rw.active+' · '+Math.max(1,Math.ceil((stock.goldUntil-Date.now())/60000))+' '+t('minutes'):rw.start+' · '+number(stock.boost);
+  const activate=button(inBattle||boostActive?label:rw.back+' '+label,()=>{
+   if(!R()?.inEndlessBattle?.()){
+    closeForRoute(()=>{
+     if(typeof enterGameMode==='function')enterGameMode('endless');
+     const r=R()?.action('seasonGold');
+     if(r?.message&&typeof showToast==='function')showToast(r.message);
+    });
+    return;
+   }
+   const result=action('seasonGold');
+   if(result?.ok)close();
+  });
+  activate.dataset.passBoost='';activate.disabled=boostActive;activate.title=rw.effect;
+  tools.append(activate,el('p',rw.effect));
+ }
+ body.append(tools);
+ const claim=button(claimable?words.claim:words.none,()=>{
+  const claimed=action('seasonClaim',{period:summary.current});
+  if(claimed?.ok)footer.querySelector('[data-pass-preview]')?.focus({preventScroll:true});
+ },claimable?'meta-primary':'');
+ claim.dataset.passClaim='';claim.disabled=!claimable;footer.append(claim);
+ if(claimBreakdown)body.append(el('p',words.unclaimed+' · '+claimBreakdown,'meta-pass-notice'));
+ if(Object.values(m.passCarry||{}).some(Boolean))body.append(el('p',calendar.carry,'meta-pass-notice'));
+ const carry=s.legacyFreeCarry+(s.premiumUnlocked?s.legacyPremiumCarry:0);
+ if(carry>0)body.append(el('p',words.carry+': '+number(carry)+' '+words.parts,'meta-pass-notice'));
+ body.append(el('p',s.premiumUnlocked?words.active:words.noCheckout,'meta-pass-notice'));
+ if(summary.valid)body.append(el('p',words.gain+': +'+number(C().waveRewards.xp)+' XP','meta-pass-notice'));
+ const preview=button(words.rewards,showSeasonPreview);preview.dataset.passPreview='';footer.append(preview);
+ footerAction(words.tasks,()=>R()?.route?.('tasks'));
 }
 function renderReturn(m){const r=m.returnEvent||{};if(!r.startedAt){body.append(el('h3',t('returnTitle')),el('p',t('returnInactive')));return;}if(Date.now()>=r.endsAt){body.append(el('h3',t('expired')));return;}body.classList.add('meta-return');const days=el('nav',null,'meta-days');days.setAttribute('aria-label',t('day'));for(let d=1;d<=7;d++){const b=button(t('day')+' '+d,()=>{returnDay=d;refresh();});b.setAttribute('aria-pressed',String(d===returnDay));days.append(b);}const content=el('div',null,'meta-return-content');content.append(el('h3',t('returnTitle')),el('p',t('returnNote')+' '+t('expires')+' '+remaining(r.endsAt)));const list=el('div',null,'meta-cards');for(const task of C().returnEvent?.tasks||[]){const key=returnDay+':'+task.id,claimed=!!r.tasks?.[key],count=Math.max(0,(m.progress?.[task.id==='login'?'logins':task.id]||0)-(r.baseline?.[task.id==='login'?'logins':task.id]||0)),target=task.target*returnDay,c=card(list,t(task.id),(task.reward||0)+' '+t('parca'));progress(c,Math.min(target,count),target,t(task.id));c.append(el('p',Math.min(target,count)+' / '+target),button(claimed?t('claimed'):t('claim'),()=>action('returnClaim',{day:returnDay,task:task.id})),button(t('go'),()=>{const target={login:'supply',waves:'battle',bosses:'boss',summons:'archive',fusions:'archive'}[task.id];if(R()?.route)R().route(target);else open(target);}));}content.append(list);body.append(days,content);}
 function renderNotices(){body.classList.add('meta-cards','meta-notices');for(const notice of radioNotices()){const c=card(body,notice.title,notice.body);const kind=notice.type||'yenilik';c.dataset.category=kind;c.prepend(itemArt(({sezon:'part',odul:'crate',guncelleme:'overload',etkinlik:'ark',yenilik:'signal'})[kind]||'signal',({sezon:'#e6b578',odul:'#83d6b3',guncelleme:'#90b8eb',etkinlik:'#d59bed'})[kind]||'#70d9d5','meta-notice-art'));c.dataset.read=String(state().seenNotices?.[notice.id]===true);if(notice.detail)c.append(button(t('noticeDetails'),()=>{R().action('noticeSeen',{id:notice.id});popup(notice.title,el('p',notice.detail));}));if(notice.action?.route)c.append(button(t('go'),()=>R().route(notice.action.route)));}footerAction(t('done'),close,true);}
@@ -170,25 +941,58 @@ for(const v of ['archive','supply','streak','season','return','event','notice'])
 // Radio cards stay outside the modal layer and never change pause state.
 let radioQueue,radioCard,radioBadge,radioId='',radioOwner='',radioTimer;
 const radioHistory=new Map();
-function radioNotices(){return [...new Map([...(window.MetaNotices||[]),...radioHistory.values()].map(n=>[n.id,n])).values()].filter(n=>MetaModel.noticeEligible(n,Date.now(),window.MetaBuild||2));}
+function welcomeRadio(now){
+ const cfg=C(), lang=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ const labels=({
+  tr:['Günlük ikmal alındı','Uzak ikmal hazır','Dönüş protokolü','Parça','Kristal','Kredi','Dönüş görevleri hazır.'],
+  en:['Daily supply received','Offline supply ready','Return protocol','Parts','Crystals','Credits','Return tasks are ready.'],
+  de:['Tagesvorrat erhalten','Offline-Vorrat bereit','Rückkehrprotokoll','Teile','Kristalle','Credits','Rückkehraufgaben sind bereit.'],
+  es:['Suministro diario recibido','Suministro sin conexión','Protocolo de regreso','Piezas','Cristales','Créditos','Las tareas de regreso están listas.']
+ })[lang]||['Daily supply received','Offline supply ready','Return protocol','Parts','Crystals','Credits','Return tasks are ready.'];
+ return MetaModel.welcomeSignals(state(),now).map(s=>({...s,welcome:true,type:'odul',
+  title:labels[s.kind==='daily'?0:s.kind==='offline'?1:2],
+  body:s.kind==='daily'?'+'+s.amount+' '+labels[3]+' · '+cfg.daily.kristal+' '+labels[4]+' · '+cfg.daily.kredi+' '+labels[5]
+   :s.kind==='offline'?s.amount+' '+labels[3]:labels[6],
+  action:{route:s.kind==='daily'?'streak':s.kind==='offline'?'supply':'return'}
+ }));
+}
+function radioNotices(now=Date.now(), welcome=welcomeRadio(now)){
+ return [...new Map([...welcome,...(window.MetaNotices||[]),...radioHistory.values()].map(n=>[n.id,n])).values()]
+  .filter(n=>MetaModel.noticeEligible(n,now,window.MetaBuild||2));
+}
 function radioBusy(){
+ const legacyDrawer=document.getElementById('upgrade-drawer');
  const settings=document.getElementById('settings-modal'),cinema=document.getElementById('boss-cinema-v15'),moment=document.getElementById('battle-moment');
- return document.hidden||document.body.classList.contains('command-workshop-open')||document.body.dataset.gameMode==='story'||document.getElementById('story-mode-screen')?.getAttribute('aria-hidden')==='false'||
+ return document.hidden||!!(legacyDrawer&&!legacyDrawer.classList.contains('-translate-x-full'))||document.body.classList.contains('command-workshop-open')||document.body.dataset.gameMode==='story'||document.getElementById('story-mode-screen')?.getAttribute('aria-hidden')==='false'||
  !document.getElementById('mode-main-menu')?.classList.contains('menu-hidden')||!!document.querySelector('dialog[open]')||
  !!(settings&&!settings.classList.contains('hidden'))||!!(moment?.classList.contains('is-visible')&&['boss','bossKill','clear','loss','defeat'].includes(moment.dataset.kind))||!!(cinema&&Number(getComputedStyle(cinema).opacity)>.05)||
- (typeof isDefeated!=='undefined'&&isDefeated);
+ (typeof isDefeated!=='undefined'&&isDefeated)||
+ (typeof isEndlessBossDuel==='function'&&isEndlessBossDuel())||
+ (typeof isBossPreparationWave==='function'&&isBossPreparationWave());
 }
 function radioTick(){
  if(!R())return;
  motionReduced();
  const account=typeof currentUser!=='undefined'&&currentUser?.uid||'guest';
  if(!radioQueue||account!==radioOwner){radioOwner=account;radioQueue=MetaModel.createNoticeQueue(state().seenNotices,window.MetaBuild||2);radioHistory.clear();radioId='';}
- for(const notice of radioNotices())radioQueue.enqueue(notice);
- const season=state().season;
- if(season){const tier=Math.min(C().season.tiers,Math.floor(season.xp/C().season.xpPerTier));const notice={id:'season:'+season.period+':'+tier,type:'sezon',title:t('seasonTitle')+' · '+t('tier')+' '+tier,body:C().season.partsPerTier+' '+t('parca')+' / '+t('tier'),action:{route:'season'}};if(radioQueue.enqueue(notice))radioHistory.set(notice.id,notice);}
- const entry=radioQueue.tick(Date.now(),radioBusy());
+ const now=Date.now(),welcome=welcomeRadio(now),available=new Set(welcome.map(n=>n.id));
+ // Patch notes belong in the radio inbox, not on top of the battlefield.
+ for(const notice of radioNotices(now,welcome)){
+  if(notice.type!=='guncelleme'&&notice.type!=='yenilik')radioQueue.enqueue(notice,now);
+ }
+ const meta=state();
+ if(window.MetaModel.needsSeasonSync(meta,now))R().action('seasonSync');
+ const dates=body?.querySelector('[data-pass-calendar]'),pass=passInfo(state(),now);
+ if(dialog?.open&&view==='season'&&dates&&(dates.dataset.days!==String(pass.summary.daysLeft)||dates.dataset.phase!==pass.summary.phase))refresh();
+ if(pass.summary.ready||pass.summary.skins.length){
+  const amount=passRewardBreakdown(pass.summary,pass.words,pass.rw,pass.sets,pass.number);
+  const notice={id:'season-v2:'+pass.s.period+':'+pass.tier+':'+pass.summary.skins.length,type:'sezon',welcome:true,title:pass.words.title+' · '+pass.words.unclaimed,body:amount,action:{route:'season'}};
+  available.add(notice.id);
+  if(radioQueue.enqueue(notice))radioHistory.set(notice.id,notice);
+ }
+ const entry=radioQueue.tick(now,radioBusy(),n=>!n.welcome||available.has(n.id));
  if(!radioCard){radioCard=el('aside',null,'meta-radio-card');radioCard.id='meta-radio';radioCard.setAttribute('aria-live','polite');let start=0;radioCard.addEventListener('pointerdown',e=>start=e.clientX);radioCard.addEventListener('pointerup',e=>{if(e.clientX-start>50){radioQueue.dismiss(Date.now());radioTick();}});radioBadge=button('',()=>open('notice'),'meta-radio-badge');radioBadge.setAttribute('aria-label',t('radioTitle'));document.body.append(radioCard,radioBadge);}
- const rail=document.getElementById('meta-command-rail');if(rail&&radioBadge.parentElement!==rail)rail.append(radioBadge);radioCard.hidden=!entry;radioBadge.hidden=radioBusy()||!rail;radioBadge.textContent='◉ '+radioNotices().filter(n=>!state().seenNotices?.[n.id]).length;
+ const rail=document.getElementById('meta-command-rail');if(rail&&radioBadge.parentElement!==rail)rail.append(radioBadge);radioCard.hidden=!entry;radioBadge.hidden=radioBusy()||!rail;radioBadge.textContent='◉ '+radioNotices(now,welcome).filter(n=>!state().seenNotices?.[n.id]).length;
  if(entry&&radioId!==entry.id){radioId=entry.id;R().action('noticeSeen',{id:entry.id});const copy=el('div');copy.append(el('strong',entry.title.slice(0,28)),el('p',entry.body.slice(0,60)));radioCard.replaceChildren(copy,button(t('radioView'),()=>{radioQueue.dismiss(Date.now());radioTick();if(entry.type==='sezon'){open('season');showSeasonPreview();}else R().route(entry.action?.route||'notice');}));}
  if(!entry)radioId='';
 }

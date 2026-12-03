@@ -19,13 +19,14 @@ body#main-body ::selection { color:#061019; background:var(--ss-signal); }
 #mode-main-menu {
   isolation:isolate;
   justify-content:flex-start !important;
-  align-items:center !important;
+  align-items:flex-start !important;
+  overscroll-behavior:contain;
   background:
-    linear-gradient(90deg,rgba(3,9,16,.83) 0%,rgba(5,13,21,.48) 47%,rgba(5,12,20,.12) 76%,rgba(2,6,12,.35) 100%),
-    url("silent-station-bridge.svg") center center / cover no-repeat #080d16 !important;
-  padding:clamp(14px,4vw,54px) !important;
-  padding-top:max(18px,env(safe-area-inset-top)) !important;
-  padding-bottom:max(18px,env(safe-area-inset-bottom)) !important;
+    linear-gradient(90deg,rgba(3,9,16,.88),rgba(5,13,21,.53) 42%,rgba(5,12,20,.04) 76%,rgba(2,6,12,.18)),
+    url("assets/station/relay-keyart.webp") right center / cover no-repeat,
+    url("silent-station-bridge.svg") right center / cover no-repeat #080d16 !important;
+  padding:max(18px,env(safe-area-inset-top)) max(clamp(14px,4vw,54px),env(safe-area-inset-right))
+    max(18px,env(safe-area-inset-bottom)) max(clamp(14px,4vw,54px),env(safe-area-inset-left)) !important;
 }
 #mode-main-menu::before {
   content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
@@ -34,22 +35,21 @@ body#main-body ::selection { color:#061019; background:var(--ss-signal); }
 #mode-main-menu .mode-menu-inner {
   position:relative;z-index:1;box-sizing:border-box;
   width:min(630px,100%) !important;max-width:100%;
-  margin:0 auto 0 max(0px,calc((100vw - 1390px)/2)) !important;
+  margin:auto auto auto max(0px,calc((100vw - 1390px)/2)) !important;
   padding:clamp(20px,3vw,39px) !important;
   border:1px solid rgba(103,156,166,.33) !important;
   border-left:3px solid var(--ss-signal) !important;
-  border-radius:3px !important;
+  border-radius:16px !important;
   text-align:left !important;
   color:var(--ss-text) !important;
-  background:linear-gradient(135deg,rgba(8,19,29,.95),rgba(8,17,27,.89)) !important;
+  background:linear-gradient(145deg,rgba(12,25,37,.95),rgba(7,14,23,.88)) !important;
   box-shadow:0 22px 80px rgba(0,0,0,.48),inset 0 1px rgba(223,240,245,.05) !important;
   backdrop-filter:none !important;
 }
 #mode-main-menu .mode-menu-inner::before {
-  content:"COMMAND DECK / STATION 01";display:block;
-  margin-bottom:18px;padding-bottom:10px;
-  border-bottom:1px solid rgba(125,168,174,.19);
-  color:#6f9fab;font:600 10px/1.4 'Rajdhani',sans-serif;letter-spacing:.22em;
+  content:"";display:block;
+  width:42px;height:2px;margin-bottom:14px;
+  background:var(--ss-signal);
 }
 #mode-main-menu .mode-menu-eyebrow {
   font:700 11px/1.5 'Rajdhani',sans-serif;
@@ -94,7 +94,7 @@ body#main-body ::selection { color:#061019; background:var(--ss-signal); }
   padding:15px 17px !important;position:relative;
   background:rgba(15,31,43,.86) !important;
   border:1px solid rgba(120,156,164,.28) !important;
-  border-radius:3px !important;box-shadow:none !important;
+  border-radius:8px !important;box-shadow:none !important;
   color:var(--ss-text) !important;
   text-align:left !important;transform:none !important;
   transition:background-color .15s ease,border-color .15s ease !important;
@@ -145,10 +145,10 @@ body#main-body ::selection { color:#061019; background:var(--ss-signal); }
 #mode-main-menu .ls-v10-tools,
 #mode-main-menu .ls-v11-tools {display:flex;flex-wrap:wrap;gap:7px;}
 #mode-main-menu .mode-menu-tool {
-  flex:0 1 auto;min-width:0;min-height:43px;
+  flex:0 1 auto;min-width:0;min-height:44px;
   padding:9px 12px !important;
   border:1px solid rgba(122,154,164,.31) !important;
-  border-radius:3px !important;
+  border-radius:7px !important;
   background:rgba(12,25,35,.94) !important;
   color:#b9cbd0 !important;
   font:600 11px/1.35 'Rajdhani',sans-serif !important;
@@ -161,7 +161,8 @@ body#main-body ::selection { color:#061019; background:var(--ss-signal); }
   border-color:var(--ss-signal) !important;
 }
 #mode-main-menu .mode-menu-tool i {color:var(--ss-signal) !important;font-size:13px;}
-#mode-main-menu .mode-menu-tool-label {white-space:nowrap;}
+#mode-main-menu .mode-menu-tool-label {white-space:normal;overflow-wrap:anywhere;}
+#mode-main-menu .mode-menu-tool-account .mode-menu-tool-label {white-space:nowrap;}
 #mode-main-menu .mode-menu-footer {
   margin-top:17px !important;padding-top:13px;
   border-top:1px solid rgba(127,159,166,.2);
@@ -256,16 +257,16 @@ body#main-body ::selection { color:#061019; background:var(--ss-signal); }
 @keyframes ss-piko-breathe {0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 @keyframes ss-core-light {0%,100%{opacity:.65}50%{opacity:1}}
 @media (max-width:900px) {
-  #mode-main-menu {background-position:64% 50% !important;}
-  #mode-main-menu .mode-menu-inner {margin:0 auto !important;width:min(650px,100%) !important;}
+  #mode-main-menu {background-position:center,right center,right center !important;}
+  #mode-main-menu .mode-menu-inner {margin:auto !important;width:min(620px,100%) !important;}
   #mode-main-menu .ls-command-viewport-label {display:none;}
 }
 @media (max-width:560px) {
-  #mode-main-menu {align-items:flex-start !important;padding:12px !important;
-    padding-top:max(12px,env(safe-area-inset-top)) !important;
-    padding-bottom:max(12px,env(safe-area-inset-bottom)) !important;}
+  #mode-main-menu {
+    padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
+      max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)) !important;}
   #mode-main-menu .mode-menu-inner {margin:0 auto !important;padding:21px 16px !important;}
-  #mode-main-menu .mode-menu-inner::before {margin-bottom:13px;font-size:9px;}
+  #mode-main-menu .mode-menu-inner::before {margin-bottom:12px;}
   #mode-main-menu .mode-menu-title {font-size:clamp(37px,10.3vw,53px) !important;}
   #mode-main-menu .mode-menu-subtitle {font-size:12px !important;}
   #mode-main-menu .ls-command-status {font-size:9px;letter-spacing:.08em;}
@@ -280,7 +281,7 @@ body#main-body ::selection { color:#061019; background:var(--ss-signal); }
   #mode-main-menu .mode-menu-card-action {
     grid-column:2;grid-row:3;max-width:none;margin-top:4px !important;text-align:left;
   }
-  #mode-main-menu .mode-menu-tool {min-height:40px;padding:8px 10px !important;font-size:10px !important;}
+  #mode-main-menu .mode-menu-tool {min-height:44px;padding:8px 10px !important;font-size:11px !important;}
   #mode-main-menu .mode-menu-footer {font-size:9px !important;}
   body:has(#mode-main-menu:not(.menu-hidden)) #game-mascot {
     width:50px;height:50px;right:max(8px,env(safe-area-inset-right));
@@ -288,12 +289,130 @@ body#main-body ::selection { color:#061019; background:var(--ss-signal); }
   }
 }
 @media (max-height:520px) and (min-width:561px) {
-  #mode-main-menu {align-items:flex-start !important;}
-  #mode-main-menu .mode-menu-inner {padding:17px 22px !important;}
-  #mode-main-menu .mode-menu-title {font-size:44px !important;}
-  #mode-main-menu .mode-menu-card {min-height:74px !important;padding:10px 13px !important;}
+  #mode-main-menu {padding-top:max(10px,env(safe-area-inset-top)) !important;
+    padding-bottom:max(10px,env(safe-area-inset-bottom)) !important;}
+  #mode-main-menu .mode-menu-inner {width:min(620px,calc(100% - clamp(12px,7vw,86px))) !important;
+    margin:auto auto auto 0 !important;padding:14px 18px !important;}
+  #mode-main-menu .mode-menu-inner::before {margin-bottom:9px;}
+  #mode-main-menu .mode-menu-title {font-size:clamp(42px,6vw,54px) !important;}
+  #mode-main-menu .mode-menu-subtitle {margin-top:7px !important;}
+  #mode-main-menu .ls-command-status {margin-top:9px;padding:6px 0;}
+  #mode-main-menu .mode-menu-grid {grid-template-columns:repeat(2,minmax(0,1fr)) !important;}
+  #mode-main-menu .mode-menu-card {
+    grid-template-columns:34px minmax(0,1fr) !important;grid-template-rows:auto auto auto !important;
+    min-height:96px !important;padding:10px 12px !important;column-gap:10px;
+  }
+  #mode-main-menu .mode-menu-icon {width:34px !important;height:34px !important;}
+  #mode-main-menu .mode-menu-card-action {grid-column:2;grid-row:3;max-width:none;text-align:left;}
+  #mode-main-menu .mode-menu-tools {margin-top:9px !important;gap:5px !important;}
+  #mode-main-menu .mode-menu-tool {padding:7px 10px !important;}
+  #mode-main-menu .mode-menu-footer {margin-top:9px !important;padding-top:7px;}
 }
 @media (prefers-reduced-motion:reduce) {
   #mode-main-menu .ls-status-light,#game-mascot,#game-mascot-face *,
   #main-body .mode-menu-card {animation:none !important;transition:none !important;}
+}
+
+/* The battle-only shortcuts used to float above menu cards on touch screens. */
+body:has(#mode-main-menu:not(.menu-hidden)) :is(#mobilePanelToggleBtn,#battle-sfx-toggle) {
+  display:none !important;
+}
+@media (max-width:900px) {
+  body:has(#mode-main-menu:not(.menu-hidden)) :is(#game-mascot,#game-mascot-bubble) {
+    visibility:hidden;
+  }
+}
+
+/* Explicit states keep focus and visibility in sync even during CDN style loading. */
+#daily-missions-modal.hidden {display:none;}
+#daily-missions-modal.flex {display:flex;}
+
+/* Observation deck — matte instrument panel with a clear view onto the relay. */
+#mode-main-menu {
+  background:
+    linear-gradient(90deg,#020910 0%,#06121a9c 43%,#050c1308 75%,#050c1344),
+    url("assets/station/relay-keyart.webp") right center / cover no-repeat,
+    url("silent-station-bridge.svg") right center / cover no-repeat #080d16 !important;
+}
+#mode-main-menu .mode-menu-inner {
+  border:1px solid #93bdc24b !important;
+  border-radius:6px 20px 6px 6px !important;
+  background:
+    linear-gradient(90deg,#a2cbd609 1px,transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(#a2cbd609 1px,transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(145deg,#182a35fc,#0c1923fa 54%,#0a131cfc) !important;
+  box-shadow:inset 0 1px #e9fbff20,0 18px 50px #0008 !important;
+}
+#mode-main-menu .mode-menu-inner::before {
+  position:absolute;top:-1px;left:-1px;width:68px;height:3px;margin:0;
+  background:linear-gradient(90deg,#94d3c9 48px,transparent 48px 53px,#94d3c9 53px);
+}
+#mode-main-menu .mode-menu-eyebrow {
+  font:650 11px/1.5 Inter,system-ui,sans-serif;
+  color:#b5d5d5 !important;
+}
+#mode-main-menu .mode-menu-title {
+  letter-spacing:.045em !important;
+  color:#f0f7f8 !important;
+  -webkit-text-fill-color:currentColor !important;
+}
+#mode-main-menu .ls-command-status {
+  border:1px solid #deb17d33;
+  border-radius:4px;
+  background:#131c23;
+  padding:6px 9px;
+}
+#mode-main-menu .ls-command-status .ls-status-detail { color:#aac0c7; }
+#mode-main-menu .mode-menu-card {
+  --entry-accent:#a4dcd2;
+  background:
+    radial-gradient(ellipse at 0% 28%,#79b2ac30,transparent 64%),
+    linear-gradient(137deg,#213943,#142630) !important;
+  border-color:#83b7b959 !important;
+  border-radius:5px 12px 5px 5px !important;
+  box-shadow:inset 0 1px #e9fbff15,0 4px 8px #0004 !important;
+}
+#mode-main-menu #mode-story-button {
+  --entry-accent:#ebc696;
+  background:
+    radial-gradient(ellipse at 0% 28%,#d8a76b24,transparent 64%),
+    linear-gradient(137deg,#303237,#18232c) !important;
+  border-color:#a58b6b72 !important;
+}
+#mode-main-menu .mode-menu-card::before { background:var(--entry-accent) !important; }
+#mode-main-menu .mode-menu-card:hover:not(:disabled),
+#mode-main-menu .mode-menu-card:focus-visible {
+  border-color:var(--entry-accent) !important;
+  box-shadow:inset 0 0 20px #abdedd15,0 4px 8px #0006 !important;
+}
+#mode-main-menu .mode-menu-card .mode-menu-icon {
+  color:var(--entry-accent) !important;
+  border:1px solid color-mix(in srgb,var(--entry-accent) 45%,transparent) !important;
+  background:#101c25 !important;
+  border-radius:4px 10px 4px 4px !important;
+}
+#mode-main-menu .mode-menu-card .mode-menu-card-desc { color:#c0cfd5 !important; }
+#mode-main-menu .mode-menu-card .mode-menu-card-action {
+  color:var(--entry-accent) !important;
+  font:650 11px/1.35 Inter,system-ui,sans-serif !important;
+  letter-spacing:.025em !important;
+}
+#mode-main-menu .mode-menu-tool {
+  background:linear-gradient(180deg,#21313b,#15232d) !important;
+  border-color:#84a9b44a !important;
+  color:#d2e1e7 !important;
+  font:650 11px/1.2 Inter,system-ui,sans-serif !important;
+}
+#mode-main-menu .mode-menu-tool:hover,
+#mode-main-menu .mode-menu-tool:focus-visible {
+  background:#294651 !important;
+  border-color:#a4dcd2 !important;
+}
+#mode-main-menu .mode-menu-footer { color:#a0b6c0 !important; }
+
+@media (orientation:landscape) and (max-height:470px) and (min-width:561px) {
+  #mode-main-menu .mode-menu-inner { padding:12px 16px !important; }
+  #mode-main-menu .mode-menu-title { font-size:clamp(34px,7vw,46px) !important; }
+  #mode-main-menu .mode-menu-card { min-height:86px !important; }
+  #mode-main-menu .mode-menu-card-title { font-size:21px !important; }
 }

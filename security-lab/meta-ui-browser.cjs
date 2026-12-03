@@ -3,6 +3,9 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const http=require('node:http');
+const {verifySeasonPass}=require('./season-pass-browser-assertions.cjs');
+const {verifyAfkCamp}=require('./meta-afk-camp-assertions.cjs');
+const {verifyCrateResults}=require('./meta-crate-result-assertions.cjs');
 let playwright;try{playwright=require('playwright');}catch(error){if(!process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES)throw error;playwright=require(path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'));}
 const root=path.resolve(__dirname,'..'),engine=process.env.BROWSER_ENGINE||'chromium';
 const evidence=path.join(__dirname,'browser-evidence','meta',engine);fs.mkdirSync(evidence,{recursive:true});
@@ -13,7 +16,7 @@ async function inspect(page,label){
  await page.screenshot({path:path.join(evidence,label+'.png')});reports.push({label,...result});
  assert.equal(result.overflow,false,label+' horizontal overflow');assert.equal(result.outside,false,label+' outside viewport');assert.deepEqual(result.small,[],label+' touch targets');assert.deepEqual(result.clippedLabels,[],label+' clipped rail labels');assert.deepEqual(result.tiny,[],label+' text below12');assert.equal(result.primaryVisible,true,label+' primary action below fold');
 }
-async function main(){await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(4184,'127.0.0.1',resolve);});let browser;try{browser=await playwright[engine].launch({headless:true,...(process.env.CHROMIUM_PATH&&engine==='chromium'?{executablePath:process.env.CHROMIUM_PATH}:{})});for(const [width,height]of[[844,390],[740,360],[1180,820]]){const context=await browser.newContext({viewport:{width,height},hasTouch:true,timezoneId:'Europe/Istanbul'});await context.route(/(?:firestore|identitytoolkit|securetoken)\.googleapis\.com/,route=>route.abort());const page=await context.newPage(),errors=[],network=[];page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>{if(/cdn.tailwindcss.com|fonts.googleapis.com|cdnjs.cloudflare.com|www.gstatic.com/.test(r.url()))network.push(r.url());});try{
+async function main(){await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(4184,'127.0.0.1',resolve);});let browser;try{browser=await playwright[engine].launch({headless:true,...(process.env.CHROMIUM_PATH&&engine==='chromium'?{executablePath:process.env.CHROMIUM_PATH}:{})});for(const [width,height]of[[844,390],[740,360],[1180,820]]){const context=await browser.newContext({viewport:{width,height},hasTouch:true,timezoneId:'Europe/Istanbul'});await context.route(/(?:firestore|identitytoolkit|securetoken)\.googleapis\.com/,route=>route.abort());if(process.env.DECK_TAILWIND_PATH)await context.route('https://cdn.tailwindcss.com/',route=>route.fulfill({contentType:'text/javascript',path:process.env.DECK_TAILWIND_PATH}));const page=await context.newPage(),errors=[],network=[];page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>{if(/cdn.tailwindcss.com|fonts.googleapis.com|cdnjs.cloudflare.com|www.gstatic.com/.test(r.url()))network.push(r.url());});try{
  await page.goto('http://127.0.0.1:4184/',{waitUntil:'networkidle'});await page.waitForFunction(()=>window.MetaRuntime&&window.MetaUI&&window.EndlessOperations);
  await page.evaluate(()=>{MetaRuntime.prepare();const result=EndlessOperations.transactMeta('qa:fixture','disposable test fixture',d=>{d.currencies.kristal=10000;d.archive.equipment.weapon_0={level:1,copies:15,seen:false};d.archive.skills.ark={level:1,copies:15,seen:false};d.season.xp=180;d.offline.pending=12;d.returnEvent.startedAt=Date.now()-86400000;d.returnEvent.endsAt=Date.now()+19*86400000;d.returnEvent.lastTriggerAt=d.returnEvent.startedAt;d.progress.waves=6;d.progress.logins=2;return {ok:true};});if(!result.ok)throw new Error(result.message);});
  for(const view of ['archive','skills','supply','streak','season','return','event','notice']){await page.evaluate(v=>MetaRuntime.route(v),view);if(view==='season'){
@@ -27,20 +30,64 @@ async function main(){await new Promise((resolve,reject)=>{server.once('error',r
  }
  await inspect(page,width+'x'+height+'-'+view);}
  await page.evaluate(()=>MetaRuntime.route('archive'));
- await page.getByRole('button',{name:'Çağır ×1 · 100',exact:true}).click();await page.locator('#meta-overlay').waitFor({state:'visible'});assert.ok((await page.locator('.meta-result').count())===1);await page.locator('#meta-overlay').getByRole('button',{name:'Devam',exact:true}).click();await page.locator('#meta-overlay').waitFor({state:'hidden'});
+ // Cards describe real roles even before discovery and equip still uses the original item ID.
+ const weapon=page.locator('.meta-item[data-item-id="weapon_0"]');
+ assert.equal(await page.locator('.meta-item[data-item-id^="weapon_"]').count(),60,'visible Archive catalog includes all 60 equipment cards');
+ assert.match(await weapon.innerText(),/Bakır Yankı[\s\S]*Hasar/);
+ assert.match(await page.locator('[data-foundry-detail] [data-gear-metric="damage"]').innerText(),/Vuruş hasarı/);
+ const gearDetails=page.locator('[data-foundry-detail] .meta-gear-extra');
+ await gearDetails.locator('summary').tap();
+ assert.match(await gearDetails.innerText(),/Takınca ek · Hasar[\s\S]*4[,.]5/);
+ await page.locator('.meta-detail-actions').getByRole('button',{name:'Tak',exact:true}).click();
+ assert.equal(await page.evaluate(()=>MetaRuntime.getState().archive.equippedWeapon),'weapon_0');
+ await page.locator('.meta-item[data-item-id="weapon_1"]').click();
+ assert.match(await page.locator('.meta-detail').innerText(),/1\. seviye önizleme/);
+ await page.evaluate(()=>MetaRuntime.route('skills'));
+ assert.equal(await page.locator('.meta-item-role').count(),6);
+ assert.equal(new Set(await page.locator('.meta-item-role').allTextContents()).size,6);
+ assert.match(await page.locator('.meta-item[data-item-id="ark"] .meta-item-effect').innerText(),/×1[,.]3/);
+ await page.locator('.meta-item[data-item-id="shield"]').click();
+ assert.match(await page.locator('.meta-detail .meta-archive-description').textContent(),/%15/);
+ await page.evaluate(()=>MetaRuntime.route('archive'));
+ await page.getByRole('button',{name:'Sandık aç · 100',exact:true}).click();await page.locator('#meta-overlay').waitFor({state:'visible'});assert.ok((await page.locator('.meta-result').count())===1);await page.locator('#meta-overlay').getByRole('button',{name:'Devam',exact:true}).click();await page.locator('#meta-overlay').waitFor({state:'hidden'});
  await page.locator('#meta-center').getByRole('button',{name:'Olasılıklar',exact:true}).click();await page.locator('#meta-overlay').waitFor({state:'visible'});assert.match(await page.locator('#meta-overlay').innerText(),/40%/);await page.goBack();await page.locator('#meta-overlay').waitFor({state:'hidden'});assert.equal(await page.locator('#meta-center').isVisible(),true);
  await page.evaluate(()=>MetaRuntime.route('supply'));await page.getByRole('button',{name:'Topla · 12 Parça',exact:true}).click();assert.equal(await page.evaluate(()=>MetaRuntime.getState().offline.pending),0);assert.equal(await page.evaluate(()=>MetaRuntime.action('offline').ok),false);
+ assert.equal(await page.locator('#meta-center [data-supply-claim]').isDisabled(),true);
+ const supplyNext=page.locator('#meta-center [data-supply-next]');
+ assert.ok(await supplyNext.getByRole('button',{name:'Kuleyi yükselt',exact:true}).isVisible());
+ await supplyNext.getByRole('button',{name:'Boss Akını',exact:true}).click();
+ await page.locator('#meta-center').getByRole('button',{name:'Akına gir',exact:true}).waitFor();
+
  await page.evaluate(()=>MetaRuntime.route('archive'));await page.locator('#meta-center .meta-close').click();await page.locator('#meta-center').waitFor({state:'hidden'});
  await page.locator('#mode-main-menu button').filter({hasText:'Sonsuz Mod'}).click();
  await page.locator('#meta-command-bar').waitFor({state:'visible'});
- // Startup rewards are completed with actual controls before checking battle/settings.
- for(let i=0;i<3;i++){await page.waitForTimeout(350);if(await page.locator('#meta-center[open]').count())await page.locator('#meta-center .meta-close').click();}
- await page.evaluate(()=>{isPaused=false;});
+ // Rewards credit automatically in battle; the streak/upgrade shortcut is available on demand.
+ assert.equal(await page.locator('#meta-center[open]').count(),0);
+ await page.evaluate(()=>MetaUI.open('streak'));
+ const hint=page.locator('#meta-center[open]').getByRole('button',{name:'İlk yükseltmeye bak',exact:true});
+ const initialGold=await page.evaluate(()=>game.gold);
+ await hint.tap();
+ await page.locator('#meta-command-upgrades:not([hidden])').waitFor();
+ assert.equal(await page.evaluate(()=>game.gold),initialGold,'opening the first upgrade never spends gold');
+ await page.locator('#meta-command-upgrades .workshop-close').tap();
+ const starterOffers=await page.evaluate(()=>{
+  const {damage,maxHp}=game.upgrades;
+  game.upgrades.damage=5;
+  game.upgrades.maxHp=5;
+  MetaCommand.refresh(true);
+  const keys=[...document.querySelectorAll('#meta-command-shelf [data-upgrade]')].map(b=>b.dataset.upgrade);
+  game.upgrades.damage=damage;
+  game.upgrades.maxHp=maxHp;
+  MetaCommand.refresh(true);
+  isPaused=false;
+  return keys;
+ });
+ assert.deepEqual(starterOffers,['damage','maxHp'],'first boss preparation keeps familiar upgrades in place');
  await page.locator('#meta-command-bar button[aria-label="Ses ve ayarlar"]').click();
  await page.locator('#settings-modal').waitFor({state:'visible'});
- await page.waitForFunction(()=>{const p=document.querySelector('.signal-settings-shell'),r=p.getBoundingClientRect();return r.right<=innerWidth+.5;});
+ await page.waitForFunction(()=>{const p=document.querySelector('.signal-settings-shell'),r=p.getBoundingClientRect();return !p.getAnimations().some(animation=>animation.playState==='running')&&r.right<=innerWidth+.5;});
  assert.equal(await page.evaluate(()=>isPaused),true,'settings pauses battle');
- const settings=await page.evaluate(()=>{const p=document.querySelector('.signal-settings-shell'),r=p.getBoundingClientRect();return{overflow:p.scrollWidth>p.clientWidth+1,outside:r.right>innerWidth+1,small:[...p.querySelectorAll('button,select,summary')].filter(e=>e.getClientRects().length).filter(e=>{const r=e.getBoundingClientRect();return r.height<44||r.width<44;}).map(e=>e.textContent)};});
+ const settings=await page.evaluate(()=>{const p=document.querySelector('.signal-settings-shell'),r=p.getBoundingClientRect();return{overflow:p.scrollWidth>p.clientWidth+1,outside:r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5,small:[...p.querySelectorAll('button,select,summary')].filter(e=>e.getClientRects().length).filter(e=>{const r=e.getBoundingClientRect();return r.height<44||r.width<44;}).map(e=>e.textContent)};});
  assert.equal(settings.overflow,false,'settings horizontal overflow '+JSON.stringify(settings));assert.equal(settings.outside,false,'settings outside viewport '+JSON.stringify(settings));assert.deepEqual(settings.small,[],'settings touch targets');
  const audioRows=await page.evaluate(()=>[...document.querySelectorAll('.signal-settings-section:first-child button')].map(e=>{const r=e.getBoundingClientRect();return r.top>=52&&r.bottom<=innerHeight;}));
  assert.deepEqual(audioRows,[true,true,true],'first three audio controls visible');
@@ -95,21 +142,31 @@ async function main(){await new Promise((resolve,reject)=>{server.once('error',r
   completeWave();
   const blockedByBoss=game.wave===10;
   killEnemy(enemies.find(enemy=>enemy.type==='boss'));
-  return {blockedByBoss,wave:game.wave,sectorClear:document.getElementById('battle-moment').dataset.sectorClear};
+  return {blockedByBoss,wave:game.wave,visible:document.getElementById('battle-moment').classList.contains('is-visible')};
  });
- assert.deepEqual(sector,{blockedByBoss:true,wave:11,sectorClear:'true'});
- const sectorMoment=page.locator('#battle-moment.is-visible[data-sector-clear="true"]');
- await sectorMoment.waitFor();
- assert.match(await sectorMoment.innerText(),/SEKTÖR 1 GEÇİLDİ/);
- assert.match(await sectorMoment.innerText(),/Kırık Röle/);
+ assert.deepEqual(sector,{blockedByBoss:true,wave:11,visible:false});
+ await page.locator('#signal-sector-label').filter({hasText:'Kırık Röle'}).waitFor();
  assert.equal(await page.locator('#endless-tactics').count(),0);
  await page.waitForFunction(()=>{
   const warning=document.getElementById('boss-cinema-v15');
   const moment=document.getElementById('battle-moment');
-  return Number(getComputedStyle(moment).opacity)>.95
+  return Number(getComputedStyle(moment).opacity)<.05
       && (!warning||Number(getComputedStyle(warning).opacity)<.05);
  });
  assert.equal(await page.evaluate(()=>game.wave),11,'normal save validation keeps the completed sector');
+ const sectorReward = page.locator('#command-sector-reward');
+ const beforeEquip = await page.evaluate(()=>getTowerDamage(12));
+ await sectorReward.getByRole('button',{name:'Ekipmanı tak: Plazma Namlusu',exact:true}).tap();
+ const firstGear = page.locator('#endless-operations[open] article').filter({
+  has:page.getByRole('heading',{name:'Plazma Namlusu',exact:true})
+ });
+ assert.match(await firstGear.innerText(),/\+%2,5 hasar/);
+ await firstGear.getByRole('button',{name:'Tak',exact:true}).tap();
+ assert.ok(await page.evaluate(before=>getTowerDamage(12)>before,beforeEquip),'the sector reward increases real damage when equipped');
+ await sectorReward.waitFor({state:'hidden'});
+ await firstGear.getByRole('button',{name:'Çıkar',exact:true}).tap();
+ await page.locator('#endless-operations[open] form button').tap();
+
  await page.screenshot({path:path.join(evidence,width+'x'+height+'-sector-clear.png')});
  // Verify the late-boss retreat and return through the live HUD.
  await page.evaluate(()=>{
@@ -118,9 +175,12 @@ async function main(){await new Promise((resolve,reject)=>{server.once('error',r
   window._syncShadow?.();ensureSectorBoss();triggerTowerDefeat();recoverFromDefeat();
   MetaCommand.refresh(true);
  });
- assert.equal(await page.evaluate(()=>game.wave),209);
+ assert.equal(await page.evaluate(()=>game.wave),208);
+ assert.match(await page.locator('#signal-sector-boss').innerText(),/Acele yok · Boss dalgası 210/);
  await page.locator('#command-boss-retry').tap();
- assert.equal(await page.evaluate(()=>game.wave),209,'retry does not skip the preparation wave');
+ assert.equal(await page.evaluate(()=>game.wave),208,'retry does not skip the first preparation wave');
+ await page.evaluate(()=>{game.waveKills=game.waveTargetKills;completeWave()});
+ assert.equal(await page.evaluate(()=>game.wave),209,'the second preparation wave is also playable');
  await page.evaluate(()=>{game.waveKills=game.waveTargetKills;completeWave()});
  assert.equal(await page.evaluate(()=>game.wave),210);
  assert.equal(await page.evaluate(()=>enemies.filter(enemy=>enemy.type==='boss').length),1);
@@ -237,9 +297,11 @@ async function main(){await new Promise((resolve,reject)=>{server.once('error',r
  await inventory.locator("[onclick=\"selectCompanionSkin('origami_crane')\"]").tap();
  assert.equal(await page.evaluate(()=>game.activeCompanionSkin),'origami_crane');
  await inventory.getByRole('button',{name:'Tema seç',exact:true}).tap();
- await page.locator("#theme-list [onclick=\"selectTheme('aurora')\"]").tap();
+ const themeDialog=page.getByRole('dialog',{name:'Tema Seçimi'});
+ await themeDialog.locator('[data-theme="aurora"]').tap();
+ assert.equal(await themeDialog.locator('[data-theme="aurora"]').getAttribute('aria-pressed'),'true');
  assert.equal(await page.evaluate(()=>game.settings.activeTheme),'aurora');
- await page.getByRole('button',{name:'Temaları kapat',exact:true}).tap();
+ await themeDialog.getByRole('button',{name:'Kapat',exact:true}).tap();
  await inventory.locator('[data-workshop-close]').tap();
  await page.locator('#meta-command-rail').getByRole('button',{name:'Envanter',exact:true}).tap();
  await inventory.locator('#inv-panel-gear').waitFor({state:'visible'});
@@ -248,6 +310,9 @@ async function main(){await new Promise((resolve,reject)=>{server.once('error',r
  await page.getByRole('button',{name:'Ana Menü',exact:true}).tap();
  await page.locator('#mode-main-menu:not(.menu-hidden)').waitFor();
  assert.equal(await page.evaluate(()=>isPaused),true,'returning to main menu pauses the battle');
+ await verifyCrateResults(page);
+ await verifyAfkCamp(page);
+ await verifySeasonPass(page);
  assert.deepEqual(errors,[],'runtime console errors');if(network.length)throw new Error('External layout dependencies failed; screenshots are not visual acceptance: '+network.join(', '));
  }catch(error){failures.push({viewport:width+'x'+height,error:error.message,stack:error.stack,errors,network});await page.screenshot({path:path.join(evidence,width+'x'+height+'-failure.png')}).catch(()=>{});}finally{await context.close();}}
  }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));fs.writeFileSync(path.join(evidence,'report.json'),JSON.stringify({reports,failures},null,2));}

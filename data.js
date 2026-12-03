@@ -9,45 +9,55 @@ const THEME_DEFS = {
     snow: { id: 'snow', name: 'Buzul Gezegeni (Kar)', towerName: 'Kar & Kuzey Işıkları Arka Planı', reqWave: 30, icon: 'fa-solid fa-snowflake', color: 'text-sky-300', desc: '30. Dalgada açılır. Çam ağaçları, kuzey ışıkları ve kristal kar fırtınası.' },
     desert: { id: 'desert', name: 'Kızıl Çöl & Kaktüs', towerName: 'Çöl Kumulları Arka Planı', reqWave: 45, icon: 'fa-solid fa-sun', color: 'text-amber-400', desc: '45. Dalgada açılır. Dev kaktüsler, kum tepeleri ve çöl güneşi.' },
     space: { id: 'space', name: 'Derin Uzay Nebulası', towerName: 'Kozmik Nebula Arka Planı', reqWave: 60, icon: 'fa-solid fa-shuttle-space', color: 'text-purple-400', desc: '60. Dalgada açılır. Renkli nebulalar, halkalı gezegenler ve kayan yıldızlar.' },
-    bubblegum: { id: 'bubblegum', name: 'Buubglegum Rüyası', towerName: 'Mavi-Pembe Kelebek Arka Planı', reqWave: 100, icon: 'fa-solid fa-wand-magic-sparkles', color: 'text-pink-400', desc: '100. Dalgada açılır. Mavi-pembe kelebekler ve uçuşan sakız balonları!' }
+    bubblegum: { id: 'bubblegum', name: 'Buubglegum Rüyası', towerName: 'Mavi-Pembe Kelebek Arka Planı', reqWave: 100, icon: 'fa-solid fa-wand-magic-sparkles', color: 'text-pink-400', desc: '100. Dalgada açılır. Mavi-pembe kelebekler ve uçuşan sakız balonları!' },
+    pass_theme_ash: { id: 'pass_theme_ash', name: 'Kül Hattı', towerName: 'Kül Hattı', localizedNames: { tr: 'Kül Hattı', en: 'Ashline', es: 'Línea de Ceniza', de: 'Aschelinie' }, localizedDescriptions: { tr: 'Kızıl servis rayları ve terk edilmiş bir kül tesisi.', en: 'Ember-red service rails and an abandoned ash plant.', es: 'Rieles rojizos y una planta de ceniza abandonada.', de: 'Glutrote Schienen und eine verlassene Ascheanlage.' }, reqWave: Infinity, icon: 'fa-solid fa-fire', color: 'text-red-300', desc: 'Kızıl servis rayları ve terk edilmiş bir kül tesisi.', accent: '#c47c67', previewColors: ['#292630','#59332c','#d5ac97'], passOnly: true, passTrack: 'premium', passTier: 30 },
+    pass_theme_frost: { id: 'pass_theme_frost', name: 'Ayaz İstasyonu', towerName: 'Ayaz İstasyonu', localizedNames: { tr: 'Ayaz İstasyonu', en: 'Frost Station', es: 'Estación de Escarcha', de: 'Froststation' }, localizedDescriptions: { tr: 'Çatlak buz şelflerinin arasındaki araştırma istasyonu.', en: 'A research station between fractured ice shelves.', es: 'Una estación entre placas de hielo fracturadas.', de: 'Eine Forschungsstation zwischen geborstenen Eisplatten.' }, reqWave: Infinity, icon: 'fa-solid fa-snowflake', color: 'text-teal-200', desc: 'Çatlak buz şelflerinin arasındaki araştırma istasyonu.', accent: '#8cc8c6', previewColors: ['#14283a','#296173','#a3c7ca'], passOnly: true, passTrack: 'premium', passTier: 60 },
+    pass_theme_horizon: { id: 'pass_theme_horizon', name: 'Yitik Ufuk', towerName: 'Yitik Ufuk', localizedNames: { tr: 'Yitik Ufuk', en: 'Lost Horizon', es: 'Horizonte Perdido', de: 'Verlorener Horizont' }, localizedDescriptions: { tr: 'Halkalı bir gezegenin altında sessiz bir anten dizisi.', en: 'A silent antenna array below a ringed world.', es: 'Antenas en silencio bajo un planeta con anillos.', de: 'Ein stilles Antennenfeld unter einem Ringplaneten.' }, reqWave: Infinity, icon: 'fa-solid fa-meteor', color: 'text-amber-200', desc: 'Halkalı bir gezegenin altında sessiz bir anten dizisi.', accent: '#d2ac79', previewColors: ['#1a203b','#4f4065','#d4af80'], passOnly: true, passTrack: 'premium', passTier: 100 }
 };
 
 const SKIN_DATABASE = {
-    default_cyber: { id: 'default_cyber', name: 'Plazma Kulesi', rarity: 'rare', emoji: '⚡', desc: 'Standart siber savunma kulesi.', projColor: '#60a5fa', critColor: '#c084fc' },
-    kurt_kaan: { id: 'kurt_kaan', name: 'Kurt Kaan', rarity: 'legendary', emoji: '🐺', desc: 'Asil bozkurt ruhu taşıyan, uluyarak plazma pençesi fırlatan Efsanevi Kurt Kaan kulesi!', projColor: '#38bdf8', critColor: '#facc15' },
-    dgdvrn: { id: 'dgdvrn', name: 'DGDVRN (Altın Kaplama)', rarity: 'legendary', emoji: '👑', desc: 'Özel üretim saf altın kaplamalı efsanevi kule!', projColor: '#facc15', critColor: '#fef08a' },
-    black_hole: { id: 'black_hole', name: 'Kozmik Kara Delik', rarity: 'legendary', emoji: '🕳️', desc: 'Uzay-zamanı büken, etrafında olay ufku dönen efsanevi kara delik kulesi!', projColor: '#a855f7', critColor: '#f43f5e' },
-    nane_tower: { id: 'nane_tower', name: 'Nane Kulesi', rarity: 'legendary', emoji: '🌿', desc: 'Buzlu nane yaprakları ve ferahlatıcı zümrüt kristaliyle düşmanları kesen efsanevi kule!', projColor: '#34d399', critColor: '#a7f3d0' },
-    sunkas_tower: { id: 'sunkas_tower', name: 'Sunkas Kulesi', rarity: 'legendary', emoji: '☀️', desc: 'Altın güneş halesi ve siber imparatorluk çekirdeğiyle parlayan efsanevi Sunkas kulesi!', projColor: '#fbbf24', critColor: '#38bdf8' },
-    ates_tower: { id: 'ates_tower', name: 'Ateş Kulesi', rarity: 'legendary', emoji: '🔥', desc: 'Volkanik magma çekirdeği ve dönen alev halkalarıyla her şeyi kül eden efsanevi kule!', projColor: '#f97316', critColor: '#fef08a' },
-    teyzir_tower: { id: 'teyzir_tower', name: 'Teyzir Kulesi', rarity: 'legendary', emoji: '⚡', desc: 'Yüksek voltajlı Tesla bobinleri ve şok yıldırımları saçan efsanevi elektro-şok kulesi!', projColor: '#22d3ee', critColor: '#facc15' },
-    bubblegum: { id: 'bubblegum', name: 'Balonlu Sakız', rarity: 'mythic', emoji: '🫧', desc: 'Şişip patlayan tatlı pembe balonlu sakız otomatı kulesi.', projColor: '#f472b6', critColor: '#c084fc' },
-    cyber_samurai: { id: 'cyber_samurai', name: 'Siber Samuray', rarity: 'mythic', emoji: '🥷', desc: 'Çift katana namlulu, kızıl kabuto miğferli ölümsüz Shogun kulesi.', projColor: '#f43f5e', critColor: '#fde047' },
-    snowman: { id: 'snowman', name: 'Kardan Adam Kulesi', rarity: 'mythic', emoji: '⛄', desc: 'Havuç burunlu efsanevi Kardan Adam kulesi.', projColor: '#bae6fd', critColor: '#38bdf8' },
-    star_cruiser: { id: 'star_cruiser', name: 'Yıldız Kruvazörü', rarity: 'mythic', emoji: '🚀', desc: 'Galaktik uzay kruvazörü kule görünümü.', projColor: '#38bdf8', critColor: '#f43f5e' },
-    dragon: { id: 'dragon', name: 'Kızıl Ejderha', rarity: 'mythic', emoji: '🐉', desc: 'Kanatlı ve boynuzlu ateş püskürten ejderha.', projColor: '#ef4444', critColor: '#f97316' },
-    fighter_jet: { id: 'fighter_jet', name: 'Süpersonik Uçak', rarity: 'epic', emoji: '✈️', desc: 'Ses duvarını aşan çift türbinli F-22 avcı uçağı kulesi.', projColor: '#38bdf8', critColor: '#f97316' },
-    lion: { id: 'lion', name: 'Ormanlar Kralı Aslan', rarity: 'epic', emoji: '🦁', desc: 'Kükreyen altın yeleli aslan kulesi.', projColor: '#f59e0b', critColor: '#fde047' },
-    tiger: { id: 'tiger', name: 'Bengal Kaplanı', rarity: 'epic', emoji: '🐯', desc: 'Siyah çizgili keskin pençeli kaplan kulesi.', projColor: '#fb923c', critColor: '#fef08a' },
-    sofa: { id: 'sofa', name: 'Kraliyet Koltuğu', rarity: 'epic', emoji: '🛋️', desc: 'Mor kadife ve altın varaklı kraliyet koltuğu.', projColor: '#c084fc', critColor: '#facc15' },
-    robot: { id: 'robot', name: 'Siber Meka', rarity: 'epic', emoji: '🤖', desc: 'Kırmızı lazer vizörlü ağır çelik meka.', projColor: '#94a3b8', critColor: '#ef4444' },
-    fire_demon: { id: 'fire_demon', name: 'Ateş İblisi', rarity: 'epic', emoji: '👹', desc: 'Lav çekirdekli ve boynuzlu ateş iblisi.', projColor: '#f97316', critColor: '#fef08a' },
-    car: { id: 'car', name: 'Yarış Arabası', rarity: 'super_rare', emoji: '🚗', desc: 'Çift şeritli kırmızı spor yarış arabası.', projColor: '#ef4444', critColor: '#fde047' },
-    monkey: { id: 'monkey', name: 'Çılgın Maymun', rarity: 'super_rare', emoji: '🐵', desc: 'Muz namlulu plazma fırlatan maymun.', projColor: '#facc15', critColor: '#a3e635' },
-    tree: { id: 'tree', name: 'Kadim Ağaç', rarity: 'super_rare', emoji: '🌳', desc: 'Kök salmış yapraklı doğa koruyucusu.', projColor: '#4ade80', critColor: '#bef264' },
-    sleep_emoji: { id: 'sleep_emoji', name: 'Uyku Emojisi', rarity: 'super_rare', emoji: '😴', desc: 'Zzz efektli uyurken bile tek atan kule.', projColor: '#818cf8', critColor: '#fde047' },
-    alien: { id: 'alien', name: 'Bölge 51 Uzaylısı', rarity: 'super_rare', emoji: '👽', desc: 'UFO tabanlı yeşil uzaylı kulesi.', projColor: '#4ade80', critColor: '#22d3ee' },
-    bird: { id: 'bird', name: 'Gökdoğan Kuşu', rarity: 'rare', emoji: '🐦', desc: 'Açık kanatlı çevik gökdoğan kulesi.', projColor: '#7dd3fc', critColor: '#facc15' },
-    water_bottle: { id: 'water_bottle', name: 'Su Şişesi', rarity: 'rare', emoji: '🧴', desc: 'Buz gibi su dalgalı şişe kulesi.', projColor: '#38bdf8', critColor: '#e0f2fe' },
-    chair: { id: 'chair', name: 'Oyuncu Sandalyesi', rarity: 'rare', emoji: '🪑', desc: 'RGB aydınlatmalı kırmızı-siyah oyuncu koltuğu.', projColor: '#f43f5e', critColor: '#22d3ee' },
-    table: { id: 'table', name: 'Taktik Masası', rarity: 'rare', emoji: '🪵', desc: 'Üzerinde radar haritası olan meşe masa.', projColor: '#d97706', critColor: '#fde68a' },
-    pizza: { id: 'pizza', name: 'Sıcak Pizza', rarity: 'rare', emoji: '🍕', desc: 'Sucuklu ve erimiş peynirli İtalyan pizzası.', projColor: '#f97316', critColor: '#ef4444' },
-    toilet: { id: 'toilet', name: 'Altın Porselen', rarity: 'rare', emoji: '🚽', desc: 'Girdaplı porselen mizahi kule skini.', projColor: '#60a5fa', critColor: '#facc15' }
+    default_cyber: { id: 'default_cyber', name: 'Plazma Kulesi', rarity: 'rare', emoji: '⚡', desc: 'Numara damgalı, mat çelikten istasyon kulesi.', projColor: '#60a5fa', critColor: '#c084fc' },
+    pass_relay_copper: { id: 'pass_relay_copper', name: 'Bakır Röle', rarity: 'epic', emoji: '◈', desc: 'Kör Kum rölesinden kalan bakır bobinler ve fildişi zırh. Yalnızca görünüm.', passOnly: true, passTier: 30, passTrack: 'free', projColor: '#f1b16c', critColor: '#ffebaf' },
+    pass_tower_ash: { id: 'pass_tower_ash', name: 'Kül Siperi', rarity: 'epic', emoji: '◀', desc: 'Kül Hattı’nın kor kırmızısı soğutucuları ve fildişi ısı plakaları. Yalnızca görünüm.', localizedNames: { tr: 'Kül Siperi', en: 'Ash Bulwark', de: 'Aschewall', es: 'Bastión de Ceniza' }, passOnly: true, passTier: 30, passTrack: 'premium', projColor: '#ef8464', critColor: '#ffeed7' },
+    pass_tower_frost: { id: 'pass_tower_frost', name: 'Ayaz Hisarı', rarity: 'mythic', emoji: '❖', desc: 'Ayaz İstasyonu’nun gümüş dayanakları ve camgöbeği ısı kalkanı. Yalnızca görünüm.', localizedNames: { tr: 'Ayaz Hisarı', en: 'Frost Citadel', de: 'Frostzitadelle', es: 'Ciudadela Glacial' }, passOnly: true, passTier: 60, passTrack: 'premium', projColor: '#85e3dd', critColor: '#effdfb' },
+    pass_horizon_signal: { id: 'pass_horizon_signal', name: 'Yitik Ufuk Feneri', rarity: 'legendary', emoji: '✦', desc: 'Yitik Ufuk’un çivit kırık antenleri ve kehribar çerçeveli yıldız merceği. Yalnızca görünüm.', localizedNames: { tr: 'Yitik Ufuk Feneri', en: 'Lost Horizon Beacon', de: 'Fanal des verlorenen Horizonts', es: 'Faro del Horizonte Perdido' }, passOnly: true, passTier: 100, passTrack: 'premium', projColor: '#f1bb7c', critColor: '#fff4d8' },
+    kurt_kaan: { id: 'kurt_kaan', name: 'Kurt Kaan', rarity: 'legendary', emoji: '🐺', desc: 'Kurt başı biçiminde koyu nişangâh ve buz grisi döküm plaka.', projColor: '#38bdf8', critColor: '#facc15' },
+    dgdvrn: { id: 'dgdvrn', name: 'DGDVRN (Altın Kaplama)', rarity: 'legendary', emoji: '👑', desc: 'Patinalı altın kaplama ve damgalı servis plakası.', projColor: '#facc15', critColor: '#fef08a' },
+    black_hole: { id: 'black_hole', name: 'Kozmik Kara Delik', rarity: 'legendary', emoji: '🕳️', desc: 'Kömür grisi gövdeye gömülü, halka çerçeveli koyu mercek.', projColor: '#a855f7', critColor: '#f43f5e' },
+    nane_tower: { id: 'nane_tower', name: 'Nane Kulesi', rarity: 'legendary', emoji: '🌿', desc: 'Nane yaprağı damgalı, soluk yeşil emaye zırh.', projColor: '#34d399', critColor: '#a7f3d0' },
+    sunkas_tower: { id: 'sunkas_tower', name: 'Sunkas Kulesi', rarity: 'legendary', emoji: '☀️', desc: 'Güneş biçimli döküm dişler ve mat pirinç kaplama.', projColor: '#fbbf24', critColor: '#38bdf8' },
+    ates_tower: { id: 'ates_tower', name: 'Ateş Kulesi', rarity: 'legendary', emoji: '🔥', desc: 'Kızıl oksit boyalı gövde ve iri soğutma kanatları.', projColor: '#f97316', critColor: '#fef08a' },
+    teyzir_tower: { id: 'teyzir_tower', name: 'Teyzir Kulesi', rarity: 'legendary', emoji: '⚡', desc: 'Lacivert döküm üzerinde altı gömülü bobin yuvası.', projColor: '#22d3ee', critColor: '#facc15' },
+    bubblegum: { id: 'bubblegum', name: 'Balonlu Sakız', rarity: 'mythic', emoji: '🫧', desc: 'Sakız otomatı renklerinde pembe emaye ve yuvarlak havalandırmalar.', projColor: '#f472b6', critColor: '#c084fc' },
+    cyber_samurai: { id: 'cyber_samurai', name: 'Siber Samuray', rarity: 'mythic', emoji: '🥷', desc: 'Kızıl kabuto esintili, katmanlı çelik siper.', projColor: '#f43f5e', critColor: '#fde047' },
+    snowman: { id: 'snowman', name: 'Kardan Adam Kulesi', rarity: 'mythic', emoji: '⛄', desc: 'Porselen kardan adam yüzü taşıyan fildişi gövde.', projColor: '#bae6fd', critColor: '#38bdf8' },
+    star_cruiser: { id: 'star_cruiser', name: 'Yıldız Kruvazörü', rarity: 'mythic', emoji: '🚀', desc: 'Kruvazör pruvası ve geniş, alçak servis plakaları.', projColor: '#38bdf8', critColor: '#f43f5e' },
+    dragon: { id: 'dragon', name: 'Kızıl Ejderha', rarity: 'mythic', emoji: '🐉', desc: 'Ejderha kanatlı gövde; kızıl metal ve kabartmalı burun.', projColor: '#ef4444', critColor: '#f97316' },
+    fighter_jet: { id: 'fighter_jet', name: 'Süpersonik Uçak', rarity: 'epic', emoji: '✈️', desc: 'Geniş kanatlı, fırçalı metal uçak kaportası.', projColor: '#38bdf8', critColor: '#f97316' },
+    lion: { id: 'lion', name: 'Ormanlar Kralı Aslan', rarity: 'epic', emoji: '🦁', desc: 'Aslan yelesi biçiminde döküm köşeler ve pirinç rozet.', projColor: '#f59e0b', critColor: '#fde047' },
+    tiger: { id: 'tiger', name: 'Bengal Kaplanı', rarity: 'epic', emoji: '🐯', desc: 'Eski bakır gövdede kaplan çizgileri.', projColor: '#fb923c', critColor: '#fef08a' },
+    sofa: { id: 'sofa', name: 'Kraliyet Koltuğu', rarity: 'epic', emoji: '🛋️', desc: 'Aşınmış mor paneller ve kolçak biçimli yan korumalar.', projColor: '#c084fc', critColor: '#facc15' },
+    robot: { id: 'robot', name: 'Siber Meka', rarity: 'epic', emoji: '🤖', desc: 'Kırmızı cam vizörlü, kalın döküm çelik meka.', projColor: '#94a3b8', critColor: '#ef4444' },
+    fire_demon: { id: 'fire_demon', name: 'Ateş İblisi', rarity: 'epic', emoji: '👹', desc: 'Boynuzlu sac omuzlar ve kızıl oksit boya.', projColor: '#f97316', critColor: '#fef08a' },
+    car: { id: 'car', name: 'Yarış Arabası', rarity: 'super_rare', emoji: '🚗', desc: 'Kırmızı kaporta, koyu teker yuvaları ve çift boya şeridi.', projColor: '#ef4444', critColor: '#fde047' },
+    monkey: { id: 'monkey', name: 'Çılgın Maymun', rarity: 'super_rare', emoji: '🐵', desc: 'Ahşap tonlu panel ve yuvarlak kulak biçimli yanlar.', projColor: '#facc15', critColor: '#a3e635' },
+    tree: { id: 'tree', name: 'Kadim Ağaç', rarity: 'super_rare', emoji: '🌳', desc: 'Kök biçimli kenarlar ve yaprak kabartmalı yeşil sac.', projColor: '#4ade80', critColor: '#bef264' },
+    sleep_emoji: { id: 'sleep_emoji', name: 'Uyku Emojisi', rarity: 'super_rare', emoji: '😴', desc: 'Alçak, yuvarlak gövde ve minik ZZ damgası.', projColor: '#818cf8', critColor: '#fde047' },
+    alien: { id: 'alien', name: 'Bölge 51 Uzaylısı', rarity: 'super_rare', emoji: '👽', desc: 'UFO biçimli emaye taban ve gömülü çift mercek.', projColor: '#4ade80', critColor: '#22d3ee' },
+    bird: { id: 'bird', name: 'Gökdoğan Kuşu', rarity: 'rare', emoji: '🐦', desc: 'Gökdoğan kanadı biçimli, mat gri-mavi kaporta.', projColor: '#7dd3fc', critColor: '#facc15' },
+    water_bottle: { id: 'water_bottle', name: 'Su Şişesi', rarity: 'rare', emoji: '🧴', desc: 'Su şişesi kabartması ve mavi-gri emaye kaplama.', projColor: '#38bdf8', critColor: '#e0f2fe' },
+    chair: { id: 'chair', name: 'Oyuncu Sandalyesi', rarity: 'rare', emoji: '🪑', desc: 'Koyu kumaş tonlarında yan pedler; aydınlatmasız mat yüzey.', projColor: '#f43f5e', critColor: '#22d3ee' },
+    table: { id: 'table', name: 'Taktik Masası', rarity: 'rare', emoji: '🪵', desc: 'Meşe tonlu, kare bağlantı plakalı taktik masası gövdesi.', projColor: '#d97706', critColor: '#fde68a' },
+    pizza: { id: 'pizza', name: 'Sıcak Pizza', rarity: 'rare', emoji: '🍕', desc: 'Pişmiş toprak tonları ve pizza biçimli küçük rozet.', projColor: '#f97316', critColor: '#ef4444' },
+    toilet: { id: 'toilet', name: 'Altın Porselen', rarity: 'rare', emoji: '🚽', desc: 'Fildişi porselen çanak ve mat metal gövde.', projColor: '#60a5fa', critColor: '#facc15' }
 };
 
 
 const COMPANION_SKIN_DATABASE = {
     default_tech: { id: 'default_tech', name: 'Siber Taktik Dronu', rarity: 'rare', emoji: '🛸', desc: 'Göz yormayan, zarif kanatlı standart taktik yoldaş dronu.' },
+    pass_companion_ash: { id: 'pass_companion_ash', name: 'Kül Kırlangıcı', rarity: 'epic', emoji: '◀', desc: 'Kömür renkli kanatlar, fildişi ısı kalkanı ve kor kırmızısı jetler. Yalnızca görünüm.', localizedNames: { tr: 'Kül Kırlangıcı', en: 'Ash Swallow', de: 'Ascheschwalbe', es: 'Golondrina de Ceniza' }, passOnly: true, passTier: 30, passTrack: 'premium' },
+    pass_companion_frost: { id: 'pass_companion_frost', name: 'Buz Mührü', rarity: 'mythic', emoji: '❖', desc: 'Gümüş ayaklı altıgen lacivert gözcü ve camgöbeği buz merceği. Yalnızca görünüm.', localizedNames: { tr: 'Buz Mührü', en: 'Ice Seal', de: 'Eissiegel', es: 'Sello de Hielo' }, passOnly: true, passTier: 60, passTrack: 'premium' },
+    pass_companion_horizon: { id: 'pass_companion_horizon', name: 'Ufuk Çatalı', rarity: 'legendary', emoji: '✦', desc: 'Kehribar çerçeveli çivit çatalı ve iki yıldız okuyucu. Yalnızca görünüm.', localizedNames: { tr: 'Ufuk Çatalı', en: 'Horizon Fork', de: 'Horizontgabel', es: 'Horquilla del Horizonte' }, passOnly: true, passTier: 100, passTrack: 'premium' },
     origami_crane: { id: 'origami_crane', name: 'Origami Turna', rarity: 'rare', emoji: '🕊️', desc: 'Minimalist katlanmış kağıt turna kuşu yoldaş görünümü.' },
     cyber_prism: { id: 'cyber_prism', name: 'Kuantum Prizma', rarity: 'super_rare', emoji: '💠', desc: 'Yumuşak neon hatlı, sakin dönen geometrik enerji kristali.' },
     ghost_wisp: { id: 'ghost_wisp', name: 'Hayalet Ruh Küresi', rarity: 'super_rare', emoji: '👻', desc: 'Dingin mavi-mor ruh halkasıyla süzülen mistik küre.' },
@@ -58,6 +68,22 @@ const COMPANION_SKIN_DATABASE = {
     eclipse_crescent: { id: 'eclipse_crescent', name: 'Tutulma Hilali', rarity: 'mythic', emoji: '🌙', desc: 'Karanlık güneş tutulması ve altın hilal yörünge uydusu.' },
     kurt_spirit: { id: 'kurt_spirit', name: 'Bozkurt Ruhu (Alfa)', rarity: 'legendary', emoji: '🐺', desc: 'Gök mavisi ve altın hilal izi bırakan efsanevi Bozkurt totemi.' }
 };
+
+// Procedural, stat-neutral cosmetics for the second Pass season.
+for(const [set,tier,names,accent,colors,icon] of [
+ ['salt',30,{tr:'Tuz Havzası',en:'Salt Basin',de:'Salzbecken',es:'Cuenca Salina'},'#dfc4a1',['#292624','#5c5146','#dfc4a1'],'fa-layer-group'],
+ ['gully',60,{tr:'Kör Yarık',en:'Blind Gully',de:'Blindschlucht',es:'Barranco Ciego'},'#b4ba7f',['#222923','#454c32','#b4ba7f'],'fa-mountain'],
+ ['zenith',100,{tr:'Kırık Meridyen',en:'Broken Meridian',de:'Gebrochener Meridian',es:'Meridiano Roto'},'#dc96a7',['#23202a','#503943','#dc96a7'],'fa-satellite-dish']
+]){
+ const themeId='pass_theme_'+set,towerId='pass_tower_'+set,companionId='pass_companion_'+set;
+ const pass={passOnly:true,passTrack:'premium',passTier:tier,passSeason:2};
+ const rarity=tier===100?'legendary':tier===60?'mythic':'epic';
+ const labels=(tr,en,de,es)=>({tr:names.tr+' '+tr,en:names.en+' '+en,de:names.de+' '+de,es:names.es+' '+es});
+ THEME_DEFS[themeId]={desc:'Mekanik değişmez, yalnızca görünüm.',id:themeId,name:names.tr,towerName:names.tr,localizedNames:names,reqWave:Infinity,icon:'fa-solid '+icon,color:'text-stone-200',accent,previewColors:colors,...pass};
+ SKIN_DATABASE[towerId]={desc:'Yalnızca görünüm.',id:towerId,name:names.tr+' Kulesi',localizedNames:labels('Kulesi','Tower','Turm','Torre'),rarity,emoji:'▣',projColor:accent,critColor:'#fff4df',...pass};
+ COMPANION_SKIN_DATABASE[companionId]={desc:'Yalnızca görünüm.',id:companionId,name:names.tr+' İzci',localizedNames:labels('İzci','Scout','Späher','Explorador'),rarity,emoji:'◇',...pass};
+}
+SKIN_DATABASE.pass_relay_ceramic={desc:'Yalnızca görünüm.',id:'pass_relay_ceramic',name:'Seramik Röle',localizedNames:{tr:'Seramik Röle',en:'Ceramic Relay',de:'Keramikrelais',es:'Relé Cerámico'},rarity:'epic',emoji:'◈',passOnly:true,passTrack:'free',passTier:30,passSeason:2,projColor:'#d2c9af',critColor:'#fff2d1'};
 
 const RARITY_ORDER = { legendary: 5, mythic: 4, epic: 3, super_rare: 2, rare: 1 };
 let raritySortDescending = true;
@@ -176,10 +202,21 @@ const COMPANION_DEFS = {
         damageMults: [0.50, 0.85, 1.35, 2.00, 3.00],
         chainCounts: [1, 2, 3, 4, 5],
         maxHpPcts: [0.3, 0.6, 1.0, 1.5, 2.2],
+        // Cap the boss-only bonus from the first recruitment checkpoint; regular targets are unchanged.
+        bossMaxHpBonusCapWave: 35,
+        bossMaxHpBonusCap: 0.85,
         orbitRadius: 125, orbitSpeed: 0.6,
         getStarSummary: (star) => star === 0 ? '1★: 1 Hedef | %50 Hasar + %0.3 MaksHP' : `${[1, 2, 3, 4, 5][star-1]} Hedef | %${Math.round([0.50, 0.85, 1.35, 2.00, 3.00][star-1]*100)} + %${[0.3, 0.6, 1.0, 1.5, 2.2][star-1]} MaksHP`
     }
 };
+
+function getPlasmaSatelliteBonus(index, target, beamDamage, wave = game.wave) {
+    const def = COMPANION_DEFS.plasmaSatellite;
+    const bonus = Math.round(Math.max(0, target.maxHp) * (def.maxHpPcts[index] / 100));
+    if (target.type !== 'boss' || wave < def.bossMaxHpBonusCapWave ||
+        (typeof document !== 'undefined' && document.body?.dataset?.gameMode === 'story')) return bonus;
+    return Math.min(bonus, Math.floor(beamDamage * def.bossMaxHpBonusCap));
+}
 
 const PRESTIGE_DEFS = {
     permDamage: { name: 'Antik Çekirdek', icon: 'fa-solid fa-fire', desc: 'Tüm kule ve yoldaş hasarını kalıcı olarak katlar (+%20/Sv).', baseCost: 1, costScale: 1.55, maxLevel: 999, getEffectText: (lvl) => `+%${lvl * 20}` },
@@ -192,7 +229,7 @@ const PRESTIGE_DEFS = {
 function getDefaultState() {
     return {
         gold: 25, crystals: 15, souls: 0, wave: 1, highestWave: 1, waveKills: 0, waveTargetKills: 15,
-        holdWave: false, holdWaveTimer: 0, consecutiveDefeats: 0, consecutiveHoldWins: 0,
+        holdWave: false, holdWaveTimer: 0, bossRetryWave: 0, consecutiveDefeats: 0, consecutiveHoldWins: 0,
         deviceMode: 'auto',
         stats: { totalKills: 0, bossKills: 0, prestiges: 0, playTimeSeconds: 0 },
         settings: { showRange: true, showDamageText: true, activeTheme: 'aurora' },
@@ -309,21 +346,21 @@ function getPermDamageMult() {
     return (1 + game.prestigeUpgrades.permDamage * 0.20) * (1 + game.souls * 0.03) * (1 + (game.lootboxBonuses.extraDamagePct || 0) / 100) * itemMultBonus;
 }
 
-function getTowerDamage(level = game.upgrades.damage) {
+function getTowerDamage(level = game.upgrades.damage, archiveDelta = 0) {
     const lvl = Math.max(1, level);
     const base = (8 + (lvl - 1) * 2.2) * Math.pow(1.045, lvl - 1);
     const milestone = getLevelMilestoneMult(lvl);
-    return Math.round(base * milestone * getPermDamageMult() * (1 + (window.EndlessOperations?.bonus('damage') || 0)));
+    return Math.round(base * milestone * getPermDamageMult() * (1 + (window.EndlessOperations?.bonus('damage') || 0) + archiveDelta));
 }
 
-function getTowerFireRate(level = game.upgrades.attackSpeed) {
+function getTowerFireRate(level = game.upgrades.attackSpeed, archiveDelta = 0) {
     const lvl = Math.min(50, Math.max(1, level));
-    return (0.90 + (lvl - 1) * 0.055 + getItemStatBonus('speed')) * (1 + (window.EndlessOperations?.bonus('speed') || 0));
+    return (0.90 + (lvl - 1) * 0.055 + getItemStatBonus('speed')) * (1 + (window.EndlessOperations?.bonus('speed') || 0) + archiveDelta);
 }
 
-function getTowerRange(level = game.upgrades.range) {
+function getTowerRange(level = game.upgrades.range, archiveDelta = 0) {
     const lvl = Math.min(40, Math.max(1, level));
-    return (130 + (lvl - 1) * 4.0 + getItemStatBonus('range')) * (1 + (window.EndlessOperations?.bonus('range') || 0));
+    return (130 + (lvl - 1) * 4.0 + getItemStatBonus('range')) * (1 + (window.EndlessOperations?.bonus('range') || 0) + archiveDelta);
 }
 
 function getTowerCritChance(level = game.upgrades.critChance) {
@@ -340,11 +377,11 @@ function getTowerCritMult(level = game.upgrades.critMult) {
 
 function getTowerKnockback(level = game.upgrades.knockback) { const lvl = Math.min(3, level || 0); return lvl <= 0 ? 0 : 6 + lvl * 3.0; }
 
-function getTowerMaxHp(level = game.upgrades.maxHp) {
+function getTowerMaxHp(level = game.upgrades.maxHp, archiveDelta = 0) {
     const lvl = Math.max(1, level);
     const base = (100 + (lvl - 1) * 20) * Math.pow(1.042, lvl - 1);
     const milestone = getLevelMilestoneMult(lvl);
-    return Math.round(base * milestone * (1 + getItemStatBonus('hp')) * (1 + (window.EndlessOperations?.bonus('hp') || 0)));
+    return Math.round(base * milestone * (1 + getItemStatBonus('hp')) * (1 + (window.EndlessOperations?.bonus('hp') || 0) + archiveDelta));
 }
 
 function getTowerRegen(level = game.upgrades.hpRegen) {
@@ -385,12 +422,14 @@ function getGoldMultiplier(level = game.upgrades.goldBonus) {
     if (typeof document !== 'undefined' && document.body?.dataset?.gameMode === 'story') return 1;
     const lvl = level || 0;
     const upgMult = (1 + lvl * 0.06) * Math.pow(1.06, Math.floor(lvl / 10));
-    return upgMult * (1 + getItemStatBonus('gold')) * (1 + game.prestigeUpgrades.permGold * 0.20) * (1 + (game.lootboxBonuses.extraGoldPct || 0) / 100) * (game.holdWave ? 0.35 : 1.0);
+    // Preparation funds a real choice without matching forward progression.
+    const holdMultiplier = !game.holdWave ? 1 : (typeof isBossPreparationWave === 'function' && isBossPreparationWave() ? 0.55 : 0.35);
+    return upgMult * (1 + getItemStatBonus('gold')) * (1 + game.prestigeUpgrades.permGold * 0.20) * (1 + (game.lootboxBonuses.extraGoldPct || 0) / 100) * holdMultiplier;
 }
 
 function getWaveBonusPreview(lvl) {
     if (lvl === 0 || game.holdWave) return 0;
-    return Math.round(getWaveBaseGold(game.wave) * (0.8 + lvl * 0.45) * getGoldMultiplier());
+    return Math.round(getWaveBaseGold(game.wave) * (0.8 + lvl * 0.45) * getGoldMultiplier()) * (typeof window==='undefined'?1:window.MetaRuntime?.passGold?.()||1);
 }
 
 function getCrystalDropChance(lvl = (game.upgrades.crystalChance || 0)) {

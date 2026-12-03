@@ -1,0 +1,75 @@
+name: Android offline QA
+on:
+  pull_request:
+    paths: ['android-qa/**', '.github/workflows/android-qa.yml', '*.js', '*.html', '*.css', '*.svg', 'assets/**', 'data/**', 'security-lab/android-offline-browser.cjs', 'security-lab/daily-operations-browser.cjs', 'security-lab/field-survey-browser.cjs', 'security-lab/companions-console-browser.cjs', 'security-lab/starter-protocol-browser.cjs', 'security-lab/season-pass-*.cjs', 'security-lab/battle-notices-offline-browser.cjs', 'security-lab/station-sprite-offline-browser.cjs', 'security-lab/late-reward-replay-browser.cjs', 'security-lab/sector-route-browser.cjs', 'security-lab/archive-impact-offline-browser.cjs', 'security-lab/story-preview-browser.cjs', 'security-lab/archive-sixty-browser.cjs', 'security-lab/matte-towers-offline-browser.cjs', 'security-lab/first-crate-browser.cjs', 'security-lab/elite-matte-browser.cjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install pinned Android SDK 36 and build tools
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/lost-signal-android-sdk"
+          mkdir -p "$sdk"/{platforms,build-tools}
+          curl --fail --silent --show-error --location --retry 3 https://dl.google.com/android/repository/platform-36_r02.zip -o "$sdk/platform.zip"
+          curl --fail --silent --show-error --location --retry 3 https://dl.google.com/android/repository/build-tools_r36_linux.zip -o "$sdk/build-tools.zip"
+          (cd "$sdk" && sha256sum -c <<'SHA'
+          37607369a28c5b640b3a7998868d45898ebcb777565a0e85f9acf36f29631d2e  platform.zip
+          5d9ac77fb6ff43d9da518a337b4fcf8f9097113df531d99ccefe80ef7ce8250b  build-tools.zip
+          SHA
+          )
+          unzip -q "$sdk/platform.zip" -d "$sdk/platforms"
+          unzip -q "$sdk/build-tools.zip" -d "$sdk/build-tools"
+          mv "$sdk/build-tools/android-16" "$sdk/build-tools/36.0.0"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: android-qa
+      - run: npm install --no-audit --no-fund
+        working-directory: security-lab
+      - name: Compile, sign, verify and check APK manifest
+        run: |
+          bash android-qa/build.sh "${RUNNER_TEMP}/lost-signal"
+          aapt="$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt2"
+          apk="${RUNNER_TEMP}/lost-signal/Lost-Signal-QA.apk"
+          "$aapt" dump badging "$apk" > "${RUNNER_TEMP}/qa-badging.txt"
+          grep -F "package: name='dev.lostsignal.towerv1.qa'" "${RUNNER_TEMP}/qa-badging.txt"
+          grep -F "targetSdkVersion:'36'" "${RUNNER_TEMP}/qa-badging.txt"
+          ! grep -F "android.permission.INTERNET" "${RUNNER_TEMP}/qa-badging.txt"
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: security-lab
+      - name: Verify the exact zip assets with a touch browser
+        run: |
+          unzip -q "${RUNNER_TEMP}/lost-signal/Lost-Signal-QA.apk" 'assets/web/*' -d "${RUNNER_TEMP}/qa-unpacked"
+          node security-lab/field-survey-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/companions-console-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/daily-operations-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/starter-protocol-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/season-pass-offline-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/battle-notices-offline-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/station-sprite-offline-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/late-reward-replay-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/sector-route-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/elite-matte-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/archive-impact-offline-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/archive-sixty-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/first-crate-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/matte-towers-offline-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/story-preview-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/audio-motion-polish-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/progression-loop-polish.browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/item-silhouette-polish.browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/boss-variety-polish.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          node security-lab/android-offline-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"

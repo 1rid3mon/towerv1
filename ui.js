@@ -3,26 +3,32 @@
 // ==========================================
 
 
-/* V2.7: original synthesized sci-fi SFX. Audio is cosmetic and never changes gameplay. */
+/* Local, deterministic tactile SFX. Audio never changes gameplay. */
 let battleSfxEnabled = true;
 try { battleSfxEnabled = localStorage.getItem('lostSignal:battleSfx') !== 'off'; } catch {}
 let battleAudioUnlocked = false;
 let battleAudioContext = null;
+let battleAudioResumePending = false;
 let battleMasterGain = null;
 let battleCompressor = null;
-let battleNoiseBuffer = null;
 let battleCueLastAt = Object.create(null);
 let battleMomentHideTimer = null;
 let battleMomentBossTimer = null;
 let battleMomentClearTimer = null;
 let battleIntroWaveShown = null;
 
+function resumeBattleAudio(audio) {
+    if (audio.state !== 'suspended' || battleAudioResumePending) return;
+    battleAudioResumePending = true;
+    audio.resume().catch(() => {}).finally(() => { battleAudioResumePending = false; });
+}
+
 function unlockBattleAudio() {
     battleAudioUnlocked = true;
     const AudioClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioClass) return;
     if (battleAudioContext) {
-        if (battleAudioContext.state === 'suspended') battleAudioContext.resume().catch(() => {});
+        resumeBattleAudio(battleAudioContext);
         return;
     }
     try {
@@ -37,93 +43,32 @@ function unlockBattleAudio() {
         battleCompressor.release.value = 0.18;
         battleMasterGain.connect(battleCompressor);
         battleCompressor.connect(battleAudioContext.destination);
-        battleNoiseBuffer = battleAudioContext.createBuffer(1, Math.floor(battleAudioContext.sampleRate * 0.45), battleAudioContext.sampleRate);
-        const samples = battleNoiseBuffer.getChannelData(0);
-        for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * (1 - i / samples.length * 0.35);
-        if (battleAudioContext.state === 'suspended') battleAudioContext.resume().catch(() => {});
+        resumeBattleAudio(battleAudioContext);
     } catch (error) {
         battleAudioContext = null;
         battleMasterGain = null;
         battleCompressor = null;
-        battleNoiseBuffer = null;
     }
 }
 document.addEventListener('pointerdown', unlockBattleAudio, { once: true, passive: true });
+document.addEventListener('keydown', unlockBattleAudio, { once: true });
 
-function playBattleNoise(at, duration, peak, frequency) {
-    const audio = battleAudioContext;
-    if (!audio || !battleMasterGain || !battleNoiseBuffer) return;
-    const source = audio.createBufferSource();
-    const filter = audio.createBiquadFilter();
-    const gain = audio.createGain();
-    source.buffer = battleNoiseBuffer;
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(frequency, at);
-    filter.Q.value = 0.7;
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), at + Math.min(0.012, duration * 0.22));
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
-    source.connect(filter);
-    filter.connect(gain);
-    gain.connect(battleMasterGain);
-    source.start(at);
-    source.stop(at + duration + 0.015);
-    source.onended = () => { try { source.disconnect(); filter.disconnect(); gain.disconnect(); } catch (error) {} };
-}
-
+const BATTLE_FOLEY_GAPS = Object.freeze({
+    shot: .09, impact: .072, critical: .155, criticalWave: .72, ui: .11,
+    towerHit: .21, wave: .34, clear: .36, reward: .39, boss: .85,
+    bossKill: .55, upgrade: .16, lootbox: .56
+});
 function playBattleCue(kind) {
-    if (!battleSfxEnabled || !battleAudioUnlocked || !battleAudioContext || !battleMasterGain) return;
+    if (!battleSfxEnabled || !battleAudioUnlocked || !battleAudioContext || !battleMasterGain || document.hidden) return;
+    if (!Object.hasOwn(BATTLE_FOLEY_GAPS, kind)) return;
     const audio = battleAudioContext;
-    if (audio.state === 'suspended') audio.resume().catch(() => {});
-    const now = audio.currentTime;
-    const cooldowns = { shot: 0.075, impact: 0.055, critical: 0.085, ui: 0.035, towerHit: 0.18 };
-    const cooldown = cooldowns[kind] || 0;
-    if (cooldown && now - (battleCueLastAt[kind] || -Infinity) < cooldown) return;
-    battleCueLastAt[kind] = now;
-    const patterns = {
-        wave: [{ f: 392, t: 'sine', d: .14, at: 0, v: .035 }, { f: 587.33, t: 'triangle', d: .23, at: .085, v: .03 }, { f: 783.99, t: 'sine', d: .28, at: .17, v: .018 }],
-        critical: [{ f: 196, t: 'square', d: .16, at: 0, v: .018 }, { f: 293.66, t: 'triangle', d: .19, at: .13, v: .032 }, { f: 440, t: 'sine', d: .24, at: .31, v: .028 }],
-        reward: [{ f: 659.25, t: 'sine', d: .13, at: 0, v: .025 }, { f: 880, t: 'triangle', d: .16, at: .12, v: .029 }, { f: 1174.66, t: 'sine', d: .25, at: .25, v: .024 }],
-        clear: [{ f: 523.25, t: 'triangle', d: .16, at: 0, v: .032 }, { f: 659.25, t: 'sine', d: .18, at: .1, v: .032 }, { f: 783.99, t: 'sine', d: .28, at: .2, v: .027 }],
-        boss: [{ f: 92.5, t: 'sawtooth', d: .42, at: 0, v: .034 }, { f: 138.59, t: 'triangle', d: .36, at: .16, v: .03 }, { f: 207.65, t: 'sine', d: .26, at: .32, v: .023 }],
-        bossKill: [{ f: 392, t: 'triangle', d: .14, at: 0, v: .032 }, { f: 523.25, t: 'sine', d: .18, at: .1, v: .034 }, { f: 783.99, t: 'triangle', d: .32, at: .2, v: .03 }, { f: 1046.5, t: 'sine', d: .25, at: .32, v: .02 }],
-        shot: [{ f: 760, t: 'triangle', d: .045, at: 0, v: .012 }, { f: 310, t: 'sine', d: .065, at: .008, v: .009 }],
-        impact: [{ f: 175, t: 'triangle', d: .075, at: 0, v: .013 }, { f: 92, t: 'sine', d: .085, at: .012, v: .008 }],
-        towerHit: [{ f: 110, t: 'sawtooth', d: .19, at: 0, v: .025 }, { f: 73.4, t: 'sine', d: .22, at: .035, v: .027 }],
-        upgrade: [{ f: 440, t: 'sine', d: .12, at: 0, v: .026 }, { f: 659.25, t: 'triangle', d: .15, at: .075, v: .028 }, { f: 880, t: 'sine', d: .2, at: .15, v: .024 }],
-        ui: [{ f: 620, t: 'sine', d: .035, at: 0, v: .007 }],
-        lootbox: [{ f: 330, t: 'triangle', d: .12, at: 0, v: .022 }, { f: 494, t: 'sine', d: .13, at: .08, v: .024 }, { f: 740, t: 'triangle', d: .19, at: .17, v: .027 }, { f: 988, t: 'sine', d: .23, at: .26, v: .02 }]
-    };
-    const notes = patterns[kind];
-    if (!notes) return;
-    try {
-        notes.forEach(note => {
-            const osc = audio.createOscillator();
-            const gain = audio.createGain();
-            const start = now + note.at;
-            const finish = start + note.d;
-            osc.type = note.t;
-            osc.frequency.setValueAtTime(note.f, start);
-            if (kind === 'boss') osc.frequency.exponentialRampToValueAtTime(Math.max(35, note.f * .72), finish);
-            if (kind === 'shot') osc.frequency.exponentialRampToValueAtTime(Math.max(80, note.f * .58), finish);
-            gain.gain.setValueAtTime(0.0001, start);
-            gain.gain.exponentialRampToValueAtTime(note.v, start + Math.min(.018, note.d * .28));
-            gain.gain.exponentialRampToValueAtTime(0.0001, finish);
-            osc.connect(gain);
-            gain.connect(battleMasterGain);
-            osc.start(start);
-            osc.stop(finish + .02);
-            osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (error) {} };
-        });
-        if (kind === 'shot') playBattleNoise(now, .055, .006, 2800);
-        else if (kind === 'impact') playBattleNoise(now, .085, .012, 1250);
-        else if (kind === 'towerHit') playBattleNoise(now, .19, .022, 520);
-        else if (kind === 'boss') playBattleNoise(now, .34, .018, 260);
-        else if (kind === 'bossKill') playBattleNoise(now, .18, .009, 1800);
-        else if (kind === 'lootbox') playBattleNoise(now + .12, .16, .006, 3200);
-    } catch (error) {
-        // Sound is optional; browser audio limitations must never interrupt gameplay.
+    if (audio.state !== 'running') {
+        resumeBattleAudio(audio);
+        return; // Never queue a burst while the Web Audio clock is suspended.
     }
+    const now = audio.currentTime;
+    if (now - (battleCueLastAt[kind] ?? -Infinity) < BATTLE_FOLEY_GAPS[kind]) return;
+    if (window.TowerCommandSounds?.playFoley?.(audio, battleMasterGain, kind, true)) battleCueLastAt[kind] = now;
 }
 function toggleBattleSfx() {
     battleSfxEnabled = !battleSfxEnabled;
@@ -135,6 +80,7 @@ function toggleBattleSfx() {
         button.setAttribute('aria-label', battleSfxEnabled ? 'Savaş ses efektlerini kapat' : 'Savaş ses efektlerini aç');
     }
     if (label) label.textContent = battleSfxEnabled ? 'SFX AÇIK' : 'SFX KAPALI';
+    if (!battleSfxEnabled) window.TowerCommandSounds?.stopBattleFoley?.();
     if (battleSfxEnabled) {
         unlockBattleAudio();
         playBattleCue('wave');
@@ -154,17 +100,23 @@ function renderBattleMoment(kind, data) {
     if (!root || !kicker || !title || !subtitle || !rewards) return;
 
     clearTimeout(battleMomentHideTimer);
+    clearTimeout(battleToastResumeTimer);battleToastResumeTimer=null;
     root.dataset.kind = kind;
-    const sectorClear = kind === 'clear' && data.sector;
-    root.dataset.sectorClear = String(Boolean(sectorClear));
+    const reducedMotion = Boolean(window.Fx?.settings?.().reduced || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    const duelVictory = kind === 'clear' && typeof data.duelVictory === 'string' && data.duelVictory.trim();
+    root.dataset.duelVictory = String(Boolean(duelVictory));
+    root.dataset.nextWave = kind === 'clear' && data.nextWave ? String(data.nextWave) : '';
+    root.dataset.reduced = String(reducedMotion);
     root.dataset.bossType = kind === 'boss' ? String(data.subtype || 'default') : '';
+    root.dataset.duelOpening = String(kind === 'boss' && typeof isEndlessBossDuel === 'function' && isEndlessBossDuel());
     rewards.replaceChildren();
     if (kind === 'boss') {
         const bossName = String(data.name || 'BİLİNMEYEN HEDEF');
-        kicker.textContent = 'TEHDİT ALGILANDI  /  ÖNCELİKLİ HEDEF';
+        const duel = root.dataset.duelOpening === 'true';
+        kicker.textContent = duel ? 'BOSS DÜELLOSU · TEK HEDEF' : 'TEHDİT ALGILANDI  /  ÖNCELİKLİ HEDEF';
         title.textContent = bossName;
         // Each existing boss archetype gets a distinct tactical briefing; this is presentation only.
-        if (bossName.includes('Titan')) subtitle.textContent = 'Ağır zırh tespit edildi. Yakın menzilli darbelerine dikkat et.';
+        if (bossName.includes('Titan')) subtitle.textContent = duel ? 'Titan kaya fırlatmadan önce kuleyi işaretler. Kalkanını hazır tut.' : 'Ağır zırh tespit edildi. Yakın menzilli darbelerine dikkat et.';
         else if (bossName.includes('Topçusu')) subtitle.textContent = 'Uzun menzilli topçu. Ateş baskısını kır ve kuleyi koru.';
         else if (bossName.includes('Vektörü')) subtitle.textContent = 'Yüksek hız ve ani atak. Saldırı penceresini iyi yakala.';
         else if (bossName.includes('Kryos')) subtitle.textContent = 'Kriyo saldırıları algılandı. Donma etkisi ateş ritmini kesebilir.';
@@ -180,22 +132,48 @@ function renderBattleMoment(kind, data) {
         if (Number(data.crystals) > 0) addBattleReward('KRİSTAL', Number(data.crystals));
         playBattleCue('bossKill');
     } else if (kind === 'clear') {
-        if (sectorClear) {
-            kicker.textContent = data.sector.name;
-            title.textContent = 'SEKTÖR ' + data.sector.sector + ' GEÇİLDİ';
-            subtitle.textContent = 'Sırada: ' + data.nextSector.name + ' · Sektör ' + data.nextSector.sector;
-            if (data.sectorReward) {
-                if (data.sectorReward.parts) addBattleReward('PARÇA', data.sectorReward.parts);
-                else addBattleReward(data.sectorReward.item);
+        if (duelVictory) {
+            const wording = {
+                tr: ['DÜELLO ZAFERİ', 'BOSS YENİLDİ', n => 'Sırada dalga ' + n, 'PARÇA'],
+                en: ['DUEL VICTORY', 'BOSS DEFEATED', n => 'Next: wave ' + n, 'PARTS'],
+                de: ['DUELLSIEG', 'BOSS BESIEGT', n => 'Als Nächstes: Welle ' + n, 'TEILE'],
+                es: ['VICTORIA DEL DUELO', 'JEFE DERROTADO', n => 'Siguiente: oleada ' + n, 'PIEZAS']
+            }[getGameLanguage()] || ['DUEL VICTORY', 'BOSS DEFEATED', n => 'Next: wave ' + n, 'PARTS'];
+            kicker.textContent = wording[0] + ' · ' + duelVictory;
+            title.textContent = wording[1];
+            subtitle.textContent = wording[2](data.nextWave);
+            if (Number(data.signalCrystals) > 0) {
+                const signalLabel={tr:'SİNYAL KRİSTALİ',en:'SIGNAL CRYSTALS',de:'SIGNALKRISTALLE',es:'CRISTALES DE SEÑAL'};
+                addBattleReward(signalLabel[getGameLanguage()]||signalLabel.tr, Number(data.signalCrystals));
+                if(data.wave===5&&window.MetaModel?.starterOptions(window.MetaRuntime?.getState()||{salvage:{},archive:{skills:{}}})?.length){
+                    const unlock={tr:'Arşiv’de bir protokol seç',en:'Choose a protocol in the Archive',de:'Wähle ein Protokoll im Archiv',es:'Elige un protocolo en el Archivo'};
+                    subtitle.textContent += ' · '+(unlock[getGameLanguage()]||unlock.tr);
+                }
             }
+            if (data.sectorReward?.parts) addBattleReward(wording[3], data.sectorReward.parts);
+            else if (data.sectorReward?.item) addBattleReward(data.sectorReward.item);
         } else {
             kicker.textContent = 'BÖLGE GÜVENDE  /  DALGA TAMAMLANDI';
             title.textContent = 'DALGA ' + String(Math.max(1, Number(data.wave) || 1)).padStart(2, '0') + ' TEMİZLENDİ';
-            subtitle.textContent = 'Savunma hattı ayakta. Sonraki temas için sistemler hazırlanıyor.';
+            const next = Number(data.nextWave);
+            const stage = next > 0 ? window.EndlessSectors?.describe(next) : null;
+            if (stage) {
+                const language = getGameLanguage();
+                const waveCopy = {
+                    tr: [n => 'Sırada dalga ' + n, n => 'Boss’a ' + n + ' dalga', 'Sırada boss'],
+                    en: [n => 'Next: wave ' + n, n => 'Boss in ' + n + (n === 1 ? ' wave' : ' waves'), 'Boss next'],
+                    de: [n => 'Als Nächstes: Welle ' + n, n => 'Boss in ' + n + (n === 1 ? ' Welle' : ' Wellen'), 'Boss als Nächstes'],
+                    es: [n => 'Siguiente: oleada ' + n, n => 'Jefe en ' + n + (n === 1 ? ' oleada' : ' oleadas'), 'Sigue el jefe']
+                };
+                const copy = waveCopy[language] || waveCopy.tr;
+                subtitle.textContent = stage.bossWave ? copy[2] : copy[0](next) + ' · ' + copy[1](stage.remaining);
+            } else {
+                subtitle.textContent = 'Savunma hattı ayakta. Sonraki temas için sistemler hazırlanıyor.';
+            }
         }
         if (Number(data.gold) > 0) addBattleReward('ALTIN', Number(data.gold));
         if (Number(data.crystals) > 0) addBattleReward('KRİSTAL', Number(data.crystals));
-        playBattleCue(sectorClear || Number(data.crystals) > 0 ? 'reward' : 'clear');
+        playBattleCue(duelVictory ? 'bossKill' : Number(data.crystals) > 0 ? 'reward' : 'clear');
     } else {
         const wave = Math.max(1, Number(data.wave) || 1);
         const criticalWave = wave % 10 === 0;
@@ -207,17 +185,22 @@ function renderBattleMoment(kind, data) {
         if (criticalWave) addBattleReward('TEHDİT: KRİTİK');
         else if (bossWave) addBattleReward('BOSS SİNYALİ');
         else if (swarmWave) addBattleReward('SÜRÜ HAREKETİ');
-        playBattleCue(criticalWave ? 'critical' : 'wave');
+        playBattleCue(criticalWave ? 'criticalWave' : 'wave');
     }
     root.classList.remove('is-visible');
     // Restart the entrance transition even when two moments occur in the same frame.
     void root.offsetWidth;
     root.classList.add('is-visible');
-    const duration = kind === 'boss' ? 3300 : (kind === 'bossKill' ? 2850 : (kind === 'clear' ? (sectorClear ? 3100 : 2250) : 1650));
-    battleMomentHideTimer = setTimeout(() => root.classList.remove('is-visible'), duration);
+    holdBattleToast();
+    const duration = kind === 'boss' ? 3300 : (kind === 'bossKill' ? 2850 : (kind === 'clear' ? (duelVictory ? 3100 : 2250) : 1650));
+    battleMomentHideTimer = setTimeout(() => {
+        root.classList.remove('is-visible');
+        clearTimeout(battleToastResumeTimer);
+        battleToastResumeTimer = setTimeout(() => {battleToastResumeTimer=null;resumeBattleToast();}, 260);
+    }, duration);
 }
 
-function addBattleReward(label, amount = null) {
+function addBattleReward(label, amount = null, countUp = true) {
     const rewards = document.getElementById('battle-rewards');
     if (!rewards) return;
     const chip = document.createElement('span');
@@ -232,8 +215,9 @@ function addBattleReward(label, amount = null) {
 
     const finalText = '+' + formatBattleNumber(numericAmount) + ' ' + label;
     chip.setAttribute('aria-label', finalText);
-    const reducedMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion || typeof requestAnimationFrame !== 'function') {
+    const reducedMotion = window.Fx?.settings?.().reduced ||
+        (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (!countUp || reducedMotion || typeof requestAnimationFrame !== 'function') {
         chip.textContent = finalText;
         return;
     }
@@ -242,6 +226,7 @@ function addBattleReward(label, amount = null) {
     const duration = 520;
     chip.textContent = '+0 ' + label;
     const tick = (now) => {
+        if (!chip.isConnected) return;
         const progress = Math.min(1, Math.max(0, (now - startedAt) / duration));
         const eased = 1 - Math.pow(1 - progress, 3);
         chip.textContent = '+' + formatBattleNumber(Math.round(numericAmount * eased)) + ' ' + label;
@@ -257,19 +242,21 @@ function formatBattleNumber(value) {
     catch (error) { return String(number); }
 }
 function showBattleMoment(kind, data = {}) {
-    if (typeof TowerLostSignalEventSound === "function") TowerLostSignalEventSound(kind);
     if (kind === 'wave') {
         const wave = Math.max(1, Number(data.wave) || 1);
         if (battleIntroWaveShown === wave) return;
         const moment = document.getElementById('battle-moment');
-        if (moment?.classList.contains('is-visible') && moment.dataset.sectorClear === 'true' && !GameModeRuntime.isStoryActive()) {
+        if (moment?.classList.contains('is-visible') && !GameModeRuntime.isStoryActive() &&
+            moment.dataset.nextWave === String(wave)) {
             battleIntroWaveShown = wave;
             return;
         }
         battleIntroWaveShown = wave;
+        if (typeof TowerLostSignalEventSound === "function") TowerLostSignalEventSound(kind);
         renderBattleMoment('wave', { wave });
         return;
     }
+    if (typeof TowerLostSignalEventSound === "function") TowerLostSignalEventSound(kind === 'clear' && data.duelVictory ? 'bossKill' : kind);
     if (kind === 'boss') {
         clearTimeout(battleMomentBossTimer);
         clearTimeout(battleMomentClearTimer);
@@ -288,7 +275,19 @@ function showBattleMoment(kind, data = {}) {
     if (kind === 'clear') {
         const root = document.getElementById('battle-moment');
         clearTimeout(battleMomentClearTimer);
-        if (data.sector) {
+        if (data.quietSector) {
+            clearTimeout(battleMomentBossTimer);
+            clearTimeout(battleMomentHideTimer);
+            clearTimeout(battleToastResumeTimer);
+            battleToastResumeTimer = null;
+            battleIntroWaveShown = Number(data.nextWave);
+            window.TowerBossCinemaV15?.dismiss();
+            root?.classList.remove('is-visible');
+            resumeBattleToast();
+            playBattleCue('bossKill');
+            return;
+        }
+        if (data.duelVictory) {
             clearTimeout(battleMomentBossTimer);
             window.TowerBossCinemaV15?.dismiss();
             renderBattleMoment('clear', data);
@@ -400,6 +399,11 @@ function toggleUpgradeDrawer() {
         drawer.classList.add('-translate-x-full');
     }
     syncHudPositionsWithDrawer();
+    const toggle = document.getElementById('mobilePanelToggleBtn');
+    if (toggle) {
+        toggle.setAttribute('aria-expanded',String(isDrawerOpen));
+        toggle.textContent = isDrawerOpen ? '🔽 Paneli Gizle' : '🔼 Yükseltmeleri Aç';
+    }
 }
 
 function syncHudPositionsWithDrawer() {
@@ -424,7 +428,7 @@ function syncHudPositionsWithDrawer() {
 
 
 let devicePreferenceInitialized = false;
-function setDeviceMode(mode) {
+function setDeviceMode(mode, { announce = true } = {}) {
     if (typeof game === 'undefined') return;
     if (!devicePreferenceInitialized) {
         devicePreferenceInitialized = true;
@@ -435,9 +439,9 @@ function setDeviceMode(mode) {
     applyBodyClasses();
     ['auto', 'phone', 'tablet', 'pc'].forEach(m => {
         const btn = document.getElementById(`dev-${m}`);
-        if (btn) btn.className = m === mode ? 'py-2 rounded-xl bg-blue-600 text-white text-xs font-tech font-bold border border-blue-500 transition' : 'py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-tech font-bold border border-slate-700 transition';
+        if (btn) btn.className = m === game.deviceMode ? 'py-2 rounded-xl bg-blue-600 text-white text-xs font-tech font-bold border border-blue-500 transition' : 'py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-tech font-bold border border-slate-700 transition';
     });
-    showToast(`Cihaz modu: ${mode.toUpperCase()} olarak ayarlandı.`);
+    if (announce) showToast(`Cihaz modu: ${game.deviceMode.toUpperCase()} olarak ayarlandı.`);
     if (typeof resizeCanvas === 'function') resizeCanvas();
 }
 
@@ -495,6 +499,36 @@ function buildUpgradesUI() {
     buildPrestigeUI();
 }
 
+let latestBattleUpgrade = null;
+let upgradeReceiptTimer = null;
+function clearBattleUpgradeReceipt() {
+    clearTimeout(upgradeReceiptTimer);
+    latestBattleUpgrade = null;
+    const receipt = document.getElementById('battle-upgrade-receipt');
+    if (receipt) receipt.hidden = true;
+    document.querySelector('.workshop-card[data-recent-upgrade]')?.removeAttribute('data-recent-upgrade');
+}
+function announceBattleUpgrade(key, def, before, after) {
+    if (document.body.dataset.gameMode !== 'endless' || window.GameModeRuntime?.isStoryActive() ||
+        !document.getElementById('mode-main-menu')?.classList.contains('menu-hidden')) return;
+    const receipt = document.getElementById('battle-upgrade-receipt');
+    if (!receipt) return;
+    const repeated = !receipt.hidden && latestBattleUpgrade?.key === key;
+    const first = repeated ? latestBattleUpgrade.before : before;
+    if (!repeated) document.querySelector('.workshop-card[data-recent-upgrade]')?.removeAttribute('data-recent-upgrade');
+    latestBattleUpgrade = {key,before:first};
+    receipt.dataset.category = def.category;
+    receipt.dataset.reduced = String(Boolean(window.Fx?.settings?.().reduced));
+    receipt.querySelector('.upgrade-receipt-head strong').textContent = localizeGameContent(def.name);
+    receipt.querySelector('.upgrade-receipt-head span').textContent = '+' + formatBattleNumber(after - first) + ' Sv.';
+    receipt.querySelector('[data-upgrade-before]').textContent = def.getValueText(first);
+    receipt.querySelector('[data-upgrade-after]').textContent = def.getValueText(after);
+    receipt.hidden = false;
+    document.querySelector('#meta-command-upgrades [data-upgrade-row="' + key + '"]')?.setAttribute('data-recent-upgrade','true');
+    clearTimeout(upgradeReceiptTimer);
+    upgradeReceiptTimer = setTimeout(clearBattleUpgradeReceipt,2800);
+}
+
 function buyUpgrade(key) {
     // Reject unknown upgrade keys and malformed state before reading costs or mutating progression.
     if (!game || !game.upgrades || !UPGRADE_DEFS ||
@@ -507,6 +541,7 @@ function buyUpgrade(key) {
         !Number.isFinite(info.totalCost) || info.totalCost < 0 || info.totalCost > game.gold ||
         !Number.isInteger(info.count) || info.count < 1 ||
         game.upgrades[key] + info.count > def.maxLevel) return;
+    const previousLevel = game.upgrades[key];
     const prevMaxHp = getTowerMaxHp();
     game.gold -= info.totalCost;
     game.upgrades[key] += info.count;
@@ -523,6 +558,7 @@ function buyUpgrade(key) {
     refreshUpgradeButtonsState();
     updateHUD();
     saveGame(true);
+    if (typeof announceBattleUpgrade === 'function') announceBattleUpgrade(key,def,previousLevel,game.upgrades[key]);
     if (typeof window.pikoReactEvent === 'function') {
         const upgradeName = typeof localizeGameContent === 'function' ? localizeGameContent(def.name) : def.name;
         window.pikoReactEvent('upgrade', { key, name: upgradeName });
@@ -559,46 +595,109 @@ function renderCompanionStars(starCount) {
     return html;
 }
 
+// Existing companions stay active, but new field recruits are late-sector progression.
+const COMPANION_RECRUIT_AFTER_WAVE = 35;
+function isCompanionRecruitmentOpen(state = game) {
+    return (Number(state?.highestWave) || 1) > COMPANION_RECRUIT_AFTER_WAVE;
+}
 function buildCompanionsUI() {
     const list = document.getElementById('companions-list');
     if (!list || typeof COMPANION_DEFS === 'undefined') return;
-    list.innerHTML = '';
-    if (typeof COMPANION_SKIN_DATABASE !== 'undefined') {
-        const compSkinDef = COMPANION_SKIN_DATABASE[game.activeCompanionSkin || 'default_tech'] || COMPANION_SKIN_DATABASE.default_tech;
-        const compSkinLabel = document.getElementById('comp-tab-active-skin');
-        if (compSkinLabel && compSkinDef) compSkinLabel.textContent = `${compSkinDef.emoji} ${localizeGameContent(compSkinDef.name)}`;
+    const labels = {
+        tr:['Savaş Yoldaşları','Açtığın yoldaşlar kuleye otomatik destek verir. Görünümler güç vermez.','Savaş kristali','Aktif','Kilitli','Şu an','Sonraki yıldız','Aç','Yükselt','En yüksek seviye','Eksik','Tek hedef','Yavaşlatma','Alan hasarı','Onarım','Zincir hasarı','kule hasarı','yavaşlatma','patlama yarıçapı','can ve varsa kalkan','hedef','düşmanın azami canı','sn','Yalnızca görünüm'],
+        en:['Battle Companions','Unlocked companions aid the tower automatically. Skins do not add power.','Battle crystal','Active','Locked','Current','Next star','Unlock','Upgrade','Max rank','Needed','Single target','Slow','Area damage','Repair','Chain damage','tower damage','slow','blast radius','health and shield if unlocked','targets','enemy max health','s','Appearance only'],
+        de:['Kampfbegleiter','Freigeschaltete Begleiter helfen automatisch. Designs geben keine Stärke.','Kampfkristall','Aktiv','Gesperrt','Aktuell','Nächster Stern','Freischalten','Verbessern','Maximaler Rang','Fehlen','Einzelziel','Verlangsamen','Flächenschaden','Reparatur','Kettenschaden','Turmschaden','Verlangsamung','Explosionsradius','Leben und vorhandener Schild','Ziele','max. Gegnerleben','s','Nur Aussehen'],
+        es:['Compañeros de combate','Los compañeros desbloqueados ayudan automáticamente. Los aspectos no dan poder.','Cristal de combate','Activo','Bloqueado','Actual','Siguiente estrella','Desbloquear','Mejorar','Nivel máximo','Faltan','Un objetivo','Ralentización','Daño en área','Reparación','Daño en cadena','daño de torre','ralentización','radio de explosión','vida y escudo si está desbloqueado','objetivos','vida máxima del enemigo','s','Solo apariencia']
+    };
+    const lang = typeof getGameLanguage === 'function' ? getGameLanguage() : 'tr';
+    const l = labels[lang] || labels.tr;
+    const num = new Intl.NumberFormat(lang, { maximumFractionDigits:2 });
+    const make = (tag, words, className) => {
+        const el = document.createElement(tag);
+        if (words !== undefined) el.textContent = words;
+        if (className) el.className = className;
+        return el;
+    };
+    const skinLabel = document.getElementById('comp-tab-active-skin');
+    if (skinLabel && typeof COMPANION_SKIN_DATABASE !== 'undefined') {
+        const skin = COMPANION_SKIN_DATABASE[activeOwnedCompanionSkin()] || COMPANION_SKIN_DATABASE.default_tech;
+        if (skin) skinLabel.textContent = skin.emoji + ' ' + localizeGameContent(skin.name);
+        const heading = skinLabel.previousElementSibling;
+        if (heading) heading.textContent = l[23];
     }
-
-    for (const [key, def] of Object.entries(COMPANION_DEFS)) {
-        const st = (game.companions && game.companions[key]) ? game.companions[key] : { unlocked: false, level: 0 };
-        const star = st.unlocked ? Math.min(5, Math.max(1, st.level || 1)) : 0;
-        const isMaxed = star >= 5;
-        const cost = isMaxed ? 0 : def.starCosts[star];
-        const nextStar = star + 1;
-
-        list.innerHTML += `
-            <div class="premium-card p-3 flex items-center justify-between gap-2 ${isMaxed ? 'border-amber-500/40' : ''}">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${def.badgeClass}">
-                        <i class="${def.icon} text-sm"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="font-tech font-bold text-xs sm:text-sm text-white">${localizeGameContent(def.name)}</span>
-                            <div class="flex items-center gap-0.5 bg-slate-950/80 px-1.5 py-0.5 rounded border border-white/5">
-                                ${renderCompanionStars(star)}
-                            </div>
-                        </div>
-                        <div class="text-[10px] text-slate-400 leading-tight">${localizeGameContent(def.desc)}</div>
-                        <div class="text-[10px] font-tech font-bold ${star > 0 ? 'text-cyan-300' : 'text-amber-300'}">${localizeGameContent(def.getStarSummary(star))}</div>
-                    </div>
-                </div>
-                <button onclick="buyCompanion('${key}')" ${(isMaxed || game.crystals < cost) ? 'disabled' : ''} class="upgrade-btn px-3 py-2 rounded-xl ${isMaxed ? 'bg-amber-500/20 border border-amber-500/40 text-amber-300' : 'bg-cyan-600 hover:bg-cyan-500 text-white'} font-tech font-bold text-xs shrink-0 min-w-[92px] text-center">
-                    ${isMaxed ? '5★ MAKS' : `<div>${star === 0 ? '1★ Aç' : `${nextStar}★ Yükselt`}</div><div class="text-[10px] text-cyan-100">${formatNumber(cost)} 💎</div>`}
-                </button>
-            </div>
-        `;
+    const wallet = Math.max(0, Number(game.crystals) || 0);
+    const intro = make('header',undefined,'companion-console-intro');
+    intro.append(make('h3',l[0]),make('p',l[1]),make('strong',num.format(wallet)+' ◆ '+l[2],'companion-console-wallet'));
+    const recruitmentOpen = isCompanionRecruitmentOpen();
+    const recruitCopy = ({
+        tr:['Yeni yoldaş alımı 35. dalga boss’undan sonra açılır. Açılmış yoldaşların kalır.','35. dalgadan sonra'],
+        en:['Recruiting companions unlocks after the wave 35 boss. Already unlocked companions stay.','After wave 35'],
+        de:['Neue Begleiter gibt es nach dem Boss in Welle 35. Freigeschaltete Begleiter bleiben.','Nach Welle 35'],
+        es:['Recluta compañeros tras vencer al jefe de la oleada 35. Conservas los ya desbloqueados.','Tras la oleada 35']
+    })[lang] || ['Recruiting unlocks after the wave 35 boss.','After wave 35'];
+    if (!recruitmentOpen) intro.append(make('p',recruitCopy[0],'companion-console-gate'));
+    const cards = [intro];
+    const roleKeys = ['laserDrone','frostOrb','missileBot','repairDrone','plasmaSatellite'];
+    const artKeys = ['critChance','slow','overload','hpRegen','bounce'];
+    const hues = ['#f7bd86','#85dff4','#f6a769','#7be7b1','#d0b1ff'];
+    // Values come from the same definitions as the combat engine.
+    const pct = value => num.format(value) + ' %';
+    function effect(key, def, star) {
+        const i = star - 1, damage = def.damageMults && pct(def.damageMults[i] * 100) + ' ' + l[16];
+        switch(key) {
+            case 'laserDrone': return damage+' / '+num.format(def.cooldowns[i])+' '+l[22]+(star===5?' · CRIT':'');
+            case 'frostOrb': return pct(def.slowPcts[i])+' '+l[17]+' · '+damage;
+            case 'missileBot': return damage+' · '+num.format(def.splashRadii[i])+' px '+l[18];
+            case 'repairDrone': return '+'+pct(def.healPcts[i])+' '+l[19]+' / 2 '+l[22];
+            case 'plasmaSatellite': return num.format(def.chainCounts[i])+' '+l[20]+' · '+damage+' + '+pct(def.maxHpPcts[i])+' '+l[21];
+            default: return '';
+        }
     }
+    for (const [index,key] of roleKeys.entries()) {
+        const def = COMPANION_DEFS[key];
+        const st = game.companions?.[key];
+        const star = st?.unlocked ? Math.min(5, Math.max(1, Number(st.level) || 1)) : 0;
+        const max = star >= 5;
+        const sectorLocked = !star && !recruitmentOpen;
+        const cost = max ? 0 : def.starCosts[star];
+        const panel = make('article',undefined,'companion-console-unit');
+        panel.dataset.companion=key;
+        panel.dataset.active=String(star>0);
+        panel.style.setProperty('--unit-ink',hues[index]);
+        const badge = make('span',undefined,'companion-console-art');
+        badge.setAttribute('aria-hidden','true');
+        if (window.StationArt?.svg) badge.innerHTML = window.StationArt.svg(artKeys[index],{color:hues[index]});
+        else badge.append(make('i',undefined,def.icon));
+        const header = make('header',undefined,'companion-console-head');
+        header.append(badge);
+        const info = make('div');
+        info.append(make('span',l[11+index],'companion-console-role'),make('h4',localizeGameContent(def.name)),make('small',star ? l[3]+' · '+star+'/5 ★' : l[4]));
+        header.append(info);
+        const comparison = make('dl',undefined,'companion-console-compare');
+        if (star) comparison.append(make('dt',l[5]+' · '+star+'★'),make('dd',effect(key,def,star)));
+        if (!max) comparison.append(make('dt',l[6]+' · '+(star+1)+'★'),make('dd',effect(key,def,star+1)));
+        if (key === 'plasmaSatellite') {
+            const [heading, cap] = ({
+                tr:['35+ dalga boss’ları','Ek can hasarı: en çok ışın hasarının %85’i.'],
+                en:['Wave 35+ bosses','Bonus up to 85% of beam damage.'],
+                de:['Bosse ab Welle 35','Bonus bis 85 % des Strahlschadens.'],
+                es:['Jefes de oleada 35+','Bono de hasta el 85 % del daño del rayo.']
+            })[lang] || ['Wave 35+ bosses','Bonus up to 85% of beam damage.'];
+            comparison.append(make('dt',heading), make('dd',cap));
+        }
+        const footer = make('footer',undefined,'companion-console-action');
+        if (!max) footer.append(make('span',sectorLocked ? num.format(cost)+' ◆ '+l[2] : wallet<cost ? l[10]+': '+num.format(cost-wallet)+' ◆' : '◆ '+l[2]));
+        const action = make('button',max ? l[9] : sectorLocked ? recruitCopy[1] : (star ? l[8] : l[7])+' · '+num.format(cost)+' ◆');
+        action.type='button';
+        action.disabled=max || sectorLocked || wallet<cost;
+        action.onclick=()=>buyCompanion(key);
+        footer.append(action);
+        panel.append(header,comparison,footer);
+        cards.push(panel);
+    }
+    const focus = document.activeElement?.closest('[data-companion]')?.dataset.companion;
+    list.replaceChildren(...cards);
+    if (focus) list.querySelector('[data-companion="'+focus+'"] button:not([disabled])')?.focus({preventScroll:true});
 }
 
 function buyCompanion(key) {
@@ -611,7 +710,7 @@ function buyCompanion(key) {
     const st = game.companions[key];
     if (!def || !st || !Array.isArray(def.starCosts)) return;
     const star = st.unlocked ? Math.min(5, Math.max(1, Number(st.level) || 1)) : 0;
-    if (star >= 5) return;
+    if (star >= 5 || (star === 0 && !isCompanionRecruitmentOpen())) return;
 
     const cost = def.starCosts[star];
     if (!Number.isFinite(cost) || cost < 0 || game.crystals < cost) return;
@@ -700,10 +799,13 @@ function openPrestigeConfirm() {
         if (window._syncShadow) window._syncShadow(); // büyük ruh kazancı anti-cheat tarafından geri alınmasın
         game.stats.prestiges++;
         game.wave = getStartWaveLevel();
+        game.bossRetryWave = 0;
+        game.holdWave = false; game.holdWaveTimer = 0;
+        game.consecutiveHoldWins = 0; game.consecutiveDefeats = 0;
+        updateHoldWaveButton();
         if (typeof resetSectorBoss === 'function') resetSectorBoss();
         game.highestWave = Math.max(game.highestWave, game.wave);
-        game.waveKills = 0;
-        game.gold = game.wave === 1 ? 25 : Math.round(25 + getWaveBaseGold(game.wave) * 6 * getGoldMultiplier());
+        game.waveKills = 0; game.waveTargetKills = endlessWaveKillQuota(game.wave);
 
         game.upgrades = {
             damage: 1, attackSpeed: 1, range: 1, critChance: 0, critMult: 1, multishot: 0, bounce: 0, knockback: 0,
@@ -711,8 +813,13 @@ function openPrestigeConfirm() {
             goldBonus: 0, waveGold: 0, crystalChance: 0, interest: 0
         };
 
+        game.gold = game.wave === 1 ? 25 : Math.round(25 + getWaveBaseGold(game.wave) * 6 * getGoldMultiplier());
+
         tower.maxHp = getTowerMaxHp();
         tower.hp = tower.maxHp;
+        tower.freezeTimer = 0; tower.freezeImmunityTimer = 0;
+        tower.frostSlowTimer = 0; tower.normalFrostCooldown = 0;
+        tower.overdriveTimer = 0;
         tower.maxShield = getTowerMaxShield();
         tower.shield = tower.maxShield;
 
@@ -754,6 +861,71 @@ function buyPrestigeUpgrade(key) {
 // Legacy tab ID is retained for saved UI/navigation compatibility.
 function switchMiniGame() { window.SignalTraining?.open(); }
 
+function boxTowerSkinIds(){
+    if(typeof SKIN_DATABASE==='undefined')return [];
+    return Object.keys(SKIN_DATABASE).filter(id=>!SKIN_DATABASE[id].passOnly);
+}
+
+function hasTowerSkin(id){
+    const def=typeof SKIN_DATABASE!=='undefined'?SKIN_DATABASE[id]:null;
+    if(!def||typeof game==='undefined')return false;
+    if(def.passOnly)return ownsPassCosmetic(id);
+    return game.ownedSkins?.includes(id)===true;
+}
+
+// Selection can remain on disk while an account is loading; don't render a
+// Pass cosmetic until its separate owner-scoped entitlement is actually present.
+function activeOwnedTowerSkin(){
+    const saved=typeof game!=='undefined'?game.activeSkin:null;
+    return saved&&hasTowerSkin(saved)?saved:'default_cyber';
+}
+
+function ownsPassCosmetic(id){
+    return window.MetaRuntime?.ownsPassCosmetic?.(id)===true;
+}
+function hasCompanionSkin(id){
+    const def=typeof COMPANION_SKIN_DATABASE!=='undefined'?COMPANION_SKIN_DATABASE[id]:null;
+    return !!def&&(def.passOnly?ownsPassCosmetic(id):game?.ownedCompanionSkins?.includes(id)===true);
+}
+function boxCompanionSkinIds(){
+    return Object.keys(COMPANION_SKIN_DATABASE).filter(id=>!COMPANION_SKIN_DATABASE[id].passOnly);
+}
+function activeOwnedCompanionSkin(){
+    const id=game?.activeCompanionSkin;
+    return id&&hasCompanionSkin(id)?id:'default_tech';
+}
+function canSelectTheme(id){
+    const def=typeof THEME_DEFS!=='undefined'&&Object.hasOwn(THEME_DEFS,id)?THEME_DEFS[id]:null;
+    return !!def&&(def.passOnly?ownsPassCosmetic(id):game.highestWave>=def.reqWave);
+}
+function activeOwnedTheme(){
+    const id=game?.settings?.activeTheme;
+    const def=typeof THEME_DEFS!=='undefined'&&Object.hasOwn(THEME_DEFS,id)?THEME_DEFS[id]:null;
+    return def&&(!def.passOnly||ownsPassCosmetic(id))?id:'cyber';
+}
+function cosmeticName(def){
+    return def.localizedNames?.[getGameLanguage()]||localizeGameContent(def.name);
+}
+function equipPassSet(tier,season=window.MetaModel?.seasonPeriod()){
+    const cosmetics=window.MetaModel?.seasonCosmetics(season).filter(c=>c.track==='premium'&&c.tier===tier)||[];
+    if(cosmetics.length!==3||cosmetics.some(c=>!ownsPassCosmetic(c.id)))return false;
+    const ids=Object.fromEntries(cosmetics.map(c=>[c.kind,c.id]));
+    if(!canSelectTheme(ids.theme)||!hasTowerSkin(ids.tower)||!hasCompanionSkin(ids.companion))return false;
+    if(typeof GameModeRuntime.isStoryActive==='function'&&GameModeRuntime.isStoryActive())return false;
+    game.settings.activeTheme=ids.theme;
+    game.activeSkin=ids.tower;
+    game.activeCompanionSkin=ids.companion;
+    buildInventoryUI();buildCompanionsUI();saveGame(true);
+    return true;
+}
+
+function seasonSkinLock(skin){
+    if(!skin.passOnly)return 'KİLİTLİ';
+    const scope={tr:['Ücretsiz Pass','Premium Pass'],en:['Free Pass','Premium Pass'],de:['Gratis-Pass','Premium-Pass'],es:['Pase gratuito','Pase prémium']};
+    const locale=getGameLanguage(),labels=scope[locale]||scope.tr;
+    const seasonName={tr:'Sezon',en:'Season',de:'Saison',es:'Temporada'}[locale]||'Sezon';
+    return labels[skin.passTrack==='premium'?1:0]+(skin.passTier?' · '+skin.passTier:'')+' · '+seasonName+' '+(skin.passSeason||1);
+}
 function updateLootboxCollectionCounters() {
     if (typeof game === 'undefined') return;
     if (!Array.isArray(game.inventory)) game.inventory = [];
@@ -764,13 +936,17 @@ function updateLootboxCollectionCounters() {
     const ownedItems = game.inventory.filter(id => typeof ITEM_DATABASE !== 'undefined' && ITEM_DATABASE[id]).length;
     const itemsFull = totalItems > 0 && ownedItems >= totalItems;
 
-    const totalSkins = Object.keys(typeof SKIN_DATABASE !== 'undefined' ? SKIN_DATABASE : {}).length;
-    const ownedSkins = game.ownedSkins.filter(id => typeof SKIN_DATABASE !== 'undefined' && SKIN_DATABASE[id]).length;
-    const skinsFull = totalSkins > 0 && ownedSkins >= totalSkins;
+    const allSkins=Object.keys(typeof SKIN_DATABASE !== 'undefined' ? SKIN_DATABASE : {});
+    const totalSkins=allSkins.length;
+    const ownedSkins=allSkins.filter(hasTowerSkin).length;
+    const boxes=boxTowerSkinIds(), ownedBoxSkins=boxes.filter(hasTowerSkin).length;
+    const skinsFull=boxes.length>0&&ownedBoxSkins>=boxes.length;
 
-    const totalCompSkins = Object.keys(typeof COMPANION_SKIN_DATABASE !== 'undefined' ? COMPANION_SKIN_DATABASE : {}).length;
-    const ownedCompSkins = game.ownedCompanionSkins.filter(id => typeof COMPANION_SKIN_DATABASE !== 'undefined' && COMPANION_SKIN_DATABASE[id]).length;
-    const compSkinsFull = totalCompSkins > 0 && ownedCompSkins >= totalCompSkins;
+    const allCompSkins = Object.keys(COMPANION_SKIN_DATABASE);
+    const totalCompSkins = allCompSkins.length;
+    const ownedCompSkins = allCompSkins.filter(hasCompanionSkin).length;
+    const compBoxIds=boxCompanionSkinIds(), ownedCompBox=compBoxIds.filter(hasCompanionSkin).length;
+    const compSkinsFull = compBoxIds.length > 0 && ownedCompBox >= compBoxIds.length;
 
     setElText('owned-items-count', `${ownedItems}/${totalItems}`);
     setElText('inv-gear-header-count', `${ownedItems}/${totalItems}`);
@@ -780,11 +956,11 @@ function updateLootboxCollectionCounters() {
     setElText('lootbox-item-badge', itemsFull ? 'TAMAMLANDI ✓' : `Koleksiyon: ${ownedItems}/${totalItems}`);
     setElText('lootbox-item-progress-info', itemsFull ? `🎉 Tüm Eşyalar Açıldı! (${ownedItems} / ${totalItems})` : `Açılan Eşya: ${ownedItems} / ${totalItems} (Kalan: ${totalItems - ownedItems})`);
 
-    setElText('lootbox-skin-badge', skinsFull ? 'TAMAMLANDI ✓' : `Koleksiyon: ${ownedSkins}/${totalSkins}`);
-    setElText('lootbox-skin-progress-info', skinsFull ? `🎉 Tüm Kule Skinleri Açıldı! (${ownedSkins} / ${totalSkins})` : `Açılan Kule Skini: ${ownedSkins} / ${totalSkins} (Kalan: ${totalSkins - ownedSkins})`);
+    setElText('lootbox-skin-badge', skinsFull ? 'TAMAMLANDI ✓' : `Koleksiyon: ${ownedBoxSkins}/${boxes.length}`);
+    setElText('lootbox-skin-progress-info', skinsFull ? `Kutudaki tüm kule görünümleri açıldı (${ownedBoxSkins} / ${boxes.length})` : `Kutudaki kule görünümleri: ${ownedBoxSkins} / ${boxes.length} (Kalan: ${boxes.length-ownedBoxSkins})`);
 
-    setElText('lootbox-compskin-badge', compSkinsFull ? 'TAMAMLANDI ✓' : `Koleksiyon: ${ownedCompSkins}/${totalCompSkins}`);
-    setElText('lootbox-compskin-progress-info', compSkinsFull ? `🎉 Tüm Yoldaş Skinleri Açıldı! (${ownedCompSkins} / ${totalCompSkins})` : `Açılan Yoldaş Skini: ${ownedCompSkins} / ${totalCompSkins} (Kalan: ${totalCompSkins - ownedCompSkins})`);
+    setElText('lootbox-compskin-badge', compSkinsFull ? 'TAMAMLANDI ✓' : `Koleksiyon: ${ownedCompBox}/${compBoxIds.length}`);
+    setElText('lootbox-compskin-progress-info', compSkinsFull ? `🎉 Tüm Yoldaş Skinleri Açıldı! (${ownedCompBox} / ${compBoxIds.length})` : `Açılan Yoldaş Skini: ${ownedCompBox} / ${compBoxIds.length} (Kalan: ${compBoxIds.length - ownedCompBox})`);
 
     const btnItem1 = document.getElementById('btn-open-item-1'), btnItem5 = document.getElementById('btn-open-item-5');
     if (btnItem1 && btnItem5) {
@@ -797,7 +973,7 @@ function updateLootboxCollectionCounters() {
     if (btnSkin1 && btnSkin5) {
         btnSkin1.disabled = skinsFull; btnSkin5.disabled = skinsFull;
         btnSkin1.innerHTML = skinsFull ? `<i class="fa-solid fa-check"></i> TAMAMLANDI` : `<i class="fa-solid fa-gem"></i> 25 Kristal (1'li)`;
-        btnSkin5.innerHTML = skinsFull ? `<i class="fa-solid fa-check"></i> ${ownedSkins}/${totalSkins} MAKS` : `<i class="fa-solid fa-gem"></i> 110 Kristal (5'li)`;
+        btnSkin5.innerHTML = skinsFull ? `<i class="fa-solid fa-check"></i> ${ownedBoxSkins}/${boxes.length} MAKS` : `<i class="fa-solid fa-gem"></i> 110 Kristal (5'li)`;
     }
 
     const btnComp1 = document.getElementById('btn-open-compskin-1'), btnComp5 = document.getElementById('btn-open-compskin-5');
@@ -873,8 +1049,10 @@ function openLootbox(count) {
 function openSkinBox(count) {
     if (![1, 5].includes(count) || !game || !Number.isFinite(game.crystals)) return;
     if (!Array.isArray(game.ownedSkins)) game.ownedSkins = ['default_cyber'];
-    const totalSkins = Object.keys(SKIN_DATABASE || {}).length;
-    const ownedSkins = game.ownedSkins.filter(id => SKIN_DATABASE && SKIN_DATABASE[id]).length;
+    const boxIds=boxTowerSkinIds();
+    const totalSkins=boxIds.length;
+    const ownedSkins=boxIds.filter(hasTowerSkin).length;
+    if(totalSkins<=1)return;
     if (totalSkins > 0 && ownedSkins >= totalSkins) {
         showToast(`🎉 Tüm Kule Skinlerini (${ownedSkins}/${totalSkins}) zaten açtın!`);
         updateLootboxCollectionCounters();
@@ -887,7 +1065,7 @@ function openSkinBox(count) {
 
     let droppedEntries = [];
     let refundCrystals = 0;
-    const allBoxSkins = Object.values(SKIN_DATABASE).filter(s => s.id !== 'default_cyber');
+    const allBoxSkins = boxIds.filter(id=>id!=='default_cyber').map(id=>SKIN_DATABASE[id]);
 
     for (let i = 0; i < count; i++) {
         const roll = Math.random() * 100;
@@ -923,8 +1101,8 @@ function openSkinBox(count) {
 function openCompanionSkinBox(count) {
     if (![1, 5].includes(count) || !game || !Number.isFinite(game.crystals)) return;
     if (!Array.isArray(game.ownedCompanionSkins)) game.ownedCompanionSkins = ['default_tech'];
-    const totalCompSkins = Object.keys(COMPANION_SKIN_DATABASE || {}).length;
-    const ownedCompSkins = game.ownedCompanionSkins.filter(id => COMPANION_SKIN_DATABASE && COMPANION_SKIN_DATABASE[id]).length;
+    const boxIds=boxCompanionSkinIds();
+    const totalCompSkins=boxIds.length, ownedCompSkins=boxIds.filter(hasCompanionSkin).length;
     if (totalCompSkins > 0 && ownedCompSkins >= totalCompSkins) {
         showToast(`🎉 Tüm Yoldaş Skinlerini (${ownedCompSkins}/${totalCompSkins}) zaten açtın!`);
         updateLootboxCollectionCounters();
@@ -937,7 +1115,7 @@ function openCompanionSkinBox(count) {
 
     let droppedEntries = [];
     let refundCrystals = 0;
-    const allCompSkins = Object.values(COMPANION_SKIN_DATABASE).filter(s => s.id !== 'default_tech');
+    const allCompSkins = boxIds.filter(id=>id!=='default_tech').map(id=>COMPANION_SKIN_DATABASE[id]);
 
     for (let i = 0; i < count; i++) {
         const roll = Math.random() * 100;
@@ -1042,11 +1220,11 @@ function revealLootboxCards() {
         const total = Object.keys(ITEM_DATABASE || {}).length;
         isCollectionMaxed = total > 0 && (game.inventory || []).length >= total;
     } else if (boxType === 'skin') {
-        const total = Object.keys(SKIN_DATABASE || {}).length;
-        isCollectionMaxed = total > 0 && (game.ownedSkins || []).length >= total;
+        const boxIds=boxTowerSkinIds();
+        isCollectionMaxed=boxIds.length>0&&boxIds.every(hasTowerSkin);
     } else if (boxType === 'compskin') {
-        const total = Object.keys(COMPANION_SKIN_DATABASE || {}).length;
-        isCollectionMaxed = total > 0 && (game.ownedCompanionSkins || []).length >= total;
+        const boxIds=boxCompanionSkinIds();
+        isCollectionMaxed=boxIds.length>0&&boxIds.every(hasCompanionSkin);
     }
 
     if (reopenBtn) reopenBtn.disabled = isCollectionMaxed;
@@ -1148,10 +1326,10 @@ function reopenLastBox() {
 function selectTowerSkin(skinId) {
     if (!game || !Array.isArray(game.ownedSkins) || !SKIN_DATABASE ||
         typeof skinId !== 'string' || !Object.prototype.hasOwnProperty.call(SKIN_DATABASE, skinId) ||
-        !game.ownedSkins.includes(skinId)) return;
+        !hasTowerSkin(skinId)) return;
     game.activeSkin = skinId;
     const skin = SKIN_DATABASE[skinId];
-    showToast(localizeGameMessage(`Kule Skini Kuşanıldı: ${skin.emoji} ${skin.name}`));
+    showToast(localizeGameMessage(`Kule Skini Kuşanıldı: ${skin.emoji} ${cosmeticName(skin)}`));
     buildInventoryUI(); saveGame(true);
 }
 
@@ -1160,13 +1338,26 @@ function selectCompanionSkin(skinId) {
     if (!Array.isArray(game.ownedCompanionSkins)) game.ownedCompanionSkins = ['default_tech'];
     if (!COMPANION_SKIN_DATABASE || typeof skinId !== 'string' ||
         !Object.prototype.hasOwnProperty.call(COMPANION_SKIN_DATABASE, skinId) ||
-        !game.ownedCompanionSkins.includes(skinId)) return;
+        !hasCompanionSkin(skinId)) return;
     game.activeCompanionSkin = skinId;
     const cSkin = COMPANION_SKIN_DATABASE[skinId];
-    showToast(localizeGameMessage(`Yoldaş Skini Kuşanıldı: ${cSkin.emoji} ${cSkin.name}`));
+    showToast(localizeGameMessage(`Yoldaş Skini Kuşanıldı: ${cSkin.emoji} ${cosmeticName(cSkin)}`));
     buildInventoryUI(); buildCompanionsUI(); saveGame(true);
 }
 
+function firstCrateCopy(language) {
+    return ({
+        tr:{short:'Sandık',ready:'İlk sandığını açabilirsin.'},
+        en:{short:'Crate',ready:'You can open your first crate.'},
+        de:{short:'Kiste',ready:'Du kannst deine erste Kiste öffnen.'},
+        es:{short:'Caja',ready:'Ya puedes abrir tu primera caja.'}
+    })[language] || {short:'Crate',ready:'You can open your first crate.'};
+}
+function openArchiveFromInventory() {
+    if (GameModeRuntime.isStoryActive() || !window.MetaRuntime) return;
+    if (isDrawerOpen) toggleUpgradeDrawer();
+    window.MetaRuntime.route('archive');
+}
 function switchInventorySubTab(sub) {
     const gP = document.getElementById('inv-panel-gear'), sP = document.getElementById('inv-panel-skins'), cP = document.getElementById('inv-panel-compskins');
     if (gP) gP.classList.toggle('hidden', sub !== 'gear');
@@ -1253,6 +1444,12 @@ function getRarityBadge(rarity) {
 }
 
 function buildInventoryUI() {
+    const starterCrate=document.querySelector('#inventory-open-archive [data-first-crate]');
+    if(starterCrate){
+        const ready=!GameModeRuntime.isStoryActive()&&window.MetaModel?.firstEquipmentCrateReady(window.MetaRuntime?.getState());
+        starterCrate.hidden=!ready;
+        if(ready)starterCrate.textContent=firstCrateCopy(getGameLanguage()).ready;
+    }
     if (typeof game === 'undefined') return;
     if (!Array.isArray(game.equippedItems)) game.equippedItems = [];
     if (!Array.isArray(game.inventory)) game.inventory = [];
@@ -1345,14 +1542,14 @@ function buildInventoryUI() {
     if (typeof SKIN_DATABASE !== 'undefined') {
         const rOrder = typeof RARITY_ORDER !== 'undefined' ? RARITY_ORDER : { rare: 1, super_rare: 2, epic: 3, mythic: 4, legendary: 5 };
         const allSkins = Object.values(SKIN_DATABASE).sort((a, b) => (rOrder[b.rarity] || 0) - (rOrder[a.rarity] || 0));
-        const activeSkinDef = SKIN_DATABASE[game.activeSkin] || SKIN_DATABASE.default_cyber;
+        const activeId=activeOwnedTowerSkin(), activeSkinDef=SKIN_DATABASE[activeId]||SKIN_DATABASE.default_cyber;
         if (activeSkinDef) setElText('active-skin-title', `${activeSkinDef.emoji} ${activeSkinDef.name}`);
 
         const skinsListEl = document.getElementById('skins-inventory-list');
         if (skinsListEl) {
             skinsListEl.innerHTML = allSkins.map(skin => {
-                const owned = game.ownedSkins.includes(skin.id), isActive = game.activeSkin === skin.id, rb = getRarityBadge(skin.rarity);
-                return `<div onclick="${owned ? `selectTowerSkin('${skin.id}')` : ''}" class="${owned ? 'cursor-pointer hover:border-amber-500/50' : 'opacity-45 cursor-not-allowed'} p-2.5 rounded-xl border ${isActive ? 'border-amber-400 bg-amber-500/10' : 'border-slate-800 bg-slate-900/50'} transition flex flex-col justify-between"><div class="flex items-center justify-between mb-1"><span class="px-1.5 py-0.5 rounded text-[8px] font-tech font-bold border ${rb.cls}">${rb.text}</span><span class="text-[9px] font-tech font-bold ${isActive ? 'text-amber-300' : (owned ? 'text-emerald-400' : 'text-slate-500')}">${isActive ? 'AKTİF' : (owned ? 'SAHİP' : 'KİLİTLİ')}</span></div><div class="flex items-center gap-2 my-1"><canvas id="skin-preview-${skin.id}" width="52" height="52" class="w-[46px] h-[46px] rounded-lg bg-slate-950/80 border border-white/10 shrink-0"></canvas><div class="min-w-0"><div class="font-tech font-bold text-xs text-white truncate">${localizeGameContent(skin.name)}</div><div class="text-[10px] text-slate-400 leading-tight line-clamp-2">${localizeGameContent(skin.desc)}</div></div></div></div>`;
+                const owned=hasTowerSkin(skin.id), isActive=activeId===skin.id, rb = getRarityBadge(skin.rarity);
+                return `<div onclick="${owned ? `selectTowerSkin('${skin.id}')` : ''}" class="${owned ? 'cursor-pointer hover:border-amber-500/50' : 'opacity-45 cursor-not-allowed'} p-2.5 rounded-xl border ${isActive ? 'border-amber-400 bg-amber-500/10' : 'border-slate-800 bg-slate-900/50'} transition flex flex-col justify-between"><div class="flex items-center justify-between mb-1"><span class="px-1.5 py-0.5 rounded text-[8px] font-tech font-bold border ${rb.cls}">${rb.text}</span><span class="text-[9px] font-tech font-bold ${isActive ? 'text-amber-300' : (owned ? 'text-emerald-400' : 'text-slate-500')}">${isActive ? 'AKTİF' : (owned ? 'SAHİP' : seasonSkinLock(skin))}</span></div><div class="flex items-center gap-2 my-1"><canvas id="skin-preview-${skin.id}" width="52" height="52" class="w-[46px] h-[46px] rounded-lg bg-slate-950/80 border border-white/10 shrink-0"></canvas><div class="min-w-0"><div class="font-tech font-bold text-xs text-white truncate">${cosmeticName(skin)}</div><div class="text-[10px] text-slate-400 leading-tight line-clamp-2">${localizeGameContent(skin.desc)}</div></div></div></div>`;
             }).join('');
 
             allSkins.forEach(skin => {
@@ -1361,8 +1558,8 @@ function buildInventoryUI() {
                     const pCtx = pCanvas.getContext('2d');
                     pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
                     pCtx.save();
-                    pCtx.translate(pCanvas.width / 2 - 2, pCanvas.height / 2);
-                    pCtx.scale(0.82, 0.82);
+                    pCtx.translate(pCanvas.width / 2, pCanvas.height / 2 - 1);
+                    pCtx.scale(0.70, 0.70);
                     drawCustomTowerSkin(pCtx, skin.id, 0, 0, 1, 0);
                     pCtx.restore();
                 }
@@ -1373,14 +1570,14 @@ function buildInventoryUI() {
     if (typeof COMPANION_SKIN_DATABASE !== 'undefined') {
         const rOrder = typeof RARITY_ORDER !== 'undefined' ? RARITY_ORDER : { rare: 1, super_rare: 2, epic: 3, mythic: 4, legendary: 5 };
         const allCompSkins = Object.values(COMPANION_SKIN_DATABASE).sort((a, b) => (rOrder[b.rarity] || 0) - (rOrder[a.rarity] || 0));
-        const activeCompSkinDef = COMPANION_SKIN_DATABASE[game.activeCompanionSkin] || COMPANION_SKIN_DATABASE.default_tech;
-        if (activeCompSkinDef) setElText('active-compskin-title', `${activeCompSkinDef.emoji} ${activeCompSkinDef.name}`);
+        const activeCompSkinDef = COMPANION_SKIN_DATABASE[activeOwnedCompanionSkin()] || COMPANION_SKIN_DATABASE.default_tech;
+        if (activeCompSkinDef) setElText('active-compskin-title', `${activeCompSkinDef.emoji} ${cosmeticName(activeCompSkinDef)}`);
 
         const compSkinsListEl = document.getElementById('compskins-inventory-list');
         if (compSkinsListEl) {
             compSkinsListEl.innerHTML = allCompSkins.map(cSkin => {
-                const owned = game.ownedCompanionSkins.includes(cSkin.id), isActive = game.activeCompanionSkin === cSkin.id, rb = getRarityBadge(cSkin.rarity);
-                return `<div onclick="${owned ? `selectCompanionSkin('${cSkin.id}')` : ''}" class="${owned ? 'cursor-pointer hover:border-cyan-500/50' : 'opacity-45 cursor-not-allowed'} p-2.5 rounded-xl border ${isActive ? 'border-cyan-400 bg-cyan-500/10' : 'border-slate-800 bg-slate-900/50'} transition flex flex-col justify-between"><div class="flex items-center justify-between mb-1"><span class="px-1.5 py-0.5 rounded text-[8px] font-tech font-bold border ${rb.cls}">${rb.text}</span><span class="text-[9px] font-tech font-bold ${isActive ? 'text-cyan-300' : (owned ? 'text-emerald-400' : 'text-slate-500')}">${isActive ? 'AKTİF' : (owned ? 'SAHİP' : 'KİLİTLİ')}</span></div><div class="flex items-center gap-2 my-1"><canvas id="compskin-preview-${cSkin.id}" width="52" height="52" class="w-[46px] h-[46px] rounded-lg bg-slate-950/80 border border-white/10 shrink-0"></canvas><div class="min-w-0"><div class="font-tech font-bold text-xs text-white truncate">${localizeGameContent(cSkin.name)}</div><div class="text-[10px] text-slate-400 leading-tight line-clamp-2">${localizeGameContent(cSkin.desc)}</div></div></div></div>`;
+                const owned = hasCompanionSkin(cSkin.id), isActive = activeOwnedCompanionSkin() === cSkin.id, rb = getRarityBadge(cSkin.rarity);
+                return `<div onclick="${owned ? `selectCompanionSkin('${cSkin.id}')` : ''}" class="${owned ? 'cursor-pointer hover:border-cyan-500/50' : 'opacity-45 cursor-not-allowed'} p-2.5 rounded-xl border ${isActive ? 'border-cyan-400 bg-cyan-500/10' : 'border-slate-800 bg-slate-900/50'} transition flex flex-col justify-between"><div class="flex items-center justify-between mb-1"><span class="px-1.5 py-0.5 rounded text-[8px] font-tech font-bold border ${rb.cls}">${rb.text}</span><span class="text-[9px] font-tech font-bold ${isActive ? 'text-cyan-300' : (owned ? 'text-emerald-400' : 'text-slate-500')}">${isActive ? 'AKTİF' : (owned ? 'SAHİP' : seasonSkinLock(cSkin))}</span></div><div class="flex items-center gap-2 my-1"><canvas id="compskin-preview-${cSkin.id}" width="52" height="52" class="w-[46px] h-[46px] rounded-lg bg-slate-950/80 border border-white/10 shrink-0"></canvas><div class="min-w-0"><div class="font-tech font-bold text-xs text-white truncate">${cosmeticName(cSkin)}</div><div class="text-[10px] text-slate-400 leading-tight line-clamp-2">${localizeGameContent(cSkin.desc)}</div></div></div></div>`;
             }).join('');
 
             allCompSkins.forEach(cSkin => {
@@ -1406,8 +1603,123 @@ function buildInventoryUI() {
     }
 }
 
+// Shared by the portrait and landscape Endless HUDs. Never changes the fight.
+function describeEndlessBossGoal(wave, cleared = false) {
+    const goal = window.EndlessSectors.bossGoal(wave,cleared);
+    const language = getGameLanguage();
+    const words = {
+        tr:['Ara boss','Sektör bossu',n=>n+' dalga','Bu dalga'],
+        en:['Mid boss','Sector boss',n=>n+(n===1?' wave':' waves'),'This wave'],
+        es:['Minijefe','Jefe de sector',n=>n+(n===1?' oleada':' oleadas'),'Esta oleada'],
+        de:['Zwischenboss','Sektor-Boss',n=>n+(n===1?' Welle':' Wellen'),'Diese Welle']
+    };
+    const labels=words[language]||words.tr;
+    return {...goal,text:labels[goal.kind==='sector'?1:0]+' · '+(goal.remaining ? labels[2](goal.remaining) : labels[3])};
+}
+function hasEndlessBossReturnGoal(wave) {
+    return !game.holdWave && bossRematchTarget(wave) > 0;
+}
+function syncEndlessBossReadout(card, boss, preparing, wave, returning = false, practice = false) {
+    if (!card) return;
+    const mode = boss ? 'active' : preparing ? 'preparing' : returning ? 'returning' : practice ? 'practice' : '';
+    const title = boss?.name ? String(boss.name) : 'Boss';
+    const ratio = boss && Number.isFinite(boss.hp) && Number.isFinite(boss.maxHp) && boss.maxHp > 0
+        ? Math.min(1, Math.max(0, boss.hp / boss.maxHp)) : 0;
+    const percent = Math.ceil(ratio * 100);
+    const phase = Math.max(1, Number(boss?.v12Combat?.phase) || 1);
+    const rockWarning = boss?.duelRockWindup > 0;
+    const decreasedMotion = Boolean(window.Fx?.settings?.().reduced);
+    const stamp = JSON.stringify([mode,boss ? title : null,boss ? percent : null,boss ? phase : null,preparing || returning || practice ? wave : null,decreasedMotion,rockWarning,getGameLanguage()]);
+    if (card.dataset.stamp === stamp) return;
+    card.dataset.stamp = stamp;
+    card.dataset.mode = mode;
+    card.dataset.reduced = String(decreasedMotion);
+    if (!mode) { card.replaceChildren(); return; }
+    if (card.childElementCount === 0) {
+        card.innerHTML = '<div class="boss-live-heading"><strong></strong><span></span></div>' +
+            '<div class="boss-live-track" role="progressbar" aria-label="Boss canı" aria-valuemin="0" aria-valuemax="100"><i></i></div>' +
+            '<small class="boss-live-detail"></small>';
+    }
+    const detail = card.querySelector('.boss-live-detail');
+    const practiceCopy = ({
+        tr:['Toparlanma', 'Hazırsan dalgayı bitir ve ilerle.', 'Dalga '],
+        en:['Recovery', 'When ready, clear this wave to advance.', 'Wave '],
+        de:['Erholung', 'Beende diese Welle, wenn du bereit bist.', 'Welle '],
+        es:['Recuperación', 'Completa la oleada cuando estés listo.', 'Oleada ']
+    })[getGameLanguage()] || ['Recovery', 'When ready, clear this wave to advance.', 'Wave '];
+    card.querySelector('strong').textContent = boss ? title : preparing ? 'Rövanş hazırlığı' : practice ? practiceCopy[0] : 'Boss’a dönüş';
+    card.querySelector('.boss-live-heading span').textContent = boss ? '%' + percent : (practice ? practiceCopy[2] : 'Dalga ') + wave;
+    const rematch = preparing || returning ? bossRematchTarget(wave) : 0;
+    detail.textContent = boss ? (rockWarning ? 'Kaya atışı hazırlanıyor' : phase > 1 ? 'Faz ' + phase : '') : preparing
+        ? 'Acele yok · Boss dalgası ' + rematch
+        : practice ? practiceCopy[1] : rematch - wave === 2 ? 'İki dalga kaldı · Boss dalgası ' + rematch : 'Bu dalgayı bitir · Sırada boss';
+    detail.hidden = boss ? phase <= 1 && !rockWarning : false;
+    const track = card.querySelector('.boss-live-track');
+    track.hidden = !boss;
+    if (boss) {
+        track.setAttribute('aria-valuenow',String(percent));
+        track.style.setProperty('--boss-health',percent+'%');
+    }
+}
+
+function refreshFirstUpgradeGuide() {
+    if (typeof game === 'undefined' || typeof isPaused === 'undefined') return;
+    const guide = document.getElementById('battle-first-upgrade');
+    if (guide) {
+        const open = document.body.dataset.gameMode === 'endless' &&
+            document.getElementById('mode-main-menu')?.classList.contains('menu-hidden') &&
+            game.wave === 1 && game.highestWave === 1 && !game.stats?.prestiges &&
+            game.upgrades.damage === 1 && game.upgrades.maxHp === 1 && !isPaused;
+        guide.hidden = !open;
+        if (open) {
+            const landscape = window.matchMedia('(orientation:landscape)').matches;
+            const copy = ({
+                tr: ['Kule otomatik ateş eder. İlk altınınla Hasar’ı artır.', 'Kule otomatik ateş eder. Atölye’den Hasar’ı artır.'],
+                en: ['The tower fires automatically. Spend your gold on Damage.', 'The tower fires automatically. Upgrade Damage in the Workshop.'],
+                de: ['Der Turm feuert automatisch. Erhöhe den Schaden mit Gold.', 'Der Turm feuert automatisch. Erhöhe den Schaden in der Werkstatt.'],
+                es: ['La torre dispara sola. Usa el oro para mejorar el daño.', 'La torre dispara sola. Mejora el daño en el taller.']
+            })[getGameLanguage()] || ['The tower fires automatically. Spend your gold on Damage.', 'The tower fires automatically. Upgrade Damage in the Workshop.'];
+            const message = copy[landscape ? 0 : 1];
+            if (guide.textContent !== message) guide.textContent = message;
+        }
+    }
+}
+
+function refreshFogCue(){
+    const badge=document.getElementById('field-fog');
+    if(!badge||!window.FieldSurvey)return;
+    const inBattle=document.body.dataset.gameMode==='endless'&&!GameModeRuntime.isStoryActive()&&
+        document.getElementById('mode-main-menu')?.classList.contains('menu-hidden')&&!isDefeated;
+    const lang=getGameLanguage();
+    const forecast=inBattle?FieldSurvey.fogBrief(game.wave,lang):null;
+    badge.hidden=!forecast;
+    if(!forecast)return;
+    const stamp=lang+':'+forecast.state;
+    if(badge.dataset.stamp!==stamp){
+        badge.dataset.stamp=stamp;badge.dataset.state=forecast.state;
+        badge.querySelector('[data-field-fog-label]').textContent=forecast.label+' · '+forecast.effect;
+        badge.setAttribute('aria-label',forecast.label+' · '+forecast.effect);
+    }
+}
 function updateHUD() {
     if (typeof game === 'undefined' || typeof tower === 'undefined') return;
+    refreshFirstUpgradeGuide();
+    refreshFogCue();
+    const card = document.getElementById('portrait-boss-card');
+    if (card) {
+        const inBattle = document.body.dataset.gameMode === 'endless' && !GameModeRuntime.isStoryActive() &&
+            document.getElementById('mode-main-menu')?.classList.contains('menu-hidden') && !isDefeated;
+        const portrait = !window.matchMedia('(orientation:landscape)').matches;
+        const boss = inBattle && portrait && typeof enemies !== 'undefined' ? enemies.find(e => e.type === 'boss' && e.hp > 0) : null;
+        const preparing = Boolean(inBattle && portrait && typeof isBossPreparationWave === 'function' && isBossPreparationWave());
+        const returning = Boolean(inBattle && portrait && hasEndlessBossReturnGoal(game.wave));
+        const practice = Boolean(inBattle && portrait && typeof isEarlyWavePractice === 'function' && isEarlyWavePractice());
+        card.hidden = !boss && !preparing && !returning && !practice;
+        const rematch = card.querySelector('#portrait-boss-retry'), resume = card.querySelector('#portrait-practice-resume');
+        if (rematch) rematch.hidden = !preparing;
+        if (resume) resume.hidden = !practice;
+        syncEndlessBossReadout(card.querySelector('[data-boss-readout]'),boss,preparing,game.wave,returning,practice);
+    }
     setElText('ui-gold', formatNumber(window.Fx?.displayValue?.('gold', game.gold) ?? game.gold));
     setElText('ui-crystals', formatNumber(window.Fx?.displayValue?.('crystal', game.crystals) ?? game.crystals));
     setElText('ui-souls', formatNumber(game.souls));
@@ -1453,11 +1765,21 @@ function updateHUD() {
         const brief = document.getElementById('ui-sector-detail');
         if (brief) {
             brief.hidden = false;
-            if (brief.dataset.wave !== String(game.wave)) {
-                brief.dataset.wave = String(game.wave);
-                setElText('ui-sector-name', sector.name);
-                setElText('ui-sector-countdown', sector.bossWave ? (sector.stage === 10 ? 'SEKTÖR BOSS’U' : 'ARA BOSS') : 'BOSS’A '+sector.remaining+' AŞAMA');
-                setElText('ui-sector-boss-name', sector.bossName);
+            const bossOnField = typeof enemies !== 'undefined' && enemies.some(e=>e.type==='boss' && e.hp>0);
+            const bossCleared = sector.bossWave && !bossOnField &&
+                typeof sectorBossOwner === 'function' && typeof sectorBossWaveKey !== 'undefined' &&
+                sectorBossWaveKey === JSON.stringify([sectorBossOwner(),game.stats.prestiges,game.wave]);
+            const goalStamp = [game.wave,bossCleared,getGameLanguage()].join(':');
+            if (brief.dataset.bossGoal !== goalStamp) {
+                const goal = describeEndlessBossGoal(game.wave,bossCleared);
+                setElText('ui-sector-countdown',goal.text);
+                setElText('ui-sector-boss-name',goal.bossName);
+                brief.dataset.bossGoal = goalStamp;
+            }
+            const regionStamp = game.wave + ':' + getGameLanguage();
+            if (brief.dataset.wave !== regionStamp) {
+                brief.dataset.wave = regionStamp;
+                setElText('ui-sector-name', window.EndlessSectors.label(sector,getGameLanguage()));
                 const stages = document.getElementById('ui-sector-stages');
                 if (stages) {
                     stages.setAttribute('aria-label', 'Aşama '+sector.stage+' / 10');
@@ -1469,11 +1791,21 @@ function updateHUD() {
         const brief = document.getElementById('ui-sector-detail');
         if (brief) brief.hidden = true;
     }
+    const duel = typeof isEndlessBossDuel === 'function' && isEndlessBossDuel();
     const bossWarn = document.getElementById('ui-boss-warning');
-    if (bossWarn) bossWarn.classList.toggle('hidden', game.wave % 5 !== 0);
-    setElText('ui-wave-progress-text', `${game.waveKills} / ${game.waveTargetKills}`);
+    if (bossWarn) bossWarn.classList.toggle('hidden', !duel && (!GameModeRuntime.isStoryActive() || game.wave % 5 !== 0));
+    const hold = document.getElementById('btn-hold-wave');
+    if (hold) {
+        hold.disabled = duel;
+        if (duel) hold.title = 'Hazırlık için bir önceki dalgaya dön.';
+        else if (hold.title) hold.removeAttribute('title');
+    }
+    setElText('ui-wave-progress-text', duel ? 'Tek hedef' : `${game.waveKills} / ${game.waveTargetKills}`);
     const wBar = document.getElementById('ui-wave-bar');
-    if (wBar) wBar.style.width = `${Math.min(100, (game.waveKills / Math.max(1, game.waveTargetKills)) * 100)}%`;
+    if (wBar) {
+        wBar.parentElement.hidden = duel;
+        if (!duel) wBar.style.width = `${Math.min(100, (game.waveKills / Math.max(1, game.waveTargetKills)) * 100)}%`;
+    }
     setElText('ui-active-enemies', typeof enemies !== 'undefined' ? enemies.length : 0);
 
     setElText('ui-Quick-dmg', dmgVal);
@@ -1519,6 +1851,7 @@ function togglePause() {
         return;
     }
     isPaused = !isPaused;
+    refreshFirstUpgradeGuide();
     const ic = document.getElementById('icon-pause');
     const button = document.getElementById('btn-pause');
     if (ic) ic.className = isPaused ? 'fa-solid fa-play w-3 text-center' : 'fa-solid fa-pause w-3 text-center';
@@ -1528,6 +1861,7 @@ function togglePause() {
     }
 }
 function syncPlaybackControls() {
+    if (typeof refreshFirstUpgradeGuide === 'function') refreshFirstUpgradeGuide();
     setElText('ui-speed', `${gameSpeed}x`);
     const speedButton = document.getElementById('btn-speed');
     if (speedButton) speedButton.setAttribute('aria-label', `Oyun hızı ${gameSpeed}x`);
@@ -1542,19 +1876,71 @@ function syncPlaybackControls() {
 function toggleRangeCircle() { game.settings.showRange = !game.settings.showRange; saveGame(true); }
 function toggleDamageText() { game.settings.showDamageText = !game.settings.showDamageText; saveGame(true); }
 
-function openThemeModal() {
-    const listEl = document.getElementById('theme-list');
-    if (listEl && typeof THEME_DEFS !== 'undefined') {
-        listEl.innerHTML = Object.values(THEME_DEFS).map(t => {
-            const unlocked = game.highestWave >= t.reqWave, active = game.settings.activeTheme === t.id;
-            return `<div onclick="${unlocked ? `selectTheme('${t.id}')` : ''}" class="${unlocked ? 'cursor-pointer hover:border-indigo-400' : 'opacity-50 cursor-not-allowed'} premium-card p-3 flex items-center justify-between"><div class="flex items-center gap-3"><i class="${t.icon} text-lg ${t.color}"></i><div><div class="font-tech font-bold text-sm text-white">${localizeGameContent(t.name)}</div><div class="text-[11px] text-slate-400">${localizeGameContent(t.desc)}</div></div></div><span class="text-xs font-tech font-bold ${active ? 'text-indigo-300' : 'text-slate-400'}">${active ? 'AKTİF' : (unlocked ? 'SEÇ' : `Dalga ${t.reqWave}`)}</span></div>`;
-        }).join('');
-    }
-    const m = document.getElementById('theme-modal');
-    if (m) m.classList.remove('hidden');
+let themePickerOpener = null;
+function openThemeModal(opener = document.activeElement) {
+    const modal = document.getElementById('theme-modal');
+    const list = document.getElementById('theme-list');
+    if (!modal || !list || typeof THEME_DEFS === 'undefined') return;
+    const wasHidden = modal.classList.contains('hidden');
+    if (wasHidden) themePickerOpener = opener;
+    const focusedTheme = document.activeElement?.dataset.theme;
+    const scrollTop = list.scrollTop;
+    const labels = ({
+        tr: ['AKTİF', 'SEÇ', 'Dalga'],
+        en: ['ACTIVE', 'SELECT', 'Wave'],
+        es: ['ACTIVO', 'ELEGIR', 'Oleada'],
+        de: ['AKTIV', 'WÄHLEN', 'Welle']
+    })[getGameLanguage()] || ['AKTİF', 'SEÇ', 'Dalga'];
+    const choices = Object.values(THEME_DEFS).map(theme => {
+        const active = activeOwnedTheme() === theme.id;
+        const unlocked = canSelectTheme(theme.id);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'theme-choice';
+        button.dataset.theme = theme.id;
+        button.disabled = !unlocked;
+        button.setAttribute('aria-pressed', String(active));
+        button.innerHTML = '<span class="theme-swatch" aria-hidden="true"><i></i></span><span class="theme-choice-copy"><span class="theme-choice-name"></span><span class="theme-choice-desc"></span></span><span class="theme-choice-state"></span>';
+        button.querySelector('i').className = theme.icon;
+        button.querySelector('.theme-choice-name').textContent = cosmeticName(theme);
+        if (theme.previewColors?.length===2) button.querySelector('.theme-swatch').style.background='linear-gradient(135deg,'+theme.previewColors.join(',')+')';
+        button.querySelector('.theme-choice-desc').textContent = theme.localizedDescriptions?.[getGameLanguage()]||localizeGameContent(theme.desc);
+        button.querySelector('.theme-choice-state').textContent = active ? labels[0] : unlocked ? labels[1] : theme.passOnly ? seasonSkinLock(theme) : labels[2] + ' ' + theme.reqWave;
+        button.addEventListener('click', () => selectTheme(theme.id));
+        return button;
+    });
+    list.replaceChildren(...choices);
+    modal.classList.remove('hidden');
+    list.scrollTop = wasHidden ? 0 : scrollTop;
+    if (wasHidden) document.getElementById('theme-modal-close')?.focus();
+    else if (focusedTheme) choices.find(choice => choice.dataset.theme === focusedTheme)?.focus({preventScroll:true});
 }
-function closeThemeModal() { const m = document.getElementById('theme-modal'); if (m) m.classList.add('hidden'); }
-function selectTheme(id) { const def = THEME_DEFS[id]; if (!def || game.highestWave < def.reqWave) return; game.settings.activeTheme = id; setElText('ui-theme-name', def.name.split(' ')[0]); openThemeModal(); saveGame(true); }
+function closeThemeModal() {
+    const modal = document.getElementById('theme-modal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    modal.classList.add('hidden');
+    if (themePickerOpener?.isConnected) themePickerOpener.focus({preventScroll:true});
+    themePickerOpener = null;
+}
+function handleThemeModalKeydown(event) {
+    if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        closeThemeModal();
+    } else if (event.key === 'Tab') {
+        const buttons = Array.from(event.currentTarget.querySelectorAll('button:not(:disabled)'));
+        const from = event.shiftKey ? buttons[0] : buttons.at(-1);
+        if (document.activeElement !== from) return;
+        event.preventDefault();
+        (event.shiftKey ? buttons.at(-1) : buttons[0])?.focus();
+    }
+}
+function selectTheme(id) {
+    if (!canSelectTheme(id)) return;
+    game.settings.activeTheme = id;
+    saveGame(true);
+    openThemeModal();
+}
 
 function openSettingsModal() {
     if (window.SignalSettings) { window.SignalSettings.open(); return; }
@@ -1577,16 +1963,70 @@ function openConfirmModal(title, desc, onYes) {
 function closeConfirmModal() { const m = document.getElementById('confirm-modal'); if (m) m.classList.add('hidden'); }
 function openHardResetConfirm() {
     openConfirmModal('Oyunu Sıfırla', 'Tüm ilerlemen kalıcı olarak sıfırlanacak. Emin misin?', () => {
-        localStorage.removeItem(SAVE_KEY); game = getDefaultState(); enemies = []; projectiles = [];
+        localStorage.removeItem(getEndlessStorageKey()); game = getDefaultState(); enemies = []; projectiles = [];
         tower.hp = getTowerMaxHp(); tower.shield = 0; applyBodyClasses(); buildUpgradesUI(); buildInventoryUI(); updateHUD(); closeSettingsModal(); showToast('Oyun tamamen sıfırlandı.');
     });
 }
 
-let toastTimeout = null;
+let toastTimeout = null, battleToastResumeTimer = null;
+let parkedBattleToast = null, activeBattleToast = null;
+function battleToastApplies(){
+    return document.body.dataset.gameMode==='endless'&&
+        document.getElementById('mode-main-menu')?.classList.contains('menu-hidden');
+}
 function showToast(msg) {
     const el = document.getElementById('toast-msg'), txt = document.getElementById('toast-text');
     if (!el || !txt) return;
-    txt.textContent = typeof localizeGameMessage === 'function' ? localizeGameMessage(msg) : msg; el.classList.remove('opacity-0'); clearTimeout(toastTimeout); toastTimeout = setTimeout(() => el.classList.add('opacity-0'), 2600);
+    if(battleToastApplies()&&(battleToastResumeTimer||document.getElementById('battle-moment')?.classList.contains('is-visible'))){
+        parkedBattleToast={msg,expiry:Date.now()+5500};
+        return;
+    }
+    parkedBattleToast=null;
+    activeBattleToast=battleToastApplies()?{msg,expiry:Date.now()+5500}:null;
+    txt.textContent = typeof localizeGameMessage === 'function' ? localizeGameMessage(msg) : msg;
+    el.classList.remove('opacity-0');el.removeAttribute('data-parked');
+    clearTimeout(toastTimeout);toastTimeout = setTimeout(() => {
+        el.classList.add('opacity-0');activeBattleToast=null;
+    }, 2600);
+}
+function holdBattleToast(){
+    if(!battleToastApplies()||!activeBattleToast)return;
+    parkedBattleToast=activeBattleToast;activeBattleToast=null;
+    clearTimeout(toastTimeout);clearTimeout(battleToastResumeTimer);
+    const el=document.getElementById('toast-msg');
+    el?.setAttribute('data-parked','');el?.classList.add('opacity-0');
+}
+function resumeBattleToast(){
+    const parked=parkedBattleToast;
+    if(!parked)return;
+    if(!battleToastApplies()||parked.expiry<Date.now()){parkedBattleToast=null;return;}
+    if(!document.getElementById('battle-moment')?.classList.contains('is-visible'))showToast(parked.msg);
+}
+function clearBattleNotices(){
+    parkedBattleToast=null;activeBattleToast=null;
+    for(const timer of [toastTimeout,battleToastResumeTimer,battleMomentHideTimer,battleMomentBossTimer,battleMomentClearTimer])clearTimeout(timer);
+    battleToastResumeTimer=null;
+    const toast=document.getElementById('toast-msg');
+    toast?.classList.add('opacity-0');toast?.removeAttribute('data-parked');
+    document.getElementById('battle-moment')?.classList.remove('is-visible');
+    const cue=document.getElementById('cargo-live');if(cue)cue.textContent='';
+    battleIntroWaveShown=null;
+}
+const CARGO_CUE={
+    tr:{gold:'Altın',crystal:'Kristal',overdrive:'Takviye',first:'DOKUN',again:'TEKRAR DOKUN!',base:'TOPLA',bonus:'+%50',miss:'Bonus süresi doldu. Drona dokunarak normal ganimeti alabilirsin.'},
+    en:{gold:'Gold',crystal:'Crystals',overdrive:'Overdrive',first:'TAP',again:'TAP AGAIN!',base:'COLLECT',bonus:'+50%',miss:'Bonus expired. Tap to collect the regular cargo.'},
+    de:{gold:'Gold',crystal:'Kristalle',overdrive:'Boost',first:'TIPPEN',again:'NOCH MAL!',base:'SAMMELN',bonus:'+50 %',miss:'Bonus abgelaufen. Tippe für die normale Fracht.'},
+    es:{gold:'Oro',crystal:'Cristales',overdrive:'Impulso',first:'TOCA',again:'¡TOCA OTRA VEZ!',base:'RECOGE',bonus:'+50 %',miss:'El bono venció. Toca para recoger la carga normal.'}
+};
+function cargoCue(d){
+    const w=CARGO_CUE[getGameLanguage()]||CARGO_CUE.tr;
+    return {name:w[d.rewardType],hint:d.qteActive?w.again:d.qteAttempted?w.base:w.first,bonus:w.bonus,miss:w.miss};
+}
+function announceCargo(d,state){
+    const el=document.getElementById('cargo-live');if(!el)return;
+    if(!d){el.textContent='';return;}
+    const cue=cargoCue(d);
+    el.textContent=state==='expired'?cue.miss:cue.name+' · '+cue.hint+(d.qteActive?' · '+cue.bonus:'');
 }
 
 // =======================================================
@@ -1687,12 +2127,13 @@ function applyParsedGameData(parsed) {
             .slice(0, 3);
     }
     if (typeof SKIN_DATABASE !== 'undefined') {
-        game.ownedSkins = [...new Set(['default_cyber', ...game.ownedSkins.filter(id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(SKIN_DATABASE, id))])];
-        if (!game.ownedSkins.includes(game.activeSkin)) game.activeSkin = 'default_cyber';
+        game.ownedSkins = [...new Set(['default_cyber', ...game.ownedSkins.filter(id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(SKIN_DATABASE, id) && !SKIN_DATABASE[id].passOnly)])];
+        if (!game.ownedSkins.includes(game.activeSkin) && !Object.prototype.hasOwnProperty.call(SKIN_DATABASE,game.activeSkin)) game.activeSkin='default_cyber';
+        if (!game.ownedSkins.includes(game.activeSkin) && !SKIN_DATABASE[game.activeSkin]?.passOnly) game.activeSkin='default_cyber';
     }
     if (typeof COMPANION_SKIN_DATABASE !== 'undefined') {
         game.ownedCompanionSkins = [...new Set(['default_tech', ...game.ownedCompanionSkins.filter(id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(COMPANION_SKIN_DATABASE, id))])];
-        if (!game.ownedCompanionSkins.includes(game.activeCompanionSkin)) game.activeCompanionSkin = 'default_tech';
+        if (!game.ownedCompanionSkins.includes(game.activeCompanionSkin) && !COMPANION_SKIN_DATABASE[game.activeCompanionSkin]?.passOnly) game.activeCompanionSkin = 'default_tech';
     }
     if (typeof COMPANION_DEFS !== 'undefined') {
         for (const key of Object.keys(COMPANION_DEFS)) {
@@ -1714,6 +2155,11 @@ function applyParsedGameData(parsed) {
     }
     game.wave = Math.max(1, Math.floor(Number(game.wave) || 1));
     game.highestWave = Math.max(game.wave, Math.floor(Number(game.highestWave) || 1));
+    game.waveTargetKills = endlessWaveKillQuota(game.wave);
+    game.waveKills = Math.max(0, Math.min(game.waveTargetKills - 1, Math.floor(Number(game.waveKills) || 0)));
+    const retry = game.bossRetryWave;
+    if (!Number.isInteger(retry) || retry < game.wave || retry > game.wave + 2 ||
+        retry > game.highestWave || window.EndlessSectors?.describe(retry).bossWave !== true) game.bossRetryWave = 0;
     // Yüklenen kayıt (bulut / kod / hesap) meşru bir atlayış: anti-cheat gölgesini yeni duruma eşitle,
     // yoksa 400 ms sonra "geçersiz artış" diye dalga ve kristal geri alınır.
     if (typeof window._syncShadow === 'function') window._syncShadow();
@@ -1722,38 +2168,61 @@ function applyParsedGameData(parsed) {
     if (typeof updateStoryUnlockUI === 'function') updateStoryUnlockUI();
 }
 
+// Legacy unowned saves remain at SAVE_KEY (guest). They are never silently
+// attributed to a new account. They remain available in guest mode.
+let endlessSaveSession = { scope: '', cloudReady: false, localLoaded: false, pullSequence: 0 };
+let endlessStateReady = false;
+let deletingEndlessSession = null;
+
+function getEndlessStorageKey(scope = endlessSaveSession.scope) {
+    return scope ? SAVE_KEY + '_owner_' + encodeURIComponent(scope) : SAVE_KEY;
+}
+
+function getEndlessSaveScope(user) {
+    return user?.uid ? (user.isCloud ? 'cloud:' : 'local:') + user.uid : '';
+}
+
+function canPersistEndlessState() {
+    return document.body?.dataset?.gameMode !== 'story' &&
+        !GameModeRuntime.isStoryActive() && !GameModeRuntime.isIsolatedStoryRuntime();
+}
+
+function persistEndlessSave(key) {
+    game._sigVersion = 2;
+    if (typeof window._generateSaveSignature === 'function') {
+        game._sig = window._generateSaveSignature(game);
+    }
+    localStorage.setItem(key, JSON.stringify(game));
+    if (key === SAVE_KEY && game._sig) localStorage.setItem(SIGNED_MARK_KEY, '1');
+}
+
 function saveGame(silent = false) {
-    // Story missions run on a temporary in-memory state; never persist it over the Endless Mode save.
-    if (document.body?.dataset?.gameMode === 'story') return false;
-    if (GameModeRuntime.isStoryActive()) return;
+    if (!canPersistEndlessState()) return false;
     try {
         if (typeof game === 'undefined') return;
         game.lastSaveTime = Date.now();
-        game._sigVersion = 2;
-        if (typeof window._generateSaveSignature === 'function') {
-            game._sig = window._generateSaveSignature(game);
-        }
-        localStorage.setItem(SAVE_KEY, JSON.stringify(game));
-        if (game._sig) localStorage.setItem(SIGNED_MARK_KEY, '1');
+        persistEndlessSave(getEndlessStorageKey());
         scheduleCloudSave();
     } catch (e) {}
 }
 
 function loadGame() {
     try {
-        const raw = localStorage.getItem(SAVE_KEY);
-        if (!raw) return;
+        const saveKey = getEndlessStorageKey();
+        if (!GameModeRuntime.isIsolatedStoryRuntime()) endlessStateReady = true;
+        const raw = localStorage.getItem(saveKey);
+        if (!raw) return false;
         const parsed = JSON.parse(raw);
         if (!isCompatibleSaveShape(parsed)) {
             console.warn('Kayıt yapısı geçersiz; yükleme reddedildi.');
-            try { localStorage.setItem(SAVE_KEY + '_rejected_backup', raw); } catch (e2) {}
+            try { localStorage.setItem(saveKey + '_rejected_backup', raw); } catch (e2) {}
             try { if (typeof showToast === 'function') showToast('⚠️ Kayıt yapısı bozuk. Yedek korundu; kayıt yüklenmedi.'); } catch (e3) {}
             return;
         }
-        if (typeof window._verifySaveSignature !== 'function' || !window._verifySaveSignature(parsed)) {
+        if ((saveKey !== SAVE_KEY && !parsed._sig) || typeof window._verifySaveSignature !== 'function' || !window._verifySaveSignature(parsed)) {
             console.warn('Kayıt imzası doğrulanamadı, varsayılan durum korunuyor.');
             // Hiçbir şeyi kaybetmemek için reddedilen kaydı yedekle (otomatik kayıt ana anahtarın üzerine yazacak)
-            try { localStorage.setItem(SAVE_KEY + '_rejected_backup', raw); } catch (e2) {}
+            try { localStorage.setItem(saveKey + '_rejected_backup', raw); } catch (e2) {}
             try { if (typeof showToast === 'function') showToast('🛡️ Kayıt imzası geçersiz. Hesabın varsa bulut kaydın yüklenecek.'); } catch (e3) {}
             return;
         }
@@ -1762,16 +2231,16 @@ function loadGame() {
 
         // One-time local migration: preserve the original bytes before upgrading an accepted
         // unsigned legacy save. Cloud saves and imported save codes use separate, stricter paths.
-        if (isUnsignedLegacySave && typeof window._generateSaveSignature === 'function') {
+        if (saveKey === SAVE_KEY && isUnsignedLegacySave && canPersistEndlessState() && typeof window._generateSaveSignature === 'function') {
             try {
-                const legacyBackupKey = SAVE_KEY + '_legacy_migration_backup';
+                const legacyBackupKey = saveKey + '_legacy_migration_backup';
                 if (!localStorage.getItem(legacyBackupKey)) {
                     localStorage.setItem(legacyBackupKey, raw);
                 }
                 game._sigVersion = 2;
                 game._sig = window._generateSaveSignature(game);
                 if (game._sig) {
-                    localStorage.setItem(SAVE_KEY, JSON.stringify(game));
+                    localStorage.setItem(saveKey, JSON.stringify(game));
                     localStorage.setItem(SIGNED_MARK_KEY, '1');
                 }
             } catch (migrationError) {
@@ -1779,7 +2248,8 @@ function loadGame() {
                 console.warn('Eski kayıt yükseltilemedi; yedek ve kayıt alanı korunmaya çalışıldı.', migrationError);
             }
         }
-    } catch (e) {}
+        return true;
+    } catch (e) { return false; }
 }
 
 // =======================================================
@@ -1807,6 +2277,59 @@ let authFormMode = 'login';
 let leaderboardSortBy = 'wave';
 let cloudSaveDebounceTimer = null;
 
+function clearEndlessCloudTimer() {
+    clearTimeout(cloudSaveDebounceTimer);
+    cloudSaveDebounceTimer = null;
+}
+
+function isEndlessSessionCurrent(session, user) {
+    return session === endlessSaveSession && session !== deletingEndlessSession && !!user &&
+        session.scope === getEndlessSaveScope(user) &&
+        session.scope === getEndlessSaveScope(currentUser) &&
+        (!user.isCloud || (fbAuth?.currentUser?.uid === user.uid));
+}
+
+function refreshEndlessSaveView() {
+    enemies = []; projectiles = []; particles = []; floatingTexts = [];
+    lightningBeams = []; rings = []; cargoDrones = [];
+    spawnTimer = 0; playTimeAccum = 0; waveFrostSpawns = 0; cargoSpawnTimer = 45;
+    isDefeated = false; defeatTimer = 0;
+    if (typeof resetSectorBoss === 'function') resetSectorBoss();
+    if (typeof clearBattleUpgradeReceipt === 'function') clearBattleUpgradeReceipt();
+    tower.maxHp = getTowerMaxHp();
+    tower.hp = tower.maxHp;
+    tower.maxShield = getTowerMaxShield();
+    tower.shield = tower.maxShield;
+    Object.assign(tower, { fireCooldown: 0, recoil: 0, freezeTimer: 0, freezeImmunityTimer: 0,
+        frostSlowTimer: 0, frostVisualTick: 0, overdriveTimer: 0, overdriveVisualTick: 0 });
+    if (typeof window._syncShadow === 'function') window._syncShadow();
+    setDeviceMode(game.deviceMode || 'auto', { announce: false });
+    applyBodyClasses();
+    buildUpgradesUI();
+    buildInventoryUI();
+    updateHoldWaveButton();
+    updateHUD();
+    if (typeof updateStoryUnlockUI === 'function') updateStoryUnlockUI();
+}
+
+function selectEndlessSaveUser(user, { discardPrevious = false } = {}) {
+    const scope = getEndlessSaveScope(user);
+    if (scope === endlessSaveSession.scope || GameModeRuntime.isIsolatedStoryRuntime()) return;
+    clearEndlessCloudTimer();
+    if (GameModeRuntime.isStoryActive() && typeof exitStoryBattle === 'function') exitStoryBattle(true);
+    if (!discardPrevious && endlessSaveSession !== deletingEndlessSession && endlessStateReady && canPersistEndlessState()) {
+        // Snapshot the old scope without making idle sign-in/sign-out advance
+        // its lastSaveTime and accidentally outrank a newer remote save.
+        try { persistEndlessSave(getEndlessStorageKey()); } catch (error) {
+            console.warn('[Local Save] Could not store previous account cache:', error?.name);
+        }
+    }
+    endlessSaveSession = { scope, cloudReady: false, localLoaded: false, pullSequence: 0 };
+    game = getDefaultState();
+    endlessSaveSession.localLoaded = loadGame() === true;
+    refreshEndlessSaveView();
+}
+
 function initAuthAndCloudSystem() {
     try {
         if (typeof firebase !== 'undefined' && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId) {
@@ -1819,9 +2342,14 @@ function initAuthAndCloudSystem() {
             isFirebaseReady = true;
 
             fbAuth.onAuthStateChanged(async (user) => {
+                // Auth events can be delivered after a newer sign-in/sign-out.
+                if ((user?.uid || null) !== (fbAuth.currentUser?.uid || null)) return;
+                selectEndlessSaveUser(user ? { uid: user.uid, isCloud: true } : null);
                 if (typeof handleStoryAccountChange === 'function') handleStoryAccountChange(user?.uid || null);
                 if (user) {
-                    const cleanName = user.displayName || (user.email ? user.email.split('@')[0] : 'Komutan');
+                    const cleanName = user.providerData?.some(provider => provider?.providerId === 'google.com')
+                        ? googlePublicNickname(user)
+                        : (user.displayName || (user.email ? user.email.split('@')[0] : 'Komutan'));
                     currentUser = { uid: user.uid, username: cleanName, email: user.email || '', isCloud: true };
                     clearTimeout(storyCloudSaveTimer);
                     updateAccountHeaderUI();
@@ -1831,10 +2359,14 @@ function initAuthAndCloudSystem() {
                         await pullStoryProgressFromCloud(true);
                         return;
                     }
+                    const session = endlessSaveSession;
+                    const owner = currentUser;
                     await forceCloudPull(true);
+                    if (!isEndlessSessionCurrent(session, owner)) return;
                     await pullStoryProgressFromCloud(true);
+                    if (!isEndlessSessionCurrent(session, owner)) return;
                     await pushScoreToLeaderboard();
-                    await renderFriends();
+                    if (isEndlessSessionCurrent(session, owner)) await renderFriends();
                 } else {
                     currentUser = null;
                     updateAccountHeaderUI();
@@ -1850,7 +2382,12 @@ function initAuthAndCloudSystem() {
     try {
         const savedUserRaw = localStorage.getItem(LOCAL_CURRENT_USER_KEY);
         if (savedUserRaw) {
-            currentUser = JSON.parse(savedUserRaw);
+            const savedUser = JSON.parse(savedUserRaw);
+            if (savedUser?.uid && savedUser.isCloud === false && typeof savedUser.username === 'string') {
+                selectEndlessSaveUser(savedUser);
+                currentUser = savedUser;
+                void forceCloudPull(true);
+            }
         }
         updateAccountHeaderUI();
         pushScoreToLeaderboard();
@@ -1871,6 +2408,14 @@ function normalizeUsernameKey(username) {
     return String(username || '').trim().toLowerCase()
         .replace(/[çğıiöşü]/g, char => trMap[char] || char)
         .replace(/[^a-z0-9_.-]/g, '');
+}
+
+// A Google account can lack a valid game nickname. Never publish its email.
+function googlePublicNickname(user) {
+    const display = String(user?.displayName || '').trim().slice(0, 18);
+    if (!display.includes('@') && normalizeUsernameKey(display).length >= 3) return display;
+    const suffix = String(user?.uid || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(-8);
+    return suffix ? 'Komutan_' + suffix : 'Komutan';
 }
 
 // Reserve names in Firestore, not only in the UI. The transaction makes two users
@@ -1970,11 +2515,15 @@ function updateAccountHeaderUI() {
 
     if (badgeEl) {
         badgeEl.innerHTML = isFirebaseReady
-            ? `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Firebase Bulut Aktif`
-            : `<span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span> Yerel & Simülasyon Bulutu Hazır`;
+            ? `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Firebase bağlantısı hazır`
+            : `<span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span> Yerel kayıt`;
     }
 
     if (currentUser) {
+        const sync = document.getElementById('auth-last-sync');
+        if (sync) sync.textContent = currentUser.isCloud
+            ? (endlessSaveSession.lastCloudWriteLabel || 'Bulut kaydı henüz doğrulanmadı.')
+            : 'Kayıt bu cihazda saklanıyor.';
         if (headerLabel) headerLabel.textContent = currentUser.username;
         if (guestView) guestView.classList.add('hidden');
         if (loggedView) loggedView.classList.remove('hidden');
@@ -2007,65 +2556,77 @@ function closeAuthModal() {
     if (modal) modal.classList.add('hidden');
 }
 
+let googleSignInPending = false;
 async function signInWithGoogle() {
     if (!isFirebaseReady || !fbAuth) {
         showAuthError('Firebase bağlantısı hazır değil. Lütfen tekrar dene.');
         return;
     }
-
+    if (googleSignInPending) return;
+    googleSignInPending = true;
     try {
         const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
         const result = await fbAuth.signInWithPopup(provider);
-
-        if (!result.user) {
+        const googleUser = result.user;
+        if (!googleUser) {
             showAuthError('Google hesabı alınamadı. Tekrar dene.');
             return;
         }
+        const stillCurrent = () => fbAuth.currentUser?.uid === googleUser.uid;
+        if (!stillCurrent()) return;
 
-        const googleUser = result.user;
-        const requestedName =
-            googleUser.displayName ||
-            (googleUser.email ? googleUser.email.split('@')[0] : 'Komutan');
+        const requestedName = googlePublicNickname(googleUser);
         const previousGoogleName = googleUser.displayName || requestedName;
         let username = requestedName;
         let reservedNameForCleanup = '';
         try {
             username = await reserveUniqueUsername(googleUser.uid, requestedName, previousGoogleName, true);
-            reservedNameForCleanup = normalizeUsernameKey(username) !== normalizeUsernameKey(requestedName) ? username : '';
-            if (username !== requestedName) {
+            if (!stillCurrent()) return;
+            reservedNameForCleanup = normalizeUsernameKey(username) !== normalizeUsernameKey(googleUser.displayName) ? username : '';
+            if (username !== googleUser.displayName) {
                 await googleUser.updateProfile({ displayName: username });
+                if (!stillCurrent()) return;
                 reservedNameForCleanup = '';
                 await releaseUsernameReservation(googleUser.uid, previousGoogleName, username);
+                if (!stillCurrent()) return;
             }
             if (currentUser && currentUser.uid === googleUser.uid) {
                 currentUser.username = username;
                 updateAccountHeaderUI();
             }
         } catch (reserveErr) {
+            if (!stillCurrent()) return;
             if (reservedNameForCleanup) {
                 try { await releaseUsernameReservation(googleUser.uid, reservedNameForCleanup); } catch (releaseErr) {
                     console.error('[Username Registry] Failed to release Google reservation:', releaseErr);
                 }
             }
+            if (!stillCurrent()) return;
             console.error('[Username Registry] Google name reservation failed:', reserveErr);
             try { await fbAuth.signOut(); } catch (signOutErr) {}
-            currentUser = null;
+            if (fbAuth.currentUser && !stillCurrent()) return;
+            if (currentUser?.uid === googleUser.uid) currentUser = null;
             localStorage.removeItem(LOCAL_CURRENT_USER_KEY);
             updateAccountHeaderUI();
-            showAuthError('⚠️ Kullanıcı adı kontrol edilemedi; güvenli şekilde oturum kapatıldı. Firebase usernameRegistry kurallarını kontrol et.');
+            showAuthError('⚠️ Kullanıcı adı doğrulanamadı. Google ile tekrar giriş yapmayı dene.');
             return;
         }
-
+        if (!stillCurrent()) return;
         closeAuthModal();
         showToast(`Google ile giriş başarılı, ${username}!`);
         refreshLeaderboard(false);
     } catch (err) {
         console.error('Google giriş hatası:', err);
-        showAuthError(
-            err.code === 'auth/popup-closed-by-user'
-                ? 'Giriş penceresi kapatıldı.'
-                : `Google giriş hatası: ${err.message || 'Tekrar dene.'}`
-        );
+        const messages = {
+            'auth/popup-closed-by-user': 'Giriş penceresi kapatıldı.',
+            'auth/popup-blocked': 'Tarayıcı Google penceresini engelledi. Açılır pencerelere izin verip tekrar dene.',
+            'auth/unauthorized-domain': 'Bu adres Google girişi için yetkili değil. Oyunun ana adresinden tekrar dene.',
+            'auth/network-request-failed': 'Google bağlantısı kurulamadı. İnternetini kontrol edip tekrar dene.'
+        };
+        showAuthError(messages[err?.code] || 'Google ile giriş tamamlanamadı. Tekrar dene.');
+    } finally {
+        googleSignInPending = false;
     }
 }
 
@@ -2079,6 +2640,10 @@ async function submitUsernameAuth() {
     if (password.length < 4) { showAuthError('⚠️ Şifre en az 4 karakter olmalı!'); return; }
 
     if (isFirebaseReady && fbAuth) {
+        if (authFormMode === 'register' && password.length < 6) {
+            showAuthError('⚠️ Yeni hesap şifresi en az 6 karakter olmalı.');
+            return;
+        }
         const email = sanitizeUsernameToEmail(username);
         try {
             if (authFormMode === 'register') {
@@ -2185,17 +2750,11 @@ async function submitUsernameAuth() {
         const acc = accounts[key];
         const encodedPass = btoa(unescape(encodeURIComponent(password)));
         if (!acc || acc.password !== encodedPass) { showAuthError('❌ Kullanıcı adı veya şifre hatalı!'); return; }
-        currentUser = { uid: acc.uid, username: acc.username, isCloud: false };
+        const localUser = { uid: acc.uid, username: acc.username, isCloud: false };
+        selectEndlessSaveUser(localUser);
+        currentUser = localUser;
         localStorage.setItem(LOCAL_CURRENT_USER_KEY, JSON.stringify(currentUser));
-
-        if (acc.savedGame && typeof game !== 'undefined' && (acc.savedGame.highestWave || 1) > (game.highestWave || 1)) {
-            applyParsedGameData(acc.savedGame);
-            tower.maxHp = getTowerMaxHp();
-            tower.hp = tower.maxHp;
-            buildUpgradesUI();
-            buildInventoryUI();
-            updateHUD();
-        }
+        await forceCloudPull(true);
         updateAccountHeaderUI();
         await pushScoreToLeaderboard();
         refreshLeaderboard(false);
@@ -2318,6 +2877,10 @@ async function deleteMyAccount() {
         return;
     }
 
+    if (fbAuth.currentUser?.uid !== uid || currentUser?.uid !== uid) return;
+    const deletingSession = endlessSaveSession;
+    deletingEndlessSession = deletingSession;
+    clearEndlessCloudTimer();
     let previousUserDoc = null;
     let previousBoardDoc = null;
     let previousStoryDoc = null;
@@ -2386,14 +2949,28 @@ async function deleteMyAccount() {
                 ? '❌ Silme yarıda kaldı ve verilerin geri yüklenmesi tam doğrulanamadı. Hata kaydını kontrol et.'
                 : '❌ Hesap silinemedi; kaldırılan oyun verileri geri yüklendi. Tekrar deneyebilirsin.');
         }
+        if (deletingEndlessSession === deletingSession) deletingEndlessSession = null;
         return;
     }
 
+    const deletedSaveKey = getEndlessStorageKey(getEndlessSaveScope({ uid, isCloud: true }));
+    localStorage.removeItem(deletedSaveKey);
+    localStorage.removeItem(deletedSaveKey + '_rejected_backup');
+    localStorage.removeItem(deletedSaveKey + '_legacy_migration_backup');
+    localStorage.removeItem(deletedSaveKey + '_before_first_cloud_restore');
+    localStorage.removeItem(deletedSaveKey + '_before_manual_cloud_restore');
+    const deletedStationKey = 'towerEndlessOperationsV1:' + uid;
+    localStorage.removeItem(deletedStationKey);
+    localStorage.removeItem(deletedStationKey + ':legacy-backup');
+    localStorage.removeItem(STORY_ACCOUNT_CACHE_PREFIX + uid);
+    // Auth may already have emitted sign-out. Do not reset a different account.
+    if (deletingSession === endlessSaveSession) selectEndlessSaveUser(null, { discardPrevious: true });
+    if (deletingEndlessSession === deletingSession) deletingEndlessSession = null;
+    if (currentUser && currentUser.uid !== uid) return;
     currentUser = null;
     localStorage.removeItem(LOCAL_CURRENT_USER_KEY);
     localStorage.removeItem(STORY_PROGRESS_KEY);
     localStorage.removeItem(STORY_PROGRESS_OWNER_KEY);
-    localStorage.removeItem(STORY_ACCOUNT_CACHE_PREFIX + uid);
     updateAccountHeaderUI();
     refreshLeaderboard(false);
     showToast('🗑️ Hesap, oyun kaydı, hikâye ilerlemesi, kullanıcı adı ve arkadaş istekleri silindi. Bazı güvenlik kayıtları ayrı tutulabilir.');
@@ -2401,8 +2978,13 @@ async function deleteMyAccount() {
 
 async function logoutAccount() {
     if (isFirebaseReady && fbAuth) {
-        try { await fbAuth.signOut(); } catch (e) {}
+        try { await fbAuth.signOut(); } catch (e) {
+            showToast('❌ Hesaptan çıkılamadı; tekrar dene.');
+            return;
+        }
+        if (fbAuth.currentUser) return;
     }
+    selectEndlessSaveUser(null);
     currentUser = null;
     localStorage.removeItem(LOCAL_CURRENT_USER_KEY);
     updateAccountHeaderUI();
@@ -2411,63 +2993,122 @@ async function logoutAccount() {
 }
 
 function scheduleCloudSave() {
-    if (!currentUser) return;
-    clearTimeout(cloudSaveDebounceTimer);
-    cloudSaveDebounceTimer = setTimeout(() => {
-        forceCloudPush(true);
+    const session = endlessSaveSession;
+    const owner = currentUser;
+    if (!isEndlessSessionCurrent(session, owner)) return;
+    clearEndlessCloudTimer();
+    cloudSaveDebounceTimer = setTimeout(async () => {
+        cloudSaveDebounceTimer = null;
+        if (!isEndlessSessionCurrent(session, owner)) return;
+        await forceCloudPush(true);
     }, 4000);
 }
 
 async function forceCloudPush(silent = false) {
-    if (!currentUser || typeof game === 'undefined') {
+    const session = endlessSaveSession;
+    const owner = currentUser;
+    if (!isEndlessSessionCurrent(session, owner) || !canPersistEndlessState() || typeof game === 'undefined') {
         if (!silent) showToast('⚠️ Önce giriş yapmalısın!');
         return;
     }
+    if (session.pushInFlight) return;
+    if (owner.isCloud && session.cloudConflict) {
+        if (!silent) showToast('⚠️ Bulutta daha yeni bir kayıt var. Yerel kayıt korundu. Buluttan yüklemeden önce ilerlemeni kontrol et.');
+        return;
+    }
+    if (owner.isCloud && !session.cloudReady) {
+        await forceCloudPull(true);
+        if (!isEndlessSessionCurrent(session, owner)) return;
+        if (!session.cloudReady || !canPersistEndlessState()) {
+            if (!silent) showToast('⚠️ Mevcut bulut kaydı doğrulanamadı. Yerel kayıt korunuyor.');
+            return;
+        }
+    }
     if (typeof window._isSessionClean === 'function' && !window._isSessionClean()) return;
 
+    if (session.pushInFlight) return;
+    session.pushInFlight = true;
     try {
         // Bulut kopyası push anındaki değerlerle imzalansın (kayıttan sonra altın/kristal değişmiş olabilir)
         game._sigVersion = 2;
         if (typeof window._generateSaveSignature === 'function') game._sig = window._generateSaveSignature(game);
-        if (isFirebaseReady && fbDb && currentUser.isCloud) {
-            await fbDb.collection('users').doc(currentUser.uid).set({
-                username: currentUser.username,
+        if (isFirebaseReady && fbDb && owner.isCloud) {
+            const ref = fbDb.collection('users').doc(owner.uid);
+            const data = {
+                username: owner.username,
                 saveData: JSON.stringify(game),
                 highestWave: Math.max(game.highestWave || 1, game.wave || 1),
                 updatedAt: Date.now()
-            }, { merge: true });
-        } else {
+            };
+            const checkpoint = session.cloudCheckpoint;
+            const pullSequence = session.pullSequence;
+            await fbDb.runTransaction(async tx => {
+                const recorded = await tx.get(ref);
+                if (!isEndlessSessionCurrent(session, owner) || session.pullSequence !== pullSequence ||
+                    !canPersistEndlessState()) throw new Error('CLOUD_SESSION_CHANGED');
+                const savedPayload = recorded.exists ? recorded.data().saveData : null;
+                if (savedPayload !== checkpoint) throw new Error('CLOUD_SAVE_CONFLICT');
+                tx.set(ref, data, { merge: true });
+            });
+            if (!isEndlessSessionCurrent(session, owner) || session.pullSequence !== pullSequence) return;
+            session.cloudCheckpoint = data.saveData;
+        } else if (!owner.isCloud) {
             let accounts = {};
             try { accounts = JSON.parse(localStorage.getItem(LOCAL_ACCOUNTS_KEY) || '{}'); } catch (e) {}
-            const key = currentUser.username.toLowerCase();
-            if (!accounts[key]) accounts[key] = { uid: currentUser.uid, username: currentUser.username, password: '' };
+            const key = owner.username.toLowerCase();
+            if (accounts[key]?.uid !== owner.uid) return;
             accounts[key].savedGame = game;
             accounts[key].updatedAt = Date.now();
             localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
-        }
+        } else { return; }
 
+        if (!isEndlessSessionCurrent(session, owner)) return;
         await pushScoreToLeaderboard();
-        setElText('auth-last-sync', `Son Bulut Kaydı: ${new Date().toLocaleTimeString('tr-TR')}`);
+        if (!isEndlessSessionCurrent(session, owner)) return;
+        if (owner.isCloud) {
+            session.lastCloudWriteLabel = `Son Bulut Kaydı: ${new Date().toLocaleTimeString('tr-TR')}`;
+            setElText('auth-last-sync', session.lastCloudWriteLabel);
+        }
         if (!silent) showToast('☁️ İlerlemen başarıyla buluta kaydedildi!');
     } catch (err) {
+        if (err?.message === 'CLOUD_SESSION_CHANGED') return;
+        if (err?.message === 'CLOUD_SAVE_CONFLICT') {
+            if (isEndlessSessionCurrent(session, owner)) {
+                session.cloudConflict = true;
+                showToast('⚠️ Başka cihazdaki bulut kaydı değişti. İki kayıt da korundu.');
+            }
+            return;
+        }
         // Keep autosave quiet, but retain diagnostics instead of swallowing Firestore failures.
         console.error('[Cloud Save] Firestore write failed:', err && err.code ? err.code : 'unknown', err);
-        if (!silent) {
+        if (!silent && isEndlessSessionCurrent(session, owner)) {
             const code = err && err.code ? err.code : 'unknown';
             showToast(`❌ Bulut kaydı başarısız (${code}). Yerel kayıt korunuyor.`);
         }
+    } finally {
+        session.pushInFlight = false;
     }
 }
 
 async function forceCloudPull(silent = false) {
-    if (!currentUser || typeof game === 'undefined') return;
+    const session = endlessSaveSession;
+    const owner = currentUser;
+    if (!isEndlessSessionCurrent(session, owner) || !canPersistEndlessState() || typeof game === 'undefined') return;
+    const request = ++session.pullSequence;
+    const stillCurrent = () => isEndlessSessionCurrent(session, owner) &&
+        request === session.pullSequence && canPersistEndlessState();
 
     try {
         let cloudGame = null;
-        if (isFirebaseReady && fbDb && currentUser.isCloud) {
-            const doc = await fbDb.collection('users').doc(currentUser.uid).get();
-            if (doc.exists && doc.data().saveData) {
-                cloudGame = JSON.parse(doc.data().saveData);
+        let remoteCheckpoint = null;
+        if (isFirebaseReady && fbDb && owner.isCloud) {
+            const doc = await fbDb.collection('users').doc(owner.uid).get({ source: 'server' });
+            if (!stillCurrent()) return;
+            if (doc.exists) {
+                const raw = doc.data().saveData;
+                if (typeof raw !== 'string') return;
+                remoteCheckpoint = raw;
+                cloudGame = JSON.parse(raw);
                 // Bound and validate the parsed payload before asking the signature routine to traverse it.
                 if (!isCompatibleSaveShape(cloudGame)) {
                     if (!silent) showToast('⚠️ Kayıt yapısı bozuk; kayıt yüklenmedi.');
@@ -2478,38 +3119,58 @@ async function forceCloudPull(silent = false) {
                     return;
                 }
             }
-        } else {
+        } else if (!owner.isCloud) {
             const accounts = JSON.parse(localStorage.getItem(LOCAL_ACCOUNTS_KEY) || '{}');
-            const acc = accounts[currentUser.username.toLowerCase()];
-            if (acc && acc.savedGame) cloudGame = acc.savedGame;
-        }
+            const acc = accounts[owner.username.toLowerCase()];
+            if (acc?.uid === owner.uid && acc.savedGame) cloudGame = acc.savedGame;
+        } else { return; }
+        if (!stillCurrent()) return;
 
         if (cloudGame && !isCompatibleSaveShape(cloudGame)) {
             if (!silent) showToast('⚠️ Kayıt yapısı bozuk; kayıt yüklenmedi.');
             return;
         }
 
+        const firstRead = !session.cloudReady;
         if (cloudGame) {
             // On a silent login pull, preserve the higher best-wave progress. When best wave
             // ties, prefer the newer save timestamp so a fresh device can recover same-wave
             // upgrades/currency/inventory instead of silently keeping its default local state.
-            if (shouldApplyCloudSave(cloudGame, game, silent)) {
+            if ((!session.localLoaded && firstRead) || shouldApplyCloudSave(cloudGame, game, silent)) {
+                // A game may have autosaved while the initial account read was
+                // pending. Keep an untouched recovery copy before swapping it.
+                if (!silent || (firstRead && !session.localLoaded)) {
+                    try {
+                        const key = getEndlessStorageKey();
+                        const unfinished = localStorage.getItem(key);
+                        const backup = key + (silent ? '_before_first_cloud_restore' : '_before_manual_cloud_restore');
+                        if (silent) {
+                            if (unfinished && !localStorage.getItem(backup)) localStorage.setItem(backup, unfinished);
+                        } else {
+                            localStorage.setItem(backup, JSON.stringify(game));
+                        }
+                    } catch (error) {
+                        console.warn('[Local Save] Cloud restore recovery copy failed:', error?.name);
+                        if (!silent) showToast('⚠️ Mevcut kayıt yedeklenemedi; bulut geri yüklemesi durduruldu.');
+                        return;
+                    }
+                }
                 applyParsedGameData(cloudGame);
-                tower.maxHp = getTowerMaxHp();
-                tower.hp = tower.maxHp;
-                tower.maxShield = getTowerMaxShield();
-                tower.shield = tower.maxShield;
-                saveGame(true);
-                buildUpgradesUI();
-                buildInventoryUI();
-                updateHUD();
+                refreshEndlessSaveView();
+                session.localLoaded = true;
+                // Cache the applied save under this UID; don't modify its timestamp
+                // or create a cloud echo write just because it was read.
+                try { persistEndlessSave(getEndlessStorageKey()); } catch (_) {}
                 showToast(`☁️ Bulut kaydı yüklendi! (Dalga ${game.wave})`);
             }
         } else if (!silent) {
             showToast('ℹ️ Bulutta henüz kayıtlı veri bulunamadı.');
         }
+        session.cloudCheckpoint = remoteCheckpoint;
+        session.cloudConflict = false;
+        session.cloudReady = true;
     } catch (err) {
-        if (!silent) showToast('❌ Buluttan veri çekilemedi.');
+        if (!silent && stillCurrent()) showToast('❌ Buluttan veri çekilemedi.');
     }
 }
 
@@ -2716,65 +3377,99 @@ function getDailyMissionDefinitions(state = readDailyMissionState()) {
     return [
         { id: 'daily-kills', icon: '🎯', title: 'Tehdit Temizliği', desc: 'Bugün 50 düşman imha et', progress: Math.min(50, kills), target: 50, rewardGold: 250, rewardCrystals: 4 },
         { id: 'daily-boss', icon: '🐉', title: 'Boss Avı', desc: 'Bugün 1 boss yen', progress: Math.min(1, bosses), target: 1, rewardGold: 200, rewardCrystals: 8 },
-        { id: 'daily-time', icon: '⏱️', title: 'Nöbet Mesaisi', desc: 'Bugün 10 dakika savaş alanında kal', progress: Math.min(600, playTime), target: 600, rewardGold: 300, rewardCrystals: 5, format: v => getGameLanguage() === 'en' ? `${Math.floor(v / 60)} min` : `${Math.floor(v / 60)} dk` },
+        { id: 'daily-time', icon: '⏱️', title: 'Nöbet Mesaisi', desc: 'Bugün 10 dakika savaş alanında kal', progress: Math.min(600, playTime), target: 600, rewardGold: 300, rewardCrystals: 5, format: v => `${Math.floor(v / 60)} ${getGameLanguage() === 'tr' ? 'dk' : 'min'}` },
         { id: 'daily-waves', icon: '🌊', title: 'Dalga Dalgaya', desc: 'Bugün 5 dalga ilerle', progress: Math.min(5, waveDelta), target: 5, rewardGold: 350, rewardCrystals: 6 }
     ];
 }
 
+let dailyMissionsTrigger = null;
+
 function openDailyMissionsModal() {
-    renderDailyMissions();
     const modal = document.getElementById('daily-missions-modal');
-    if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    if (!modal || !modal.classList.contains('hidden')) return;
+    dailyMissionsTrigger = document.activeElement;
+    renderDailyMissions();
     const action = document.getElementById('daily-missions-close-action');
-    if (action) action.textContent = dailyMissionsOpenedFromMainMenu
-        ? (getGameLanguage() === 'en' ? 'RETURN TO MAIN MENU' : 'ANA MENÜYE DÖN')
-        : (getGameLanguage() === 'en' ? 'RETURN TO BATTLEFIELD' : 'SAVAŞ ALANINA DÖN');
+    const receipt = document.getElementById('daily-missions-receipt');
+    if (receipt) receipt.textContent = '';
+    if (action) action.textContent = dailyMissionWords()[dailyMissionsOpenedFromMainMenu ? 7 : 8];
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    // Modal entry/exit uses the native focus trap; manual focus on CSS-only
+    // dialogs is unreliable in Safari touch and keyboard configurations.
+    if (!modal.open && typeof modal.showModal === 'function') modal.showModal();
+    else document.getElementById('daily-missions-close-icon')?.focus({preventScroll:true});
+    modal.oncancel = event => { event.preventDefault(); closeDailyMissionsModal(); };
 }
 
 function closeDailyMissionsModal() {
     const modal = document.getElementById('daily-missions-modal');
-    if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    if (!modal || modal.classList.contains('hidden')) return;
+    if (modal.open && typeof modal.close === 'function') modal.close();
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
     if (dailyMissionsOpenedFromMainMenu) {
         dailyMissionsOpenedFromMainMenu = false;
         if (typeof isPaused !== 'undefined') isPaused = true;
         const menu = document.getElementById('mode-main-menu');
         if (menu) menu.classList.remove('menu-hidden');
+        document.getElementById('mode-menu-daily-missions')?.focus({ preventScroll: true });
+    } else {
+        dailyMissionsTrigger?.focus({ preventScroll: true });
     }
+    dailyMissionsTrigger = null;
 }
 
+const DAILY_BOARD_COPY = {
+    tr: ['İSTASYON EMİRLERİ','Günlük Görevler','Yerel gün değiştiğinde yenilenir','Alınan ödül','Alındı','Ödülü al','Sürüyor','ANA MENÜYE DÖN','SAVAŞA DÖN','Altın','Kristal',
+        ['Tehdit Temizliği','50 düşman imha et','Boss Avı','1 boss yen','Nöbet Mesaisi','10 dakika savaş alanında kal','Dalga Dalgaya','5 dalga ilerle']],
+    en: ['STATION ORDERS','Daily Missions','Resets at local midnight','Rewards claimed','Claimed','Claim reward','In progress','BACK TO MENU','BACK TO BATTLE','Gold','Crystal',
+        ['Threat Sweep','Defeat 50 enemies','Boss Hunt','Defeat 1 boss','Watch Duty','Fight for 10 minutes','Wave Rider','Advance 5 waves']],
+    de: ['STATIONSBEFEHLE','Tagesmissionen','Reset um Mitternacht (Ortszeit)','Belohnungen erhalten','Erhalten','Abholen','Läuft','ZUM HAUPTMENÜ','ZUR SCHLACHT','Gold','Kristall',
+        ['Gefahrenabwehr','Besiege 50 Gegner','Bossjagd','Besiege 1 Boss','Wachdienst','Kämpfe 10 Minuten','Wellenreiter','Schaffe 5 Wellen']],
+    es: ['ÓRDENES DE LA ESTACIÓN','Misiones diarias','Se renueva a medianoche local','Recompensas recibidas','Recibida','Recoger','En curso','VOLVER AL MENÚ','VOLVER A LA BATALLA','Oro','Cristal',
+        ['Zona despejada','Derrota a 50 enemigos','Caza del jefe','Derrota a 1 jefe','Turno de guardia','Lucha durante 10 minutos','Entre oleadas','Avanza 5 oleadas']]
+};
+function dailyMissionWords() {
+    return DAILY_BOARD_COPY[getGameLanguage()] || DAILY_BOARD_COPY.tr;
+}
 function renderDailyMissions() {
     if (typeof game === 'undefined') return;
     const state = readDailyMissionState();
     const missions = getDailyMissionDefinitions(state);
+    const [kicker, heading, reset, count, collected, claim, ongoing, , , gold, crystal, labels] = dailyMissionWords();
     const claimedCount = missions.filter(m => state.claimed.includes(m.id)).length;
-    setElText('daily-missions-date', getGameLanguage() === 'en' ? `Daily objectives • ${state.date}` : `Günlük hedefler • ${state.date}`);
-    setElText('daily-missions-progress', getGameLanguage() === 'en' ? `${claimedCount} / ${missions.length} rewards claimed` : `${claimedCount} / ${missions.length} ödül alındı`);
+    setElText('daily-missions-kicker', kicker);
+    setElText('daily-missions-title', heading);
+    setElText('daily-missions-date', reset);
+    setElText('daily-missions-progress', count + ' · ' + claimedCount + ' / ' + missions.length);
+    const meter = document.getElementById('daily-missions-count');
+    if (meter) { meter.max = missions.length; meter.value = claimedCount; }
     const list = document.getElementById('daily-missions-list');
     if (!list) return;
-    list.innerHTML = missions.map(m => {
+    const icons = ['range','damage','signal','shield'];
+    list.innerHTML = missions.map((m, index) => {
         const value = Math.max(0, Number(m.progress) || 0);
         const done = value >= m.target;
         const claimed = state.claimed.includes(m.id);
-        const percent = Math.max(0, Math.min(100, value / m.target * 100));
         const current = m.format ? m.format(value) : formatNumber(value);
         const target = m.format ? m.format(m.target) : formatNumber(m.target);
-        const english = getGameLanguage() === 'en';
+        const title = labels[index * 2];
         const button = claimed
-            ? `<button disabled class="shrink-0 rounded-lg border border-emerald-400/25 bg-emerald-500/10 px-3 py-2 text-[10px] font-bold text-emerald-300">${english ? 'CLAIMED ✓' : 'ALINDI ✓'}</button>`
+            ? `<span class="daily-ops-state">✓ ${collected}</span>`
             : done
-                ? `<button onclick="claimDailyMission('${m.id}')" class="shrink-0 rounded-lg bg-amber-500 px-3 py-2 text-[10px] font-bold text-slate-950 hover:bg-amber-400">${english ? 'CLAIM REWARD' : 'ÖDÜLÜ AL'}</button>`
-                : `<button disabled class="shrink-0 rounded-lg bg-slate-800 px-3 py-2 text-[10px] font-bold text-slate-500">${english ? 'IN PROGRESS' : 'DEVAM ET'}</button>`;
-        return `<div class="rounded-xl border ${claimed ? 'border-emerald-400/25' : 'border-white/10'} bg-slate-950/70 p-3">
-            <div class="flex items-start gap-2.5">
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-xl">${m.icon}</div>
-                <div class="min-w-0 flex-1">
-                    <div class="text-xs font-bold text-white">${m.title}</div><p class="mt-0.5 text-[10px] text-slate-400">${m.desc}</p>
-                    <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800"><div class="h-full rounded-full ${done ? 'bg-emerald-400' : 'bg-cyan-500'}" style="width:${percent}%"></div></div>
-                    <div class="mt-1 flex flex-wrap justify-between gap-1 text-[9px] text-slate-500"><span>${current} / ${target}</span><span class="text-amber-300">+${formatNumber(m.rewardGold)} 🪙 · +${m.rewardCrystals} 💎</span></div>
-                </div>
-                ${button}
+                ? `<button type="button" data-daily-claim="${m.id}" onclick="claimDailyMission('${m.id}')">${claim}</button>`
+                : `<span class="daily-ops-state">${ongoing}</span>`;
+        return `<article class="daily-ops-card" data-mission="${m.id}" data-state="${claimed ? 'claimed' : done ? 'ready' : 'open'}">
+            <span class="daily-ops-icon" aria-hidden="true">${window.StationArt?.svg(icons[index]) || m.icon}</span>
+            <div class="daily-ops-objective">
+                <h3>${title}</h3><p>${labels[index * 2 + 1]}</p>
             </div>
-        </div>`;
+            <progress class="daily-ops-track" value="${Math.min(value,m.target)}" max="${m.target}" aria-label="${title}"></progress>
+            <span class="daily-ops-amount">${current} / ${target}</span>
+            <div class="daily-ops-payout"><span>+${formatNumber(m.rewardGold)} ${gold}</span><span>+${m.rewardCrystals} ${crystal}</span></div>
+            ${button}
+        </article>`;
     }).join('');
 }
 
@@ -2788,13 +3483,19 @@ function claimDailyMission(missionId) {
     }
     // Client-side daily goals are a convenience feature, not a trusted competitive reward system.
     game.gold = Math.max(0, Number(game.gold) || 0) + mission.rewardGold;
-    game.crystals = Math.max(0, Number(game.crystals) || 0) + mission.rewardCrystals;
+    creditGameplayCrystals(mission.rewardCrystals);
     state.claimed.push(mission.id);
     try { localStorage.setItem(DAILY_MISSION_KEY, JSON.stringify(state)); } catch (e) {}
     if (typeof updateHUD === 'function') updateHUD();
     if (typeof saveGame === 'function') saveGame(true);
     renderDailyMissions();
-    showToast(`🎁 Günlük hedef tamamlandı: +${formatNumber(mission.rewardGold)} altın, +${mission.rewardCrystals} kristal!`);
+    const receipt = document.getElementById('daily-missions-receipt');
+    const words = dailyMissionWords();
+    if (receipt) receipt.textContent = '✓ +' + formatNumber(mission.rewardGold) + ' ' + words[9] + ' · +' + mission.rewardCrystals + ' ' + words[10];
+    const claimedCard = document.querySelector('#daily-missions-list [data-mission="' + mission.id + '"]');
+    if (!window.Fx?.settings().reduced && !matchMedia('(prefers-reduced-motion: reduce)').matches) claimedCard?.classList.add('daily-ops-settled');
+    (document.querySelector('#daily-missions-list [data-daily-claim]') ||
+        document.getElementById('daily-missions-close-action'))?.focus({preventScroll:true});
 }
 
 async function toggleSeasonMusic() {
@@ -3065,6 +3766,8 @@ async function renderFriends() {
 
 async function pushScoreToLeaderboard() {
     if (typeof game === 'undefined') return;
+    if (currentUser && !isEndlessSessionCurrent(endlessSaveSession, currentUser)) return;
+    if (currentUser?.isCloud && !endlessSaveSession.cloudReady) return;
     if (typeof window._isSessionClean === 'function' && !window._isSessionClean()) return;
 
     const cleanUsername = (currentUser ? currentUser.username : 'Misafir Komutan').slice(0, 20);
@@ -3073,7 +3776,7 @@ async function pushScoreToLeaderboard() {
         username: cleanUsername,
         highestWave: Math.max(game.highestWave || 1, game.wave || 1),
         wave: game.wave || 1,
-        activeSkin: game.activeSkin || 'default_cyber',
+        activeSkin: activeOwnedTowerSkin(),
         damage: typeof getTowerDamage === 'function' ? Math.round(getTowerDamage()) : 12,
         prestiges: (game.stats && game.stats.prestiges) ? game.stats.prestiges : 0
     };
@@ -3292,14 +3995,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }, { passive: false });
         }
 
-        const toggleBtn = document.getElementById('mobilePanelToggleBtn');
-        if (toggleBtn) {
-            toggleBtn.onclick = (e) => {
-                e.stopPropagation();
-                toggleUpgradeDrawer();
-                toggleBtn.innerHTML = isDrawerOpen ? '🔽 Paneli Gizle' : '🔼 Yükseltmeleri Aç';
-            };
-        }
+
     }
 
     if (document.readyState === 'loading') {
@@ -3403,7 +4099,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     function getTowerSkin() {
-        const id = (typeof game !== 'undefined' && game && game.activeSkin) || 'default_cyber';
+        const id = activeOwnedTowerSkin();
         const db = typeof SKIN_DATABASE !== 'undefined' ? SKIN_DATABASE : {};
         return { id, def: db[id] || db.default_cyber || { name: 'Plazma Kulesi', emoji: '⚡' } };
     }
@@ -3419,7 +4115,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     function syncMascot() {
         const skin = getTowerSkin();
-        // Keep the original astral-mechanical SVG identity; tower skins only affect dialogue.
+        if (document.body.dataset.gameMode === 'endless' && window.FieldSurvey) {
+            const scout=FieldSurvey.labels(getGameLanguage());
+            mascot.setAttribute('aria-label', scout.name + ' · ' + scout.role);
+            mascot.title=scout.name;
+            mascot.setAttribute('aria-haspopup','dialog');
+            return skin;
+        }
+        mascot.removeAttribute('aria-haspopup');
         mascot.setAttribute('aria-label', isEnglish() ? 'Piko, the tactical mascot — tap to chat' : 'Piko, taktik maskot — konuşmak için dokun');
         mascot.title = isEnglish() ? 'Piko · Tactical mascot · ' + skin.def.name : 'Piko · Taktik maskot · ' + skin.def.name;
         return skin;
@@ -3686,6 +4389,10 @@ document.addEventListener('DOMContentLoaded', () => {
         hideBubbleTimer = setTimeout(() => bubble.classList.remove('is-visible'), 3600);
     }
     function react() {
+        if (document.body.dataset.gameMode === 'endless' && window.MetaUI && window.FieldSurvey) {
+            window.MetaUI.open('field');
+            return;
+        }
         showLine(getContextLine());
     }
     // Story-specific Piko lines are spoken on mission entry and key narrative beats,
@@ -3750,7 +4457,7 @@ document.addEventListener('DOMContentLoaded', () => {
         clearTimeout(ambientTimer);
         if (ambientCount >= MAX_AMBIENT_LINES) return;
         ambientTimer = setTimeout(() => {
-            if (isGameVisible() && !bubble.classList.contains('is-visible') && !mascot.classList.contains('is-dragging')) {
+            if (document.body.dataset.gameMode !== 'endless' && isGameVisible() && !bubble.classList.contains('is-visible') && !mascot.classList.contains('is-dragging')) {
                 showLine(getContextLine());
                 ambientCount++;
             }
@@ -3848,6 +4555,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
     syncMascot();
+    if (typeof MutationObserver === 'function') new MutationObserver(syncMascot).observe(document.body,{attributes:true,attributeFilter:['data-game-mode']});
     scheduleAmbientLine();
 })();
 
@@ -3868,7 +4576,12 @@ function enterGameMode(mode) {
     if (menu) menu.classList.add('menu-hidden');
     dailyMissionsOpenedFromMainMenu = false;
     document.body.dataset.gameMode = 'endless';
-    if (typeof isPaused !== 'undefined') isPaused = false;
+    // Record today's starting stats before the first enemy, not on first opening the board.
+    if (typeof game !== 'undefined') readDailyMissionState();
+    if (typeof isPaused !== 'undefined') {
+        isPaused = false;
+        syncPlaybackControls();
+    }
     if (typeof resizeCanvas === 'function') resizeCanvas();
 }
 
@@ -3878,11 +4591,11 @@ function openDailyMissionsFromMainMenu() {
     const menu = document.getElementById('mode-main-menu');
     if (menu) menu.classList.add('menu-hidden');
     openDailyMissionsModal();
-    const action = document.getElementById('daily-missions-close-action');
-    if (action) action.textContent = getGameLanguage() === 'en' ? 'RETURN TO MAIN MENU' : 'ANA MENÜYE DÖN';
 }
 
 function returnToMainMenu() {
+    clearBattleNotices();
+    if (typeof clearBattleUpgradeReceipt === 'function') clearBattleUpgradeReceipt();
     if (GameModeRuntime.isStoryActive() && typeof exitStoryBattle === 'function') { exitStoryBattle(true); return; }
     if (typeof saveGame === 'function') saveGame(true);
     if (typeof updateStoryUnlockUI === 'function') updateStoryUnlockUI();
@@ -3896,7 +4609,10 @@ function returnToMainMenu() {
     if (typeof syncHudPositionsWithDrawer === 'function') syncHudPositionsWithDrawer();
     ['daily-missions-modal','achievements-modal','settings-modal','theme-modal','confirm-modal','auth-modal','update-notes-modal','lootbox-anim-modal'].forEach(id => {
         const modal = document.getElementById(id);
-        if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+        if (modal) {
+            if (modal.open && typeof modal.close === 'function') modal.close();
+            modal.classList.add('hidden'); modal.classList.remove('flex');
+        }
     });
 }
 

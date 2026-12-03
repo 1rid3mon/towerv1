@@ -38,7 +38,9 @@ async function main() {
     }
     assert.equal(matches, true, 'Production assets must match the tested commit');
   }
-  const browser = await ({chromium,webkit})[browserName].launch({ headless: true });
+  const browser = await ({chromium,webkit})[browserName].launch({
+    headless: true, executablePath: browserName === 'chromium' ? process.env.CHROMIUM_PATH : undefined
+  });
   try {
     for (const size of [
       { name: 'phone', width: 390, height: 844, touch: true, fullCombat: true },
@@ -50,6 +52,11 @@ async function main() {
       // Load the actual CDN scripts/styles but prevent any production Auth/Firestore API traffic.
       await context.route(/(?:googleapis\.com\/(?:v1|google\.)|firestore\.googleapis\.com|identitytoolkit\.googleapis\.com|securetoken\.googleapis\.com)/,
         route => route.abort());
+      if (!live && process.env.DECK_TAILWIND_PATH) {
+        await context.route('https://cdn.tailwindcss.com/', route => route.fulfill({
+          contentType:'text/javascript',path:process.env.DECK_TAILWIND_PATH
+        }));
+      }
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
@@ -66,7 +73,7 @@ async function main() {
         const before = await page.evaluate(() => ({ game: JSON.stringify(game), save: localStorage.getItem(SAVE_KEY) }));
         // Legacy story isolation assertions remain covered while the new pilot uses its own browser test.
         await page.evaluate(() => { window.LOST_SIGNAL_INTERIOR_MISSION_ONE = false; });
-        await page.locator('#mode-story-button').click();
+        await page.evaluate(()=>openStoryMode()); // Retained campaign regression, not the public teaser.
         await page.locator('#story-skip').click();
         await page.locator('#story-start-mission1').click();
         await page.waitForFunction(() => document.querySelector('#isolated-story-runtime-overlay iframe')?.contentWindow?.location.search.includes('runtime=story'));
@@ -78,18 +85,10 @@ async function main() {
           await frame.waitForFunction(() => window.TowerEnemySpritesV17?.getState().registered === 26);
           const art = await frame.evaluate(async () => {
             const sprites = window.TowerEnemySpritesV17;
-            const sources = [
-              ...['scout','circuit','drone','shield','raider','amber','redrunner','tank_boss'].map(id => 'assets/enemies/v17/'+id+'/body.webp'),
-              'assets/enemies/v17/atlas/late-eras.webp',
-              'assets/enemies/v17/atlas/bosses.webp'
-            ];
-            await Promise.all(sources.map(async src => {
-              const img = new Image(); img.src = src;
-              if (img.decode) await img.decode();
-              else await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});
-              if (!img.naturalWidth || !img.naturalHeight) throw new Error('V17 raster failed: '+src);
-            }));
             const ids = [...sprites.VARIANTS, ...sprites.BOSSES];
+            // The default registry replaces the legacy atlas with lazy Gemini artwork.
+            // Preload the live registry, then allow decode at display size before capture.
+            sprites.preload(ids);
             const sheet = document.createElement('canvas');
             sheet.width = 6*120; sheet.height = 5*124;
             const out = sheet.getContext('2d');
@@ -99,12 +98,17 @@ async function main() {
               const id=ids[index],boss=sprites.BOSSES.includes(id);
               const cell=document.createElement('canvas');cell.width=110;cell.height=92;
               const ctx=cell.getContext('2d');
-              ctx.save();ctx.translate(55,45);
               const enemy={type:boss?'boss':'green',subType:boss?id:'normal',variantId:id,
                 radius:boss?31:17,x:0,y:0,hp:100,maxHp:100,hitFlash:0,
                 v12Combat:boss?{phase:2}:undefined};
-              const ok=sprites.render(ctx,enemy,0,100,performance.now());
-              ctx.restore();
+              let ok = false;
+              const deadline = performance.now() + 2500;
+              do {
+                ctx.save();ctx.translate(55,45);
+                ok = sprites.render(ctx,enemy,0,100,performance.now());
+                ctx.restore();
+                if (!ok) await new Promise(resolve => requestAnimationFrame(resolve));
+              } while (!ok && performance.now() < deadline);
               const data=ctx.getImageData(0,0,110,92).data;
               let visible=0;
               for(let j=3;j<data.length;j+=4)if(data[j]>20)visible++;
@@ -212,21 +216,25 @@ async function main() {
             minPaintedPixels:Math.min(...familiesArt.results.map(x=>x.opaque)),
             minWidth:Math.min(...familiesArt.results.map(x=>x.width))});
 
-          // Stage 1.4: draw all ten *actual runtime* skins at native gameplay scale
+          // Stage 1.4: draw all base and season *actual runtime* skins at native gameplay scale
           // over two saturated arena backgrounds (not generated reference posters).
           const companionArt = await frame.evaluate(() => {
             const first=window.TowerUnifiedCharactersV17;
             const more=window.TowerCompanionSkinsV17;
             const ids=['default_tech','origami_crane','cyber_prism','ghost_wisp',
               'shadow_kunai','crimson_sand','drama_mask','valkyrie_halo',
-              'eclipse_crescent','kurt_spirit'];
-            if(!first||!more||more.IDS.length!==8)throw new Error('Stage 1.4 costume renderer missing');
+              'eclipse_crescent','kurt_spirit','pass_companion_ash','pass_companion_frost',
+              'pass_companion_horizon','pass_companion_salt','pass_companion_gully','pass_companion_zenith'];
+            if(!first||!Array.isArray(more?.IDS))throw new Error('Stage 1.4 costume renderer missing');
+            if(more.IDS.length!==ids.length-2 || !more.IDS.every(id=>ids.includes(id) && id!=='default_tech' && id!=='ghost_wisp'))
+              throw new Error('Stage 1.4 costume registry differs from the render fixtures');
+            const rowsPerTheme=Math.ceil(ids.length/5);
             const sheet=document.createElement('canvas');
-            sheet.width=5*112;sheet.height=4*112;
+            sheet.width=5*112;sheet.height=2*rowsPerTheme*112;
             const panel=sheet.getContext('2d'),result=[];
             for(let theme=0;theme<2;theme++){
               for(let n=0;n<ids.length;n++){
-                const id=ids[n],x=(n%5)*112,y=(theme*2+Math.floor(n/5))*112;
+                const id=ids[n],x=(n%5)*112,y=(theme*rowsPerTheme+Math.floor(n/5))*112;
                 panel.fillStyle=theme===0?'#10253b':'#813232';
                 panel.fillRect(x,y,112,112);
                 const tile=document.createElement('canvas');
@@ -257,7 +265,7 @@ async function main() {
             }
             return {png:sheet.toDataURL('image/png').split(',')[1],result};
           });
-          assert.equal(companionArt.result.length,20,'ten canonical companion skins across two contrasting arenas');
+          assert.equal(companionArt.result.length,32,'16 base and season companion skins across two contrasting arenas');
           fs.writeFileSync(path.join(evidence,'v17-stage-14-companion-skins.png'),
             Buffer.from(companionArt.png,'base64'));
           results.push({target,browser:browserName,viewport:'tablet-stage-14-companions',

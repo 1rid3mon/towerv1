@@ -1,7 +1,7 @@
 name: Mobile meta acceptance
 on:
   pull_request:
-    paths: ['data.js', 'index.html', 'data/station-art.js', 'assets/station/foundry/**', 'meta-*.js', 'meta-*.css', 'signal-settings.*', 'fx-director.js', 'data/fx-config.js', 'data/meta-*.js', 'endless-operations.js', 'security-lab/meta-*', 'security-lab/station-art*', 'security-lab/workshop-*', '.github/workflows/mobile-meta.yml']
+    paths: ['data.js', 'engine.js', 'index.html', 'ui.js', 'silent-station-art.css', 'battle-themes.css', 'assets/station/relay-keyart.webp', 'assets/enemies/v17/gemini/**', 'enemy-sprite*.js', 'render.js', 'security-lab/enemy-sprites-v17.test.cjs', 'security-lab/enemy-art-browser.cjs', 'security-lab/battle-theme-browser.cjs', 'security-lab/boss-readout-browser.cjs', 'security-lab/battle-feel-browser.cjs', 'security-lab/upgrade-receipt-browser.cjs', 'security-lab/command-deck-browser.cjs', 'data/station-art.js', 'assets/station/foundry/**', 'meta-*.js', 'meta-*.css', 'signal-settings.*', 'fx-director.js', 'data/fx-config.js', 'data/meta-*.js', 'endless-operations.js', 'endless-sectors.js', 'security-lab/endless-sectors.test.js', 'security-lab/meta-*', 'security-lab/station-art*', 'security-lab/workshop-*', '.github/workflows/mobile-meta.yml']
   workflow_dispatch:
 jobs:
   mobile-meta:
@@ -33,8 +33,23 @@ jobs:
         if: matrix.browser == 'webkit'
         run: npx playwright install --with-deps webkit
         working-directory: security-lab
-      - run: node --test security-lab/station-art.test.cjs security-lab/workshop-preview.test.cjs security-lab/meta-model.test.js security-lab/meta-command-state.test.cjs security-lab/meta-radio.test.cjs security-lab/meta-fx-preferences.test.cjs security-lab/fx-director.test.cjs security-lab/endless-operations.test.js
+      - run: node --test security-lab/endless-sectors.test.js security-lab/enemy-sprites-v17.test.cjs security-lab/station-art.test.cjs security-lab/workshop-preview.test.cjs security-lab/field-scout.test.cjs security-lab/meta-model.test.js security-lab/meta-command-state.test.cjs security-lab/meta-radio.test.cjs security-lab/meta-fx-preferences.test.cjs security-lab/fx-director.test.cjs security-lab/endless-operations.test.js
       - run: node security-lab/meta-ui-browser.cjs
+      - name: Verify touch theme selection and saved progress
+        run: node security-lab/battle-theme-browser.cjs
+        env:
+          DECK_SCREENSHOTS: security-lab/browser-evidence/meta/themes
+      - name: Verify all painted enemies render in battle
+        run: node security-lab/enemy-art-browser.cjs
+        env:
+          ART_SCREENSHOTS: security-lab/browser-evidence/meta/painted-enemies
+      - name: Verify first wave, boss retry and touch upgrades
+        if: matrix.browser == 'chromium'
+        run: |
+          node security-lab/battle-feel-browser.cjs
+          node security-lab/boss-readout-browser.cjs
+          node security-lab/upgrade-receipt-browser.cjs
+      - run: node security-lab/command-deck-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

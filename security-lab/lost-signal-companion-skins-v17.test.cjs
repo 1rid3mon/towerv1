@@ -9,14 +9,19 @@ vm.runInNewContext(read('lost-signal-characters-v17.js'),{window:root,globalThis
 vm.runInNewContext(read('lost-signal-companion-skins-v17.js'),{window:root,globalThis:root});
 const reference=root.TowerUnifiedCharactersV17,collectibles=root.TowerCompanionSkinsV17;
 assert(reference&&collectibles,'both skin modules loaded');
-const expected=['default_tech','origami_crane','cyber_prism','ghost_wisp','shadow_kunai',
+const passIds=['pass_companion_ash','pass_companion_frost','pass_companion_horizon'];
+const legacy=['default_tech','origami_crane','cyber_prism','ghost_wisp','shadow_kunai',
  'crimson_sand','drama_mask','valkyrie_halo','eclipse_crescent','kurt_spirit'];
+const extra=['pass_companion_salt','pass_companion_gully','pass_companion_zenith'];
+const expected=[...legacy,...passIds,...extra];
 const data=read('data.js');
 const section=data.match(/const COMPANION_SKIN_DATABASE\s*=\s*\{([\s\S]*?)\n\};/);
 assert(section,'canonical inventory must stay in data.js');
-const actual=[...section[1].matchAll(/^\s+([a-z_]+):\s*\{/gm)].map(x=>x[1]).sort();
-assert.deepEqual(actual,[...expected].sort(),'all 10 canonical skin IDs covered and no invented skins');
-assert.equal(collectibles.getState().skinCount,8,'remaining eight collectible costumes registered');
+const sourceEnd=data.indexOf('const RARITY_ORDER');
+const specs=vm.runInNewContext(data.slice(0,sourceEnd)+'\nCOMPANION_SKIN_DATABASE');
+const actual=Object.keys(specs).sort();
+assert.deepEqual(actual,[...expected].sort(),'all 16 canonical skin IDs covered and no invented skins');
+assert.equal(collectibles.getState().skinCount,14,'remaining fourteen collectible costumes registered');
 assert.deepEqual([...collectibles.IDS].sort(),
  expected.filter(x=>!['default_tech','ghost_wisp'].includes(x)).sort());
 const roles=['laserDrone','frostOrb','missileBot','repairDrone','plasmaSatellite'];
@@ -40,10 +45,10 @@ for(const skin of expected){
   const info=draw(skin,role);
   assert(info.drawn,skin+' must work for '+role);
   assert(info.calls.some(x=>x.name==='scale'),'native scale / star support: '+skin);
-  assert(info.sets.some(x=>x.name==='fillStyle' &&
+  if(legacy.includes(skin))assert(info.sets.some(x=>x.name==='fillStyle' &&
     ['rgba(2,7,16,0.91)','rgba(2,8,18,0.92)'].includes(x.value)),
     'Cengiz-safe dark background: '+skin);
-  assert(info.sets.some(x=>x.name==='strokeStyle'&&
+  if(legacy.includes(skin))assert(info.sets.some(x=>x.name==='strokeStyle'&&
     ['rgba(229,245,255,0.88)','rgba(229,245,255,0.83)'].includes(x.value)),
     'neutral high-contrast ring: '+skin);
   assert.equal(info.calls.filter(x=>x.name==='save').length,
@@ -57,7 +62,7 @@ for(const skin of expected){
   }
  }
 }
-assert.equal(silhouettes.size,10,'all 10 skins have distinct geometry');
+assert.equal(silhouettes.size,16,'all 16 skins have distinct geometry');
 for(const skin of ['default_tech','ghost_wisp']){
  const result=draw(skin,'repairDrone');
  assert(result.fromReference&&!result.fromCollection,'Stage 1.1 references must win');
@@ -75,6 +80,22 @@ for(const skin of expected){
  assert(still.calls.some(x=>x.name==='translate'&&x.args[1]===0),
  'reduced motion suppresses bob: '+skin);
 }
+assert.match(data,/ownedCompanionSkins:\s*\['default_tech'\]/,'not unlocked by default');
+for(const [index,skin] of [...passIds,...extra].entries()){
+ const spec=specs[skin];
+ assert.equal(spec.passOnly,true);
+ assert.equal(spec.passTier,[30,60,100][index%3]);
+ assert.equal(spec.passTrack,'premium');
+ assert.deepEqual(Object.keys(spec.localizedNames).sort(),['de','en','es','tr']);
+ assert.equal(spec.localizedNames.tr,spec.name);
+ assert.deepEqual(Object.keys(spec).sort(),['id','name','rarity','emoji','desc','localizedNames','passOnly','passTier','passTrack',...(index>=3?['passSeason']:[])].sort());
+ assert.deepEqual(draw(skin,'repairDrone',5,0,true),draw(skin,'repairDrone',5,4567,true),
+  'OS reduced motion freezes the entire costume: '+skin);
+ root.Fx={settings:()=>({reduced:true})};
+ assert.deepEqual(draw(skin,'repairDrone',5,0,false),draw(skin,'repairDrone',5,4567,false),
+  'in-game reduced motion freezes the entire costume: '+skin);
+ delete root.Fx;
+}
 const render=read('render.js'),ui=read('ui.js'),html=read('index.html');
 assert(html.indexOf('lost-signal-companion-skins-v17.js')>0);
 assert(html.indexOf('lost-signal-companion-skins-v17.js')<html.indexOf('render.js'));
@@ -91,4 +112,4 @@ assert.match(ui,/TowerUnifiedCharactersV17\.drawCompanion\(pCtx, cSkin\.id, 'las
 assert.match(ui,/TowerCompanionSkinsV17\.drawCompanion\(pCtx, cSkin\.id, 'laserDrone', 5/);
 assert.match(ui,/if \(!refDrawn && !altDrawn\)\s+drawCustomCompanionSkin\(/,
  'inventory still falls back to legacy safely');
-console.log('Stage 1.4: 10/10 canonical skins, 5 roles, art identity, reduced-motion, Canvas isolation, owned skin and preview fallbacks passed');
+console.log('Stage 1.4: 16/16 canonical skins, 5 roles, art identity, reduced-motion, Canvas isolation, owned skin and preview fallbacks passed');

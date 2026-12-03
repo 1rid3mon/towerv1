@@ -62,3 +62,24 @@ test('external routes unwind overlay and parent history before opening next pane
  assert.deepEqual(events,['overlay closed','main closed',['history',-2]]);
  assert.equal(context.suppressPop,1);assert.equal(typeof pop,'function');
 });
+
+test('welcome radio reads reward state without granting it or keeping spent offers alive',()=>{
+ const now=new Date(2026,10,1,12).getTime(), m=M.sanitizeMeta(null,now);
+ assert.deepEqual(M.welcomeSignals(m,now),[]);
+ M.claimDaily(m,now);
+ m.offline.pending=12;
+ m.returnEvent.startedAt=now-100;
+ m.returnEvent.endsAt=now+8000;
+ const before=JSON.stringify(m);
+ const signals=M.welcomeSignals(m,now);
+ assert.deepEqual(signals.map(n=>[n.kind,n.amount]),[['daily',6],['offline',12],['return',undefined]]);
+ assert.equal(JSON.stringify(m),before);
+ const q=M.createNoticeQueue();
+ q.enqueue(signals[1],now);
+ assert.equal(q.tick(now,false).kind,'offline');
+ M.claimOffline(m);
+ const still=new Set(M.welcomeSignals(m,now+1).map(n=>n.id));
+ assert.equal(q.tick(now+1,false,n=>still.has(n.id)),null);
+ assert.ok(!M.welcomeSignals(m,now+8000).some(n=>n.kind==='return'));
+ assert.ok(!M.welcomeSignals(m,now+86400000).some(n=>n.kind==='daily'));
+});

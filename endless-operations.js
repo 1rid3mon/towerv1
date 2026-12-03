@@ -123,6 +123,12 @@
         if (!active() || (typeof isDuplicateTab !== 'undefined' && isDuplicateTab)) return {ok:false,message:'Bu oturumda işlem yapılamaz.'};
         const state = load();
         if (blocked || !window.MetaModel) return {ok:false,message:'Kayıt doğrulanamadı. Asıl kayıt korundu.'};
+        // The compact wave receipt requires the same strict in-order sequence
+        // as the atomically persisted envelope, never a caller-chosen jump.
+        if (typeof id === 'string' && id.startsWith('wave:') &&
+            (reason !== 'wave' || id !== 'wave:' + (counter(state.revision) + 1))) {
+            return {ok:false,message:'Geçersiz dalga işlem sırası.'};
+        }
         const result = window.MetaModel.transaction(state.meta, id, reason, mutate);
         if (!result.ok) return result;
         state.meta = result.state; state.parts = result.state.currencies.parca;
@@ -133,6 +139,21 @@
         if (!active() || !panel) return;
         if (window.MetaRuntime && ['supply','season'].includes(next)) { window.MetaRuntime.route(next); return; }
         tab = next; render(); if (!panel.open) panel.showModal();
+        panel.querySelector('section').scrollTop = 0;
+    }
+    // A read-only hint from actual earned gear. No second claim or save flag.
+    function firstSectorMilestone(wave) {
+        if (!active() || !Number.isInteger(wave) || wave < 6 || wave > 15) return null;
+        const state = load(), first = gear[0];
+        if (blocked) return null;
+        if (wave <= 10 && state.cleared < 1 && !state.owned[first.id]) {
+            return {name:first.name, ready:false};
+        }
+        if (wave >= 11 && state.cleared >= 1 && state.owned[first.id] &&
+            !Number.isInteger(state.equipped[first.group])) {
+            return {name:first.name, ready:true};
+        }
+        return null;
     }
     function periods(state) {
         const day = window.MetaModel ? window.MetaModel.localDay(Date.now()) : Math.floor(Date.now()/DAY);
@@ -147,17 +168,17 @@
         if (state.owned[item.id]) state.parts += 8;
         else state.owned[item.id] = 1;
     }
-    function record(wave) {
+    function record(wave, bossWon = false) {
         if (!active()) return;
         const state = load();
         periods(state);
         for (const bucket of [state.daily,state.weekly,state.career]) {
             bucket.waves = (bucket.waves || 0)+1;
-            if (wave%5===0) bucket.bosses = (bucket.bosses || 0)+1;
+            if (bossWon === true) bucket.bosses = (bucket.bosses || 0)+1;
         }
         const sector = wave/10;
         let sectorReward;
-        if (wave%10===0 && sector>state.cleared) {
+        if (bossWon === true && wave%10===0 && sector>state.cleared) {
             state.cleared = sector;
             state.daily.sectors = (state.daily.sectors || 0)+1;
             state.career.sectors = (state.career.sectors || 0)+1;
@@ -170,6 +191,9 @@
         if (panel?.open) render();
         return saved ? sectorReward : undefined;
     }
+    function gearBonus(item,level,setBonus=0) {
+        return Math.min(.18,.025+item.rank*.01+(level-1)*.015+setBonus);
+    }
     function bonus(stat) {
         if (!active()) return 0;
         const state = load();
@@ -177,7 +201,7 @@
         if (!item || !state.owned[item.id]) return window.MetaRuntime?.bonus(stat) || 0;
         const equipped = Object.values(state.equipped).filter(id=>state.owned[id]);
         const set = equipped.filter(id=>gear[id]?.rank===item.rank).length >= 2 ? .02 : 0;
-        return Math.min(.18,.025+item.rank*.01+(state.owned[item.id]-1)*.015+set) + (window.MetaRuntime?.bonus(stat) || 0);
+        return gearBonus(item,state.owned[item.id],set) + (window.MetaRuntime?.bonus(stat) || 0);
     }
     function icon(name) {
         return '<svg class="operations-icon" aria-hidden="true" viewBox="0 0 80 80"><use href="assets/operations/icons.svg#'+name+'"></use></svg>';
@@ -280,6 +304,10 @@
                 target.querySelector('.operations-card-art').innerHTML = icon(['weapon','reactor','armor','radar'][item.group]);
                 target.dataset.owned = String(!!level);
                 if (!level) continue;
+                if (item.id === 0) {
+                    const percent = 100 * gearBonus(item,level);
+                    line('Temel etki: +%'+percent.toLocaleString('tr-TR',{maximumFractionDigits:1})+' hasar');
+                }
                 button(equipped?'Çıkar':'Tak',()=>{
                     if (state.equipped[item.group] === item.id) delete state.equipped[item.group];
                     else state.equipped[item.group] = item.id;
@@ -295,7 +323,8 @@
                 const bucket=state[period], count=Math.min(target,bucket[stat]||0), claim='claimed_'+stat;
                 card(label, ({daily:'Günlük',weekly:'Haftalık',career:'Gelişim'})[period]+' · '+count+'/'+target, 'task');
                 const progress=document.createElement('progress');progress.max=target;progress.value=count;progress.setAttribute('aria-label',label);content.lastElementChild.append(progress);
-                button(bucket[claim]?'Alındı':xp+' sezon XP al',()=>{if(bucket[claim]||(bucket[stat]||0)<target)return;bucket[claim]=true;state.xp+=xp;if(state.meta)state.meta.season.xp+=xp;},count<target||!!bucket[claim]);
+                const paused=!!state.meta&&window.MetaModel?.seasonCalendar()?.phase==='between';
+                button(bucket[claim]?'Alındı':paused?'Sezon kapalı':xp+' sezon XP al',()=>{if(bucket[claim]||(bucket[stat]||0)<target)return;if(state.meta&&!window.MetaModel.addSeasonXp(state.meta,xp))return;bucket[claim]=true;state.xp+=xp;},count<target||!!bucket[claim]||paused);
             }
             const back=document.createElement('button');back.type='button';back.textContent='Savaşa dön';
             back.onclick=()=>panel.close();content.append(back);
@@ -388,7 +417,7 @@
         window.setInterval(heartbeat,60000);
         window.addEventListener('pagehide',heartbeat);
     }
-    window.EndlessOperations=Object.freeze({record,bonus,eventBriefing,raidMove,open:openTab,read:()=>load(),transactMeta});
+    window.EndlessOperations=Object.freeze({record,bonus,firstSectorMilestone,eventBriefing,raidMove,open:openTab,read:()=>load(),transactMeta});
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mount,{once:true});
     else mount();
 })();

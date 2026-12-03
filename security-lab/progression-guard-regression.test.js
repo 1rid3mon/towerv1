@@ -362,7 +362,7 @@ test('plasma satellite target selection matches stable nearest-first slicing wit
 });
 
 test('Story wave completion fails closed if the Story controller did not load', () => {
-  const body = extractFunction(engineSource, 'function completeWave()', 'function triggerTowerDefeat()');
+  const body = extractFunction(engineSource, 'function completeWave(', 'function triggerTowerDefeat(');
   const sandbox = {
     GameModeRuntime: { isStoryActive: () => true, isStoryCombatActive: () => true },
     isPaused: false,
@@ -380,7 +380,7 @@ test('Story wave completion fails closed if the Story controller did not load', 
 
 
 test('Story completion exceptions pause safely instead of escaping the engine loop', () => {
-  const body = extractFunction(engineSource, 'function completeWave()', 'function triggerTowerDefeat()');
+  const body = extractFunction(engineSource, 'function completeWave(', 'function triggerTowerDefeat(');
   let toast = '';
   let logged = '';
   const runner = new Function('GameModeRuntime', 'isPaused', 'showToast', 'console', 'finishStoryBattleEncounter', 'game',

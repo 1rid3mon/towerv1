@@ -16,7 +16,7 @@ test('cargo drone QTE state is initialized and requires a second tap within the 
 });
 
 test('missed QTE still lets the player collect the normal reward', () => {
-  assert.match(engine, /Bonus süresi doldu\. Drona dokunarak normal ganimeti alabilirsin/);
+  assert.match(engine, /announceCargo\(d,'expired'\)/);
   assert.match(engine, /collectCargoDrone\(i, false\)/);
   assert.match(engine, /function collectCargoDrone\(index, reflexBonus = false\)/);
 });
