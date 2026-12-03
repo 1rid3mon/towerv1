@@ -778,7 +778,7 @@
             <button type="button" class="mode-menu-tool" onclick="openSettingsModal()">
                 <i class="fa-solid fa-gear text-slate-300"></i><span class="mode-menu-tool-label">Ayarlar</span>
             </button>
-            <button type="button" class="mode-menu-tool" onclick="openDailyMissionsFromMainMenu()">
+            <button type="button" id="mode-menu-daily-missions" class="mode-menu-tool" onclick="openDailyMissionsFromMainMenu()">
                 <i class="fa-solid fa-list-check text-teal-300"></i><span class="mode-menu-tool-label">Görevler</span>
             </button>
         </nav>
@@ -936,8 +936,8 @@
         </div>
 
         <div class="flex items-center space-x-1 sm:space-x-2">
-            <button type="button" onclick="returnToMainMenu()" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-slate-200 font-tech font-bold text-xs transition flex items-center gap-1" title="Ana Menü" aria-label="Ana Menü">
-                <i class="fa-solid fa-house text-xs"></i><span class="hidden sm:inline">Ana Menü</span>
+            <button id="battle-main-menu" type="button" onclick="returnToMainMenu()" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-slate-200 font-tech font-bold text-xs transition flex items-center gap-1" title="Ana Menü" aria-label="Ana Menü">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg><span class="hidden sm:inline">Ana Menü</span>
             </button>
             <button onclick="openThemeModal()" class="px-2 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-tech font-bold text-xs transition flex items-center gap-1" title="Tema seç">
                 <i id="ui-theme-icon" class="fa-solid fa-palette text-xs"></i>
@@ -1544,7 +1544,7 @@
     </div>
 
     <!-- V2.0.0 — Günlük görevler ve sezon hedefleri -->
-    <div id="daily-missions-modal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md items-center justify-center p-3 sm:p-4 z-[76]" role="dialog" aria-modal="true" aria-labelledby="daily-missions-title" onclick="if(event.target === this) closeDailyMissionsModal()">
+    <div id="daily-missions-modal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md items-center justify-center p-3 sm:p-4 z-[76]" role="dialog" aria-modal="true" aria-labelledby="daily-missions-title" onkeydown="if(event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeDailyMissionsModal(); }" onclick="if(event.target === this) closeDailyMissionsModal()">
         <div class="w-full max-w-xl max-h-[92dvh] overflow-y-auto rounded-2xl border border-teal-400/25 bg-slate-900 p-4 sm:p-5 shadow-2xl">
             <div class="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
                 <div>
@@ -1552,7 +1552,7 @@
                     <h2 id="daily-missions-title" class="mt-1 font-tech text-xl sm:text-2xl font-bold text-white">Günlük Görevler</h2>
                     <p id="daily-missions-date" class="mt-1 text-xs text-slate-400">Günlük hedefler</p>
                 </div>
-                <button type="button" onclick="closeDailyMissionsModal()" aria-label="Günlük görevleri kapat" class="rounded-lg bg-slate-800 px-3 py-2 text-slate-300 hover:bg-slate-700">✕</button>
+                <button id="daily-missions-close-icon" type="button" onclick="closeDailyMissionsModal()" aria-label="Günlük görevleri kapat" class="rounded-lg bg-slate-800 px-3 py-2 text-slate-300 hover:bg-slate-700">✕</button>
             </div>
             <div class="mt-3 flex items-center justify-between gap-2 rounded-xl border border-teal-400/20 bg-teal-500/5 p-3">
                 <div class="text-[10px] leading-relaxed text-slate-300">Hedefleri tamamla, altın ve kristal kazan. Görevler yerel gün değiştiğinde yenilenir.</div>

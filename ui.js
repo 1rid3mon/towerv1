@@ -424,7 +424,7 @@ function syncHudPositionsWithDrawer() {
 
 
 let devicePreferenceInitialized = false;
-function setDeviceMode(mode) {
+function setDeviceMode(mode, { announce = true } = {}) {
     if (typeof game === 'undefined') return;
     if (!devicePreferenceInitialized) {
         devicePreferenceInitialized = true;
@@ -435,9 +435,9 @@ function setDeviceMode(mode) {
     applyBodyClasses();
     ['auto', 'phone', 'tablet', 'pc'].forEach(m => {
         const btn = document.getElementById(`dev-${m}`);
-        if (btn) btn.className = m === mode ? 'py-2 rounded-xl bg-blue-600 text-white text-xs font-tech font-bold border border-blue-500 transition' : 'py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-tech font-bold border border-slate-700 transition';
+        if (btn) btn.className = m === game.deviceMode ? 'py-2 rounded-xl bg-blue-600 text-white text-xs font-tech font-bold border border-blue-500 transition' : 'py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-tech font-bold border border-slate-700 transition';
     });
-    showToast(`Cihaz modu: ${mode.toUpperCase()} olarak ayarlandı.`);
+    if (announce) showToast(`Cihaz modu: ${game.deviceMode.toUpperCase()} olarak ayarlandı.`);
     if (typeof resizeCanvas === 'function') resizeCanvas();
 }
 
@@ -2721,25 +2721,36 @@ function getDailyMissionDefinitions(state = readDailyMissionState()) {
     ];
 }
 
+let dailyMissionsTrigger = null;
+
 function openDailyMissionsModal() {
-    renderDailyMissions();
     const modal = document.getElementById('daily-missions-modal');
-    if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    if (!modal || !modal.classList.contains('hidden')) return;
+    dailyMissionsTrigger = document.activeElement;
+    renderDailyMissions();
     const action = document.getElementById('daily-missions-close-action');
-    if (action) action.textContent = dailyMissionsOpenedFromMainMenu
-        ? (getGameLanguage() === 'en' ? 'RETURN TO MAIN MENU' : 'ANA MENÜYE DÖN')
-        : (getGameLanguage() === 'en' ? 'RETURN TO BATTLEFIELD' : 'SAVAŞ ALANINA DÖN');
+    // Keep the source text Turkish; the game's existing locale observer translates it.
+    if (action) action.textContent = dailyMissionsOpenedFromMainMenu ? 'ANA MENÜYE DÖN' : 'SAVAŞ ALANINA DÖN';
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    document.getElementById('daily-missions-close-icon')?.focus({ preventScroll: true });
 }
 
 function closeDailyMissionsModal() {
     const modal = document.getElementById('daily-missions-modal');
-    if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    if (!modal || modal.classList.contains('hidden')) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
     if (dailyMissionsOpenedFromMainMenu) {
         dailyMissionsOpenedFromMainMenu = false;
         if (typeof isPaused !== 'undefined') isPaused = true;
         const menu = document.getElementById('mode-main-menu');
         if (menu) menu.classList.remove('menu-hidden');
+        document.getElementById('mode-menu-daily-missions')?.focus({ preventScroll: true });
+    } else {
+        dailyMissionsTrigger?.focus({ preventScroll: true });
     }
+    dailyMissionsTrigger = null;
 }
 
 function renderDailyMissions() {
@@ -3868,7 +3879,10 @@ function enterGameMode(mode) {
     if (menu) menu.classList.add('menu-hidden');
     dailyMissionsOpenedFromMainMenu = false;
     document.body.dataset.gameMode = 'endless';
-    if (typeof isPaused !== 'undefined') isPaused = false;
+    if (typeof isPaused !== 'undefined') {
+        isPaused = false;
+        syncPlaybackControls();
+    }
     if (typeof resizeCanvas === 'function') resizeCanvas();
 }
 
@@ -3878,8 +3892,6 @@ function openDailyMissionsFromMainMenu() {
     const menu = document.getElementById('mode-main-menu');
     if (menu) menu.classList.add('menu-hidden');
     openDailyMissionsModal();
-    const action = document.getElementById('daily-missions-close-action');
-    if (action) action.textContent = getGameLanguage() === 'en' ? 'RETURN TO MAIN MENU' : 'ANA MENÜYE DÖN';
 }
 
 function returnToMainMenu() {

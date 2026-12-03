@@ -1467,7 +1467,7 @@ window.onload = function () {
     tower.shield = getTowerMaxShield();
 
     applyBodyClasses();
-    setDeviceMode(game.deviceMode || 'auto');
+    setDeviceMode(game.deviceMode || 'auto', { announce: false });
     updateHoldWaveButton();
     buildUpgradesUI();
     buildInventoryUI();
