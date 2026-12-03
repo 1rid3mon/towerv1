@@ -1903,7 +1903,6 @@ function openThemeModal(opener = document.activeElement) {
         button.innerHTML = '<span class="theme-swatch" aria-hidden="true"><i></i></span><span class="theme-choice-copy"><span class="theme-choice-name"></span><span class="theme-choice-desc"></span></span><span class="theme-choice-state"></span>';
         button.querySelector('i').className = theme.icon;
         button.querySelector('.theme-choice-name').textContent = cosmeticName(theme);
-        if (theme.previewColors?.length===2) button.querySelector('.theme-swatch').style.background='linear-gradient(135deg,'+theme.previewColors.join(',')+')';
         button.querySelector('.theme-choice-desc').textContent = theme.localizedDescriptions?.[getGameLanguage()]||localizeGameContent(theme.desc);
         button.querySelector('.theme-choice-state').textContent = active ? labels[0] : unlocked ? labels[1] : theme.passOnly ? seasonSkinLock(theme) : labels[2] + ' ' + theme.reqWave;
         button.addEventListener('click', () => selectTheme(theme.id));

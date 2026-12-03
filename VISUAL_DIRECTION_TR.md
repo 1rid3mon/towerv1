@@ -24,3 +24,10 @@ Kontrol: 390×780, 844×390 ve geniş ekranda menü girişi; savaşta normal/aza
 - Sonsuz Mod'da portre savaş panelleri ve iki Atölye görünümü aynı mat metal yüzeyleri kullanır. Renk, alınabilir yükseltme ile tehlikeyi ayırır; eşya ve kule çizimleri korunur.
 - Dar ekranda Atölye sekmeleri dokunulabilir iki sıraya ayrılır. Açık panelde bildirim, yoldaş ve ses rozeti satın alma düğmelerinin üstünü kapatmaz. Savaş esnasında rozetler tekrar kullanılabilir.
 - Gerçek yükseltme fiyatları, durumları, kayıt şeması ve savaş kuralları değişmez.
+
+## Gece 01.00: saha kataloğu ve çapraz kontrol
+
+- Tema seçimi artık mavi gradyanlı bir menü değil, mat bir saha kataloğu. Renk kart çerçevesine değil numuneye ve etkin satıra ayrılır. Yatayda iki sütun, dikeyde bir sütun; kilit gerekçesi ve uzun açıklamalar taşmadan sarılır. Dikeyde yüzen yükseltme düğmesi modalın üstüne çıkmaz.
+- Kilitli temayı seçme, açık temayı dokunarak değiştirme, klavye odağı, kapatınca geri odak, gerçek arena çizimi ve seçimle dalganın yükleme sonrası korunması tarayıcı testinde kontrol edilir.
+- Sonraki yaratık turu: pembe göz/baloncuk, pembe kütle ve krem kanatlı siluet küçük boyutta en fazla ayrışanlar. Önce şekli ve tek rol işaretini çöz; bütün aileye renk filtresi koyma. Çevre kenarı gövdeden daha baskınsa ayrı değerlendir.
+- Sonraki eşya turu: ilk sandık ekranında lacivert kutu/fiş katmanları ve farklı kenarlar aynı anda dikkat çekiyor; sonuç ve takma karşılaştırması öne çıksın. Ödül, kopya, fiyat ve buton davranışı aynen kalsın. Arşiv'deki Tak / Birleştir kararı ve iri Kutup Aynası resmi bu turda korunuyor.

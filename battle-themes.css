@@ -1,49 +1,64 @@
-/* Dedicated battlefield theme picker, layered above the combat drawers. */
+/* Field catalogue: colour belongs to the arena samples, not to the frame. */
 #battle-theme-button {min-height:44px;min-width:44px;white-space:nowrap;touch-action:manipulation}
 #main-body > header #battle-theme-button {flex-shrink:0!important;min-width:44px!important}
 #battle-theme-button > span {display:inline!important;overflow:visible}
-#meta-command-rail > #command-theme-button .command-nav-icon {color:#8ee1de}
+#meta-command-rail > #command-theme-button .command-nav-icon {color:#b6b39e}
 #theme-modal.hidden {display:none}
 #theme-modal:not(.hidden) {display:grid}
 #theme-modal {
   position:fixed;inset:0;z-index:190;place-items:center;
   padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
-  background:#030a15d9;color:#eaf2fa;
+  background:#12130fe0;color:#eeeae0;
 }
 #theme-modal > .theme-picker {
-  display:flex;flex-direction:column;width:min(100%, 480px);min-width:0;min-height:0;max-height:100%;
-  overflow:hidden;background:#111e2cfb!important;border:1px solid #466275!important;border-radius:16px!important;
+  display:flex;flex-direction:column;width:min(100%,480px);min-width:0;min-height:0;max-height:100%;
+  overflow:hidden;background:#20241e!important;border:1px solid #616351!important;border-radius:8px!important;
 }
-.theme-picker-head {display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;border-bottom:1px solid #bfd9f320;padding:6px 12px 6px 16px}
-#theme-dialog-title {font-size:1.2rem;font-weight:750}
-#theme-modal-close {display:grid;place-items:center;width:44px;height:44px;border:1px solid #a7d0e53c;border-radius:10px;background:#192c40;color:#cff0f1;touch-action:manipulation}
-#theme-list {display:grid;grid-auto-rows:max-content;gap:6px;padding:10px;overflow-y:auto;overscroll-behavior:contain}
+.theme-picker-head {display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;border-bottom:1px solid #515443;padding:6px 10px 6px 14px}
+#theme-dialog-title {font-size:1.2rem;font-weight:750;color:#f0eadc}
+#theme-modal-close {display:grid;place-items:center;width:44px;height:44px;border:1px solid #656553;border-radius:6px;background:#2d3129;color:#eeeae0;touch-action:manipulation}
+#theme-list {
+  display:grid;grid-auto-rows:max-content;gap:6px;padding:8px;overflow-y:auto;
+  overscroll-behavior:contain;scrollbar-color:#6c6b57 #20241e;
+}
 .theme-choice {
-  --swatch:#7892cf;display:grid;grid-template-columns:30px minmax(0,1fr) auto;
-  align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 10px;text-align:start;
-  color:#eaf2fa;background:#172b3f;border:1px solid #9cbfdd25;border-radius:10px;touch-action:manipulation;
+  --swatch:#9aacc1;--swatch-ground:#303538;display:grid;grid-template-columns:32px minmax(0,1fr) minmax(41px,auto);
+  align-items:center;gap:8px;width:100%;min-height:58px;padding:8px;text-align:start;
+  color:#eeebe1;background:#2a2e26;border:1px solid #595c4c;border-radius:5px;touch-action:manipulation;
 }
-.theme-choice[data-theme=aurora] {--swatch:#51d8b4}
-.theme-choice[data-theme=cengiz] {--swatch:#d67c62}
-.theme-choice[data-theme=snow] {--swatch:#a6d7f3}
-.theme-choice[data-theme=desert] {--swatch:#f0c575}
-.theme-choice[data-theme=space] {--swatch:#a792e7}
-.theme-choice[data-theme=bubblegum] {--swatch:#f7a4d9}
-.theme-choice[data-theme=pass_theme_ash] {--swatch:#c47c67;--swatch-ground:#39282c}
-.theme-choice[data-theme=pass_theme_frost] {--swatch:#8cc8c6;--swatch-ground:#1b4252}
-.theme-choice[data-theme=pass_theme_horizon] {--swatch:#d2ac79;--swatch-ground:#3b3254}
-.theme-swatch {display:grid;place-items:center;width:30px;height:33px;color:var(--swatch);border-radius:7px;border:1px solid var(--swatch);background:linear-gradient(145deg,var(--swatch),var(--swatch-ground,#0c2236) 48%)}
-.theme-choice-copy {display:grid;gap:3px}
-.theme-choice-name {font-size:14px;font-weight:700}
-.theme-choice-desc {color:#aac2d4;font-size:12px;line-height:1.35}
-.theme-choice-state {color:#b5cbdf;font-size:11px;font-weight:750;text-align:end}
-.theme-choice[aria-pressed=true] {border-color:var(--swatch);background:#234254}
-.theme-choice[aria-pressed=true] .theme-choice-state {color:var(--swatch)}
-.theme-choice:disabled {background:#0d1825;color:#aebdcd}
-.theme-choice:disabled .theme-swatch {filter:saturate(.55)}
-.theme-choice:enabled:hover {background:#2b4255}
-#theme-modal button:focus-visible {outline:2px solid #88e9e1;outline-offset:1px}
+.theme-choice[data-theme=aurora] {--swatch:#91baa6;--swatch-ground:#293933}
+.theme-choice[data-theme=cengiz] {--swatch:#c68c76;--swatch-ground:#48342c}
+.theme-choice[data-theme=snow] {--swatch:#b1c8d1;--swatch-ground:#334046}
+.theme-choice[data-theme=desert] {--swatch:#d8b785;--swatch-ground:#514333}
+.theme-choice[data-theme=space] {--swatch:#b2a5c4;--swatch-ground:#353142}
+.theme-choice[data-theme=bubblegum] {--swatch:#d3a6ba;--swatch-ground:#453642}
+.theme-choice[data-theme=pass_theme_ash] {--swatch:#cd9884;--swatch-ground:#42302c}
+.theme-choice[data-theme=pass_theme_frost] {--swatch:#a2c5c3;--swatch-ground:#30484b}
+.theme-choice[data-theme=pass_theme_horizon] {--swatch:#cfb284;--swatch-ground:#3b3547}
+.theme-swatch {
+  display:grid;place-items:center;width:32px;height:32px;color:var(--swatch);
+  border-radius:4px;border:1px solid #ffffff25;border-bottom:3px solid var(--swatch);background:var(--swatch-ground);
+}
+.theme-choice-copy {display:grid;gap:3px;min-width:0}
+.theme-choice-name {font-size:14px;line-height:1.2;font-weight:700;overflow-wrap:anywhere}
+.theme-choice-desc {color:#c7c4b6;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.theme-choice-state {color:#d3cdbb;font-size:11px;font-weight:720;line-height:1.2;text-align:end;max-width:78px;overflow-wrap:anywhere}
+.theme-choice:enabled:hover {background:#37382b;border-color:#8a8062}
+.theme-choice:disabled {background:#252821;color:#cfcbbe}
+.theme-choice:disabled .theme-swatch {filter:saturate(.7)}
+.theme-choice[aria-pressed=true] {border-color:#bcab7d;background:#393526}
+.theme-choice[aria-pressed=true] .theme-choice-state {color:#f5dfac}
+#theme-modal button:focus-visible {outline:2px solid #e7c990;outline-offset:-3px}
+@media(orientation:landscape) and (min-width:560px) {
+  #theme-modal > .theme-picker {width:min(100%,740px)}
+  #theme-list {grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+}
 @media(max-width:520px) {
   #battle-theme-button > svg {display:none}
   #battle-theme-button {padding-inline:5px;font-size:11px}
+}
+/* The mobile quick button is normally above the battle HUD, not above a modal. */
+body:has(#theme-modal:not(.hidden)) #mobilePanelToggleBtn {
+  visibility:hidden;
+  pointer-events:none;
 }
