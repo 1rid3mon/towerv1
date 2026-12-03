@@ -1181,26 +1181,60 @@ function drawCreaturePersonalityPass(c, e, kind, r, faceAngle, nowTime, isHit) {
 // Local, short-lived feedback on both painted sprites and fallback bodies.
 function drawDuelBoulder(ctx, shot, now, reduced) {
     ctx.save();
-    ctx.translate(shot.x,shot.y);
-    if (!reduced) ctx.rotate(now*.008);
+    ctx.translate(shot.x, shot.y);
+    if (!reduced) {
+        // A short directional wake keeps the heavier projectile distinct from bolts.
+        const angle = Math.atan2(shot.vy, shot.vx);
+        ctx.save();
+        ctx.rotate(angle);
+        const wake = ctx.createLinearGradient(-33, 0, 4, 0);
+        wake.addColorStop(0, 'rgba(218,103,45,0)');
+        wake.addColorStop(1, 'rgba(255,192,109,.80)');
+        ctx.beginPath(); ctx.moveTo(-33, 0); ctx.quadraticCurveTo(-11,-7, 2,-6);
+        ctx.lineTo(2,6); ctx.quadraticCurveTo(-11,7,-33,0); ctx.fillStyle=wake; ctx.fill();
+        ctx.restore();
+        ctx.rotate(now * .008);
+    }
     ctx.beginPath();
     ctx.moveTo(-10,-2); ctx.lineTo(-5,-10); ctx.lineTo(4,-9); ctx.lineTo(10,-3);
     ctx.lineTo(8,7); ctx.lineTo(0,10); ctx.lineTo(-8,6); ctx.closePath();
-    ctx.fillStyle='#8c604a'; ctx.fill();
+    ctx.fillStyle='#694339'; ctx.fill();
     ctx.strokeStyle='#ffe2b4'; ctx.lineWidth=1.6; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-5,-10); ctx.lineTo(4,-9); ctx.lineTo(2,-2); ctx.lineTo(-2,-2);
+    ctx.closePath(); ctx.fillStyle='#c58d69'; ctx.fill();
     ctx.beginPath(); ctx.moveTo(-5,-10); ctx.lineTo(-2,-2); ctx.lineTo(8,7);
     ctx.moveTo(-2,-2); ctx.lineTo(-8,6); ctx.strokeStyle='#c89368'; ctx.stroke();
     ctx.restore();
 }
 
-function drawDuelBoulderWarning(ctx, boss, tx, ty) {
+function drawDuelBoulderWarning(ctx, boss, tx, ty, reduced) {
+    const progress = Math.min(1, Math.max(0, 1 - boss.duelRockWindup / .7));
+    const aim = Math.atan2(ty - boss.y, tx - boss.x);
+    const move = reduced ? 0 : 13 * (1 - progress);
+    const radius = 29 + move;
+    const distance = Math.hypot(tx - boss.x,ty - boss.y);
     ctx.save();
-    ctx.strokeStyle='#ffd29b'; ctx.lineWidth=2; ctx.globalAlpha=.88;
-    ctx.setLineDash([6,5]);
-    ctx.beginPath();
-    ctx.moveTo(boss.x,boss.y); ctx.lineTo(tx,ty); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.beginPath(); ctx.arc(tx,ty,24,0,Math.PI*2); ctx.stroke();
+    // Keep the line behind the outer reticle and clear of both silhouettes.
+    if (distance > boss.radius + radius + 6) {
+        ctx.setLineDash([5,5]);
+        const length = distance - radius;
+        const from = boss.radius + 4;
+        ctx.beginPath();
+        ctx.moveTo(boss.x + Math.cos(aim)*from, boss.y + Math.sin(aim)*from);
+        ctx.lineTo(boss.x + Math.cos(aim)*length, boss.y + Math.sin(aim)*length);
+        ctx.strokeStyle='#ffd29b'; ctx.lineWidth=1.7; ctx.stroke();
+        ctx.setLineDash([]);
+    }
+    // Stable bracket marks in reduced motion; progress still reads on the HUD.
+    for (const arc of [-Math.PI/2, 0, Math.PI/2, Math.PI]) {
+        ctx.beginPath(); ctx.arc(tx,ty,radius,arc-.27,arc+.27);
+        ctx.lineWidth=5; ctx.strokeStyle='#31171a'; ctx.stroke();
+        ctx.lineWidth=2.3; ctx.strokeStyle='#ffdcaa'; ctx.stroke();
+    }
+    if (!reduced && progress > .04) {
+        ctx.beginPath(); ctx.arc(tx,ty,radius-4,-Math.PI/2,-Math.PI/2+progress*Math.PI*2);
+        ctx.lineWidth=1.5; ctx.strokeStyle='#f29b5b'; ctx.stroke();
+    }
     ctx.restore();
 }
 
@@ -2763,7 +2797,7 @@ function renderGame() {
     let impactBudget = impactFx?.reduced ? 0 : impactIntensity === 'low' ? 4 : impactIntensity === 'high' ? 14 : 9;
     let bossImpactReserved = impactBudget > 0;
     for (const e of enemies) {
-        if (e.duelRockWindup > 0) drawDuelBoulderWarning(ctx,e,tx,ty);
+        if (e.duelRockWindup > 0) drawDuelBoulderWarning(ctx,e,tx,ty,duelReduced);
         ctx.save();
         ctx.translate(e.x, e.y);
 
@@ -2838,7 +2872,7 @@ function renderGame() {
         // Armored Titan wind-up: a ground warning ring marks its next heavy strike.
         if (e.type === 'boss' && e.subType === 'tank_boss' &&
             Math.hypot(tower.x - e.x, tower.y - e.y) <= (e.stopDistOverride || 38) &&
-            e.attackCooldown > 0 && e.attackCooldown <= 0.55) {
+            e.attackCooldown > 0 && e.attackCooldown <= 0.55 && !(e.duelRockWindup > 0)) {
             const progress = 1 - e.attackCooldown / 0.55;
             ctx.save();
             ctx.globalAlpha = 0.25 + progress * 0.55;

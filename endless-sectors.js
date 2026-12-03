@@ -41,10 +41,16 @@
     }
     // Ease the first two swarm encounters without touching health, damage, loot,
     // boss checkpoints, challenge runs after prestige, or the Story simulator.
-    function spawnPacing(wave, firstSector = false) {
+    function spawnPacing(wave, firstSector = false, kills = 0) {
         if (wave % 3 !== 0) return { cap: 1, interval: 1 };
         if (firstSector && wave === 3) return { cap: 1.27, interval: .81, simultaneousFrost: 1, totalFrost: 2 };
-        if (firstSector && wave === 6) return { cap: 1.52, interval: .64, simultaneousFrost: 2, totalFrost: 3 };
+        if (firstSector && wave === 6) {
+            // Make the first post-duel pack readable, then ramp after a few kills.
+            // One active frost unit still teaches a counter without repeated lockdown.
+            const opening = kills < 4;
+            return { cap: opening ? 1.16 : 1.42, interval: opening ? .9 : .75,
+                simultaneousFrost: 1, totalFrost: 3 };
+        }
         return { cap: 1.8, interval: .5 };
     }
     root.EndlessSectors = Object.freeze({ describe, bossGoal, bossPressure, bossDuel, spawnPacing });

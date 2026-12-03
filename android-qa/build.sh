@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Resolve the opt-in tool before changing directories; never download or sign an AAB here.
+if [[ -n "${BUNDLETOOL_JAR:-}" ]]; then
+    BUNDLETOOL_JAR="$(realpath -- "$BUNDLETOOL_JAR")"
+    [[ -f "$BUNDLETOOL_JAR" && -r "$BUNDLETOOL_JAR" ]] || {
+        echo 'BUNDLETOOL_JAR must name a readable bundletool-all jar.' >&2; exit 1;
+    }
+fi
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
 [[ -n "$sdk" ]] || { echo 'Set ANDROID_SDK_ROOT (platform android-36 and build-tools 36.0.0).' >&2; exit 1; }
@@ -29,5 +36,21 @@ fi
     --out "$tmp/Lost-Signal-QA.apk" "$tmp/aligned.apk"
 "$tools/apksigner" verify --verbose "$tmp/Lost-Signal-QA.apk"
 "$tools/zipalign" -c -P 16 4 "$tmp/Lost-Signal-QA.apk"
+if [[ -n "${BUNDLETOOL_JAR:-}" ]]; then
+    # Reuse the exact compiled code and assets from the offline QA APK.
+    # This intentionally retains the QA manifest/package ID and is NOT a production build.
+    "$tools/aapt2" link --proto-format -I "$platform" --manifest AndroidManifest.xml \
+        -A "$tmp/assets" -o "$tmp/base-proto.apk" "$tmp/resources.zip"
+    mkdir -p "$tmp/module"/{manifest,dex}
+    unzip -q "$tmp/base-proto.apk" -d "$tmp/module"
+    mv "$tmp/module/AndroidManifest.xml" "$tmp/module/manifest/"
+    cp "$tmp/dex/classes.dex" "$tmp/module/dex/"
+    (cd "$tmp/module" && zip -qr "$tmp/base.zip" .)
+    java -jar "$BUNDLETOOL_JAR" build-bundle --modules="$tmp/base.zip" \
+        --output="$tmp/Lost-Signal-QA-unsigned.aab"
+    java -jar "$BUNDLETOOL_JAR" validate --bundle="$tmp/Lost-Signal-QA-unsigned.aab"
+    mv "$tmp/Lost-Signal-QA-unsigned.aab" "$out/Lost-Signal-QA-unsigned.aab"
+    echo "$out/Lost-Signal-QA-unsigned.aab"
+fi
 mv "$tmp/Lost-Signal-QA.apk" "$out/Lost-Signal-QA.apk"
 echo "$out/Lost-Signal-QA.apk"

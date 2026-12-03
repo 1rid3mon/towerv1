@@ -24,17 +24,37 @@ QA installations must upgrade the existing APK and preserve its saves. Do not
 copy this key into source control or use it for Play. CI uses a disposable key
 to check compilation and the exact packaged assets.
 
+## Rehearse Android App Bundle packaging (no Play account required)
+
+Use a trusted [official bundletool](https://github.com/google/bundletool/releases/tag/1.18.1)
+all-in-one JAR, then set its path explicitly. The builder does not download
+tools or sign the bundle. The normal signed QA APK is still built as before.
+
+```sh
+BUNDLETOOL_JAR=/absolute/path/bundletool-all-1.18.1.jar bash android-qa/build.sh
+```
+
+The additional `Lost-Signal-QA-unsigned.aab` must pass `bundletool validate`.
+It uses the exact same compiled game code and offline assets as the QA APK,
+retains the QA application ID, and declares no Internet permission. This
+checks the Android App Bundle format only; it is **not** signed, installable
+directly, or intended to be uploaded to Play. Never enroll the QA application
+ID or upload the QA key.
+
 ## What still gates Play Console
 
 - Install on a real Android phone and a large screen: test airplane mode,
   landscape, system back, Android force-stop/relaunch, saved progress, and later
   Play's signed install/upgrade. Browser acceptance is not a native device test.
 - Choose the production application ID and create a separate release-signed
-  Android App Bundle with managed signing (this QA APK is not that artifact).
+  Android App Bundle with [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756). Neither QA artifact is that release.
 - Validate an independent Firebase staging app and supported Android sign-in;
   test migration, account switching and deletion before connecting production.
   See the repository's Firebase release checklist.
-- Publish a real privacy page and deletion request page, complete Play's Data
-  safety/content declarations, and confirm testing eligibility in Play Console.
-  For eligible newer personal accounts, production access requires a closed
-  test with twelve opted-in testers for fourteen consecutive days.
+- Publish the real privacy policy and complete Play's Data safety and content
+  declarations for the exact build being submitted, even if offline. If the
+  build supports account creation, also provide in-app and working public
+  account/data deletion paths. See [Play app content requirements](https://support.google.com/googleplay/android-developer/answer/9859455).
+- Confirm testing eligibility in Play Console. For personal Play developer
+  accounts created after 13 November 2023, applying for production access
+  requires [twelve continuously opted-in closed testers for at least fourteen days](https://support.google.com/googleplay/android-developer/answer/14151465).

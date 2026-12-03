@@ -410,7 +410,7 @@ function spawnEnemy(isBoss = false) {
             customPal = { color: '#64748b', secColor: '#e2e8f0' };
         } else if (w >= 3 && roll < 0.30) {
             const activeFrostCount = enemies.filter(e => e.type === 'frost').length;
-            const pacing = window.EndlessSectors?.spawnPacing?.(w,isFirstEndlessSector());
+            const pacing = window.EndlessSectors?.spawnPacing?.(w, isFirstEndlessSector(), game.waveKills);
             if (activeFrostCount < (pacing?.simultaneousFrost ?? 2) &&
                 waveFrostSpawns < (pacing?.totalFrost ?? 4)) {
                 waveFrostSpawns++;
@@ -647,7 +647,7 @@ function updateGame(dt) {
     }
 
     const baseCap = 9 + Math.floor(game.wave / 6);
-    const spawnPacing = window.EndlessSectors?.spawnPacing?.(game.wave, isFirstEndlessSector())
+    const spawnPacing = window.EndlessSectors?.spawnPacing?.(game.wave, isFirstEndlessSector(), game.waveKills)
         ?? (game.wave % 3 === 0 ? { cap:1.8, interval:.5 } : { cap:1, interval:1 });
     const maxEnemies = Math.min(40, Math.round(baseCap * spawnPacing.cap));
 
@@ -705,7 +705,15 @@ function updateGame(dt) {
             if (distToSegment(tower.x, tower.y, prevX, prevY, p.x, p.y) <= 24) {
                 damageTower(p.damage, null);
                 if (frameInvalidated()) return;
-                if (p.isFrost) {
+                if (p.duelBoulder) {
+                    // The reticle becomes a compact impact mark; no arena-wide flash.
+                    const reduced = window.Fx?.settings?.().reduced;
+                    rings.push({ x: p.x, y: p.y, radius: 12, color: '#ffe2b4', life: 0.46 });
+                    if (!reduced) {
+                        rings.push({ x: tower.x, y: tower.y, radius: 28, color: '#d88b52', life: 0.58 });
+                        createParticles(p.x, p.y, '#f2ad68', 8, 68);
+                    }
+                } else if (p.isFrost) {
                     applyFrostToTower(p.freezeDuration || 0.8, p.frostSlowDuration || 3.0);
                     // v1.1.0: frost boss impacts leave a readable crystalline burst.
                     if (p.isBossFrost) {
@@ -1092,8 +1100,8 @@ function tickTitanBoulder(boss, dt, distance, range) {
     boss.duelRockCooldown = Math.max(0,(boss.duelRockCooldown ?? 1.65)-dt);
     const visible = boss.x > 18 && boss.y > 18 && boss.x < canvas.width-18 && boss.y < canvas.height-18;
     if (boss.duelRockCooldown > 0 || !visible || distance > Math.max(110,range+18)) return false;
+    // The reticle and HUD are rendered from the live windup, not a lingering damage label.
     boss.duelRockWindup = .7;
-    addFloatingText(boss.x,boss.y-boss.radius-26,'KAYA ATIŞI','#ffe1b2',12);
     return true;
 }
 
@@ -1354,6 +1362,10 @@ function triggerTowerDefeat() {
     const bossRetreat = !game.holdWave && (isEndlessBossDuel() || Boolean(endlessBossPressure(game.wave)));
     game.consecutiveDefeats++;
     if (bossRetreat || game.consecutiveDefeats >= 2) {
+        if (bossRetreat) {
+            projectiles = [];
+            for (const enemy of enemies) if (enemy.duelRockWindup > 0) enemy.duelRockWindup = 0;
+        }
         isDefeated = true;
         defeatTimer = 2.5;
         const overlay = document.getElementById('defeat-overlay');

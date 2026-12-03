@@ -742,6 +742,7 @@
 <link rel="stylesheet" href="lost-signal-stage16.css">
 <link rel="stylesheet" href="command-hud-refresh.css">
     <link rel="stylesheet" href="meta-ui.css">
+    <link rel="stylesheet" href="daily-operations.css">
     <link rel="stylesheet" href="meta-command.css">
     <link rel="stylesheet" href="battle-themes.css">
     <link rel="stylesheet" href="signal-settings.css">
@@ -1552,22 +1553,24 @@
 
     <!-- V2.0.0 — Günlük görevler ve sezon hedefleri -->
     <dialog id="daily-missions-modal" tabindex="-1" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md items-center justify-center p-3 sm:p-4 z-[76]" role="dialog" aria-modal="true" aria-labelledby="daily-missions-title" onkeydown="if(event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeDailyMissionsModal(); }" onclick="if(event.target === this) closeDailyMissionsModal()">
-        <div class="w-full max-w-xl max-h-[92dvh] overflow-y-auto rounded-2xl border border-teal-400/25 bg-slate-900 p-4 sm:p-5 shadow-2xl">
-            <div class="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+        <div class="daily-ops-panel">
+            <header class="daily-ops-hero">
                 <div>
-                    <div class="text-[10px] font-bold uppercase tracking-[0.2em] text-teal-300">KUZEY IŞIKLARI SEZONU</div>
-                    <h2 id="daily-missions-title" class="mt-1 font-tech text-xl sm:text-2xl font-bold text-white">Günlük Görevler</h2>
-                    <p id="daily-missions-date" class="mt-1 text-xs text-slate-400">Günlük hedefler</p>
+                    <span id="daily-missions-kicker" class="daily-ops-kicker">İSTASYON EMİRLERİ</span>
+                    <h2 id="daily-missions-title">Günlük Görevler</h2>
+                    <p id="daily-missions-date">Yerel gün değiştiğinde yenilenir</p>
                 </div>
-                <button id="daily-missions-close-icon" autofocus type="button" onclick="closeDailyMissionsModal()" aria-label="Günlük görevleri kapat" class="rounded-lg bg-slate-800 px-3 py-2 text-slate-300 hover:bg-slate-700">✕</button>
+                <button id="daily-missions-close-icon" type="button" autofocus onclick="closeDailyMissionsModal()" aria-label="Günlük görevleri kapat">×</button>
+            </header>
+            <div class="daily-ops-meter">
+                <span id="daily-missions-progress">0 / 4 ödül alındı</span>
+                <progress id="daily-missions-count" value="0" max="4" aria-labelledby="daily-missions-progress"></progress>
             </div>
-            <div class="mt-3 flex items-center justify-between gap-2 rounded-xl border border-teal-400/20 bg-teal-500/5 p-3">
-                <div class="text-[10px] leading-relaxed text-slate-300">Hedefleri tamamla, altın ve kristal kazan. Görevler yerel gün değiştiğinde yenilenir.</div>
-                <div id="daily-missions-progress" class="shrink-0 font-tech text-xs font-bold text-teal-300">0 / 4 ödül alındı</div>
-            </div>
-            <div id="daily-missions-list" class="mt-3 space-y-2"></div>
-            <p class="mt-3 text-[10px] leading-relaxed text-slate-500">Günlük görevler bu cihazda saklanır ve istemci tarafında hesaplanır. Ödüller rekabetçi veya gerçek para değeri taşıyan ödüller değildir.</p>
-            <button id="daily-missions-close-action" type="button" onclick="closeDailyMissionsModal()" class="mt-4 w-full rounded-xl border border-teal-400/30 bg-teal-500/10 py-2.5 font-tech font-bold text-teal-200 transition hover:bg-teal-500/20">SAVAŞ ALANINA DÖN</button>
+            <div id="daily-missions-list" class="daily-ops-grid"></div>
+            <footer class="daily-ops-footer">
+                <p id="daily-missions-receipt" role="status" aria-live="polite"></p>
+                <button id="daily-missions-close-action" type="button" onclick="closeDailyMissionsModal()">SAVAŞ ALANINA DÖN</button>
+            </footer>
         </div>
     </dialog>
 

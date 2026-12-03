@@ -3096,7 +3096,7 @@ function getDailyMissionDefinitions(state = readDailyMissionState()) {
     return [
         { id: 'daily-kills', icon: '🎯', title: 'Tehdit Temizliği', desc: 'Bugün 50 düşman imha et', progress: Math.min(50, kills), target: 50, rewardGold: 250, rewardCrystals: 4 },
         { id: 'daily-boss', icon: '🐉', title: 'Boss Avı', desc: 'Bugün 1 boss yen', progress: Math.min(1, bosses), target: 1, rewardGold: 200, rewardCrystals: 8 },
-        { id: 'daily-time', icon: '⏱️', title: 'Nöbet Mesaisi', desc: 'Bugün 10 dakika savaş alanında kal', progress: Math.min(600, playTime), target: 600, rewardGold: 300, rewardCrystals: 5, format: v => getGameLanguage() === 'en' ? `${Math.floor(v / 60)} min` : `${Math.floor(v / 60)} dk` },
+        { id: 'daily-time', icon: '⏱️', title: 'Nöbet Mesaisi', desc: 'Bugün 10 dakika savaş alanında kal', progress: Math.min(600, playTime), target: 600, rewardGold: 300, rewardCrystals: 5, format: v => `${Math.floor(v / 60)} ${getGameLanguage() === 'tr' ? 'dk' : 'min'}` },
         { id: 'daily-waves', icon: '🌊', title: 'Dalga Dalgaya', desc: 'Bugün 5 dalga ilerle', progress: Math.min(5, waveDelta), target: 5, rewardGold: 350, rewardCrystals: 6 }
     ];
 }
@@ -3109,8 +3109,9 @@ function openDailyMissionsModal() {
     dailyMissionsTrigger = document.activeElement;
     renderDailyMissions();
     const action = document.getElementById('daily-missions-close-action');
-    // Keep the source text Turkish; the game's existing locale observer translates it.
-    if (action) action.textContent = dailyMissionsOpenedFromMainMenu ? 'ANA MENÜYE DÖN' : 'SAVAŞ ALANINA DÖN';
+    const receipt = document.getElementById('daily-missions-receipt');
+    if (receipt) receipt.textContent = '';
+    if (action) action.textContent = dailyMissionWords()[dailyMissionsOpenedFromMainMenu ? 7 : 8];
     modal.classList.remove('hidden');
     modal.classList.add('flex');
     // Modal entry/exit uses the native focus trap; manual focus on CSS-only
@@ -3138,39 +3139,56 @@ function closeDailyMissionsModal() {
     dailyMissionsTrigger = null;
 }
 
+const DAILY_BOARD_COPY = {
+    tr: ['İSTASYON EMİRLERİ','Günlük Görevler','Yerel gün değiştiğinde yenilenir','Alınan ödül','Alındı','Ödülü al','Sürüyor','ANA MENÜYE DÖN','SAVAŞA DÖN','Altın','Kristal',
+        ['Tehdit Temizliği','50 düşman imha et','Boss Avı','1 boss yen','Nöbet Mesaisi','10 dakika savaş alanında kal','Dalga Dalgaya','5 dalga ilerle']],
+    en: ['STATION ORDERS','Daily Missions','Resets at local midnight','Rewards claimed','Claimed','Claim reward','In progress','BACK TO MENU','BACK TO BATTLE','Gold','Crystal',
+        ['Threat Sweep','Defeat 50 enemies','Boss Hunt','Defeat 1 boss','Watch Duty','Fight for 10 minutes','Wave Rider','Advance 5 waves']],
+    de: ['STATIONSBEFEHLE','Tagesmissionen','Reset um Mitternacht (Ortszeit)','Belohnungen erhalten','Erhalten','Abholen','Läuft','ZUM MENÜ','ZUR SCHLACHT','Gold','Kristall',
+        ['Gefahrenabwehr','Besiege 50 Gegner','Bossjagd','Besiege 1 Boss','Wachdienst','Kämpfe 10 Minuten','Wellenreiter','Schaffe 5 Wellen']],
+    es: ['ÓRDENES DE LA ESTACIÓN','Misiones diarias','Se renueva a medianoche local','Recompensas recibidas','Recibida','Recoger','En curso','VOLVER AL MENÚ','VOLVER A LA BATALLA','Oro','Cristal',
+        ['Zona despejada','Derrota a 50 enemigos','Caza del jefe','Derrota a 1 jefe','Turno de guardia','Lucha durante 10 minutos','Entre oleadas','Avanza 5 oleadas']]
+};
+function dailyMissionWords() {
+    return DAILY_BOARD_COPY[getGameLanguage()] || DAILY_BOARD_COPY.tr;
+}
 function renderDailyMissions() {
     if (typeof game === 'undefined') return;
     const state = readDailyMissionState();
     const missions = getDailyMissionDefinitions(state);
+    const [kicker, heading, reset, count, collected, claim, ongoing, , , gold, crystal, labels] = dailyMissionWords();
     const claimedCount = missions.filter(m => state.claimed.includes(m.id)).length;
-    setElText('daily-missions-date', getGameLanguage() === 'en' ? `Daily objectives • ${state.date}` : `Günlük hedefler • ${state.date}`);
-    setElText('daily-missions-progress', getGameLanguage() === 'en' ? `${claimedCount} / ${missions.length} rewards claimed` : `${claimedCount} / ${missions.length} ödül alındı`);
+    setElText('daily-missions-kicker', kicker);
+    setElText('daily-missions-title', heading);
+    setElText('daily-missions-date', reset);
+    setElText('daily-missions-progress', count + ' · ' + claimedCount + ' / ' + missions.length);
+    const meter = document.getElementById('daily-missions-count');
+    if (meter) { meter.max = missions.length; meter.value = claimedCount; }
     const list = document.getElementById('daily-missions-list');
     if (!list) return;
-    list.innerHTML = missions.map(m => {
+    const icons = ['range','damage','signal','shield'];
+    list.innerHTML = missions.map((m, index) => {
         const value = Math.max(0, Number(m.progress) || 0);
         const done = value >= m.target;
         const claimed = state.claimed.includes(m.id);
-        const percent = Math.max(0, Math.min(100, value / m.target * 100));
         const current = m.format ? m.format(value) : formatNumber(value);
         const target = m.format ? m.format(m.target) : formatNumber(m.target);
-        const english = getGameLanguage() === 'en';
+        const title = labels[index * 2];
         const button = claimed
-            ? `<button disabled class="shrink-0 rounded-lg border border-emerald-400/25 bg-emerald-500/10 px-3 py-2 text-[10px] font-bold text-emerald-300">${english ? 'CLAIMED ✓' : 'ALINDI ✓'}</button>`
+            ? `<span class="daily-ops-state">✓ ${collected}</span>`
             : done
-                ? `<button onclick="claimDailyMission('${m.id}')" class="shrink-0 rounded-lg bg-amber-500 px-3 py-2 text-[10px] font-bold text-slate-950 hover:bg-amber-400">${english ? 'CLAIM REWARD' : 'ÖDÜLÜ AL'}</button>`
-                : `<button disabled class="shrink-0 rounded-lg bg-slate-800 px-3 py-2 text-[10px] font-bold text-slate-500">${english ? 'IN PROGRESS' : 'DEVAM ET'}</button>`;
-        return `<div class="rounded-xl border ${claimed ? 'border-emerald-400/25' : 'border-white/10'} bg-slate-950/70 p-3">
-            <div class="flex items-start gap-2.5">
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-xl">${m.icon}</div>
-                <div class="min-w-0 flex-1">
-                    <div class="text-xs font-bold text-white">${m.title}</div><p class="mt-0.5 text-[10px] text-slate-400">${m.desc}</p>
-                    <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800"><div class="h-full rounded-full ${done ? 'bg-emerald-400' : 'bg-cyan-500'}" style="width:${percent}%"></div></div>
-                    <div class="mt-1 flex flex-wrap justify-between gap-1 text-[9px] text-slate-500"><span>${current} / ${target}</span><span class="text-amber-300">+${formatNumber(m.rewardGold)} 🪙 · +${m.rewardCrystals} 💎</span></div>
-                </div>
-                ${button}
+                ? `<button type="button" data-daily-claim="${m.id}" onclick="claimDailyMission('${m.id}')">${claim}</button>`
+                : `<span class="daily-ops-state">${ongoing}</span>`;
+        return `<article class="daily-ops-card" data-mission="${m.id}" data-state="${claimed ? 'claimed' : done ? 'ready' : 'open'}">
+            <span class="daily-ops-icon" aria-hidden="true">${window.StationArt?.svg(icons[index]) || m.icon}</span>
+            <div class="daily-ops-objective">
+                <h3>${title}</h3><p>${labels[index * 2 + 1]}</p>
             </div>
-        </div>`;
+            <progress class="daily-ops-track" value="${Math.min(value,m.target)}" max="${m.target}" aria-label="${title}"></progress>
+            <span class="daily-ops-amount">${current} / ${target}</span>
+            <div class="daily-ops-payout"><span>+${formatNumber(m.rewardGold)} ${gold}</span><span>+${m.rewardCrystals} ${crystal}</span></div>
+            ${button}
+        </article>`;
     }).join('');
 }
 
@@ -3190,7 +3208,13 @@ function claimDailyMission(missionId) {
     if (typeof updateHUD === 'function') updateHUD();
     if (typeof saveGame === 'function') saveGame(true);
     renderDailyMissions();
-    showToast(`🎁 Günlük hedef tamamlandı: +${formatNumber(mission.rewardGold)} altın, +${mission.rewardCrystals} kristal!`);
+    const receipt = document.getElementById('daily-missions-receipt');
+    const words = dailyMissionWords();
+    if (receipt) receipt.textContent = '✓ +' + formatNumber(mission.rewardGold) + ' ' + words[9] + ' · +' + mission.rewardCrystals + ' ' + words[10];
+    const claimedCard = document.querySelector('#daily-missions-list [data-mission="' + mission.id + '"]');
+    if (!window.Fx?.settings().reduced && !matchMedia('(prefers-reduced-motion: reduce)').matches) claimedCard?.classList.add('daily-ops-settled');
+    (document.querySelector('#daily-missions-list [data-daily-claim]') ||
+        document.getElementById('daily-missions-close-action'))?.focus({preventScroll:true});
 }
 
 async function toggleSeasonMusic() {
@@ -4266,6 +4290,8 @@ function enterGameMode(mode) {
     if (menu) menu.classList.add('menu-hidden');
     dailyMissionsOpenedFromMainMenu = false;
     document.body.dataset.gameMode = 'endless';
+    // Record today's starting stats before the first enemy, not on first opening the board.
+    if (typeof game !== 'undefined') readDailyMissionState();
     if (typeof isPaused !== 'undefined') {
         isPaused = false;
         syncPlaybackControls();

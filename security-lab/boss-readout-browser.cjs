@@ -82,6 +82,8 @@ async function main() {
                     game.settings.showRange=false;
                     isPaused=false;spawnTimer=0;updateGame(.05);renderGame();
                     const warning=boss.duelRockWindup>0;
+                    const hasStaleWarning=()=>floatingTexts.some(text=>text.text==='KAYA ATIŞI');
+                    const warningUsesLiveState = !hasStaleWarning();
                     for(let i=0;i<17;i++)updateGame(.05);
                     renderGame();
                     drawDuelBoulderWarning=oldWarn;drawDuelBoulder=oldRock;
@@ -89,13 +91,18 @@ async function main() {
                     const open={warning,paintedWarning,paintedRock,paintedCargo,cargoFrozen:Boolean(cargo&&cargo.life===cargoLife),
                         rock:!!rock,hostiles:enemies.length,kills:game.waveKills};
                     const balance = [game.gold,game.crystals];
-                    // Go through the real damage path. No quota was fulfilled.
+                    // Win while a projectile and a subsequent windup are present.
+                    // No quota was fulfilled; use the real damage path.
+                    boss.duelRockCooldown=0;
+                    tickTitanBoulder(boss,.05,Math.hypot(boss.x-tower.x,boss.y-tower.y),getTowerRange());
+                    const interrupted=boss.duelRockWindup>0;
                     dealDamageToEnemy(boss,boss.maxHp*5);
                     if(!isPaused)togglePause();
                     renderGame();drawCargoDrone=oldCargo;
                     const moment = document.getElementById('battle-moment');
                     updateHUD();MetaCommand.refresh(true);
                     return {initial,open,finished:game.wave,hostileShots:projectiles.filter(p=>p.fromEnemy).length,
+                        warningUsesLiveState,interrupted,staleAfterWin:hasStaleWarning(),
                         resumedCargo:paintedCargo===1&&cargoDrones[0]===cargo, victory:moment.dataset.duelVictory,
                         receipt:[...moment.querySelectorAll('.battle-reward')].map(node=>node.getAttribute('aria-label')),
                         earned:[game.gold-balance[0],game.crystals-balance[1]], respite:spawnTimer, hp:tower.hp/tower.maxHp};
@@ -104,6 +111,7 @@ async function main() {
                 assert.deepEqual(duel.open,{warning:true,paintedWarning:1,paintedRock:1,paintedCargo:0,cargoFrozen:true,rock:true,hostiles:1,kills:0});
                 assert.equal(duel.finished,6,'only the boss is needed to finish the duel');
                 assert.equal(duel.hostileShots,0,'no boss projectile survives victory');
+                assert.ok(duel.warningUsesLiveState && duel.interrupted && !duel.staleAfterWin,'windup is visible but leaves no warning once the boss falls');
                 assert.equal(duel.resumedCargo,true,'pending cargo continues after the solo encounter without being lost');
                 assert.equal(duel.victory,'true');
                 assert.ok(duel.respite>=5.4&&duel.hp>=.5,'a successful first duel grants a clean reset window');
@@ -156,8 +164,15 @@ async function main() {
                 let bounds=await card.boundingBox();
                 assert.ok(bounds.x>=0 && bounds.y>=0 && bounds.x+bounds.width<=width && bounds.y+bounds.height<=height);
                 await page.evaluate(() => {
-                    triggerTowerDefeat(); recoverFromDefeat();
+                    const boss=enemies.find(e=>e.type==='boss');
+                    boss.duelRockWindup=.3;
+                    projectiles.push({fromEnemy:true,duelBoulder:true});
+                    triggerTowerDefeat();
+                    // The arena no longer advertises an attack during the retreat overlay.
+                    const persisting=projectiles.some(p=>p.duelBoulder)||boss.duelRockWindup>0;
+                    recoverFromDefeat();
                     window.TowerBossCinemaV15?.dismiss(); updateHUD(); MetaCommand.refresh(true);
+                    if(persisting)throw new Error('Boulder visuals persisted into retreat');
                 });
                 assert.deepEqual(await page.evaluate(() => [game.wave,game.highestWave,game.upgrades.damage,game.holdWave]),[209,210,4,true]);
                 await meter.waitFor({state:'hidden'});
