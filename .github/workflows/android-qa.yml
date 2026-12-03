@@ -1,0 +1,42 @@
+name: Android offline QA
+on:
+  pull_request:
+    paths: ['android-qa/**', '.github/workflows/android-qa.yml', '*.js', '*.html', '*.css', '*.svg', 'assets/**', 'data/**', 'security-lab/android-offline-browser.cjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android SDK 36 and signed build tools
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: android-qa
+      - run: npm install --no-audit --no-fund
+        working-directory: security-lab
+      - name: Compile, sign, verify and check APK manifest
+        run: |
+          bash android-qa/build.sh "${RUNNER_TEMP}/lost-signal"
+          aapt="$ANDROID_HOME/build-tools/36.0.0/aapt2"
+          apk="${RUNNER_TEMP}/lost-signal/Lost-Signal-QA.apk"
+          "$aapt" dump badging "$apk" > "${RUNNER_TEMP}/qa-badging.txt"
+          grep -F "package: name='dev.lostsignal.towerv1.qa'" "${RUNNER_TEMP}/qa-badging.txt"
+          grep -F "targetSdkVersion:'36'" "${RUNNER_TEMP}/qa-badging.txt"
+          ! grep -F "android.permission.INTERNET" "${RUNNER_TEMP}/qa-badging.txt"
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: security-lab
+      - name: Verify the exact zip assets with a touch browser
+        run: |
+          unzip -q "${RUNNER_TEMP}/lost-signal/Lost-Signal-QA.apk" 'assets/web/*' -d "${RUNNER_TEMP}/qa-unpacked"
+          node security-lab/android-offline-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"

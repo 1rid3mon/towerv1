@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const uiSource = fs.readFileSync(path.join(__dirname, '..', 'ui.js'), 'utf8');
-const start = uiSource.indexOf('function loadGame() {');
+const start = uiSource.indexOf('let endlessSaveSession =');
 const end = uiSource.indexOf('\n// =======================================================\n// 🔐 HESAP', start);
 assert.ok(start >= 0 && end > start, 'actual loadGame function must exist');
 const loadGameSource = uiSource.slice(start, end);
@@ -25,6 +25,8 @@ function harness(initialRaw, initialMarker = null, verify = () => true, failSetK
     SAVE_KEY: 'CoreTowerDefense_Save_v11',
     SIGNED_MARK_KEY: 'CoreTowerDefense_signedOnce',
     localStorage,
+    GameModeRuntime: { isStoryActive: () => false, isIsolatedStoryRuntime: () => false },
+    document: { body: { dataset: {} } },
     window: {
       _verifySaveSignature: parsed => verify(parsed, localStorage),
       _generateSaveSignature: parsed => parsed._sigVersion === 2 ? 'v2-test-signature' : ''

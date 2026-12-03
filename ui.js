@@ -1766,7 +1766,7 @@ function openConfirmModal(title, desc, onYes) {
 function closeConfirmModal() { const m = document.getElementById('confirm-modal'); if (m) m.classList.add('hidden'); }
 function openHardResetConfirm() {
     openConfirmModal('Oyunu Sıfırla', 'Tüm ilerlemen kalıcı olarak sıfırlanacak. Emin misin?', () => {
-        localStorage.removeItem(SAVE_KEY); game = getDefaultState(); enemies = []; projectiles = [];
+        localStorage.removeItem(getEndlessStorageKey()); game = getDefaultState(); enemies = []; projectiles = [];
         tower.hp = getTowerMaxHp(); tower.shield = 0; applyBodyClasses(); buildUpgradesUI(); buildInventoryUI(); updateHUD(); closeSettingsModal(); showToast('Oyun tamamen sıfırlandı.');
     });
 }
@@ -1911,38 +1911,61 @@ function applyParsedGameData(parsed) {
     if (typeof updateStoryUnlockUI === 'function') updateStoryUnlockUI();
 }
 
+// Legacy unowned saves remain at SAVE_KEY (guest). They are never silently
+// attributed to a new account. They remain available in guest mode.
+let endlessSaveSession = { scope: '', cloudReady: false, localLoaded: false, pullSequence: 0 };
+let endlessStateReady = false;
+let deletingEndlessSession = null;
+
+function getEndlessStorageKey(scope = endlessSaveSession.scope) {
+    return scope ? SAVE_KEY + '_owner_' + encodeURIComponent(scope) : SAVE_KEY;
+}
+
+function getEndlessSaveScope(user) {
+    return user?.uid ? (user.isCloud ? 'cloud:' : 'local:') + user.uid : '';
+}
+
+function canPersistEndlessState() {
+    return document.body?.dataset?.gameMode !== 'story' &&
+        !GameModeRuntime.isStoryActive() && !GameModeRuntime.isIsolatedStoryRuntime();
+}
+
+function persistEndlessSave(key) {
+    game._sigVersion = 2;
+    if (typeof window._generateSaveSignature === 'function') {
+        game._sig = window._generateSaveSignature(game);
+    }
+    localStorage.setItem(key, JSON.stringify(game));
+    if (key === SAVE_KEY && game._sig) localStorage.setItem(SIGNED_MARK_KEY, '1');
+}
+
 function saveGame(silent = false) {
-    // Story missions run on a temporary in-memory state; never persist it over the Endless Mode save.
-    if (document.body?.dataset?.gameMode === 'story') return false;
-    if (GameModeRuntime.isStoryActive()) return;
+    if (!canPersistEndlessState()) return false;
     try {
         if (typeof game === 'undefined') return;
         game.lastSaveTime = Date.now();
-        game._sigVersion = 2;
-        if (typeof window._generateSaveSignature === 'function') {
-            game._sig = window._generateSaveSignature(game);
-        }
-        localStorage.setItem(SAVE_KEY, JSON.stringify(game));
-        if (game._sig) localStorage.setItem(SIGNED_MARK_KEY, '1');
+        persistEndlessSave(getEndlessStorageKey());
         scheduleCloudSave();
     } catch (e) {}
 }
 
 function loadGame() {
     try {
-        const raw = localStorage.getItem(SAVE_KEY);
-        if (!raw) return;
+        const saveKey = getEndlessStorageKey();
+        if (!GameModeRuntime.isIsolatedStoryRuntime()) endlessStateReady = true;
+        const raw = localStorage.getItem(saveKey);
+        if (!raw) return false;
         const parsed = JSON.parse(raw);
         if (!isCompatibleSaveShape(parsed)) {
             console.warn('Kayıt yapısı geçersiz; yükleme reddedildi.');
-            try { localStorage.setItem(SAVE_KEY + '_rejected_backup', raw); } catch (e2) {}
+            try { localStorage.setItem(saveKey + '_rejected_backup', raw); } catch (e2) {}
             try { if (typeof showToast === 'function') showToast('⚠️ Kayıt yapısı bozuk. Yedek korundu; kayıt yüklenmedi.'); } catch (e3) {}
             return;
         }
-        if (typeof window._verifySaveSignature !== 'function' || !window._verifySaveSignature(parsed)) {
+        if ((saveKey !== SAVE_KEY && !parsed._sig) || typeof window._verifySaveSignature !== 'function' || !window._verifySaveSignature(parsed)) {
             console.warn('Kayıt imzası doğrulanamadı, varsayılan durum korunuyor.');
             // Hiçbir şeyi kaybetmemek için reddedilen kaydı yedekle (otomatik kayıt ana anahtarın üzerine yazacak)
-            try { localStorage.setItem(SAVE_KEY + '_rejected_backup', raw); } catch (e2) {}
+            try { localStorage.setItem(saveKey + '_rejected_backup', raw); } catch (e2) {}
             try { if (typeof showToast === 'function') showToast('🛡️ Kayıt imzası geçersiz. Hesabın varsa bulut kaydın yüklenecek.'); } catch (e3) {}
             return;
         }
@@ -1951,16 +1974,16 @@ function loadGame() {
 
         // One-time local migration: preserve the original bytes before upgrading an accepted
         // unsigned legacy save. Cloud saves and imported save codes use separate, stricter paths.
-        if (isUnsignedLegacySave && typeof window._generateSaveSignature === 'function') {
+        if (saveKey === SAVE_KEY && isUnsignedLegacySave && canPersistEndlessState() && typeof window._generateSaveSignature === 'function') {
             try {
-                const legacyBackupKey = SAVE_KEY + '_legacy_migration_backup';
+                const legacyBackupKey = saveKey + '_legacy_migration_backup';
                 if (!localStorage.getItem(legacyBackupKey)) {
                     localStorage.setItem(legacyBackupKey, raw);
                 }
                 game._sigVersion = 2;
                 game._sig = window._generateSaveSignature(game);
                 if (game._sig) {
-                    localStorage.setItem(SAVE_KEY, JSON.stringify(game));
+                    localStorage.setItem(saveKey, JSON.stringify(game));
                     localStorage.setItem(SIGNED_MARK_KEY, '1');
                 }
             } catch (migrationError) {
@@ -1968,7 +1991,8 @@ function loadGame() {
                 console.warn('Eski kayıt yükseltilemedi; yedek ve kayıt alanı korunmaya çalışıldı.', migrationError);
             }
         }
-    } catch (e) {}
+        return true;
+    } catch (e) { return false; }
 }
 
 // =======================================================
@@ -1996,6 +2020,59 @@ let authFormMode = 'login';
 let leaderboardSortBy = 'wave';
 let cloudSaveDebounceTimer = null;
 
+function clearEndlessCloudTimer() {
+    clearTimeout(cloudSaveDebounceTimer);
+    cloudSaveDebounceTimer = null;
+}
+
+function isEndlessSessionCurrent(session, user) {
+    return session === endlessSaveSession && session !== deletingEndlessSession && !!user &&
+        session.scope === getEndlessSaveScope(user) &&
+        session.scope === getEndlessSaveScope(currentUser) &&
+        (!user.isCloud || (fbAuth?.currentUser?.uid === user.uid));
+}
+
+function refreshEndlessSaveView() {
+    enemies = []; projectiles = []; particles = []; floatingTexts = [];
+    lightningBeams = []; rings = []; cargoDrones = [];
+    spawnTimer = 0; playTimeAccum = 0; waveFrostSpawns = 0; cargoSpawnTimer = 45;
+    isDefeated = false; defeatTimer = 0;
+    if (typeof resetSectorBoss === 'function') resetSectorBoss();
+    if (typeof clearBattleUpgradeReceipt === 'function') clearBattleUpgradeReceipt();
+    tower.maxHp = getTowerMaxHp();
+    tower.hp = tower.maxHp;
+    tower.maxShield = getTowerMaxShield();
+    tower.shield = tower.maxShield;
+    Object.assign(tower, { fireCooldown: 0, recoil: 0, freezeTimer: 0, freezeImmunityTimer: 0,
+        frostSlowTimer: 0, frostVisualTick: 0, overdriveTimer: 0, overdriveVisualTick: 0 });
+    if (typeof window._syncShadow === 'function') window._syncShadow();
+    setDeviceMode(game.deviceMode || 'auto', { announce: false });
+    applyBodyClasses();
+    buildUpgradesUI();
+    buildInventoryUI();
+    updateHoldWaveButton();
+    updateHUD();
+    if (typeof updateStoryUnlockUI === 'function') updateStoryUnlockUI();
+}
+
+function selectEndlessSaveUser(user, { discardPrevious = false } = {}) {
+    const scope = getEndlessSaveScope(user);
+    if (scope === endlessSaveSession.scope || GameModeRuntime.isIsolatedStoryRuntime()) return;
+    clearEndlessCloudTimer();
+    if (GameModeRuntime.isStoryActive() && typeof exitStoryBattle === 'function') exitStoryBattle(true);
+    if (!discardPrevious && endlessSaveSession !== deletingEndlessSession && endlessStateReady && canPersistEndlessState()) {
+        // Snapshot the old scope without making idle sign-in/sign-out advance
+        // its lastSaveTime and accidentally outrank a newer remote save.
+        try { persistEndlessSave(getEndlessStorageKey()); } catch (error) {
+            console.warn('[Local Save] Could not store previous account cache:', error?.name);
+        }
+    }
+    endlessSaveSession = { scope, cloudReady: false, localLoaded: false, pullSequence: 0 };
+    game = getDefaultState();
+    endlessSaveSession.localLoaded = loadGame() === true;
+    refreshEndlessSaveView();
+}
+
 function initAuthAndCloudSystem() {
     try {
         if (typeof firebase !== 'undefined' && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId) {
@@ -2008,6 +2085,9 @@ function initAuthAndCloudSystem() {
             isFirebaseReady = true;
 
             fbAuth.onAuthStateChanged(async (user) => {
+                // Auth events can be delivered after a newer sign-in/sign-out.
+                if ((user?.uid || null) !== (fbAuth.currentUser?.uid || null)) return;
+                selectEndlessSaveUser(user ? { uid: user.uid, isCloud: true } : null);
                 if (typeof handleStoryAccountChange === 'function') handleStoryAccountChange(user?.uid || null);
                 if (user) {
                     const cleanName = user.displayName || (user.email ? user.email.split('@')[0] : 'Komutan');
@@ -2020,10 +2100,14 @@ function initAuthAndCloudSystem() {
                         await pullStoryProgressFromCloud(true);
                         return;
                     }
+                    const session = endlessSaveSession;
+                    const owner = currentUser;
                     await forceCloudPull(true);
+                    if (!isEndlessSessionCurrent(session, owner)) return;
                     await pullStoryProgressFromCloud(true);
+                    if (!isEndlessSessionCurrent(session, owner)) return;
                     await pushScoreToLeaderboard();
-                    await renderFriends();
+                    if (isEndlessSessionCurrent(session, owner)) await renderFriends();
                 } else {
                     currentUser = null;
                     updateAccountHeaderUI();
@@ -2039,7 +2123,12 @@ function initAuthAndCloudSystem() {
     try {
         const savedUserRaw = localStorage.getItem(LOCAL_CURRENT_USER_KEY);
         if (savedUserRaw) {
-            currentUser = JSON.parse(savedUserRaw);
+            const savedUser = JSON.parse(savedUserRaw);
+            if (savedUser?.uid && savedUser.isCloud === false && typeof savedUser.username === 'string') {
+                selectEndlessSaveUser(savedUser);
+                currentUser = savedUser;
+                void forceCloudPull(true);
+            }
         }
         updateAccountHeaderUI();
         pushScoreToLeaderboard();
@@ -2374,17 +2463,11 @@ async function submitUsernameAuth() {
         const acc = accounts[key];
         const encodedPass = btoa(unescape(encodeURIComponent(password)));
         if (!acc || acc.password !== encodedPass) { showAuthError('❌ Kullanıcı adı veya şifre hatalı!'); return; }
-        currentUser = { uid: acc.uid, username: acc.username, isCloud: false };
+        const localUser = { uid: acc.uid, username: acc.username, isCloud: false };
+        selectEndlessSaveUser(localUser);
+        currentUser = localUser;
         localStorage.setItem(LOCAL_CURRENT_USER_KEY, JSON.stringify(currentUser));
-
-        if (acc.savedGame && typeof game !== 'undefined' && (acc.savedGame.highestWave || 1) > (game.highestWave || 1)) {
-            applyParsedGameData(acc.savedGame);
-            tower.maxHp = getTowerMaxHp();
-            tower.hp = tower.maxHp;
-            buildUpgradesUI();
-            buildInventoryUI();
-            updateHUD();
-        }
+        await forceCloudPull(true);
         updateAccountHeaderUI();
         await pushScoreToLeaderboard();
         refreshLeaderboard(false);
@@ -2507,6 +2590,10 @@ async function deleteMyAccount() {
         return;
     }
 
+    if (fbAuth.currentUser?.uid !== uid || currentUser?.uid !== uid) return;
+    const deletingSession = endlessSaveSession;
+    deletingEndlessSession = deletingSession;
+    clearEndlessCloudTimer();
     let previousUserDoc = null;
     let previousBoardDoc = null;
     let previousStoryDoc = null;
@@ -2575,9 +2662,19 @@ async function deleteMyAccount() {
                 ? '❌ Silme yarıda kaldı ve verilerin geri yüklenmesi tam doğrulanamadı. Hata kaydını kontrol et.'
                 : '❌ Hesap silinemedi; kaldırılan oyun verileri geri yüklendi. Tekrar deneyebilirsin.');
         }
+        if (deletingEndlessSession === deletingSession) deletingEndlessSession = null;
         return;
     }
 
+    const deletedSaveKey = getEndlessStorageKey(getEndlessSaveScope({ uid, isCloud: true }));
+    localStorage.removeItem(deletedSaveKey);
+    localStorage.removeItem(deletedSaveKey + '_rejected_backup');
+    localStorage.removeItem(deletedSaveKey + '_legacy_migration_backup');
+    localStorage.removeItem(deletedSaveKey + '_before_first_cloud_restore');
+    // Auth may already have emitted sign-out. Do not reset a different account.
+    if (deletingSession === endlessSaveSession) selectEndlessSaveUser(null, { discardPrevious: true });
+    if (deletingEndlessSession === deletingSession) deletingEndlessSession = null;
+    if (currentUser && currentUser.uid !== uid) return;
     currentUser = null;
     localStorage.removeItem(LOCAL_CURRENT_USER_KEY);
     localStorage.removeItem(STORY_PROGRESS_KEY);
@@ -2590,8 +2687,13 @@ async function deleteMyAccount() {
 
 async function logoutAccount() {
     if (isFirebaseReady && fbAuth) {
-        try { await fbAuth.signOut(); } catch (e) {}
+        try { await fbAuth.signOut(); } catch (e) {
+            showToast('❌ Hesaptan çıkılamadı; tekrar dene.');
+            return;
+        }
+        if (fbAuth.currentUser) return;
     }
+    selectEndlessSaveUser(null);
     currentUser = null;
     localStorage.removeItem(LOCAL_CURRENT_USER_KEY);
     updateAccountHeaderUI();
@@ -2600,17 +2702,31 @@ async function logoutAccount() {
 }
 
 function scheduleCloudSave() {
-    if (!currentUser) return;
-    clearTimeout(cloudSaveDebounceTimer);
-    cloudSaveDebounceTimer = setTimeout(() => {
-        forceCloudPush(true);
+    const session = endlessSaveSession;
+    const owner = currentUser;
+    if (!isEndlessSessionCurrent(session, owner)) return;
+    clearEndlessCloudTimer();
+    cloudSaveDebounceTimer = setTimeout(async () => {
+        cloudSaveDebounceTimer = null;
+        if (!isEndlessSessionCurrent(session, owner)) return;
+        await forceCloudPush(true);
     }, 4000);
 }
 
 async function forceCloudPush(silent = false) {
-    if (!currentUser || typeof game === 'undefined') {
+    const session = endlessSaveSession;
+    const owner = currentUser;
+    if (!isEndlessSessionCurrent(session, owner) || !canPersistEndlessState() || typeof game === 'undefined') {
         if (!silent) showToast('⚠️ Önce giriş yapmalısın!');
         return;
+    }
+    if (owner.isCloud && !session.cloudReady) {
+        await forceCloudPull(true);
+        if (!isEndlessSessionCurrent(session, owner)) return;
+        if (!session.cloudReady || !canPersistEndlessState()) {
+            if (!silent) showToast('⚠️ Mevcut bulut kaydı doğrulanamadı. Yerel kayıt korunuyor.');
+            return;
+        }
     }
     if (typeof window._isSessionClean === 'function' && !window._isSessionClean()) return;
 
@@ -2618,30 +2734,32 @@ async function forceCloudPush(silent = false) {
         // Bulut kopyası push anındaki değerlerle imzalansın (kayıttan sonra altın/kristal değişmiş olabilir)
         game._sigVersion = 2;
         if (typeof window._generateSaveSignature === 'function') game._sig = window._generateSaveSignature(game);
-        if (isFirebaseReady && fbDb && currentUser.isCloud) {
-            await fbDb.collection('users').doc(currentUser.uid).set({
-                username: currentUser.username,
+        if (isFirebaseReady && fbDb && owner.isCloud) {
+            await fbDb.collection('users').doc(owner.uid).set({
+                username: owner.username,
                 saveData: JSON.stringify(game),
                 highestWave: Math.max(game.highestWave || 1, game.wave || 1),
                 updatedAt: Date.now()
             }, { merge: true });
-        } else {
+        } else if (!owner.isCloud) {
             let accounts = {};
             try { accounts = JSON.parse(localStorage.getItem(LOCAL_ACCOUNTS_KEY) || '{}'); } catch (e) {}
-            const key = currentUser.username.toLowerCase();
-            if (!accounts[key]) accounts[key] = { uid: currentUser.uid, username: currentUser.username, password: '' };
+            const key = owner.username.toLowerCase();
+            if (accounts[key]?.uid !== owner.uid) return;
             accounts[key].savedGame = game;
             accounts[key].updatedAt = Date.now();
             localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
-        }
+        } else { return; }
 
+        if (!isEndlessSessionCurrent(session, owner)) return;
         await pushScoreToLeaderboard();
+        if (!isEndlessSessionCurrent(session, owner)) return;
         setElText('auth-last-sync', `Son Bulut Kaydı: ${new Date().toLocaleTimeString('tr-TR')}`);
         if (!silent) showToast('☁️ İlerlemen başarıyla buluta kaydedildi!');
     } catch (err) {
         // Keep autosave quiet, but retain diagnostics instead of swallowing Firestore failures.
         console.error('[Cloud Save] Firestore write failed:', err && err.code ? err.code : 'unknown', err);
-        if (!silent) {
+        if (!silent && isEndlessSessionCurrent(session, owner)) {
             const code = err && err.code ? err.code : 'unknown';
             showToast(`❌ Bulut kaydı başarısız (${code}). Yerel kayıt korunuyor.`);
         }
@@ -2649,14 +2767,22 @@ async function forceCloudPush(silent = false) {
 }
 
 async function forceCloudPull(silent = false) {
-    if (!currentUser || typeof game === 'undefined') return;
+    const session = endlessSaveSession;
+    const owner = currentUser;
+    if (!isEndlessSessionCurrent(session, owner) || !canPersistEndlessState() || typeof game === 'undefined') return;
+    const request = ++session.pullSequence;
+    const stillCurrent = () => isEndlessSessionCurrent(session, owner) &&
+        request === session.pullSequence && canPersistEndlessState();
 
     try {
         let cloudGame = null;
-        if (isFirebaseReady && fbDb && currentUser.isCloud) {
-            const doc = await fbDb.collection('users').doc(currentUser.uid).get();
-            if (doc.exists && doc.data().saveData) {
-                cloudGame = JSON.parse(doc.data().saveData);
+        if (isFirebaseReady && fbDb && owner.isCloud) {
+            const doc = await fbDb.collection('users').doc(owner.uid).get({ source: 'server' });
+            if (!stillCurrent()) return;
+            if (doc.exists) {
+                const raw = doc.data().saveData;
+                if (typeof raw !== 'string') return;
+                cloudGame = JSON.parse(raw);
                 // Bound and validate the parsed payload before asking the signature routine to traverse it.
                 if (!isCompatibleSaveShape(cloudGame)) {
                     if (!silent) showToast('⚠️ Kayıt yapısı bozuk; kayıt yüklenmedi.');
@@ -2667,38 +2793,53 @@ async function forceCloudPull(silent = false) {
                     return;
                 }
             }
-        } else {
+        } else if (!owner.isCloud) {
             const accounts = JSON.parse(localStorage.getItem(LOCAL_ACCOUNTS_KEY) || '{}');
-            const acc = accounts[currentUser.username.toLowerCase()];
-            if (acc && acc.savedGame) cloudGame = acc.savedGame;
-        }
+            const acc = accounts[owner.username.toLowerCase()];
+            if (acc?.uid === owner.uid && acc.savedGame) cloudGame = acc.savedGame;
+        } else { return; }
+        if (!stillCurrent()) return;
 
         if (cloudGame && !isCompatibleSaveShape(cloudGame)) {
             if (!silent) showToast('⚠️ Kayıt yapısı bozuk; kayıt yüklenmedi.');
             return;
         }
 
+        const firstRead = !session.cloudReady;
         if (cloudGame) {
             // On a silent login pull, preserve the higher best-wave progress. When best wave
             // ties, prefer the newer save timestamp so a fresh device can recover same-wave
             // upgrades/currency/inventory instead of silently keeping its default local state.
-            if (shouldApplyCloudSave(cloudGame, game, silent)) {
+            if ((!session.localLoaded && firstRead) || shouldApplyCloudSave(cloudGame, game, silent)) {
+                // A game may have autosaved while the initial account read was
+                // pending. Keep an untouched recovery copy before swapping it.
+                if (firstRead && !session.localLoaded) {
+                    try {
+                        const key = getEndlessStorageKey();
+                        const unfinished = localStorage.getItem(key);
+                        if (unfinished && !localStorage.getItem(key + '_before_first_cloud_restore')) {
+                            localStorage.setItem(key + '_before_first_cloud_restore', unfinished);
+                        }
+                    } catch (error) {
+                        console.warn('[Local Save] Cloud restore recovery copy failed:', error?.name);
+                        if (!silent) showToast('⚠️ Mevcut kayıt yedeklenemedi; bulut geri yüklemesi durduruldu.');
+                        return;
+                    }
+                }
                 applyParsedGameData(cloudGame);
-                tower.maxHp = getTowerMaxHp();
-                tower.hp = tower.maxHp;
-                tower.maxShield = getTowerMaxShield();
-                tower.shield = tower.maxShield;
-                saveGame(true);
-                buildUpgradesUI();
-                buildInventoryUI();
-                updateHUD();
+                refreshEndlessSaveView();
+                session.localLoaded = true;
+                // Cache the applied save under this UID; don't modify its timestamp
+                // or create a cloud echo write just because it was read.
+                try { persistEndlessSave(getEndlessStorageKey()); } catch (_) {}
                 showToast(`☁️ Bulut kaydı yüklendi! (Dalga ${game.wave})`);
             }
         } else if (!silent) {
             showToast('ℹ️ Bulutta henüz kayıtlı veri bulunamadı.');
         }
+        session.cloudReady = true;
     } catch (err) {
-        if (!silent) showToast('❌ Buluttan veri çekilemedi.');
+        if (!silent && stillCurrent()) showToast('❌ Buluttan veri çekilemedi.');
     }
 }
 
@@ -2922,11 +3063,13 @@ function openDailyMissionsModal() {
     if (action) action.textContent = dailyMissionsOpenedFromMainMenu ? 'ANA MENÜYE DÖN' : 'SAVAŞ ALANINA DÖN';
     modal.classList.remove('hidden');
     modal.classList.add('flex');
-    // Focus the dialog itself: touch browsers can decline focus on a button.
-    modal.focus({ preventScroll: true });
+    // Give Safari an explicit keyboard focus target; a generic dialog can refuse focus on touch.
+    const close = document.getElementById('daily-missions-close-icon');
+    close?.focus({ preventScroll: true });
     requestAnimationFrame(() => {
         if (!modal.classList.contains('hidden') && !modal.contains(document.activeElement)) {
-            modal.focus({ preventScroll: true });
+            close?.focus();
+            if (!modal.contains(document.activeElement)) modal.focus();
         }
     });
 }
@@ -3271,6 +3414,8 @@ async function renderFriends() {
 
 async function pushScoreToLeaderboard() {
     if (typeof game === 'undefined') return;
+    if (currentUser && !isEndlessSessionCurrent(endlessSaveSession, currentUser)) return;
+    if (currentUser?.isCloud && !endlessSaveSession.cloudReady) return;
     if (typeof window._isSessionClean === 'function' && !window._isSessionClean()) return;
 
     const cleanUsername = (currentUser ? currentUser.username : 'Misafir Komutan').slice(0, 20);

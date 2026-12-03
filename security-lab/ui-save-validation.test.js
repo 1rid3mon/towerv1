@@ -9,7 +9,7 @@ const uiSource = fs.readFileSync(path.join(__dirname, '..', 'ui.js'), 'utf8');
 test('local save loading fails closed if the verifier is missing or rejects the save', () => {
   assert.match(
     uiSource,
-    /if \(typeof window\._verifySaveSignature !== 'function' \|\| !window\._verifySaveSignature\(parsed\)\)/
+    /if \(\(saveKey !== SAVE_KEY && !parsed\._sig\) \|\| typeof window\._verifySaveSignature !== 'function' \|\| !window\._verifySaveSignature\(parsed\)\)/
   );
 });
 

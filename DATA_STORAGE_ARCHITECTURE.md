@@ -27,8 +27,8 @@ Bu tablo, istemci kodu ve depodaki aday kuralların tasarlanan veri modelidir. G
 
 1. Oyuncu Firebase Auth ile giriş yapar; UID ana veri sahipliği kimliğidir.
 2. Endless kayıtları `users/{uid}` belgesine, Story ilerlemesi ayrı `storyProgress/{uid}` belgesine yazılır. Bir mod diğerinin kaydını güncellemez.
-3. Cihaz içi kayıtlar açılışta kullanılabilir, ancak bulut oturumu yüklenirken başka UID'ye ait yerel kayıt içeri aktarılmaz.
-4. Bulut yazımı başarısız olursa yerel kayıt korunur ve hata sessizce “buluta kaydedildi” gibi gösterilmez.
+3. Cihaz içi Sonsuz Mod kayıtları Firebase ve eski yerel hesaplar için ayrı UID anahtarlarında tutulur; önceden tek anahtara yazılan, sahipliği bilinmeyen kayıtlar misafir modunda açılmaya devam eder. Bu kayıtlar başka bir hesabın bulutuna kendiliğinden yazılmaz. Aynı tarayıcı profiline yerel erişimi olan kişilerden veriyi gizleyen bir şifreleme mekanizması değildir.
+4. Bulut yazımı, o hesabın sunucudaki kaydı ilk kez doğrulanmadan başlamaz. Hesap değişince eski zamanlayıcı ve gecikmeli bulut yanıtının yeni hesapta çalışması durur. Bulut hatasında yerel kayıt korunur.
 5. Hesap silme akışı ve saklama/silme kapsamı, mağaza yayınından önce Auth + ilgili kullanıcı belgeleri için uçtan uca doğrulanmalıdır.
 
 ## Önemli güvenlik sınırları

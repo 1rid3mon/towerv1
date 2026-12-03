@@ -38,7 +38,9 @@ async function main() {
     }
     assert.equal(matches, true, 'Production assets must match the tested commit');
   }
-  const browser = await ({chromium,webkit})[browserName].launch({ headless: true });
+  const browser = await ({chromium,webkit})[browserName].launch({
+    headless: true, executablePath: browserName === 'chromium' ? process.env.CHROMIUM_PATH : undefined
+  });
   try {
     for (const size of [
       { name: 'phone', width: 390, height: 844, touch: true, fullCombat: true },
@@ -50,6 +52,11 @@ async function main() {
       // Load the actual CDN scripts/styles but prevent any production Auth/Firestore API traffic.
       await context.route(/(?:googleapis\.com\/(?:v1|google\.)|firestore\.googleapis\.com|identitytoolkit\.googleapis\.com|securetoken\.googleapis\.com)/,
         route => route.abort());
+      if (!live && process.env.DECK_TAILWIND_PATH) {
+        await context.route('https://cdn.tailwindcss.com/', route => route.fulfill({
+          contentType:'text/javascript',path:process.env.DECK_TAILWIND_PATH
+        }));
+      }
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
@@ -78,18 +85,10 @@ async function main() {
           await frame.waitForFunction(() => window.TowerEnemySpritesV17?.getState().registered === 26);
           const art = await frame.evaluate(async () => {
             const sprites = window.TowerEnemySpritesV17;
-            const sources = [
-              ...['scout','circuit','drone','shield','raider','amber','redrunner','tank_boss'].map(id => 'assets/enemies/v17/'+id+'/body.webp'),
-              'assets/enemies/v17/atlas/late-eras.webp',
-              'assets/enemies/v17/atlas/bosses.webp'
-            ];
-            await Promise.all(sources.map(async src => {
-              const img = new Image(); img.src = src;
-              if (img.decode) await img.decode();
-              else await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});
-              if (!img.naturalWidth || !img.naturalHeight) throw new Error('V17 raster failed: '+src);
-            }));
             const ids = [...sprites.VARIANTS, ...sprites.BOSSES];
+            // The default registry replaces the legacy atlas with lazy Gemini artwork.
+            // Preload the live registry, then allow decode at display size before capture.
+            sprites.preload(ids);
             const sheet = document.createElement('canvas');
             sheet.width = 6*120; sheet.height = 5*124;
             const out = sheet.getContext('2d');
@@ -99,12 +98,17 @@ async function main() {
               const id=ids[index],boss=sprites.BOSSES.includes(id);
               const cell=document.createElement('canvas');cell.width=110;cell.height=92;
               const ctx=cell.getContext('2d');
-              ctx.save();ctx.translate(55,45);
               const enemy={type:boss?'boss':'green',subType:boss?id:'normal',variantId:id,
                 radius:boss?31:17,x:0,y:0,hp:100,maxHp:100,hitFlash:0,
                 v12Combat:boss?{phase:2}:undefined};
-              const ok=sprites.render(ctx,enemy,0,100,performance.now());
-              ctx.restore();
+              let ok = false;
+              const deadline = performance.now() + 2500;
+              do {
+                ctx.save();ctx.translate(55,45);
+                ok = sprites.render(ctx,enemy,0,100,performance.now());
+                ctx.restore();
+                if (!ok) await new Promise(resolve => requestAnimationFrame(resolve));
+              } while (!ok && performance.now() < deadline);
               const data=ctx.getImageData(0,0,110,92).data;
               let visible=0;
               for(let j=3;j<data.length;j+=4)if(data[j]>20)visible++;

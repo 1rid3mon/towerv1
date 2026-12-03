@@ -69,6 +69,6 @@ test('cloud push signs V2 state and writes only under the authenticated current 
   const push = uiSource.slice(start, end);
   assert.match(push, /game\._sigVersion = 2/);
   assert.match(push, /game\._sig = window\._generateSaveSignature\(game\)/);
-  assert.match(push, /fbDb\.collection\('users'\)\.doc\(currentUser\.uid\)\.set\(/);
+  assert.match(push, /fbDb\.collection\('users'\)\.doc\(owner\.uid\)\.set\(/);
   assert.match(push, /saveData: JSON\.stringify\(game\)/);
 });
