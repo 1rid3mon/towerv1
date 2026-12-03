@@ -470,3 +470,8 @@ html[data-meta-reduced=true] .signal-wave-track > i {transition:none}
 @media(orientation:portrait){#battle-upgrade-receipt {top:auto;bottom:max(104px,calc(env(safe-area-inset-bottom) + 96px))}}
 @media(prefers-reduced-motion:reduce){#battle-upgrade-receipt{animation:none}}
 #battle-upgrade-receipt[data-reduced=true]{animation:none}
+
+#signal-wave-meter[data-duel=true] {display:block}
+#signal-wave-meter[data-duel=true] .signal-wave-track {display:none}
+#signal-wave-meter[data-duel=true] small {color:#ffd39d}
+#btn-hold-wave:disabled {opacity:.48;cursor:default}

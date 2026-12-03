@@ -163,10 +163,11 @@ function renderBattleMoment(kind, data) {
     rewards.replaceChildren();
     if (kind === 'boss') {
         const bossName = String(data.name || 'BİLİNMEYEN HEDEF');
-        kicker.textContent = 'TEHDİT ALGILANDI  /  ÖNCELİKLİ HEDEF';
+        const duel = typeof isEndlessBossDuel === 'function' && isEndlessBossDuel();
+        kicker.textContent = duel ? 'BOSS DÜELLOSU · TEK HEDEF' : 'TEHDİT ALGILANDI  /  ÖNCELİKLİ HEDEF';
         title.textContent = bossName;
         // Each existing boss archetype gets a distinct tactical briefing; this is presentation only.
-        if (bossName.includes('Titan')) subtitle.textContent = 'Ağır zırh tespit edildi. Yakın menzilli darbelerine dikkat et.';
+        if (bossName.includes('Titan')) subtitle.textContent = duel ? 'Titan kaya fırlatmadan önce kuleyi işaretler. Kalkanını hazır tut.' : 'Ağır zırh tespit edildi. Yakın menzilli darbelerine dikkat et.';
         else if (bossName.includes('Topçusu')) subtitle.textContent = 'Uzun menzilli topçu. Ateş baskısını kır ve kuleyi koru.';
         else if (bossName.includes('Vektörü')) subtitle.textContent = 'Yüksek hız ve ani atak. Saldırı penceresini iyi yakala.';
         else if (bossName.includes('Kryos')) subtitle.textContent = 'Kriyo saldırıları algılandı. Donma etkisi ateş ritmini kesebilir.';
@@ -1483,8 +1484,9 @@ function syncEndlessBossReadout(card, boss, preparing, wave, returning = false) 
         ? Math.min(1, Math.max(0, boss.hp / boss.maxHp)) : 0;
     const percent = Math.ceil(ratio * 100);
     const phase = Math.max(1, Number(boss?.v12Combat?.phase) || 1);
+    const rockWarning = boss?.duelRockWindup > 0;
     const decreasedMotion = Boolean(window.Fx?.settings?.().reduced);
-    const stamp = JSON.stringify([mode,boss ? title : null,boss ? percent : null,boss ? phase : null,preparing || returning ? wave : null,decreasedMotion]);
+    const stamp = JSON.stringify([mode,boss ? title : null,boss ? percent : null,boss ? phase : null,preparing || returning ? wave : null,decreasedMotion,rockWarning]);
     if (card.dataset.stamp === stamp) return;
     card.dataset.stamp = stamp;
     card.dataset.mode = mode;
@@ -1498,10 +1500,10 @@ function syncEndlessBossReadout(card, boss, preparing, wave, returning = false) 
     const detail = card.querySelector('.boss-live-detail');
     card.querySelector('strong').textContent = boss ? title : preparing ? 'Rövanş hazırlığı' : 'Boss’a dönüş';
     card.querySelector('.boss-live-heading span').textContent = boss ? '%' + percent : 'Dalga ' + wave;
-    detail.textContent = boss ? (phase > 1 ? 'Faz ' + phase : '') : preparing
+    detail.textContent = boss ? (rockWarning ? 'Kaya atışı hazırlanıyor' : phase > 1 ? 'Faz ' + phase : '') : preparing
         ? 'Yükseltmeler duruyor · Boss dalgası ' + (wave + 1)
         : 'Bu dalgayı bitir · Sırada boss';
-    detail.hidden = boss ? phase <= 1 : false;
+    detail.hidden = boss ? phase <= 1 && !rockWarning : false;
     const track = card.querySelector('.boss-live-track');
     track.hidden = !boss;
     if (boss) {
@@ -1594,11 +1596,21 @@ function updateHUD() {
         const brief = document.getElementById('ui-sector-detail');
         if (brief) brief.hidden = true;
     }
+    const duel = typeof isEndlessBossDuel === 'function' && isEndlessBossDuel();
     const bossWarn = document.getElementById('ui-boss-warning');
-    if (bossWarn) bossWarn.classList.toggle('hidden', game.wave % 5 !== 0);
-    setElText('ui-wave-progress-text', `${game.waveKills} / ${game.waveTargetKills}`);
+    if (bossWarn) bossWarn.classList.toggle('hidden', !duel && (!GameModeRuntime.isStoryActive() || game.wave % 5 !== 0));
+    const hold = document.getElementById('btn-hold-wave');
+    if (hold) {
+        hold.disabled = duel;
+        if (duel) hold.title = 'Hazırlık için bir önceki dalgaya dön.';
+        else if (hold.title) hold.removeAttribute('title');
+    }
+    setElText('ui-wave-progress-text', duel ? 'Tek hedef' : `${game.waveKills} / ${game.waveTargetKills}`);
     const wBar = document.getElementById('ui-wave-bar');
-    if (wBar) wBar.style.width = `${Math.min(100, (game.waveKills / Math.max(1, game.waveTargetKills)) * 100)}%`;
+    if (wBar) {
+        wBar.parentElement.hidden = duel;
+        if (!duel) wBar.style.width = `${Math.min(100, (game.waveKills / Math.max(1, game.waveTargetKills)) * 100)}%`;
+    }
     setElText('ui-active-enemies', typeof enemies !== 'undefined' ? enemies.length : 0);
 
     setElText('ui-Quick-dmg', dmgVal);

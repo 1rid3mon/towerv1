@@ -248,15 +248,17 @@ function refresh(force=false){
  const descriptor=EndlessSectors.describe(wave), boss=typeof enemies==='undefined' ? null : enemies.find(e=>e.type==='boss'&&e.hp>0), bossActive=Boolean(boss);
  const sectorLabel=document.getElementById('signal-sector-label');sectorLabel.textContent=sector+' · '+step+'/10';sectorLabel.title=descriptor.name+' · '+(bossActive?t('bossActive'):descriptor.bossName);
  const waveMeter=document.getElementById('signal-wave-meter');
- const target=Math.max(1,Number(game.waveTargetKills)||1);
- const kills=Math.min(target,Math.max(0,Number(game.waveKills)||0));
+ const duel=isEndlessBossDuel(wave);
+ waveMeter.dataset.duel=String(duel);
+ const target=duel?1:Math.max(1,Number(game.waveTargetKills)||1);
+ const kills=duel?0:Math.min(target,Math.max(0,Number(game.waveKills)||0));
  const percent=Math.floor(kills/target*100);
- const waveLabel=kills+'/'+target;
+ const waveLabel=duel?'Tek hedef':kills+'/'+target;
  if(waveMeter.querySelector('[data-wave-count]').textContent!==waveLabel){
   waveMeter.style.setProperty('--wave-fill',percent+'%');
   waveMeter.setAttribute('aria-valuenow',String(kills));
   waveMeter.setAttribute('aria-valuemax',String(target));
-  waveMeter.setAttribute('aria-valuetext',kills+' / '+target+' düşman');
+  waveMeter.setAttribute('aria-valuetext',duel?'Düello: bossu yen':kills+' / '+target+' düşman');
   waveMeter.querySelector('[data-wave-count]').textContent=waveLabel;
  }
  const dots=document.querySelectorAll('.signal-stage-dots i');dots.forEach((dot,i)=>{dot.dataset.state=i+1<step?'done':i+1===step?'current':'next';dot.dataset.boss=String(i===4||i===9);});

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {describe,bossGoal,firstBossDuel} = require('../endless-sectors.js');
+const {describe,bossGoal,bossDuel} = require('../endless-sectors.js');
 test('legacy waves map to sector boundaries and retain increasing sector numbers', () => {
     assert.deepEqual([1,5,10,11,50,51].map(w => [describe(w).sector,describe(w).stage]), [[1,1],[1,5],[1,10],[2,1],[5,10],[6,1]]);
     assert.equal(describe(10).bossWave,true);
@@ -43,15 +43,13 @@ test('each sector has a distinct edge silhouette within portrait, landscape and 
     }
 });
 
-test('the first boss finishing phase only starts once the wave quota is met', () => {
-    const first = {wave:5,highestWave:5,waveKills:15,waveTargetKills:15,stats:{prestiges:0},holdWave:false};
-    assert.equal(firstBossDuel(first,true),true);
-    assert.equal(firstBossDuel(first,false),false);
-    assert.equal(firstBossDuel({...first,waveKills:14},true),false);
-    assert.equal(firstBossDuel({...first,wave:10},true),false);
-    assert.equal(firstBossDuel({...first,highestWave:6},true),false);
-    assert.equal(firstBossDuel({...first,stats:{prestiges:1}},true),false);
-    assert.equal(firstBossDuel({...first,holdWave:true},true),false);
+test('each live boss checkpoint is a solo duel except a beaten wave-five practice', () => {
+    const game = {wave:5,highestWave:5,stats:{prestiges:0},holdWave:false};
+    for(const wave of [5,10,15,25,205,210])assert.equal(bossDuel(game,wave),true);
+    for(const wave of [1,4,6,209,211,NaN])assert.equal(bossDuel(game,wave),false);
+    assert.equal(bossDuel({...game,highestWave:6}),false);
+    assert.equal(bossDuel({...game,highestWave:6,stats:{prestiges:1}}),true);
+    assert.equal(bossDuel({...game,holdWave:true}),true,'legacy farm flag does not turn a live boss into a mixed wave');
 });
 
 

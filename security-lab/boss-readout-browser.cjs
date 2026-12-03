@@ -60,13 +60,39 @@ async function main() {
                 const reading=await waveReadout.boundingBox();
                 assert.ok(reading.width>0 && reading.x>=0 && reading.x+reading.width<=width && reading.y>=0 && reading.y+reading.height<=height);
                 if(!portrait)assert.equal(await page.locator('#signal-wave-meter').getAttribute('aria-valuetext'),'6 / 15 düşman');
-                await page.evaluate(() => {
-                    game.wave=5;game.highestWave=5;game.waveKills=0;enemies.length=0;
-                    resetSectorBoss();window._syncShadow?.();ensureSectorBoss();killEnemy(enemies.find(e=>e.type==='boss'));
+                const duel=await page.evaluate(() => {
+                    // Carry a normal enemy and enemy shot over from the old wave deliberately.
+                    spawnEnemy(false);
+                    projectiles.push({fromEnemy:true,legacyFixture:true});
+                    game.waveKills=game.waveTargetKills;completeWave();
+                    const initial={wave:game.wave,types:enemies.map(e=>e.type),oldShots:projectiles.some(p=>p.legacyFixture)};
+                    const boss=enemies[0];
+                    initial.inFrame=boss.x>0&&boss.x<canvas.width&&boss.y>0&&boss.y<canvas.height;
+                    boss.x=tower.x+Math.min(82,canvas.width*.25);boss.y=tower.y;
+                    boss.duelRockCooldown=0;
+                    let paintedWarning=0,paintedRock=0;
+                    const oldWarn=drawDuelBoulderWarning,oldRock=drawDuelBoulder;
+                    drawDuelBoulderWarning=function(...args){paintedWarning++;return oldWarn(...args);};
+                    drawDuelBoulder=function(...args){paintedRock++;return oldRock(...args);};
+                    game.settings.showRange=false;
+                    isPaused=false;spawnTimer=0;updateGame(.05);renderGame();
+                    const warning=boss.duelRockWindup>0;
+                    for(let i=0;i<17;i++)updateGame(.05);
+                    renderGame();
+                    drawDuelBoulderWarning=oldWarn;drawDuelBoulder=oldRock;
+                    const rock=projectiles.find(p=>p.duelBoulder);
+                    const open={warning,paintedWarning,paintedRock,rock:!!rock,hostiles:enemies.length,kills:game.waveKills};
+                    // Go through the real damage path. No quota was fulfilled.
+                    dealDamageToEnemy(boss,boss.maxHp*5);
+                    if(!isPaused)togglePause();
                     window.TowerBossCinemaV15?.dismiss();updateHUD();MetaCommand.refresh(true);
+                    return {initial,open,finished:game.wave,hostileShots:projectiles.filter(p=>p.fromEnemy).length};
                 });
-                assert.equal(await page.evaluate(()=>game.wave),5,'killing the boss early does not advance the wave');
-                assert.match(await goal.textContent(),/Sektör bossu · 5 dalga/);
+                assert.deepEqual(duel.initial,{wave:5,types:['boss'],oldShots:false,inFrame:true});
+                assert.deepEqual(duel.open,{warning:true,paintedWarning:1,paintedRock:1,rock:true,hostiles:1,kills:0});
+                assert.equal(duel.finished,6,'only the boss is needed to finish the duel');
+                assert.equal(duel.hostileShots,0,'no boss projectile survives victory');
+                assert.match(await goal.textContent(),/Sektör bossu · 4 dalga/);
                 const card=page.locator(portrait ? '#portrait-boss-card' : '#signal-sector-boss');
                 const retry=page.locator(portrait ? '#portrait-boss-retry' : '#command-boss-retry');
                 const meter=card.getByRole('progressbar',{name:'Boss canı'});
@@ -120,7 +146,7 @@ async function main() {
                 await meter.waitFor();
                 assert.equal(await meter.getAttribute('aria-valuenow'),'100');
                 assert.deepEqual(errors,[]);
-                console.log('PASS',engine,width+'x'+height,'wave target, boss handover, health, upgrades and touch retry');
+                console.log('PASS',engine,width+'x'+height,'solo boss matchup, boulder telegraph, no kill quota, health and retry');
             } finally { await c.close(); }
         }
     } finally {

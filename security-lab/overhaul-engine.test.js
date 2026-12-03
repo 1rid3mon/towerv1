@@ -55,7 +55,7 @@ test('sector transition goes directly to the next wave and reports the granted r
  const {run,sandbox}=setup();
  vm.runInContext(fs.readFileSync(path.join(__dirname,'../endless-sectors.js'),'utf8'),sandbox);
  run(`GameModeRuntime.leaveStory();game.wave=10;game.waveKills=game.waveTargetKills;
-   window.EndlessOperations={record(wave){return wave===10?{parts:8}:undefined}};
+   window.EndlessOperations={bonus(){return 0},record(wave){return wave===10?{parts:8}:undefined}};
    globalThis.sectorMoments=[];globalThis.showBattleMoment=(kind,data)=>sectorMoments.push({kind,data});
    completeWave();
    killEnemy(enemies.find(enemy=>enemy.type==='boss'));`);
@@ -67,16 +67,19 @@ test('sector transition goes directly to the next wave and reports the granted r
  assert.equal(run("sectorMoments.filter(moment=>moment.data.sector).length"),1);
  assert.equal(run('game.wave'),12);
 });
-test('a farm clear on a finale wave does not announce a sector transition', () => {
+test('a legacy farm toggle on a live boss wave still clears exactly once', () => {
  const {run,sandbox}=setup();
  vm.runInContext(fs.readFileSync(path.join(__dirname,'../endless-sectors.js'),'utf8'),sandbox);
  run(`GameModeRuntime.leaveStory();game.wave=10;game.holdWave=true;
    globalThis.sectorMoments=[];globalThis.showBattleMoment=(kind,data)=>sectorMoments.push({kind,data});
-   completeWave();killEnemy(enemies.find(enemy=>enemy.type==='boss'));`);
+   completeWave();`);
+ assert.equal(run('game.holdWave'),false);
  assert.equal(run('game.wave'),10);
- assert.equal(run("sectorMoments.some(moment=>moment.data.sector)"),false);
+ assert.equal(run('game.waveKills'),0);
+ run('killEnemy(enemies.find(enemy=>enemy.type==="boss"));');
+ assert.equal(run('game.wave'),11);
+ assert.equal(run("sectorMoments.filter(moment=>moment.data.sector).length"),1);
 });
-
 test('a loaded sector finale spawns its boss once and cannot advance until the boss dies', () => {
  const {run,sandbox}=setup();
  vm.runInContext(fs.readFileSync(path.join(__dirname,'../endless-sectors.js'),'utf8'),sandbox);
@@ -153,4 +156,22 @@ test('early boss preparation keeps progress and waits until the player chooses t
  run('retrySectorBoss();game.waveKills=game.waveTargetKills;completeWave()');
  assert.equal(run('game.wave'),5);
  assert.equal(run('enemies.find(e=>e.type==="boss").subType'),boss);
+});
+
+
+test('a lone Titan ends its wave immediately and clears old mobs and hostile shots', () => {
+ const {run,sandbox}=setup();
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../endless-sectors.js'),'utf8'),sandbox);
+ run("GameModeRuntime.leaveStory();game.wave=4;game.highestWave=4;spawnEnemy(false);projectiles.push({fromEnemy:true});completeWave()");
+ assert.equal(run('game.wave'),5);
+ assert.equal(run('enemies.length'),1);
+ assert.equal(run('enemies[0].subType'),'tank_boss');
+ assert.equal(run('projectiles.length'),0);
+ assert.equal(run('game.waveKills'),0);
+ run('completeWave()');
+ assert.equal(run('game.wave'),5);
+ run('projectiles.push({fromEnemy:true,duelBoulder:true});killEnemy(enemies[0])');
+ assert.equal(run('game.wave'),6);
+ assert.equal(run('projectiles.length'),0);
+ assert.equal(run('game.stats.totalKills'),1);
 });

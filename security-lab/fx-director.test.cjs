@@ -89,6 +89,7 @@ test('100 actual engine kills credit identical economy with enabled, disabled an
     const fs = require('node:fs'), vm = require('node:vm');
     const source = fs.readFileSync(require.resolve('../engine.js'), 'utf8');
     const body = source.slice(source.indexOf('function killEnemy(enemy)'), source.indexOf('function damageTower('));
+    const isolatedEconomy = 'function isEndlessBossDuel(){return false;}\n' + body;
     function economy(fx) {
         let seed = 100, calls = 0;
         const math = Object.create(Math);
@@ -96,7 +97,7 @@ test('100 actual engine kills credit identical economy with enabled, disabled an
         const game = { gold: 0, crystals: 0, wave: 1, stats: {bossKills: 0,totalKills: 0},waveKills: 0,waveTargetKills: 999 };
         const no = () => {};
         const c = {window:{Fx:fx},game,enemies:[],Math:math,rings:[],isDrawerOpen:false,formatNumber:String,addFloatingText:no,showToast:no,createParticles:no,getCrystalDropChance:()=>30,getCrystalDropMult:()=>1,creditGameplayCrystals:n=>game.crystals+=n};
-        vm.createContext(c); vm.runInContext(body,c);
+        vm.createContext(c); vm.runInContext(isolatedEconomy,c);
         for(let i=0;i<100;i++){const enemy={x:200,y:200,gold:5,radius:10,type:i%10===0?'boss':'normal'};c.enemies.push(enemy);c.killEnemy(enemy);}
         return {gold:game.gold,crystals:game.crystals,calls};
     }

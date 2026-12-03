@@ -1179,6 +1179,31 @@ function drawCreaturePersonalityPass(c, e, kind, r, faceAngle, nowTime, isHit) {
     c.restore();
 }
 // Local, short-lived feedback on both painted sprites and fallback bodies.
+function drawDuelBoulder(ctx, shot, now, reduced) {
+    ctx.save();
+    ctx.translate(shot.x,shot.y);
+    if (!reduced) ctx.rotate(now*.008);
+    ctx.beginPath();
+    ctx.moveTo(-10,-2); ctx.lineTo(-5,-10); ctx.lineTo(4,-9); ctx.lineTo(10,-3);
+    ctx.lineTo(8,7); ctx.lineTo(0,10); ctx.lineTo(-8,6); ctx.closePath();
+    ctx.fillStyle='#8c604a'; ctx.fill();
+    ctx.strokeStyle='#ffe2b4'; ctx.lineWidth=1.6; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-5,-10); ctx.lineTo(-2,-2); ctx.lineTo(8,7);
+    ctx.moveTo(-2,-2); ctx.lineTo(-8,6); ctx.strokeStyle='#c89368'; ctx.stroke();
+    ctx.restore();
+}
+
+function drawDuelBoulderWarning(ctx, boss, tx, ty) {
+    ctx.save();
+    ctx.strokeStyle='#ffd29b'; ctx.lineWidth=2; ctx.globalAlpha=.88;
+    ctx.setLineDash([6,5]);
+    ctx.beginPath();
+    ctx.moveTo(boss.x,boss.y); ctx.lineTo(tx,ty); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(tx,ty,24,0,Math.PI*2); ctx.stroke();
+    ctx.restore();
+}
+
 function drawBattleImpact(ctx, enemy, tx, ty, intensity) {
     const life = Math.min(1, Math.max(0, enemy.hitFlash || 0));
     const boss = enemy.type === 'boss';
@@ -2477,7 +2502,9 @@ function renderGame() {
         ctx.fillStyle = 'rgba(199, 210, 254, 0.025)'; ctx.fill();
     }
 
+    const duelReduced = Boolean(window.Fx?.settings?.().reduced);
     for (const p of projectiles) {
+        if (p.duelBoulder) { drawDuelBoulder(ctx,p,nowThemeTime,duelReduced); continue; }
         // Stage 1.6: draw precisely one projectile body. Missing/unready art
         // retains the complete frost, history and old pellet renderer below.
         if (window.TowerCombatArtV17 && window.TowerCombatArtV17.drawProjectile(ctx, p)) continue;
@@ -2735,6 +2762,7 @@ function renderGame() {
     let impactBudget = impactFx?.reduced ? 0 : impactIntensity === 'low' ? 4 : impactIntensity === 'high' ? 14 : 9;
     let bossImpactReserved = impactBudget > 0;
     for (const e of enemies) {
+        if (e.duelRockWindup > 0) drawDuelBoulderWarning(ctx,e,tx,ty);
         ctx.save();
         ctx.translate(e.x, e.y);
 

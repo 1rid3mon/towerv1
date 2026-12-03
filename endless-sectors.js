@@ -34,14 +34,11 @@
             ? { hp: 1.65 + 1.65 * ramp, damage: 1.15 + 0.4 * ramp }
             : { hp: 1.3 + 0.7 * ramp, damage: 1.05 + 0.2 * ramp };
     }
-    // The first boss gets a clear finishing phase. This does not change its
-    // health, rewards or the required kill count, and never applies after the
-    // first visit or while the player has chosen to farm.
-    function firstBossDuel(game, bossAlive) {
-        return Boolean(bossAlive && game?.wave === 5 && game.highestWave <= 5 &&
-            !game.stats?.prestiges && !game.holdWave &&
-            game.waveTargetKills > 0 && game.waveKills >= game.waveTargetKills);
+    function bossDuel(game, value = game?.wave) {
+        if (!game || !Number.isFinite(value) || value < 5 || value % 5 !== 0) return false;
+        // First-sector wave five can be a practice wave after winning its boss.
+        return !(value === 5 && game.highestWave > 5 && game.highestWave <= 10 && !game.stats?.prestiges);
     }
-    root.EndlessSectors = Object.freeze({ describe, bossGoal, bossPressure, firstBossDuel });
+    root.EndlessSectors = Object.freeze({ describe, bossGoal, bossPressure, bossDuel });
     if (typeof module !== 'undefined') module.exports = root.EndlessSectors;
 })(typeof window !== 'undefined' ? window : globalThis);
