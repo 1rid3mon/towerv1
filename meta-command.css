@@ -507,3 +507,5 @@ body.meta-command-active > #meta-command-rail > button{
  body.meta-command-active #meta-command-rail{width:68px}
 }
 #meta-command-rail > button > span:last-child{overflow-wrap:anywhere}
+#meta-command-bar [data-pass-gold=true]{position:relative;border-color:#dfbc78}
+#meta-command-bar [data-pass-gold=true]::after{content:'2×';position:absolute;right:0;top:-6px;padding:0 3px;border-radius:3px;background:#e7bc73;color:#221b11;font:700 10px/1.25 Inter,sans-serif}

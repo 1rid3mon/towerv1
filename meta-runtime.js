@@ -20,6 +20,12 @@ function creditCost(level) {
  return BigInt(baseCost)*BigInt(growthNumerator)**BigInt(level)/BigInt(growthDenominator)**BigInt(level);
 }
 function applyFxPreferences(){const saved=state().fx,current=window.Fx?.settings();if(current&&['intensity','reducedMotion','vibration'].some(k=>saved[k]!==current[k]))window.Fx.configure(saved);}
+function inEndlessBattle(){
+ return allowed()&&document.body.dataset.gameMode==='endless'&&document.getElementById('mode-main-menu')?.classList.contains('menu-hidden');
+}
+function passGold(){
+ return inEndlessBattle()?M.passGoldMultiplier(state()):1;
+}
 function action(name,args={}){
  const s=state(),now=Date.now(),type=args.type==='skills'?'skill':args.type;
  switch(name){
@@ -35,8 +41,11 @@ function action(name,args={}){
   const period=M.seasonPeriod(now);
   if((args.period!==undefined&&args.period!==period)||s.season.period!==period)return {ok:false,message:'Sezon değişti. Yeni sezonu kontrol et.'};
   const style=s.passSkins?.length||0;
-  return change(name,'season-v3:'+period+':'+Math.floor(s.season.xp/C.season.xpPerTier)+':'+s.season.premiumUnlocked+':'+style,d=>M.claimSeason(d,now));
+  return change(name,'season-v4:'+period+':'+Math.floor(s.season.xp/C.season.xpPerTier)+':'+s.season.premiumUnlocked+':'+style,d=>M.claimSeason(d,now));
  }
+ case 'seasonCrate':return change(name,null,d=>M.openPassCrate(d));
+ case 'seasonGold':if(!inEndlessBattle())return {ok:false,message:'Takviyeyi başlatmak için Sonsuz Mod’a gir.'};
+  return change(name,null,d=>M.activatePassGold(d,now));
  case 'returnClaim':return change(name,'return:'+s.returnEvent.startedAt+':'+args.day+':'+args.task,d=>M.claimReturn(d,now,args.day,args.task));
  case 'noticeSeen':return change(name,null,d=>{if(typeof args.id!=='string'||args.id.length>80||['__proto__','constructor','prototype'].includes(args.id))return {ok:false};d.seenNotices[args.id]=true;const keys=Object.keys(d.seenNotices);if(keys.length>128)delete d.seenNotices[keys[0]];return {ok:true};});
  case 'noticeDismiss':return change(name,'notice:'+M.localDay(now),d=>{d.notice.dismissedDay=M.localDay(now);return {ok:true};});
@@ -153,6 +162,6 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden)seen();else {change('resume',null,d=>{M.rollSeason(d,Date.now());M.touchReturn(d);M.accrueOffline(d,Date.now(),legacy().cleared);return {ok:true};});action('daily');window.MetaUI?.refresh();}
 });
 window.addEventListener('pagehide',seen);
-window.MetaRuntime=Object.freeze({getState:()=>JSON.parse(JSON.stringify(state())),getLegacy:()=>JSON.parse(JSON.stringify(legacy())),prepare,action,ownedPassSkins:()=>[...(state().passSkins||[])],ownsPassCosmetic:id=>state().passSkins?.includes(id)===true,creditCost,route,eventBriefing:()=>window.EndlessOperations.eventBriefing(),startEvent,wave,bonus,compareWeapon,useSkill,tick,absorb,cooldown:slot=>cooldowns[state().archive.skillSlots[slot]]||0,pending:()=>[]});
+window.MetaRuntime=Object.freeze({getState:()=>JSON.parse(JSON.stringify(state())),getLegacy:()=>JSON.parse(JSON.stringify(legacy())),passGold, inEndlessBattle,prepare,action,ownedPassSkins:()=>[...(state().passSkins||[])],ownsPassCosmetic:id=>state().passSkins?.includes(id)===true,creditCost,route,eventBriefing:()=>window.EndlessOperations.eventBriefing(),startEvent,wave,bonus,compareWeapon,useSkill,tick,absorb,cooldown:slot=>cooldowns[state().archive.skillSlots[slot]]||0,pending:()=>[]});
 window.addEventListener('load',prepare);
 })();

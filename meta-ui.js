@@ -40,8 +40,8 @@ function card(parent,name,description){const e=el('article',null,'meta-card');e.
 function progress(parent,value,max,label){const p=el('progress');p.max=max||1;p.value=value||0;p.setAttribute('aria-label',label);parent.append(p);}
 function remaining(end){const minutes=Math.max(0,Math.ceil((end-Date.now())/60000));return Math.floor(minutes/1440)+t('days')+' '+Math.floor(minutes%1440/60)+t('hours')+' '+minutes%60+t('minutes');}
 function action(name,args={}){if(!R()?.action){notify(t('unavailable'));return {ok:false};}try{
- const priorOwned=name==='summon'?Object.entries(state().archive?.[args.type==='equipment'?'equipment':'skills']||{}).filter(([,record])=>record.level>0).map(([id])=>id):null;
- const result=R().action(name,args);if(result?.then){notify(t('failed'));return {ok:false};}refresh();if(result?.message)notify(result.message);else if(!result?.ok)notify(t('failed'));if(result?.ok&&name==='fuse'){body.classList.add('meta-fusion-success');setTimeout(()=>body.classList.remove('meta-fusion-success'),300);}if(result?.ok&&['seasonClaim','offline','returnClaim'].includes(name)){flyRewards(lastActionRect);wallet.classList.add('meta-wallet-reward');setTimeout(()=>wallet.classList.remove('meta-wallet-reward'),600);}if(result?.ok&&name==='summon')showResults(result.results||result.items||[],args.type,priorOwned,result.cost);return result;}catch(error){console.error('Meta action',error);notify(t('failed'));return {ok:false};}}
+ const priorOwned=(name==='summon'||name==='seasonCrate')?Object.entries(state().archive?.[name==='seasonCrate'||args.type==='equipment'?'equipment':'skills']||{}).filter(([,record])=>record.level>0).map(([id])=>id):null;
+ const result=R().action(name,args);if(result?.then){notify(t('failed'));return {ok:false};}refresh();if(result?.message)notify(result.message);else if(!result?.ok)notify(t('failed'));if(result?.ok&&name==='fuse'){body.classList.add('meta-fusion-success');setTimeout(()=>body.classList.remove('meta-fusion-success'),300);}if(result?.ok&&['seasonClaim','offline','returnClaim'].includes(name)){flyRewards(lastActionRect);wallet.classList.add('meta-wallet-reward');setTimeout(()=>wallet.classList.remove('meta-wallet-reward'),600);}if(result?.ok&&(name==='summon'||name==='seasonCrate'))showResults(result.results||result.items||[],name==='seasonCrate'?'equipment':args.type,priorOwned,result.cost);return result;}catch(error){console.error('Meta action',error);notify(t('failed'));return {ok:false};}}
 function push(layer){history.pushState({...history.state,metaUI:layer,metaSerial:++historySerial},'');}
 function unwind(layer){if(history.state?.metaUI===layer){suppressPop++;history.back();}}
 function mount(){if(dialog||!document.body)return;dialog=el('dialog');dialog.id='meta-center';dialog.setAttribute('aria-labelledby','meta-title');const header=el('header',null,'meta-header');title=el('h2',t('title'));title.id='meta-title';wallet=el('div',null,'meta-wallet');const closeBtn=button('×',close,'meta-close');closeBtn.setAttribute('aria-label',t('close'));header.append(title,wallet,closeBtn);nav=el('nav',null,'meta-nav');nav.setAttribute('aria-label',t('menu'));body=el('div',null,'meta-body');footer=el('footer',null,'meta-footer');const layout=el('div',null,'meta-layout'),main=el('div',null,'meta-main');main.append(body,footer);layout.append(nav,main);dialog.append(header,layout);overlay=el('dialog');overlay.id='meta-overlay';overlay.setAttribute('aria-labelledby','meta-overlay-title');const toast=el('div');toast.id='meta-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');document.body.append(dialog,overlay,toast);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});overlay.addEventListener('cancel',e=>{e.preventDefault();closeOverlay();});dialog.addEventListener('close',()=>{document.body.style.overflow=oldOverflow;document.dispatchEvent(new Event('meta-dialog-closed'));});window.addEventListener('popstate',()=>{if(suppressPop){suppressPop--;return;}if(overlay.open)overlay.close();else if(dialog.open)dialog.close();});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});}
@@ -149,13 +149,13 @@ function showResults(results,kind,priorOwned,cost){
   const next=event.currentTarget.nextElementSibling;event.currentTarget.hidden=true;next?.focus();
  }));
  if(found)actions.push(button(copy[4],()=>{
-  closeOverlay();type=group;selected=found.item.id;
+  closeOverlay();view='archive';type=group;selected=found.item.id;
   refresh();body.querySelector('.meta-archive-intro h3')?.focus({preventScroll:true});
  },'meta-primary'));
  if(preview?.delta>1e-10){
   actions.push(button(loadoutWords(locale)[4]+' · '+preview.name,()=>{
    const result=action('equip',{type:'equipment',id:preview.id});
-   if(result?.ok){closeOverlay();type='equipment';selected=preview.id;refresh();}
+   if(result?.ok){closeOverlay();view='archive';type='equipment';selected=preview.id;refresh();}
   },'meta-primary meta-apply-loot'));
  }
  actions.push(button(t('done'),closeOverlay,found?'':'meta-primary'));
@@ -559,6 +559,23 @@ const passSetWords={
  es:{name:['Línea de ceniza','Estación helada','Horizonte perdido'],kind:{theme:'Tema',tower:'Torre',companion:'Compañero'},equip:'Equipar conjunto',equipped:'Conjunto equipado',count:'aspectos'},
  de:{name:['Aschelinie','Froststation','Verlorener Horizont'],kind:{theme:'Design',tower:'Turm',companion:'Begleiter'},equip:'Set anlegen',equipped:'Set angelegt',count:'Designs'}
 };
+const passRewardWords={
+ tr:{crystals:'Kristal',crate:'Ekipman sandığı',boost:'2× Altın · 5 dk',partsHint:'Parça, Sektör Ekipmanını geliştirmek için harcanır.',gear:'Sektör ekipmanı',open:'Sandık aç',start:'2× altın başlat',back:'Savaşa gir ve',active:'2× altın etkin',effect:'Düşman ve dalga ödülü altınını ikiye katlar. Süre başlatınca işler.'},
+ en:{crystals:'Crystals',crate:'Equipment crate',boost:'2× Gold · 5 min',partsHint:'Use parts to upgrade Sector Equipment.',gear:'Sector equipment',open:'Open crate',start:'Activate 2× gold',back:'Enter battle and',active:'2× gold active',effect:'Doubles gold from enemies and wave rewards. Time starts on activation.'},
+ de:{crystals:'Kristalle',crate:'Ausrüstungskiste',boost:'2× Gold · 5 Min.',partsHint:'Verwende Teile zum Aufwerten von Sektorausrüstung.',gear:'Sektorausrüstung',open:'Kiste öffnen',start:'2× Gold aktivieren',back:'Kampf starten und',active:'2× Gold aktiv',effect:'Verdoppelt Gold von Gegnern und Wellenbelohnungen. Die Zeit beginnt bei Aktivierung.'},
+ es:{crystals:'Cristales',crate:'Cofre de equipo',boost:'2× Oro · 5 min',partsHint:'Usa piezas para mejorar el equipo de sector.',gear:'Equipo de sector',open:'Abrir cofre',start:'Activar oro 2×',back:'Ir a la batalla y',active:'Oro 2× activo',effect:'Duplica el oro de enemigos y oleadas. El tiempo empieza al activarlo.'}
+};
+function passRewardText(r,words,rw,number){
+ if(!r)return '';
+ if(r.kind==='parts')return number(r.amount)+' '+words.parts;
+ if(r.kind==='crystals')return number(r.amount)+' '+rw.crystals;
+ return (r.amount>1?number(r.amount)+' × ':'')+rw[r.kind];
+}
+function passRewardBreakdown(summary,words,rw,sets,number){
+ const line=Object.entries(summary.rewards).filter(([,amount])=>amount>0).map(([kind,amount])=>passRewardText({kind,amount},words,rw,number));
+ if(summary.skins.length)line.push(number(summary.skins.length)+' '+sets.count);
+ return line.join(' + ');
+}
 const passSetStyle={ash:{index:0,accent:'#f58c73'},frost:{index:1,accent:'#8bdbd8'},horizon:{index:2,accent:'#edc478'}};
 function passSetName(c,sets){return sets.name[passSetStyle[c.set].index];}
 function passCosmeticLabel(c,words){
@@ -596,14 +613,14 @@ function passInfo(m,now=Date.now()){
  const summary=window.MetaModel.seasonSummary(m,now),s=summary.season,tier=summary.level,full=tier>=config.tiers;
  const step=full?config.xpPerTier:s.xp%config.xpPerTier;
  const number=value=>new Intl.NumberFormat(language).format(value||0);
- return {config,words,sets:passSetWords[language]||passSetWords.tr,summary,s,tier,full,step,number};
+ return {config,words,rw:passRewardWords[language]||passRewardWords.tr,sets:passSetWords[language]||passSetWords.tr,summary,s,tier,full,step,number};
 }
 function showSeasonPreview(){
  mount();if(overlay.open)return;
  const {words,sets,config,summary,number}=passInfo(state());
  const reward=el('article',null,'meta-season-feature');
  reward.append(itemArt('part','#e6b578','meta-season-emblem meta-painted-item'),el('h3',words.title+' · '+number(config.tiers)));
- const table=el('dl',null,'meta-pass-preview-facts'),free=Object.keys(config.freeRewards).length;
+ const table=el('dl',null,'meta-pass-preview-facts'),free=Object.keys(config.legacyFreeParts).length;
  for(const track of ['free','premium']){
   const cell=el('div'),rewards=config.cosmetics.filter(c=>c.track===track&&(track==='free'||c.kind==='theme'));
   const count=track==='free'?free:config.tiers;
@@ -616,7 +633,7 @@ function showSeasonPreview(){
  overlay.classList.add('meta-season-preview');
 }
 function renderSeason(m){
- const {config,s,words,sets,summary,tier,full,step,number}=passInfo(m);
+ const {config,s,words,rw,sets,summary,tier,full,step,number}=passInfo(m);
  const header=el('section',null,'meta-season-summary'),copy=el('div',null,'meta-season-copy'),next=el('div',null,'meta-season-next');
  body.classList.add('meta-season-page');
  copy.append(el('strong',words.title),el('span',words.tier+' '+tier+' / '+config.tiers));
@@ -629,7 +646,7 @@ function renderSeason(m){
  body.append(header);
  for(const {track,claimed,unlocked} of summary.tracks){
   const color=track==='free'?'#70d9d5':'#e6b578',row=el('section',null,'meta-season-row'),rail=el('div',null,'meta-track');
-  const count=track==='free'?Object.keys(config.freeRewards).length:config.tiers;
+  const count=track==='free'?Object.keys(config.legacyFreeParts).length:config.tiers;
   const heading=el('div',null,'meta-pass-track-heading');
   heading.append(el('h3',words[track]),el('small',number(count)+' / '+number(config.tiers)));
   row.dataset.track=track;row.append(heading);
@@ -641,19 +658,26 @@ function renderSeason(m){
    byTier.get(cosmetic.tier).push(cosmetic);
   }
   for(let i=1;i<=config.tiers;i++){
-   const amount=window.MetaModel.seasonRewardAt(track,i),cosmetics=byTier.get(i)||[],set=cosmetics[0]?.set;
-   const owned=cosmetics.every(c=>m.passSkins?.includes(c.id)),reward=amount>0||cosmetics.length>0;
+   const payout=window.MetaModel.seasonRewardAt(track,i),cosmetics=byTier.get(i)||[],set=cosmetics[0]?.set;
+   const owned=cosmetics.every(c=>m.passSkins?.includes(c.id)),reward=!!payout||cosmetics.length>0;
    const key=!reward?'empty':i<=claimed&&owned?'claimed':!unlocked?'passLock':i<=tier?'unclaimed':'tierLock';
    const cell=el('article',null,'meta-reward-cell');
    const names=cosmetics.map(c=>passCosmeticLabel(c,words));
    cell.dataset.status=key;cell.dataset.tier=String(i);cell.dataset.claimed=String(key==='claimed');cell.dataset.ready=String(key==='unclaimed');cell.dataset.reward=String(reward);
-   cell.setAttribute('aria-label',[words.tier+' '+i,amount?number(amount)+' '+words.parts:'',...names,words[key]].filter(Boolean).join(' · '));
+   const rewardLabel=passRewardText(payout,words,rw,number);
+   if(payout)cell.dataset.rewardKind=payout.kind;
+   cell.setAttribute('aria-label',[words.tier+' '+i,rewardLabel,...names,words[key]].filter(Boolean).join(' · '));
    cell.append(el('small',String(i),'meta-reward-tier'));
-   if(reward&&!set)cell.append(itemArt(cosmetics.length?'shield':'part',color),el('strong',number(amount)+' '+words.parts));
+   if(reward&&!set){
+    const kind={parts:'part',crystals:'crystal',crate:'crate',boost:'overload'}[payout?.kind]||'shield';
+    const rewardTint={crystals:'#9de9f7',crate:'#f1b884',boost:'#f7d67a'}[payout?.kind]||color;
+    cell.append(itemArt(kind,rewardTint),el('strong',rewardLabel));
+    if(payout?.kind==='parts')cell.title=rw.partsHint;
+   }
    if(set){
     cell.dataset.passSet=set;
     cell.style.setProperty('--pass-set-accent',passSetStyle[set].accent);
-    cell.append(passSetPreview(cosmetics),el('strong',passSetName(cosmetics[0],sets),'meta-set-title'),el('strong',number(amount)+' '+words.parts));
+    cell.append(passSetPreview(cosmetics),el('strong',passSetName(cosmetics[0],sets),'meta-set-title'),el('strong',rewardLabel));
     const pieces=el('ul',null,'meta-set-pieces');
     cosmetics.forEach((c,index)=>{
      const li=el('li',null);
@@ -689,13 +713,40 @@ function renderSeason(m){
   body.append(row);
   requestAnimationFrame(()=>{if(rail.isConnected)rail.scrollLeft=Math.max(0,(anchor||upcoming||last)?.offsetLeft||0);});
  }
- const claimable=summary.parts>0||summary.skins.length>0;
- const claimBreakdown=[summary.parts?number(summary.parts)+' '+words.parts:'',summary.skins.length?number(summary.skins.length)+' '+sets.count:''].filter(Boolean).join(' + ');
- const claim=button(claimable?words.claim+' · '+claimBreakdown:words.none,()=>{
+ const claimable=summary.ready||summary.skins.length>0;
+ const claimBreakdown=passRewardBreakdown(summary,words,rw,sets,number);
+ const stock=m.passStock||{},boostActive=window.MetaModel.passGoldMultiplier(m)===2;
+ const tools=el('section',null,'meta-pass-rewards-guide');
+ tools.append(el('p',rw.partsHint),button(rw.gear,()=>R()?.route?.('gear')));
+ if(stock.crate>0){
+  const open=button(rw.open+' · '+number(stock.crate),()=>action('seasonCrate'));
+  open.dataset.passCrate='';tools.append(open);
+ }
+ if(stock.boost>0||boostActive){
+  const inBattle=R()?.inEndlessBattle?.();
+  const label=boostActive?rw.active+' · '+Math.max(1,Math.ceil((stock.goldUntil-Date.now())/60000))+' '+t('minutes'):rw.start+' · '+number(stock.boost);
+  const activate=button(inBattle||boostActive?label:rw.back+' '+label,()=>{
+   if(!R()?.inEndlessBattle?.()){
+    closeForRoute(()=>{
+     if(typeof enterGameMode==='function')enterGameMode('endless');
+     const r=R()?.action('seasonGold');
+     if(r?.message&&typeof showToast==='function')showToast(r.message);
+    });
+    return;
+   }
+   const result=action('seasonGold');
+   if(result?.ok)close();
+  });
+  activate.dataset.passBoost='';activate.disabled=boostActive;activate.title=rw.effect;
+  tools.append(activate,el('p',rw.effect));
+ }
+ body.append(tools);
+ const claim=button(claimable?words.claim:words.none,()=>{
   const claimed=action('seasonClaim',{period:summary.current});
   if(claimed?.ok)footer.querySelector('[data-pass-preview]')?.focus({preventScroll:true});
  },claimable?'meta-primary':'');
  claim.dataset.passClaim='';claim.disabled=!claimable;footer.append(claim);
+ if(claimable)body.append(el('p',words.unclaimed+' · '+claimBreakdown,'meta-pass-notice'));
  const carry=s.legacyFreeCarry+(s.premiumUnlocked?s.legacyPremiumCarry:0);
  if(carry>0)body.append(el('p',words.carry+': '+number(carry)+' '+words.parts,'meta-pass-notice'));
  body.append(el('p',s.premiumUnlocked?words.active:words.noCheckout,'meta-pass-notice'));
@@ -794,8 +845,8 @@ function radioTick(){
  const now=Date.now(),welcome=welcomeRadio(now),available=new Set(welcome.map(n=>n.id));
  for(const notice of radioNotices(now,welcome))radioQueue.enqueue(notice,now);
  const pass=passInfo(state(),now);
- if(pass.summary.parts||pass.summary.skins.length){
-  const amount=[pass.summary.parts?pass.number(pass.summary.parts)+' '+pass.words.parts:'',pass.summary.skins.length?pass.number(pass.summary.skins.length)+' '+pass.words.skin:''].filter(Boolean).join(' + ');
+ if(pass.summary.ready||pass.summary.skins.length){
+  const amount=passRewardBreakdown(pass.summary,pass.words,pass.rw,pass.sets,pass.number);
   const notice={id:'season-v2:'+pass.s.period+':'+pass.tier+':'+pass.summary.skins.length,type:'sezon',welcome:true,title:pass.words.title+' · '+pass.words.unclaimed,body:amount,action:{route:'season'}};
   available.add(notice.id);
   if(radioQueue.enqueue(notice))radioHistory.set(notice.id,notice);

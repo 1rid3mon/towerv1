@@ -19,8 +19,16 @@ function sanitizeFx(raw){raw=object(raw);return {intensity:['auto','low','medium
 function seasonPeriod(now=Date.now()){return Math.floor(timestamp(now)/C.dayMs/C.season.days);}
 function seasonState(raw,now){
  const config=C.season,s=object(raw),xp=integer(s.xp);
- const common={format:2,period:integer(s.period,seasonPeriod(now)),xp,claimed:integer(s.claimed,0,config.tiers),premiumClaimed:integer(s.premiumClaimed,0,config.tiers),premiumUnlocked:s.premiumUnlocked===true,legacyFreeCarry:integer(s.legacyFreeCarry,0,180),legacyPremiumCarry:integer(s.legacyPremiumCarry,0,360)};
- if(s.format===2)return common;
+ const common={format:3,period:integer(s.period,seasonPeriod(now)),xp,claimed:integer(s.claimed,0,config.tiers),premiumClaimed:integer(s.premiumClaimed,0,config.tiers),premiumUnlocked:s.premiumUnlocked===true,legacyFreeCarry:integer(s.legacyFreeCarry,0,185),legacyPremiumCarry:integer(s.legacyPremiumCarry,0,400)};
+ if(s.format===3)return common;
+ if(s.format===2){
+  const earned=Math.min(config.tiers,Math.floor(xp/config.xpPerTier));
+  for(let t=common.claimed+1;t<=earned;t++)common.legacyFreeCarry+=config.legacyFreeParts[t]||0;
+  if(common.premiumUnlocked)common.legacyPremiumCarry+=Math.max(0,earned-common.premiumClaimed)*config.legacyPremiumPartsPerTier;
+  common.claimed=Math.max(common.claimed,earned);
+  if(common.premiumUnlocked)common.premiumClaimed=Math.max(common.premiumClaimed,earned);
+  return common;
+ }
  // A v1 season awarded rewards every 60 XP. Keep its expedited carry and
  // apply the new watermark at the same earned progress; never pay both.
  const oldEarned=Math.min(30,Math.floor(xp/60));
@@ -36,33 +44,55 @@ function seasonState(raw,now){
 function rollSeason(m,now=Date.now()){
  const period=seasonPeriod(now);
  if(period<=m.season.period)return false;
- m.season=seasonState({format:2,period},now);return true;
+ m.season=seasonState({format:3,period},now);return true;
 }
 function seasonRewardAt(track,tier){
- if(!Number.isInteger(tier)||tier<1||tier>C.season.tiers)return 0;
- if(track==='free')return C.season.freeRewards[tier]||0;
- if(track==='premium')return C.season.premiumPartsPerTier;
- return 0;
+ if(!Number.isInteger(tier)||tier<1||tier>C.season.tiers)return null;
+ const c=C.season;
+ if(track==='free'&&!c.legacyFreeParts[tier])return null;
+ if(track!=='free'&&track!=='premium')return null;
+ const special=(track==='free'?c.freeSpecial:c.premiumSpecial)[tier];
+ return special?{kind:special[0],amount:special[1]}:{kind:'parts',amount:track==='free'?c.legacyFreeParts[tier]:c.premiumPartsPerTier};
+}
+function sanitizePassStock(raw){
+ const s=object(raw),goldStarted=timestamp(s.goldStarted),goldUntil=timestamp(s.goldUntil);
+ const windowValid=goldStarted>0&&goldUntil===goldStarted+C.season.boostMs;
+ return {crate:integer(s.crate),boost:integer(s.boost),goldStarted:windowValid?goldStarted:0,goldUntil:windowValid?goldUntil:0};
+}
+function passGoldMultiplier(m,now=Date.now()){
+ const stock=m?.passStock;
+ return stock?.goldStarted>0&&now>=stock.goldStarted&&now<stock.goldUntil?2:1;
+}
+function activatePassGold(m,now=Date.now()){
+ const stock=m.passStock;
+ if(stock.boost<1)return fail('Altın takviyesi yok.');
+ if(now<stock.goldUntil)return fail('Bir altın takviyesi zaten açık.');
+ if(!Number.isSafeInteger(now)||now<=0)return fail('Geçersiz saat.');
+ stock.boost--;stock.goldStarted=now;stock.goldUntil=now+C.season.boostMs;
+ return ok('2× altın · 5 dakika');
 }
 function seasonSummary(m,now=Date.now()){
  const current=seasonPeriod(now),stored=seasonState(m?.season,now);
- const s=current>stored.period?seasonState({format:2,period:current},now):stored;
+ const s=current>stored.period?seasonState({format:3,period:current},now):stored;
  const level=Math.min(C.season.tiers,Math.floor(s.xp/C.season.xpPerTier));
  const valid=current===s.period,owned=Array.isArray(m?.passSkins)?m.passSkins:[];
  const tracks=['free','premium'].map(track=>{
   const unlocked=track==='free'||s.premiumUnlocked;
   const claimed=track==='free'?s.claimed:s.premiumClaimed;
-  let parts=valid&&unlocked?(track==='free'?s.legacyFreeCarry:s.legacyPremiumCarry):0;
-  if(valid&&unlocked)for(let t=claimed+1;t<=level;t++)parts+=seasonRewardAt(track,t);
+  const rewards={parts:valid&&unlocked?(track==='free'?s.legacyFreeCarry:s.legacyPremiumCarry):0,crystals:0,crate:0,boost:0};
+  if(valid&&unlocked)for(let t=claimed+1;t<=level;t++){
+   const r=seasonRewardAt(track,t);if(r)rewards[r.kind]+=r.amount;
+  }
   const skins=valid&&unlocked?C.season.cosmetics.filter(c=>c.track===track&&c.tier<=level&&!owned.includes(c.id)).map(c=>c.id):[];
-  return {track,unlocked,claimed,parts,skins};
+  return {track,unlocked,claimed,rewards,skins};
  });
- return {season:s,current,valid,level,tracks,parts:tracks.reduce((sum,t)=>sum+t.parts,0),skins:tracks.flatMap(t=>t.skins)};
+ const rewards=Object.fromEntries(['parts','crystals','crate','boost'].map(k=>[k,tracks.reduce((sum,t)=>sum+t.rewards[k],0)]));
+ return {season:s,current,valid,level,tracks,rewards,parts:rewards.parts,ready:Object.values(rewards).some(amount=>amount>0),skins:tracks.flatMap(t=>t.skins)};
 }
 function sanitizeMeta(raw,now=Date.now()){
 raw=object(raw);now=timestamp(now);const money=object(raw.currencies),a=object(raw.archive),s=object(raw.streak),o=object(raw.offline),r=object(raw.returnEvent);
 const kredi=typeof money.kredi==='string'&&/^\d+$/.test(money.kredi)&&money.kredi.length<=C.limits.maxKrediDigits?BigInt(money.kredi).toString():'0';
-const m={version:C.version,fx:sanitizeFx(raw.fx),fxInitialized:own(raw,'fxInitialized')?raw.fxInitialized===true:!!raw.fx&&typeof raw.fx==='object'&&!Array.isArray(raw.fx),currencies:{kredi,kristal:integer(money.kristal,0,C.limits.maxCurrency),parca:integer(money.parca,0,C.limits.maxCurrency)},archive:{equipment:{},skills:{},equippedWeapon:null,skillSlots:Array(6).fill(null),summonStats:{total:integer(object(a.summonStats).total),sinceTier4:integer(object(a.summonStats).sinceTier4)}},streak:{totalDays:integer(s.totalDays,integer(s.day,0,7)),day:integer(s.day,0,7),lastClaimDay:Number.isSafeInteger(s.lastClaimDay)?s.lastClaimDay:-1,resetAfterMissedDays:C.daily.resetGapDays},offline:{activeAt:timestamp(o.activeAt,now),pending:integer(o.pending,0,C.offline.maxPending),cleared:integer(o.cleared),lastClaimId:typeof o.lastClaimId==='string'?o.lastClaimId.slice(0,160):''},returnEvent:{startedAt:timestamp(r.startedAt),endsAt:timestamp(r.endsAt),lastTriggerAt:timestamp(r.lastTriggerAt),lastSeenAt:timestamp(r.lastSeenAt,now),claimed:r.claimed===true,tasks:{},baseline:{}},season:seasonState(raw.season,now),passSkins:C.season.cosmetics.map(c=>c.id).filter(id=>Array.isArray(raw.passSkins)&&raw.passSkins.includes(id)),legacy:legacySnapshot(raw.legacy),ledger:[],receipts:{},receiptOverflow:raw.receiptOverflow===true||Object.keys(object(raw.receipts)).length>C.limits.receipts,progress:{},seenNotices:{},notice:{dismissedDay:Number.isSafeInteger(object(raw.notice).dismissedDay)?raw.notice.dismissedDay:-1},creditLevel:integer(raw.creditLevel,0,C.creditUpgrade.maxLevel),autoSkills:raw.autoSkills!==false};
+const m={version:C.version,fx:sanitizeFx(raw.fx),fxInitialized:own(raw,'fxInitialized')?raw.fxInitialized===true:!!raw.fx&&typeof raw.fx==='object'&&!Array.isArray(raw.fx),currencies:{kredi,kristal:integer(money.kristal,0,C.limits.maxCurrency),parca:integer(money.parca,0,C.limits.maxCurrency)},archive:{equipment:{},skills:{},equippedWeapon:null,skillSlots:Array(6).fill(null),summonStats:{total:integer(object(a.summonStats).total),sinceTier4:integer(object(a.summonStats).sinceTier4)}},streak:{totalDays:integer(s.totalDays,integer(s.day,0,7)),day:integer(s.day,0,7),lastClaimDay:Number.isSafeInteger(s.lastClaimDay)?s.lastClaimDay:-1,resetAfterMissedDays:C.daily.resetGapDays},offline:{activeAt:timestamp(o.activeAt,now),pending:integer(o.pending,0,C.offline.maxPending),cleared:integer(o.cleared),lastClaimId:typeof o.lastClaimId==='string'?o.lastClaimId.slice(0,160):''},returnEvent:{startedAt:timestamp(r.startedAt),endsAt:timestamp(r.endsAt),lastTriggerAt:timestamp(r.lastTriggerAt),lastSeenAt:timestamp(r.lastSeenAt,now),claimed:r.claimed===true,tasks:{},baseline:{}},season:seasonState(raw.season,now),passStock:sanitizePassStock(raw.passStock),passSkins:C.season.cosmetics.map(c=>c.id).filter(id=>Array.isArray(raw.passSkins)&&raw.passSkins.includes(id)),legacy:legacySnapshot(raw.legacy),ledger:[],receipts:{},receiptOverflow:raw.receiptOverflow===true||Object.keys(object(raw.receipts)).length>C.limits.receipts,progress:{},seenNotices:{},notice:{dismissedDay:Number.isSafeInteger(object(raw.notice).dismissedDay)?raw.notice.dismissedDay:-1},creditLevel:integer(raw.creditLevel,0,C.creditUpgrade.maxLevel),autoSkills:raw.autoSkills!==false};
 const salvage=object(raw.salvage);
 m.salvage={firstDuels:integer(salvage.firstDuels,0,3),
  starterProtocol:C.starterProtocols.includes(salvage.starterProtocol)?salvage.starterProtocol:''};
@@ -97,8 +127,15 @@ const delta={kredi:(BigInt(draft.currencies.kredi)-BigInt(before.kredi)).toStrin
 draft.receipts[id]=true;draft.ledger.push({id,ts:timestamp(now),reason:typeof reason==='string'?reason.slice(0,160):'',delta});draft.ledger=draft.ledger.slice(-C.limits.ledger);return {ok:true,state:draft,result,message:result.message||'Tamam'};
 }catch{return fail('İşlem tamamlanamadı');}}
 function addParts(m,n){if(!Number.isSafeInteger(n)||n<0||m.currencies.parca>C.limits.maxCurrency-n)return false;m.currencies.parca+=n;return true;}
-function summon(m,type,count,rng=Math.random){
-const items=catalog(type);if(!items||![1,10].includes(count)||typeof rng!=='function')return fail('Geçersiz çağrı');const cost=C.summon[type][count===1?'one':'ten'];if(m.currencies.kristal<cost)return fail('Yetersiz kristal');
+function summon(m,type,count,rng=Math.random){return drawArchive(m,type,count,rng,false);}
+function openPassCrate(m,rng=Math.random){
+ if(m.passStock.crate<1)return fail('Pass sandığı yok.');
+ const r=drawArchive(m,'equipment',1,rng,true);
+ if(r.ok){m.passStock.crate--;r.message='Pass sandığı açıldı';}
+ return r;
+}
+function drawArchive(m,type,count,rng,isPass){
+const items=catalog(type);if(!items||![1,10].includes(count)||typeof rng!=='function')return fail('Geçersiz çağrı');const cost=isPass?0:C.summon[type][count===1?'one':'ten'];if(m.currencies.kristal<cost)return fail('Yetersiz kristal');
 const draws=[];let since=m.archive.summonStats.sinceTier4;
 for(let i=0;i<count;i++){const roll=rng(),pick=rng();if(!Number.isFinite(roll)||roll<0||roll>=1||!Number.isFinite(pick)||pick<0||pick>=1)return fail('Geçersiz rastgele kaynak');let sum=0,rarity=0;for(const r of C.rarities){sum+=r.probability;if(roll*100<sum){rarity=r.id;break;}}if(C.summon.pityEnabled&&since>=C.summon.pityAfter-1)rarity=Math.max(rarity,C.summon.pityTier);let pool=items.filter(x=>x.rarity===rarity);while(!pool.length&&rarity>0)pool=items.filter(x=>x.rarity===--rarity);const item=pool[Math.floor(pick*pool.length)];draws.push(item.id);since=item.rarity>=C.summon.pityTier?0:since+1;}
 const dst=bucket(m,type),counts={};for(const id of draws)counts[id]=(counts[id]||0)+1;for(const id of Object.keys(counts))if(dst[id].copies+counts[id]>C.limits.maxCounter)return fail('Arşiv dolu');
@@ -155,12 +192,16 @@ function claimSeason(m,now=Date.now()){
  if(current<m.season.period)return fail('Saat geriye alındı');
  if(rollSeason(m,now))return ok('Yeni sezon başladı');
  const result=seasonSummary(m,now),s=m.season;
- if(!result.parts&&!result.skins.length)return fail('Sezon ödülü hazır değil');
- if(result.parts&&!addParts(m,result.parts))return fail('Para sınırı');
+ const {parts,crystals,crate,boost}=result.rewards;
+ if(!result.ready&&!result.skins.length)return fail('Sezon ödülü hazır değil');
+ if(m.currencies.kristal>C.limits.maxCurrency-crystals||
+    m.passStock.crate>C.limits.maxCounter-crate||m.passStock.boost>C.limits.maxCounter-boost||
+    !addParts(m,parts))return fail('Ödül sınırı');
+ m.currencies.kristal+=crystals;m.passStock.crate+=crate;m.passStock.boost+=boost;
  s.legacyFreeCarry=0;s.legacyPremiumCarry=0;s.claimed=Math.max(s.claimed,result.level);
  if(s.premiumUnlocked)s.premiumClaimed=Math.max(s.premiumClaimed,result.level);
  m.passSkins=C.season.cosmetics.map(c=>c.id).filter(id=>m.passSkins.includes(id)||result.skins.includes(id));
- return {ok:true,message:'Sezon ödülleri alındı',parts:result.parts,skins:result.skins};
+ return {ok:true,message:'Sezon ödülleri alındı',parts,rewards:result.rewards,skins:result.skins};
 }
 // Welcome surfaces derive from saved state, not additional reward claims.
 function welcomeSignals(m, now=Date.now()) {
@@ -197,5 +238,5 @@ function createNoticeQueue(seen = {},build=2) {
   get pending(){return pending.length;}
  });
 }
-return Object.freeze({sanitizeFx,noticeEligible,createNoticeQueue,welcomeSignals,sanitizeMeta,migrateLegacy,transaction,summon,fuse,equip,arsenalDamage,weaponAttachment,localDay,claimFirstDuelSignal,starterOptions,claimStarterProtocol,claimDaily,accrueOffline,claimOffline,touchReturn,claimReturn,seasonPeriod,rollSeason,seasonRewardAt,seasonSummary,claimSeason});
+return Object.freeze({sanitizeFx,noticeEligible,createNoticeQueue,welcomeSignals,sanitizeMeta,migrateLegacy,transaction,summon,fuse,equip,arsenalDamage,weaponAttachment,localDay,claimFirstDuelSignal,starterOptions,claimStarterProtocol,claimDaily,accrueOffline,claimOffline,touchReturn,claimReturn,seasonPeriod,rollSeason,seasonRewardAt,seasonSummary,claimSeason,openPassCrate,activatePassGold,passGoldMultiplier});
 });

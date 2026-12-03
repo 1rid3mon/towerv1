@@ -36,10 +36,35 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
     assert.equal(state[4].includes(expected[1]),false);
     assert.equal(state[5].includes(expected[2]),false);
    }
+   const wallet=await page.evaluate(()=>MetaRuntime.getState().currencies.kristal);
+   await pass.locator('[data-pass-crate]').tap();
+   await page.locator('#meta-overlay[open] .meta-result').waitFor();
+   assert.equal(await page.locator('#meta-overlay[open] .meta-result').count(),1);
+   assert.equal(await page.evaluate(()=>MetaRuntime.getState().currencies.kristal),wallet);
+   assert.equal(await page.evaluate(()=>MetaRuntime.getState().passStock.crate),7);
+   await page.locator('#meta-overlay[open]').getByRole('button',{name:'Arşivde incele',exact:true}).tap();
+   await pass.locator('.meta-archive-intro').waitFor();
    await pass.locator('.meta-close').tap();
+   await page.waitForFunction(()=>!history.state?.metaUI&&!document.querySelector('#meta-center').open);
+   await page.locator('#mode-menu-season-pass').tap();
+   assert.equal(await page.evaluate(()=>MetaRuntime.action('seasonGold').ok),false,'menu does not burn boosts');
+   await pass.locator('[data-pass-boost]').tap();
+   await page.waitForFunction(()=>document.getElementById('mode-main-menu').classList.contains('menu-hidden')&&MetaRuntime.passGold()===2);
+   assert.equal(await page.evaluate(()=>MetaRuntime.getState().passStock.boost),4);
+   assert.equal(await page.evaluate(()=>MetaRuntime.action('seasonGold').ok),false);
+   assert.equal(await page.evaluate(()=>MetaRuntime.passGold()),2);
+   const payout=await page.evaluate(()=>{
+    if(!isPaused)togglePause();
+    enemies.length=0;spawnEnemy(false);
+    const enemy=enemies[0],gold=game.gold,base=Math.max(1,Math.round(enemy.gold));
+    killEnemy(enemy);
+    return [game.gold-gold,base*2];
+   });
+   assert.equal(payout[0],payout[1],'active reward doubles real Endless enemy bounty');
    await page.reload();
    await page.waitForFunction(()=>window.MetaRuntime&&window.MetaRuntime.ownedPassSkins().length===10);
    await page.evaluate(()=>enterGameMode('endless'));
+   assert.equal(await page.evaluate(()=>MetaRuntime.passGold()),2,'boost timer persists across reload');
    assert.deepEqual(await page.evaluate(()=>[activeOwnedTheme(),activeOwnedTowerSkin(),activeOwnedCompanionSkin()]),['pass_theme_horizon','pass_horizon_signal','pass_companion_horizon'],'entitlements and selected set survive reload');
    if(width>height){
     await page.locator('#meta-command-rail').waitFor({state:'visible'});

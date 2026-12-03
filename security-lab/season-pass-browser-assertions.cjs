@@ -3,11 +3,11 @@ const assert=require('node:assert/strict');
 async function verifySeasonPass(page){
  const pass=page.locator('#meta-center[open]'), claim=pass.locator('[data-pass-claim]');
  const collect=()=>page.waitForFunction(()=>document.querySelector('[data-pass-claim]')?.disabled===true);
- const data=()=>page.evaluate(()=>{const s=MetaRuntime.getState();return {s:s.season,skins:MetaRuntime.ownedPassSkins(),currencies:s.currencies};});
+ const data=()=>page.evaluate(()=>{const s=MetaRuntime.getState();return {s:s.season,stock:s.passStock,skins:MetaRuntime.ownedPassSkins(),currencies:s.currencies};});
  await page.waitForFunction(()=>!document.querySelector('#meta-center')?.open&&!history.state?.metaUI);
  await page.evaluate(()=>{
   const r=EndlessOperations.transactMeta('qa:100-tier-pass','disposable pass fixture',d=>{
-   d.season={format:2,period:MetaModel.seasonPeriod(),xp:24,claimed:0,premiumClaimed:0,premiumUnlocked:false,legacyFreeCarry:0,legacyPremiumCarry:0};
+   d.season={format:3,period:MetaModel.seasonPeriod(),xp:24,claimed:0,premiumClaimed:0,premiumUnlocked:false,legacyFreeCarry:0,legacyPremiumCarry:0};
    d.passSkins=[];return {ok:true};
   });
   if(!r.ok)throw new Error(r.message);
@@ -22,6 +22,8 @@ async function verifySeasonPass(page){
  assert.deepEqual(await pass.locator('[data-track="premium"] [data-pass-set]').evaluateAll(cells=>cells.map(c=>[Number(c.dataset.tier),c.querySelectorAll('[data-pass-cosmetic]').length])),[[30,3],[60,3],[100,3]]);
  assert.deepEqual(await pass.locator('canvas.meta-set-preview').evaluateAll(list=>list.map(c=>c.getContext('2d').getImageData(20,25,1,1).data[3])),[255,255,255]);
  assert.equal(await pass.locator('[data-equip-pass-set]').count(),0);
+ assert.deepEqual(await pass.locator('[data-track="free"] [data-reward-kind]').evaluateAll(list=>[...new Set(list.map(e=>e.dataset.rewardKind))]),['parts','crystals','crate','boost']);
+ assert.match(await pass.locator('.meta-pass-rewards-guide').innerText(),/Parça.*Sektör Ekipmanını geliştirmek/);
  await pass.locator('[data-pass-jump="60"]').tap();
  assert.ok(await pass.locator('[data-track="premium"] .meta-track').evaluate(e=>e.scrollLeft>0));
  assert.match(await pass.locator('[data-pass-xp]').textContent(),/6 \/ 18 XP.*12 XP/);
@@ -57,7 +59,8 @@ async function verifySeasonPass(page){
  assert.equal(final.s.claimed,100);assert.equal(final.s.premiumClaimed,100);
  assert.deepEqual(final.skins,await page.evaluate(()=>MetaConfig.season.cosmetics.map(c=>c.id)));
  assert.equal(await pass.locator('[data-equip-pass-set]').count(),3);
- assert.deepEqual(final.currencies,{...before.currencies,parca:before.currencies.parca+585});
+ assert.deepEqual(final.currencies,{...before.currencies,parca:before.currencies.parca+287,kristal:before.currencies.kristal+355});
+ assert.equal(final.stock.crate,8);assert.equal(final.stock.boost,5);
  await pass.locator('.meta-close').tap();
  await page.waitForFunction(()=>!document.querySelector('#meta-center')?.open&&!history.state?.metaUI);
  await page.reload();await page.waitForFunction(()=>window.MetaRuntime&&window.MetaUI);

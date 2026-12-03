@@ -1141,7 +1141,8 @@ function killEnemy(enemy) {
     enemies.splice(idx, 1);
     if (window.TowerCombatV12) window.TowerCombatV12.death(enemy.x, enemy.y, enemy.color, enemy.type === 'boss');
 
-    const goldEarned = Math.max(1, Math.round(enemy.gold)); game.gold += goldEarned;
+    const baseGoldEarned = Math.max(1, Math.round(enemy.gold));
+    const goldEarned = baseGoldEarned * (window.MetaRuntime?.passGold?.() || 1); game.gold += goldEarned;
     addFloatingText(enemy.x, enemy.y - 10, `+${formatNumber(goldEarned)} 🪙`, '#fbbf24', 11);
 
     let visualCrystals = 0;

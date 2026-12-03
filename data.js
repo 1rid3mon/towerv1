@@ -400,7 +400,7 @@ function getGoldMultiplier(level = game.upgrades.goldBonus) {
 
 function getWaveBonusPreview(lvl) {
     if (lvl === 0 || game.holdWave) return 0;
-    return Math.round(getWaveBaseGold(game.wave) * (0.8 + lvl * 0.45) * getGoldMultiplier());
+    return Math.round(getWaveBaseGold(game.wave) * (0.8 + lvl * 0.45) * getGoldMultiplier()) * (typeof window==='undefined'?1:window.MetaRuntime?.passGold?.()||1);
 }
 
 function getCrystalDropChance(lvl = (game.upgrades.crystalChance || 0)) {

@@ -101,11 +101,12 @@ M.touchReturn(m,now+10*DAY);assert.equal(m.returnEvent.startedAt,now);M.touchRet
 test('100-tier pass rewards exactly 30 meaningful free milestones and all 100 Premium tiers',()=>{
  assert.equal(C.season.tiers,100);assert.equal(C.season.tiers*C.season.xpPerTier,1800);
  const chosen=Array.from({length:100},(_,i)=>i+1);
- const free=chosen.filter(t=>M.seasonRewardAt('free',t)>0);
+ const free=chosen.filter(t=>!!M.seasonRewardAt('free',t));
  assert.deepEqual(free,[1,2,4,6,9,12,15,18,21,24,27,30,33,36,39,42,45,48,51,54,57,60,65,70,75,80,85,90,95,100]);
- assert.equal(chosen.filter(t=>M.seasonRewardAt('premium',t)>0).length,100);
- assert.equal(chosen.reduce((sum,t)=>sum+M.seasonRewardAt('free',t),0),185);
- assert.equal(chosen.reduce((sum,t)=>sum+M.seasonRewardAt('premium',t),0),400);
+ assert.equal(chosen.filter(t=>!!M.seasonRewardAt('premium',t)).length,100);
+ for(const track of ['free','premium'])assert.deepEqual(new Set(chosen.map(t=>M.seasonRewardAt(track,t)?.kind).filter(Boolean)),new Set(['parts','crystals','crate','boost']));
+ assert.deepEqual(M.seasonRewardAt('free',100),{kind:'crate',amount:1});
+ assert.deepEqual(M.seasonRewardAt('free',15),{kind:'boost',amount:1});
 });
 test('v1 paid ownership and earned rewards migrate without spend, loss, double grant or backup replay',()=>{
  const period=M.seasonPeriod(now),before=M.sanitizeMeta({season:{period,xp:600,claimed:5,premiumClaimed:4,premiumUnlocked:true},currencies:{kristal:4250,parca:17}},now);
@@ -124,11 +125,11 @@ assert.equal(paid.result.parts,102);assert.equal(paid.state.currencies.parca,119
 test('both tracks claim once, Premium is entitlement-gated, and cosmetics remain account-scoped',()=>{
  let free=fresh();free.season.xp=1800;
  const first=transact(free,'maxfree',d=>M.claimSeason(d,now));assert.equal(first.ok,true);
- assert.equal(first.state.currencies.parca,185);assert.deepEqual(first.state.passSkins,['pass_relay_copper']);assert.equal(M.seasonSummary(first.state,now).parts,0);
+ assert.equal(first.state.currencies.parca,121);assert.deepEqual(first.state.passSkins,['pass_relay_copper']);assert.equal(M.seasonSummary(first.state,now).parts,0);
  assert.equal(M.claimSeason(first.state,now).ok,false);
  const demo=transact(first.state,'demo-entitlement',d=>{d.season.premiumUnlocked=true;return {ok:true};});assert.equal(demo.ok,true);
  const premium=transact(demo.state,'maxpremium',d=>M.claimSeason(d,now));assert.equal(premium.ok,true);
- assert.equal(premium.state.currencies.parca,585);assert.deepEqual(premium.state.passSkins,C.season.cosmetics.map(c=>c.id));
+ assert.equal(premium.state.currencies.parca,287);assert.deepEqual(premium.state.passSkins,C.season.cosmetics.map(c=>c.id));
  assert.equal(M.claimSeason(premium.state,now).ok,false);assert.deepEqual(fresh().passSkins,[]);
  assert.deepEqual(M.sanitizeMeta({passSkins:['unrelated','pass_relay_copper','pass_relay_copper']},now).passSkins,['pass_relay_copper']);
 });
@@ -154,6 +155,38 @@ test('three exact milestone sets are granted atomically, including already claim
  assert.equal(recovered.result.parts,0,'never duplicate formerly claimed parts');
  assert.equal(recovered.result.skins.length,8);assert.equal(recovered.state.passSkins.length,10);
  assert.equal(M.claimSeason(recovered.state,now).ok,false);
+});
+test('v2 conversion preserves unclaimed old parts; refreshed rewards start only after the already earned tier',()=>{
+ const period=M.seasonPeriod(now);
+ const m=M.sanitizeMeta({season:{format:2,period,xp:18*15,claimed:8,premiumClaimed:10,premiumUnlocked:true}},now);
+ const oldParts=Object.entries(C.season.legacyFreeParts).filter(([tier])=>Number(tier)>8&&Number(tier)<=15).reduce((sum,[,v])=>sum+v,0)+20;
+ assert.deepEqual(M.seasonSummary(m,now).rewards,{parts:oldParts,crystals:0,crate:0,boost:0});
+ const c=transact(m,'v3-rollover',d=>M.claimSeason(d,now));assert.equal(c.state.currencies.parca,oldParts);
+ assert.equal(M.claimSeason(c.state,now).ok,false);
+ assert.deepEqual(M.sanitizeMeta(JSON.parse(JSON.stringify(c.state)),now),c.state);
+ c.state.season.xp=18*20;
+ const more=M.seasonSummary(c.state,now).rewards;
+ assert.equal(more.boost,1);assert.equal(more.crate,0);
+});
+test('claim inventory is durable; free crate and non-stacking 5-min boost redeem atomically',()=>{
+ const m=fresh();m.season.xp=18*15;
+ const earned=transact(m,'mixed-free',d=>M.claimSeason(d,now));assert.ok(earned.ok);
+ const s=earned.state;
+ assert.equal(s.currencies.kristal,20);assert.equal(s.passStock.crate,1);assert.equal(s.passStock.boost,1);
+ const bad=transact(s,'bad-draw',d=>M.openPassCrate(d,()=>NaN));assert.equal(bad.ok,false);
+ const box=transact(s,'box',d=>M.openPassCrate(d,()=>.21));
+ assert.ok(box.ok);assert.equal(box.result.cost,0);assert.equal(box.result.items.length,1);
+ assert.equal(box.state.passStock.crate,0);assert.equal(box.state.currencies.kristal,20);
+ assert.equal(transact(box.state,'empty-box',d=>M.openPassCrate(d,()=>.21)).ok,false);
+ const activate=transact(box.state,'run',d=>M.activatePassGold(d,now));
+ assert.equal(activate.state.passStock.boost,0);
+ const save=M.sanitizeMeta(JSON.parse(JSON.stringify(activate.state)),now+100);
+ assert.equal(M.passGoldMultiplier(save,now-1),1);
+ assert.equal(M.passGoldMultiplier(save,now),2);
+ assert.equal(M.passGoldMultiplier(save,now+C.season.boostMs-1),2);
+ assert.equal(M.passGoldMultiplier(save,now+C.season.boostMs),1);
+ save.passStock.boost=1;assert.equal(M.activatePassGold(save,now+1000).ok,false);
+ assert.equal(save.passStock.boost,1);
 });
 test('browser globals expose same frozen model/config without CommonJS',()=>{
 const window={};const context=vm.createContext({window,Date,BigInt});vm.runInContext(fs.readFileSync(require.resolve('../data/meta-config.js'),'utf8'),context);vm.runInContext(fs.readFileSync(require.resolve('../meta-model.js'),'utf8'),context);assert.equal(window.MetaConfig.equipment.length,32);assert.equal(window.MetaModel.sanitizeMeta(null,now).currencies.kredi,'0');assert.equal(Object.isFrozen(window.MetaConfig),true);

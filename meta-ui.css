@@ -535,3 +535,7 @@ html[data-meta-reduced=true] #meta-overlay .meta-crate-ledger::after{animation:n
 #meta-center [data-equip-pass-set]{min-height:44px;min-width:44px}
 #meta-center .meta-set-preview{display:block;width:100%;height:auto;max-height:56px;border-radius:4px;border:1px solid #86a2b247;object-fit:cover;background:#0c1a24}
 #meta-center .meta-season-page .meta-reward-cell .meta-set-title{color:var(--pass-set-accent)}
+#meta-center .meta-pass-rewards-guide{display:flex;flex-wrap:wrap;gap:5px 8px;align-items:center;padding:6px 8px;border:1px solid #6f8d9d3f;border-radius:7px;margin-top:6px}
+#meta-center .meta-pass-rewards-guide p{font-size:12px;color:#d1dbe2}
+#meta-center .meta-pass-rewards-guide button{min-height:44px}
+#meta-center .meta-reward-cell strong{text-align:center}

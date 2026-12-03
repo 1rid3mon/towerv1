@@ -388,7 +388,10 @@ function refresh(force=false){
  rail.querySelector('[data-view="camp"]').dataset.badge=String(m.offline.pending>0);
  rail.querySelector('[data-view="supply"]').dataset.badge=String(m.offline.pending>0||R().pending().length>0);
  const pass=window.MetaModel.seasonSummary(m);
- rail.querySelector('[data-view="season"]').dataset.badge=String(pass.parts>0||pass.skins.length>0);
+ const goldPill=bar.querySelector('[data-currency=gold]'),goldOn=R().passGold?.()===2;
+ goldPill.dataset.passGold=String(goldOn);
+ goldPill.title=goldOn?'2× altın · '+Math.ceil((m.passStock.goldUntil-Date.now())/1000)+' sn':'';
+ rail.querySelector('[data-view="season"]').dataset.badge=String(pass.ready||pass.skins.length>0);
 }
 window.MetaCommand={openUpgrades,inspectUpgrade,refresh};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })();
