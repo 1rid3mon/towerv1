@@ -100,15 +100,16 @@ function render(ctx,enemy,tx,ty,timeMs){
     if(animation.scale!==1&&typeof ctx.scale==='function')ctx.scale(animation.scale,animation.scale);
     if(motion.under)motion.under(ctx,enemy,animation,size);
    }
-   // Phase shifts are material response only; never change movement or attack logic.
-   if(typeof ctx.filter==='string'){
+   // Only a boss gets a material filter. Applying one to every elite body
+   // sends rotated sprites through a costly intermediate canvas layer. The
+   // combat painter already uses a gold ring/markers for the elite rank.
+   if(boss&&typeof ctx.filter==='string'){
     const effects=[];
-    if(enemy.type==='boss'&&def.phaseIntensity&&phase>1){
+    if(def.phaseIntensity&&phase>1){
      const factor=def.phaseIntensity[Math.min(phase-2,1)];
      effects.push('brightness('+factor.toFixed(2)+') saturate('+Math.min(1.6,factor+0.15).toFixed(2)+')');
     }
-    if(enemy.isElite)effects.push('brightness(1.12) saturate(1.14)');
-    if(enemy.type==='boss'&&Number(enemy.maxHp)>0&&Number(enemy.hp)/enemy.maxHp<0.35){
+    if(Number(enemy.maxHp)>0&&Number(enemy.hp)/enemy.maxHp<0.35){
      effects.push('contrast(1.15) saturate(0.90)');
     }
     if(effects.length)ctx.filter=effects.join(' ');
@@ -156,7 +157,7 @@ function render(ctx,enemy,tx,ty,timeMs){
    drawBody();
    if(animation&&motion.over){
     // Restore the boss material filter after drawing FX, even in lightweight test contexts.
-    const materialFilter=typeof ctx.filter==='string'?ctx.filter:null;
+    const materialFilter=boss&&typeof ctx.filter==='string'&&ctx.filter!=='none'?ctx.filter:null;
     try{
      if(materialFilter!==null)ctx.filter='none';
      motion.over(ctx,enemy,animation,size);
