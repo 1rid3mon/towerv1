@@ -60,7 +60,31 @@ function showResults(results,kind){const catalog=C()[kind==='skill'?'skills':kin
 function footerAction(label,fn,primary=false){footer.append(button(label,fn,primary?'meta-primary':''));}
 function refresh(){motionReduced();if(!dialog?.open)return;const m=state(),curr=m.currencies||{};wallet.replaceChildren(...['kredi','kristal','parca'].map(k=>el('span',n(curr[k])+' '+t(k))));title.textContent=t(view);nav.replaceChildren();body.replaceChildren();footer.replaceChildren();body.className='meta-body';body.onclick=null;footer.hidden=false;const entries=view==='archive'?['menu','equipment','skills','companion','relic','trait']:['menu','archive','supply','season','return','event','notice'];entries.forEach(key=>{const b=button(t(key),()=>{if(['companion','relic','trait'].includes(key)){notify(t('noSignal'));return;}if(view==='archive'&&['equipment','skills'].includes(key)){type=key;selected=null;refresh();}else open(key);});b.setAttribute('aria-pressed',String(view==='archive'?type===key:view===key));b.prepend(navIcon(key));nav.append(b);});if(view==='archive')renderArchive(m);else if(view==='supply')renderSupply(m);else if(view==='streak')renderStreak(m);else if(view==='season')renderSeason(m);else if(view==='return')renderReturn(m);else if(view==='notice')renderNotices();else if(view==='event')renderEvent();else renderMenu();if(!footer.childElementCount)footer.hidden=true;}
 function renderArchive(m){body.classList.add('meta-archive');const a=m.archive||{},catalog=C()[type]||[],owned=a[type]||{},detail=el('section',null,'meta-detail'),collection=el('section',null,'meta-collection');detail.setAttribute('aria-label',t('choose'));collection.setAttribute('aria-label',t(type));const item=catalog.find(i=>i.id===selected)||catalog[0];selected=item?.id;for(const rarity of C().rarities||[]){const items=catalog.filter(i=>i.rarity===rarity.id);if(!items.length)continue;const h=el('h3',t('class')+' '+(rarity.id+1)+' · '+rarity.name+' '+ '◆'.repeat(rarity.id+1),'meta-rarity-heading');const grid=el('div',null,'meta-grid');for(const i of items){const rec=owned[i.id],has=rec?.level>0,equipped=type==='equipment'?a.equippedWeapon===i.id:a.skillSlots?.includes(i.id),b=button('',()=>{selected=i.id;if(has&&!rec.seen)action('seen',{type,id:i.id});else refresh();},'meta-item');b.dataset.owned=String(has);b.dataset.equipped=String(equipped);b.setAttribute('aria-pressed',String(selected===i.id));b.style.setProperty('--rarity',colors[i.rarity]);b.setAttribute('aria-label',i.name+' · '+(has?t('level')+' '+rec.level:t('locked')));b.title=i.name;b.append(glyph(i,type),el('span',has?'LV '+rec.level:'—','meta-item-level'),el('small',(rec?.copies||0)+'/'+i.fuseCopies,'meta-item-count'));progress(b,rec?.copies||0,i.fuseCopies,i.name);if(equipped)b.append(badge(t('equipped')));else if(has&&!rec.seen)b.append(badge(t('newRecord')));else if(has&&rec.copies>=i.fuseCopies)b.append(badge(t('ready')));grid.append(b);}collection.append(h,grid);}if(item){const rec=owned[item.id],has=rec?.level>0,rarity=C().rarities?.[item.rarity];detail.append(glyph(item,type),el('h3',item.name),el('p',rarity?.name+' '+ '◆'.repeat((item.rarity||0)+1)));if(type==='equipment'){const value=item.bonus*(has?rec.level:0);detail.append(el('p',t('owned')+' +'+(value*100).toLocaleString('tr-TR',{maximumFractionDigits:2})+'%'),el('p',t('equippedEffect')+' +'+(value*100*(item.equippedMultiplier||3)).toLocaleString('tr-TR',{maximumFractionDigits:2})+'%'),el('p',t('totalOwned')+' +'+(catalog.reduce((sum,i)=>sum+i.bonus*(owned[i.id]?.level||0),0)*100).toLocaleString('tr-TR',{maximumFractionDigits:2})+'%'));}else detail.append(el('p',t('cooldown')+' '+item.cooldown+' '+t('seconds')));detail.append(el('p',has?t('level')+' '+rec.level+' · '+t('copies')+' '+(rec.copies||0)+'/'+item.fuseCopies:t('empty')));progress(detail,rec?.copies||0,item.fuseCopies,item.name);if(type==='skills'){const slots=el('div',null,'meta-slot-grid');slots.setAttribute('aria-label',t('slots'));(C().skillUnlockSectors||[]).forEach((unlock,index)=>{const id=a.skillSlots?.[index],skill=C().skills?.find(s=>s.id===id),isLocked=(m.offline?.cleared||legacy().cleared||0)<unlock,b=button((index+1)+'. '+(isLocked?t('sector')+' '+unlock:skill?.name||t('emptySlot')),()=>{slot=index;if(isLocked)notify(t('sector')+' '+unlock+' · '+t('locked'));refresh();});b.setAttribute('aria-pressed',String(slot===index));slots.append(b);});detail.append(slots);}const actions=el('div',null,'meta-detail-actions'),equipped=type==='equipment'?a.equippedWeapon===item.id:a.skillSlots?.[slot]===item.id;actions.append(button(equipped?t('remove'):t('equip'),()=>action('equip',{type,id:equipped?null:item.id,slot})),button(t('fuse'),()=>action('fuse',{type,id:item.id})));detail.prepend(actions);detail.append(el('p',item.fuseCopies+' '+t('fusionNote'),'meta-note'));}body.append(detail,collection);const prices=C().summon?.[type==='skills'?'skill':type]||{};footerAction(t('summonOne')+' · '+n(prices.one),()=>action('summon',{type,count:1}),true);footerAction(t('summonTen')+' · '+n(prices.ten),()=>action('summon',{type,count:10}));footerAction(t('fuseAll'),()=>action('fuse',{type,id:null}));footerAction(t('probability'),probabilities);}
-function renderSupply(m){body.classList.add('meta-cards');const c=card(body,t('offlineTitle'),n(m.offline?.pending??0)+' '+t('parca'));c.append(el('p',t('offlineNote')));progress(c,m.offline?.pending||0,C().offline?.maxPending||360,t('offlineTitle'));const d=card(body,t('dailyTitle'),t('dailyNote'));d.append(el('p',t('dailyAuto')),el('strong',t('day')+' '+(m.streak?.day||0)),button(t('streak'),()=>open('streak')));footerAction(t('offlineClaim')+' · '+n(m.offline?.pending||0)+' '+t('parca'),()=>action('offline'),true);}
+function renderSupply(m){
+ body.classList.add('meta-cards');
+ const pending=m.offline?.pending||0;
+ const c=card(body,t('offlineTitle'),n(pending)+' '+t('parca'));
+ c.append(el('p',t('offlineNote')));
+ progress(c,pending,C().offline?.maxPending||360,t('offlineTitle'));
+ const hasGear=Object.values(legacy().owned||{}).some(level=>level>0);
+ const lang=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ const [heading,equipped,fresh,gearLabel,towerLabel,bossLabel]=({
+  tr:['Sıradaki hamle','Topladığın parçalarla ekipmanını geliştir, sonra akına dön.','Kuleyi güçlendir veya Boss Akını’nda ilk ekipmanını kazan.','Ekipmanı geliştir','Kuleyi yükselt','Boss Akını'],
+  en:['Next move','Spend your collected parts on equipment, then return to the raid.','Upgrade your tower or win your first piece of gear in Boss Rush.','Upgrade equipment','Upgrade tower','Boss Rush'],
+  de:['Nächster Zug','Verbessere deine Ausrüstung mit den gesammelten Teilen und kehre zum Angriff zurück.','Verbessere deinen Turm oder gewinne deine erste Ausrüstung im Boss-Angriff.','Ausrüstung verbessern','Turm verbessern','Boss-Angriff'],
+  es:['Siguiente paso','Mejora tu equipo con las piezas recogidas y vuelve al asalto.','Mejora tu torre o consigue tu primer equipo en el asalto de jefes.','Mejorar equipo','Mejorar torre','Asalto de jefes']
+ })[lang]||['Next move','Spend your collected parts on equipment, then return to the raid.','Upgrade your tower or win your first piece of gear in Boss Rush.','Upgrade equipment','Upgrade tower','Boss Rush'];
+ const next=card(body,heading,hasGear?equipped:fresh);
+ next.dataset.supplyNext='';
+ next.append(button(hasGear?gearLabel:towerLabel,()=>R().route(hasGear?'gear':'upgrade'),'meta-primary'),
+             button(bossLabel,()=>open('event')));
+ const d=card(body,t('dailyTitle'),t('dailyNote'));
+ d.append(el('p',t('dailyAuto')),el('strong',t('day')+' '+(m.streak?.day||0)),button(t('streak'),()=>open('streak')));
+ const claim=button(t('offlineClaim')+' · '+n(pending)+' '+t('parca'),()=>action('offline'),'meta-primary');
+ claim.dataset.supplyClaim='';
+ claim.disabled=pending<=0;
+ footer.append(claim);
+}
 function renderStreak(m){
  const day=m.streak?.day||1,total=m.streak?.totalDays||day,reduced=window.Fx?.settings().reduced||matchMedia('(prefers-reduced-motion: reduce)').matches;
  body.classList.add('meta-streak');body.dataset.reduced=String(reduced);
@@ -70,7 +94,16 @@ function renderStreak(m){
  for(let offset=0;offset<3;offset++){const index=(day-1+offset)%7,c=card(rail,t(['today','tomorrow','nextDay'][offset]),rewards[index]+' '+t('parca'));c.style.setProperty('--card-delay',(300+offset*80)+'ms');c.append(el('strong',offset===0?t('claimed'):t('day')+' '+(index+1)));}
  const piko=el('div',null,'meta-piko-line'),avatar=el('img'),line=el('span',t('dailySignalLine'));avatar.src='assets/operations/piko-supply.png';avatar.alt='';avatar.width=56;avatar.height=56;piko.append(avatar,line);body.append(rail,piko);if(!reduced)setTimeout(()=>{if(rail.isConnected&&!done)flyRewards(rail.firstElementChild.getBoundingClientRect());},700);
  if([3,7,14,30].includes(total))body.append(el('strong',t('milestone'),'meta-milestone'));
- footerAction(t('done'),close,true);
+ const freshBattle=total===1&&typeof game!=='undefined'&&game.wave===1&&
+  game.upgrades?.damage===1&&game.upgrades?.maxHp===1&&document.body.classList.contains('meta-command-active');
+ if(freshBattle){
+  const lang=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+  const help=({
+   tr:'İlk yükseltmeye bak',en:'See your first upgrade',de:'Erste Verbesserung ansehen',es:'Ver primera mejora'
+  })[lang]||'See your first upgrade';
+  footerAction(t('done'),close);
+  footerAction(help,()=>R().route('upgrade'),true);
+ }else footerAction(t('done'),close,true);
  const started=performance.now();let done=reduced;
  function finish(){done=true;number.textContent=String(total);line.textContent=t('dailySignalLine');body.classList.add('meta-streak-skip');dialog.querySelectorAll('.meta-wallet-flight').forEach(e=>e.remove());}
  if(!reduced){number.textContent='0';const frame=now=>{if(done||!number.isConnected)return;const f=Math.min(1,(now-started)/500);number.textContent=String(Math.round(total*(1-Math.pow(1-f,3))));if(f<1)requestAnimationFrame(frame);};requestAnimationFrame(frame);}

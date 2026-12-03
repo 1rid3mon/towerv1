@@ -246,12 +246,18 @@ function refresh(force=false){
  for(const [key,value,label]of[['gold',window.Fx?.displayValue?.('gold',game.gold)??game.gold,t('battleGold')],['credit',m.currencies.kredi,t('kredi')],['crystal',m.currencies.kristal,t('kristal')],['power',getTowerDamage(),t('power')]]){const el=document.getElementById('signal-'+key),next=fmt(value);if(el.textContent!==next){el.textContent=next;if(!window.Fx?.settings().reduced)el.animate?.([{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:120});}el.parentElement.setAttribute('aria-label',label+' '+next);el.parentElement.title=label;}
  const xp=Math.min(100,m.season.xp/(MetaConfig.season.tiers*MetaConfig.season.xpPerTier)*100);const progress=document.getElementById('signal-season-progress');progress.style.setProperty('--season-progress',xp+'%');progress.setAttribute('aria-valuenow',String(Math.round(xp)));const seasonTier=Math.floor(m.season.xp/MetaConfig.season.xpPerTier);if(lastSeasonTier!==null&&seasonTier>lastSeasonTier){window.Fx?.haptic?.(20);window.TowerCommandSounds?.play('discover');if(!window.Fx?.settings().reduced)progress.animate?.([{filter:'brightness(2)'},{filter:'brightness(1)'}],{duration:400});}lastSeasonTier=seasonTier;
  bar.children[1].textContent=gameSpeed+'×';if(bar.children[2].dataset.paused!==String(isPaused)){bar.children[2].dataset.paused=String(isPaused);bar.children[2].innerHTML=icon(isPaused?'play':'pause');}bar.children[2].setAttribute('aria-label',isPaused?t('resume'):t('pause'));bar.children[2].setAttribute('aria-pressed',String(isPaused));
- const stamp=game.gold+':'+JSON.stringify(game.upgrades)+':'+buyMultiplier;
+ // Keep the first encounter's pair learnable: don't swap a player's first
+ // two buttons while they're buying them. Veterans keep the cheapest offers.
+ const starterShelf=(game.highestWave||wave)<=5&&!game.stats?.prestiges;
+ const stamp=game.gold+':'+JSON.stringify(game.upgrades)+':'+buyMultiplier+':'+starterShelf;
  if(force===true||stamp!==lastStamp){lastStamp=stamp;
   const offers=new Map(Object.keys(UPGRADE_DEFS).map(k=>[k,getBulkUpgradeInfo(k)]));
-  const cheapest=[...offers.keys()].filter(k=>!offers.get(k).maxed&&!offers.get(k).lockedReason).sort((a,b)=>offers.get(a).totalCost-offers.get(b).totalCost).slice(0,2);
+  const available=k=>!offers.get(k)?.maxed&&!offers.get(k)?.lockedReason;
+  const cheapest=[...offers.keys()].filter(available).sort((a,b)=>offers.get(a).totalCost-offers.get(b).totalCost);
+  const priority=starterShelf?['damage','maxHp'].filter(available):[];
+  const quick=[...new Set([...priority,...cheapest])].slice(0,2);
   // Rebind only when not holding: a pointer's target must stay stable until release.
-  if(!heldKey)for(let i=0;i<2;i++){const b=shelf.children[i],key=cheapest[i];if(key&&b.dataset.upgrade!==key)b.replaceWith(upgradeButton(key));}
+  if(!heldKey)for(let i=0;i<2;i++){const b=shelf.children[i],key=quick[i];if(key&&b.dataset.upgrade!==key)b.replaceWith(upgradeButton(key));}
   document.querySelectorAll('[data-upgrade]').forEach(b=>{const key=b.dataset.upgrade,info=offers.get(key);upgradeMarkup(b,key,info);});
   for(const [key,info]of offers)refreshWorkshopRow(key,info);
   drawer.querySelectorAll('[data-workshop-multiplier]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.workshopMultiplier===String(buyMultiplier))));

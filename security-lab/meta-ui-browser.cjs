@@ -30,12 +30,50 @@ async function main(){await new Promise((resolve,reject)=>{server.once('error',r
  await page.getByRole('button',{name:'Çağır ×1 · 100',exact:true}).click();await page.locator('#meta-overlay').waitFor({state:'visible'});assert.ok((await page.locator('.meta-result').count())===1);await page.locator('#meta-overlay').getByRole('button',{name:'Devam',exact:true}).click();await page.locator('#meta-overlay').waitFor({state:'hidden'});
  await page.locator('#meta-center').getByRole('button',{name:'Olasılıklar',exact:true}).click();await page.locator('#meta-overlay').waitFor({state:'visible'});assert.match(await page.locator('#meta-overlay').innerText(),/40%/);await page.goBack();await page.locator('#meta-overlay').waitFor({state:'hidden'});assert.equal(await page.locator('#meta-center').isVisible(),true);
  await page.evaluate(()=>MetaRuntime.route('supply'));await page.getByRole('button',{name:'Topla · 12 Parça',exact:true}).click();assert.equal(await page.evaluate(()=>MetaRuntime.getState().offline.pending),0);assert.equal(await page.evaluate(()=>MetaRuntime.action('offline').ok),false);
+ assert.equal(await page.locator('#meta-center [data-supply-claim]').isDisabled(),true);
+ const supplyNext=page.locator('#meta-center [data-supply-next]');
+ assert.ok(await supplyNext.getByRole('button',{name:'Kuleyi yükselt',exact:true}).isVisible());
+ await supplyNext.getByRole('button',{name:'Boss Akını',exact:true}).click();
+ await page.locator('#meta-center').getByRole('button',{name:'Akına gir',exact:true}).waitFor();
+
  await page.evaluate(()=>MetaRuntime.route('archive'));await page.locator('#meta-center .meta-close').click();await page.locator('#meta-center').waitFor({state:'hidden'});
  await page.locator('#mode-main-menu button').filter({hasText:'Sonsuz Mod'}).click();
  await page.locator('#meta-command-bar').waitFor({state:'visible'});
  // Startup rewards are completed with actual controls before checking battle/settings.
- for(let i=0;i<3;i++){await page.waitForTimeout(350);if(await page.locator('#meta-center[open]').count())await page.locator('#meta-center .meta-close').click();}
- await page.evaluate(()=>{isPaused=false;});
+ let openedFirstUpgrade=false;
+ for(let i=0;i<3;i++){
+  await page.waitForTimeout(350);
+  const hint=page.locator('#meta-center[open]').getByRole('button',{name:'İlk yükseltmeye bak',exact:true});
+  if(await hint.isVisible()){
+   const initialGold=await page.evaluate(()=>game.gold);
+   await hint.tap();
+   await page.locator('#meta-command-upgrades:not([hidden])').waitFor();
+   assert.equal(await page.evaluate(()=>game.gold),initialGold,'opening the first upgrade never spends gold');
+   await page.locator('#meta-command-upgrades .workshop-close').tap();
+   openedFirstUpgrade=true;
+  }else if(await page.locator('#meta-center[open]').count())await page.locator('#meta-center .meta-close').click();
+ }
+ if(!openedFirstUpgrade){
+  // The other fixture views can drain the startup queue before active combat.
+  await page.evaluate(()=>MetaUI.open('streak'));
+  const hint=page.locator('#meta-center[open]').getByRole('button',{name:'İlk yükseltmeye bak',exact:true});
+  await hint.tap();
+  await page.locator('#meta-command-upgrades:not([hidden])').waitFor();
+  await page.locator('#meta-command-upgrades .workshop-close').tap();
+ }
+ const starterOffers=await page.evaluate(()=>{
+  const {damage,maxHp}=game.upgrades;
+  game.upgrades.damage=5;
+  game.upgrades.maxHp=5;
+  MetaCommand.refresh(true);
+  const keys=[...document.querySelectorAll('#meta-command-shelf [data-upgrade]')].map(b=>b.dataset.upgrade);
+  game.upgrades.damage=damage;
+  game.upgrades.maxHp=maxHp;
+  MetaCommand.refresh(true);
+  isPaused=false;
+  return keys;
+ });
+ assert.deepEqual(starterOffers,['damage','maxHp'],'first boss preparation keeps familiar upgrades in place');
  await page.locator('#meta-command-bar button[aria-label="Ses ve ayarlar"]').click();
  await page.locator('#settings-modal').waitFor({state:'visible'});
  await page.waitForFunction(()=>{const p=document.querySelector('.signal-settings-shell'),r=p.getBoundingClientRect();return r.right<=innerWidth+.5;});
