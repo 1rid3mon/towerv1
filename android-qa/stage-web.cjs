@@ -5,6 +5,9 @@ const postcss = require('postcss');
 const tailwind = require('tailwindcss');
 const qa = __dirname, root = path.dirname(qa);
 const destination = process.argv[2] && path.resolve(process.argv[2]);
+const flags = process.argv.slice(3);
+assert.ok(flags.length === 0 || (flags.length === 1 && flags[0] === '--banner-preview'), 'Unknown staging option');
+const bannerPreview = flags.includes('--banner-preview');
 if (!destination || fs.existsSync(destination)) throw Error('Pass a fresh output directory');
 
 function copy(source, relative) {
@@ -64,6 +67,12 @@ function write(relative, data) {
     // Source includes inline listeners; the shell script attaches lifecycle hooks after the engine.
     assert.equal(index.split('</body>').length,2);
     index = index.replace('</body>','<script src="qa/offline.js"></script>\n</body>');
+    if (bannerPreview) {
+        copy(path.join(qa,'banner-preview.css'),'qa/banner-preview.css');
+        copy(path.join(qa,'banner-preview.js'),'qa/banner-preview.js');
+        index = index.replace('</head>','<link rel="stylesheet" href="qa/banner-preview.css">\n</head>');
+        index = index.replace('</body>','<script src="qa/banner-preview.js"></script>\n</body>');
+    }
     assert.doesNotMatch(index, /<(?:script|link)[^>]+(?:src|href)="https?:/i);
     write('index.html',index);
 })().catch(error => { console.error(error); process.exitCode = 1; });

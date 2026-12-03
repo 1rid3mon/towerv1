@@ -95,3 +95,23 @@ ID or upload the QA key.
 The QA package, browser origin, and future Play app are separate storage
 containers. An update within QA does not demonstrate save transfer between
 those containers. Test a Play-signed upgrade in internal testing separately.
+
+### Optional footer banner layout rehearsal (no ads)
+
+The ordinary QA APK and the normal web game contain no banner, SDK or ad
+requests. To rehearse placement using a disposable staged directory:
+
+```sh
+node android-qa/stage-web.cjs /tmp/lost-signal-banner-preview --banner-preview
+node android-qa/stage-web.cjs /tmp/lost-signal-banner-default
+node security-lab/banner-placement-preview.cjs /tmp/lost-signal-banner-preview /tmp/lost-signal-banner-default
+```
+
+Only the preview page exposes `TowerQABannerPreview.setStatus({consent:true,
+available:true})` to the developer console. Both values are simulated and reset on
+reload; neither records consent. The blank strip is non-clickable. It reserves
+its own bottom band outside a spacious, idle main menu and collapses when there
+is not enough room, either flag is false, the app is backgrounded, the keyboard
+is used, another dialog opens, or gameplay starts. Do not put a live unit in the
+OS navigation/keyboard area or over the game. Real SDK integration, consent
+configuration, provider test IDs, and physical-device checks are separate.
