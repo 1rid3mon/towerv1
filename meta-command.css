@@ -415,3 +415,10 @@ body.meta-command-active #meta-command-upgrades:not([hidden]) {
   #meta-command-upgrades .workshop-art :is(svg,.station-sprite) { width:56px; height:56px; }
   #meta-command-upgrades .workshop-description { -webkit-line-clamp:1; }
 }
+
+/* Two distinct readings: sector checkpoints above, current wave below. */
+#signal-wave-meter {position:relative;display:block;height:4px;margin-top:3px;border-radius:3px;background:#314a58;overflow:hidden}
+#signal-wave-meter > i {display:block;width:var(--wave-fill,0%);height:100%;background:#75e1c9;border-radius:inherit;transition:width .12s ease-out}
+.signal-sector[data-boss=true] #signal-wave-meter > i {background:#ffd393}
+@media(prefers-reduced-motion:reduce){#signal-wave-meter > i {transition:none}}
+html[data-meta-reduced=true] #signal-wave-meter > i {transition:none}

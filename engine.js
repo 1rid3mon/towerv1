@@ -1047,7 +1047,7 @@ function dealDamageToEnemy(enemy, amount, isCrit = false, color = '#ffffff', app
         if (combo.bonus > 0) { amount += combo.bonus; addFloatingText(enemy.x, enemy.y - (enemy.radius || 12) - 8, combo.label + ' +' + formatNumber(combo.bonus), '#e5b36b', 9); }
         amount = window.TowerCombatDirectorV12.mitigation(enemy, amount);
     }
-    enemy.hp -= amount; enemy.hitFlash = 1;
+    enemy.hp -= amount; enemy.hitFlash = 1; enemy.impactCritical = isCrit;
     if (window.TowerCombatV12) window.TowerCombatV12.hit(enemy.x, enemy.y, color, isCrit, enemy.type === 'boss');
     if (isCrit) window.Fx?.emit('critical');
     if (typeof playBattleCue === 'function') playBattleCue(isCrit ? 'critical' : 'impact');
@@ -1229,7 +1229,7 @@ function completeWave() {
         window.MetaRuntime?.wave(completedWaveNumber);
         if (typeof showBattleMoment === 'function') {
             showBattleMoment('clear', {
-                wave: completedWaveNumber, gold: waveRewardGold, crystals: milestoneCrystalsAwarded,
+                wave: completedWaveNumber, nextWave: game.wave, gold: waveRewardGold, crystals: milestoneCrystalsAwarded,
                 sector: sectorCleared,
                 nextSector: sectorCleared ? window.EndlessSectors.describe(game.wave) : null,
                 sectorReward

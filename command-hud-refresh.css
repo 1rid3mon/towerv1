@@ -115,3 +115,29 @@ body:not([data-game-mode="story"]) #battle-moment[data-kind="clear"][data-sector
     color: #ffe1a9;
     font-size: clamp(15px, 2.4vw, 23px);
 }
+
+/* A clear result is a receipt, not another dialog: it never takes input. */
+body:not([data-game-mode="story"]) #battle-moment[data-kind="clear"]:not([data-sector-clear="true"]) .battle-frame {
+    display:grid;
+    grid-template-columns:auto auto;
+    column-gap:12px;
+    row-gap:3px;
+    background:linear-gradient(115deg,#19312f,#142632 64%,#1a3037)!important;
+    border-color:#70d7ba77!important;
+    border-left:3px solid #9aead1!important;
+}
+body:not([data-game-mode="story"]) #battle-moment[data-kind="clear"]:not([data-sector-clear="true"]) .battle-title {
+    color:#d7fff1;
+    letter-spacing:.045em!important;
+}
+body:not([data-game-mode="story"]) #battle-moment[data-kind="clear"]:not([data-sector-clear="true"]) .battle-rewards {justify-content:end}
+body:not([data-game-mode="story"]) #battle-moment[data-kind="clear"]:not([data-sector-clear="true"]) .battle-subtitle {
+    display:block;
+    grid-column:1/-1;
+    grid-row:2;
+    margin:0;
+    color:#b5d7d5!important;
+}
+#battle-moment[data-reduced="true"],#battle-moment[data-reduced="true"].is-visible {transition:none;transform:translate(-50%,0)}
+#battle-moment[data-reduced="true"].is-visible :is(.battle-frame,.battle-reward),
+#battle-moment[data-reduced="true"].is-visible .battle-frame::before {animation:none!important}

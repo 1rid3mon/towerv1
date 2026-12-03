@@ -157,6 +157,8 @@ function renderBattleMoment(kind, data) {
     root.dataset.kind = kind;
     const sectorClear = kind === 'clear' && data.sector;
     root.dataset.sectorClear = String(Boolean(sectorClear));
+    root.dataset.nextWave = kind === 'clear' && data.nextWave ? String(data.nextWave) : '';
+    root.dataset.reduced = String(Boolean(window.Fx?.settings?.().reduced));
     root.dataset.bossType = kind === 'boss' ? String(data.subtype || 'default') : '';
     rewards.replaceChildren();
     if (kind === 'boss') {
@@ -191,7 +193,21 @@ function renderBattleMoment(kind, data) {
         } else {
             kicker.textContent = 'BÖLGE GÜVENDE  /  DALGA TAMAMLANDI';
             title.textContent = 'DALGA ' + String(Math.max(1, Number(data.wave) || 1)).padStart(2, '0') + ' TEMİZLENDİ';
-            subtitle.textContent = 'Savunma hattı ayakta. Sonraki temas için sistemler hazırlanıyor.';
+            const next = Number(data.nextWave);
+            const stage = next > 0 ? window.EndlessSectors?.describe(next) : null;
+            if (stage) {
+                const language = getGameLanguage();
+                const waveCopy = {
+                    tr: [n => 'Sırada dalga ' + n, n => 'Boss’a ' + n + ' dalga', 'Sırada boss'],
+                    en: [n => 'Next: wave ' + n, n => 'Boss in ' + n + (n === 1 ? ' wave' : ' waves'), 'Boss next'],
+                    de: [n => 'Als Nächstes: Welle ' + n, n => 'Boss in ' + n + (n === 1 ? ' Welle' : ' Wellen'), 'Boss als Nächstes'],
+                    es: [n => 'Siguiente: oleada ' + n, n => 'Jefe en ' + n + (n === 1 ? ' oleada' : ' oleadas'), 'Sigue el jefe']
+                };
+                const copy = waveCopy[language] || waveCopy.tr;
+                subtitle.textContent = stage.bossWave ? copy[2] : copy[0](next) + ' · ' + copy[1](stage.remaining);
+            } else {
+                subtitle.textContent = 'Savunma hattı ayakta. Sonraki temas için sistemler hazırlanıyor.';
+            }
         }
         if (Number(data.gold) > 0) addBattleReward('ALTIN', Number(data.gold));
         if (Number(data.crystals) > 0) addBattleReward('KRİSTAL', Number(data.crystals));
@@ -232,7 +248,8 @@ function addBattleReward(label, amount = null) {
 
     const finalText = '+' + formatBattleNumber(numericAmount) + ' ' + label;
     chip.setAttribute('aria-label', finalText);
-    const reducedMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotion = window.Fx?.settings?.().reduced ||
+        (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (reducedMotion || typeof requestAnimationFrame !== 'function') {
         chip.textContent = finalText;
         return;
@@ -242,6 +259,7 @@ function addBattleReward(label, amount = null) {
     const duration = 520;
     chip.textContent = '+0 ' + label;
     const tick = (now) => {
+        if (!chip.isConnected) return;
         const progress = Math.min(1, Math.max(0, (now - startedAt) / duration));
         const eased = 1 - Math.pow(1 - progress, 3);
         chip.textContent = '+' + formatBattleNumber(Math.round(numericAmount * eased)) + ' ' + label;
@@ -257,19 +275,21 @@ function formatBattleNumber(value) {
     catch (error) { return String(number); }
 }
 function showBattleMoment(kind, data = {}) {
-    if (typeof TowerLostSignalEventSound === "function") TowerLostSignalEventSound(kind);
     if (kind === 'wave') {
         const wave = Math.max(1, Number(data.wave) || 1);
         if (battleIntroWaveShown === wave) return;
         const moment = document.getElementById('battle-moment');
-        if (moment?.classList.contains('is-visible') && moment.dataset.sectorClear === 'true' && !GameModeRuntime.isStoryActive()) {
+        if (moment?.classList.contains('is-visible') && !GameModeRuntime.isStoryActive() &&
+            (moment.dataset.sectorClear === 'true' || moment.dataset.nextWave === String(wave))) {
             battleIntroWaveShown = wave;
             return;
         }
         battleIntroWaveShown = wave;
+        if (typeof TowerLostSignalEventSound === "function") TowerLostSignalEventSound(kind);
         renderBattleMoment('wave', { wave });
         return;
     }
+    if (typeof TowerLostSignalEventSound === "function") TowerLostSignalEventSound(kind);
     if (kind === 'boss') {
         clearTimeout(battleMomentBossTimer);
         clearTimeout(battleMomentClearTimer);

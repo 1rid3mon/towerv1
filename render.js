@@ -1178,6 +1178,40 @@ function drawCreaturePersonalityPass(c, e, kind, r, faceAngle, nowTime, isHit) {
     }
     c.restore();
 }
+// Local, short-lived feedback on both painted sprites and fallback bodies.
+function drawBattleImpact(ctx, enemy, tx, ty, intensity) {
+    const life = Math.min(1, Math.max(0, enemy.hitFlash || 0));
+    const heavy = enemy.impactCritical === true || enemy.type === 'boss';
+    const progress = 1 - life;
+    const radius = enemy.radius + 2 + progress * (heavy ? 9 : 5);
+    ctx.save();
+    ctx.rotate(Math.atan2(ty - enemy.y, tx - enemy.x));
+    ctx.globalAlpha = life * (heavy ? .84 : .65);
+    ctx.strokeStyle = enemy.impactCritical ? '#ffe6a3' : '#e6f9ff';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = heavy ? 2.4 : 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, -0.92, 0.92);
+    if (heavy && intensity !== 'low') {
+        ctx.moveTo(Math.cos(2.6) * radius, Math.sin(2.6) * radius);
+        ctx.arc(0, 0, radius, 2.6, 3.68);
+    }
+    ctx.stroke();
+    if (intensity !== 'low') {
+        ctx.beginPath();
+        const count = heavy ? 5 : 3;
+        for (let i = 0; i < count; i++) {
+            const angle = (i - (count - 1) / 2) * .34;
+            const x = Math.cos(angle), y = Math.sin(angle);
+            const start = radius + 2 + progress * 4;
+            const end = start + (heavy ? 8 : 5) * life;
+            ctx.moveTo(x * start, y * start);
+            ctx.lineTo(x * end, y * end);
+        }
+        ctx.stroke();
+    }
+    ctx.restore();
+}
 function drawCustomEnemy(c, e, tx, ty, nowTime) {
     const r = e.radius;
     const isHit = e.hitFlash > 0;
@@ -1187,31 +1221,6 @@ function drawCustomEnemy(c, e, tx, ty, nowTime) {
     c.shadowColor = 'rgba(0, 0, 0, 0.45)';
     c.shadowBlur = e.type === 'boss' ? 10 : 5;
     c.shadowOffsetY = 2;
-
-    // V2.6 impact feedback: short directional sparks/ring when the existing hitFlash is active.
-    if (isHit) {
-        const hitStrength = Math.min(1, e.hitFlash);
-        const impactColor = e.type === 'boss' ? (e.secColor || '#f8fafc') : (e.color || '#e2e8f0');
-        c.save();
-        c.globalAlpha = 0.28 + hitStrength * 0.42;
-        c.strokeStyle = impactColor;
-        c.lineWidth = e.type === 'boss' ? 2.4 : 1.5;
-        c.beginPath();
-        c.arc(0, 0, r + 3 + (1 - hitStrength) * 5, -0.8, 1.35);
-        c.stroke();
-        c.rotate(faceAngle + Math.PI);
-        c.lineCap = 'round';
-        c.lineWidth = e.type === 'boss' ? 2 : 1.3;
-        for (let spark = 0; spark < 3; spark++) {
-            const a = -0.65 + spark * 0.65;
-            const len = (e.type === 'boss' ? 9 : 5) * hitStrength;
-            c.beginPath();
-            c.moveTo(Math.cos(a) * (r * 0.55), Math.sin(a) * (r * 0.55));
-            c.lineTo(Math.cos(a) * (r * 0.55 + len), Math.sin(a) * (r * 0.55 + len));
-            c.stroke();
-        }
-        c.restore();
-    }
 
     switch (kind) {
         case 'tank_boss': {
@@ -2720,6 +2729,9 @@ function renderGame() {
     }
 
     if (window.LostSignalAtmosphereV5) window.LostSignalAtmosphereV5.drawAtmosphere(ctx, canvas, Number(game.wave)||1, nowCompTime);
+    const impactFx = window.Fx?.settings?.();
+    const impactIntensity = impactFx?.effectiveIntensity ?? 'medium';
+    let impactBudget = impactFx?.reduced ? 0 : impactIntensity === 'low' ? 4 : impactIntensity === 'high' ? 14 : 9;
     for (const e of enemies) {
         ctx.save();
         ctx.translate(e.x, e.y);
@@ -2870,6 +2882,11 @@ function renderGame() {
             drawCustomEnemy(ctx, e, tx, ty, nowCompTime);
             if (typeof TowerEnemyVisualV4 !== "undefined") TowerEnemyVisualV4.draw(ctx, e, nowCompTime, "normal");
             if (typeof TowerLostSignalArt !== "undefined") TowerLostSignalArt.drawEnemyDetails(ctx, e, nowCompTime);
+        }
+
+        if (impactBudget > 0 && e.hitFlash > 0) {
+            drawBattleImpact(ctx, e, tx, ty, impactIntensity);
+            impactBudget--;
         }
 
         if (e.hp < e.maxHp || e.type === 'boss' || e.isElite) {

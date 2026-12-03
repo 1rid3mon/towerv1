@@ -1,0 +1,101 @@
+// Endless, real first wave in a disposable guest: no seeded gold, kills or rewards.
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const playwright = require('playwright');
+const root = path.resolve(__dirname, '..');
+const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp'};
+const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    const file = path.resolve(root, '.' + (url.pathname === '/' ? '/index.html' : url.pathname));
+    if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return res.writeHead(404).end();
+    res.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream');
+    fs.createReadStream(file).pipe(res);
+});
+
+async function main() {
+    const engine = process.env.BROWSER_ENGINE || 'chromium';
+    await new Promise((resolve,reject) => server.once('error',reject).listen(0,'127.0.0.1',resolve));
+    const url = 'http://127.0.0.1:' + server.address().port + '/';
+    let browser;
+    try {
+        browser = await playwright[engine].launch({headless:true, executablePath:engine === 'chromium' ? process.env.CHROMIUM_PATH : undefined});
+        for (const [width,height] of [[844,390],[1376,975]]) {
+            const c = await browser.newContext({viewport:{width,height},hasTouch:true});
+            try {
+                await c.route('**/*', route => {
+                    const target = route.request().url();
+                    if (target.startsWith(url)) return route.continue();
+                    if (!target.startsWith('https://cdn.tailwindcss.com')) return route.abort();
+                    return process.env.DECK_TAILWIND_PATH
+                        ? route.fulfill({contentType:'text/javascript',path:process.env.DECK_TAILWIND_PATH})
+                        : route.continue();
+                });
+                await c.addInitScript(() => localStorage.setItem('towerDefenseLanguage','tr'));
+                const page = await c.newPage(), errors = [];
+                page.on('pageerror', e => errors.push(e.message));
+                await page.goto(url,{waitUntil:'domcontentloaded'});
+                await page.waitForFunction(() => typeof GameModeRuntime !== 'undefined' && typeof game !== 'undefined');
+                await page.evaluate(() => {
+                    const original = drawBattleImpact;
+                    window.testBattleImpacts = 0;
+                    drawBattleImpact = function (...args) { window.testBattleImpacts++; return original(...args); };
+                });
+                await page.locator("#mode-main-menu button[onclick=\"enterGameMode('endless')\"]").tap();
+                const startup = page.locator('#meta-center[open] .meta-close');
+                for (let i = 0; i < 4; i++) {
+                    await page.waitForFunction(() => document.querySelector('#meta-center[open]') || window.MetaRuntime?.pending().length === 0);
+                    if (!await startup.isVisible()) break;
+                    await startup.tap();
+                }
+                const meter = page.locator('#signal-wave-meter');
+                await meter.waitFor();
+                const speed = page.locator('#meta-command-bar > button').first();
+                await speed.tap();
+                await speed.tap();
+                await page.waitForFunction(() => {
+                    const meter = document.querySelector('#signal-wave-meter');
+                    return game.wave === 1 && game.waveKills > 0 && Number(meter?.getAttribute('aria-valuenow')) > 0 && window.testBattleImpacts > 0;
+                },null,{timeout:45000});
+                await page.waitForFunction(() => {
+                    const el = document.querySelector('#battle-moment');
+                    return game.wave === 2 && el?.matches('[data-kind="clear"].is-visible') && el?.dataset.nextWave === '2';
+                },null,{timeout:75000, polling:50});
+                const receipt = page.locator('#battle-moment');
+                assert.match(await receipt.locator('#battle-title').textContent(),/DALGA 01 TEMİZLENDİ/);
+                assert.match(await receipt.locator('#battle-subtitle').textContent(),/Sırada dalga 2 · Boss’a 3 dalga/);
+                const rect = await receipt.boundingBox();
+                assert.ok(rect.x >= 0 && rect.x + rect.width <= width && rect.y >= 0 && rect.y + rect.height <= height);
+                assert.equal(await receipt.evaluate(el => getComputedStyle(el).pointerEvents),'none');
+                await page.evaluate(() => showBattleMoment('wave',{wave:2}));
+                assert.equal(await receipt.getAttribute('data-kind'),'clear');
+                const reduced = await page.evaluate(() => {
+                    Fx.configure({reducedMotion:true});
+                    if (!isPaused) togglePause();
+                    const count = window.testBattleImpacts;
+                    if (enemies[0]) enemies[0].hitFlash = 1;
+                    renderGame();
+                    renderBattleMoment('clear',{wave:1,nextWave:2,gold:12});
+                    return {impacts:window.testBattleImpacts-count, reward:document.querySelector('.battle-reward')?.textContent,
+                        animation:getComputedStyle(document.querySelector('.battle-frame')).animationName};
+                });
+                assert.deepEqual(reduced,{impacts:0,reward:'+12 ALTIN',animation:'none'});
+                assert.ok(await page.evaluate(() => game.stats.totalKills >= 14),'real first wave killed normal enemies');
+                await page.evaluate(() => {
+                    if (!isPaused) togglePause();
+                    saveGame(true);
+                });
+                await page.reload({waitUntil:'domcontentloaded'});
+                await page.waitForFunction(() => typeof game !== 'undefined' && game.wave === 2);
+                assert.deepEqual(errors,[]);
+                console.log('PASS', engine, width+'x'+height, 'live combat impacts, progress, clear and save/reload');
+            } finally { await c.close(); }
+        }
+    } finally {
+        if (browser) await browser.close();
+        server.close();
+    }
+}
+main().catch(e => { console.error(e); process.exitCode = 1; });
