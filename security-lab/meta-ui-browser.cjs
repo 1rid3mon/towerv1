@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const http=require('node:http');
 let playwright;try{playwright=require('playwright');}catch(error){if(!process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES)throw error;playwright=require(path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'));}
-const root=path.resolve(__dirname,'..'),engine=process.env.BROWSER_ENGINE||'chromium';
+const root=process.env.TOWER_WEB_ROOT?path.resolve(process.env.TOWER_WEB_ROOT):path.resolve(__dirname,'..'),engine=process.env.BROWSER_ENGINE||'chromium';
 const evidence=path.join(__dirname,'browser-evidence','meta',engine);fs.mkdirSync(evidence,{recursive:true});
 const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname.replace(/\/$/,'/index.html'));if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return;}const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png'}[path.extname(file)]||'application/octet-stream';res.writeHead(200,{'Content-Type':mime,'Cache-Control':'no-store'});fs.createReadStream(file).pipe(res);});
 const failures=[],reports=[];
@@ -30,6 +30,12 @@ async function main(){await new Promise((resolve,reject)=>{server.once('error',r
  await page.getByRole('button',{name:'Çağır ×1 · 100',exact:true}).click();await page.locator('#meta-overlay').waitFor({state:'visible'});assert.ok((await page.locator('.meta-result').count())===1);await page.locator('#meta-overlay').getByRole('button',{name:'Devam',exact:true}).click();await page.locator('#meta-overlay').waitFor({state:'hidden'});
  await page.locator('#meta-center').getByRole('button',{name:'Olasılıklar',exact:true}).click();await page.locator('#meta-overlay').waitFor({state:'visible'});assert.match(await page.locator('#meta-overlay').innerText(),/40%/);await page.goBack();await page.locator('#meta-overlay').waitFor({state:'hidden'});assert.equal(await page.locator('#meta-center').isVisible(),true);
  await page.evaluate(()=>MetaRuntime.route('supply'));await page.getByRole('button',{name:'Topla · 12 Parça',exact:true}).click();assert.equal(await page.evaluate(()=>MetaRuntime.getState().offline.pending),0);assert.equal(await page.evaluate(()=>MetaRuntime.action('offline').ok),false);
+ assert.equal(await page.locator('#meta-center [data-supply-claim]').isDisabled(),true);
+ const supplyNext=page.locator('#meta-center [data-supply-next]');
+ assert.ok(await supplyNext.getByRole('button',{name:'Kuleyi yükselt',exact:true}).isVisible());
+ await supplyNext.getByRole('button',{name:'Boss Akını',exact:true}).click();
+ await page.locator('#meta-center').getByRole('button',{name:'Akına gir',exact:true}).waitFor();
+
  await page.evaluate(()=>MetaRuntime.route('archive'));await page.locator('#meta-center .meta-close').click();await page.locator('#meta-center').waitFor({state:'hidden'});
  await page.locator('#mode-main-menu button').filter({hasText:'Sonsuz Mod'}).click();
  await page.locator('#meta-command-bar').waitFor({state:'visible'});

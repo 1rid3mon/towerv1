@@ -1,0 +1,37 @@
+name: Android preview APK
+on:
+  push:
+    branches: ['dot/android-app-preview']
+    paths: ['app-mobile/**', '.github/workflows/android-preview.yml', '**.js', '**.html', '**.css', 'assets/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: app-mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app-mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - run: npm ci
+      - run: npm run sync:android
+      - run: ./gradlew --no-daemon assembleDebug
+        working-directory: app-mobile/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lost-Signal-Android-Preview
+          path: app-mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
