@@ -288,9 +288,11 @@ async function main(){await new Promise((resolve,reject)=>{server.once('error',r
  await inventory.locator("[onclick=\"selectCompanionSkin('origami_crane')\"]").tap();
  assert.equal(await page.evaluate(()=>game.activeCompanionSkin),'origami_crane');
  await inventory.getByRole('button',{name:'Tema seç',exact:true}).tap();
- await page.locator("#theme-list [onclick=\"selectTheme('aurora')\"]").tap();
+ const themeDialog=page.getByRole('dialog',{name:'Tema Seçimi'});
+ await themeDialog.locator('[data-theme="aurora"]').tap();
+ assert.equal(await themeDialog.locator('[data-theme="aurora"]').getAttribute('aria-pressed'),'true');
  assert.equal(await page.evaluate(()=>game.settings.activeTheme),'aurora');
- await page.getByRole('button',{name:'Temaları kapat',exact:true}).tap();
+ await themeDialog.getByRole('button',{name:'Kapat',exact:true}).tap();
  await inventory.locator('[data-workshop-close]').tap();
  await page.locator('#meta-command-rail').getByRole('button',{name:'Envanter',exact:true}).tap();
  await inventory.locator('#inv-panel-gear').waitFor({state:'visible'});
