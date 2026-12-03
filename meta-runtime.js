@@ -97,7 +97,7 @@ function startEvent(day) {
 function wave(waveNumber,bossWon=false){
  if(!allowed())return;prepare();
  return change('wave',null,d=>{
-  d.progress.waves++;if(waveNumber%5===0)d.progress.bosses++;
+  d.progress.waves++;if(bossWon===true)d.progress.bosses++;
   d.currencies.kristal+=C.waveRewards.kristal;d.currencies.kredi=(BigInt(d.currencies.kredi)+BigInt(C.waveRewards.kredi)).toString();
   const salvage=M.claimFirstDuelSignal(d,waveNumber,bossWon);
   M.rollSeason(d,Date.now());

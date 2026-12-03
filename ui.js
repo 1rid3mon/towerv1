@@ -851,10 +851,12 @@ function openPrestigeConfirm() {
         game.stats.prestiges++;
         game.wave = getStartWaveLevel();
         game.bossRetryWave = 0;
+        game.holdWave = false; game.holdWaveTimer = 0;
+        game.consecutiveHoldWins = 0; game.consecutiveDefeats = 0;
+        updateHoldWaveButton();
         if (typeof resetSectorBoss === 'function') resetSectorBoss();
         game.highestWave = Math.max(game.highestWave, game.wave);
-        game.waveKills = 0;
-        game.gold = game.wave === 1 ? 25 : Math.round(25 + getWaveBaseGold(game.wave) * 6 * getGoldMultiplier());
+        game.waveKills = 0; game.waveTargetKills = endlessWaveKillQuota(game.wave);
 
         game.upgrades = {
             damage: 1, attackSpeed: 1, range: 1, critChance: 0, critMult: 1, multishot: 0, bounce: 0, knockback: 0,
@@ -862,8 +864,13 @@ function openPrestigeConfirm() {
             goldBonus: 0, waveGold: 0, crystalChance: 0, interest: 0
         };
 
+        game.gold = game.wave === 1 ? 25 : Math.round(25 + getWaveBaseGold(game.wave) * 6 * getGoldMultiplier());
+
         tower.maxHp = getTowerMaxHp();
         tower.hp = tower.maxHp;
+        tower.freezeTimer = 0; tower.freezeImmunityTimer = 0;
+        tower.frostSlowTimer = 0; tower.normalFrostCooldown = 0;
+        tower.overdriveTimer = 0;
         tower.maxShield = getTowerMaxShield();
         tower.shield = tower.maxShield;
 
@@ -2184,6 +2191,8 @@ function applyParsedGameData(parsed) {
     }
     game.wave = Math.max(1, Math.floor(Number(game.wave) || 1));
     game.highestWave = Math.max(game.wave, Math.floor(Number(game.highestWave) || 1));
+    game.waveTargetKills = endlessWaveKillQuota(game.wave);
+    game.waveKills = Math.max(0, Math.min(game.waveTargetKills - 1, Math.floor(Number(game.waveKills) || 0)));
     const retry = game.bossRetryWave;
     if (!Number.isInteger(retry) || retry < game.wave || retry > game.wave + 2 ||
         retry > game.highestWave || window.EndlessSectors?.describe(retry).bossWave !== true) game.bossRetryWave = 0;

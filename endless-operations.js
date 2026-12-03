@@ -162,17 +162,17 @@
         if (state.owned[item.id]) state.parts += 8;
         else state.owned[item.id] = 1;
     }
-    function record(wave) {
+    function record(wave, bossWon = false) {
         if (!active()) return;
         const state = load();
         periods(state);
         for (const bucket of [state.daily,state.weekly,state.career]) {
             bucket.waves = (bucket.waves || 0)+1;
-            if (wave%5===0) bucket.bosses = (bucket.bosses || 0)+1;
+            if (bossWon === true) bucket.bosses = (bucket.bosses || 0)+1;
         }
         const sector = wave/10;
         let sectorReward;
-        if (wave%10===0 && sector>state.cleared) {
+        if (bossWon === true && wave%10===0 && sector>state.cleared) {
             state.cleared = sector;
             state.daily.sectors = (state.daily.sectors || 0)+1;
             state.career.sectors = (state.career.sectors || 0)+1;

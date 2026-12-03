@@ -36,3 +36,8 @@ The range bug found in this pass: regular ranged enemies in Signal Fog used nomi
 - Seven equipment items gained bounded equipped-only utility choices. Short AFK time carries into the next eligible visit without adding loot caps or advancing waves. Plasma's percentage-health bonus is capped relative to its beam against reinforced bosses only. Hiperiyon's third/second volley, telegraphed Vector charge, and fewer same-role packs add encounter variety without stacking extra damage.
 - In isolated test fixtures, waves 30, 40, 100, 205, 210, 500 and 2,000 spawned one finite boss, paid once and advanced correctly. These aren't uninterrupted human runs or claims that every possible build and wave is balanced.
 - Renderer stress tests compare draw time, not physical Android FPS. Audio and reduced-motion changes do not pause the underlying simulation.
+
+### v0.16 save and reward integrity
+- An ordinary replay of the first Titan checkpoint does not increment station boss victory goals. The real boss does; sector gear remains once per sector. Ordinary wave rewards stay available.
+- Prestige no longer carries over boss preparation, defeat counters, the previous wave's kill quota or combat status effects. A Time Jump start uses the correct target and the reset economy, while preserving record and existing collection.
+- Reload corrects a stale quota from the saved wave index and retains legitimate in-wave kills. Tested the wave 210 → wave 208 preparation save, then a legitimate Time Jump reset from that save, in disposable offline touch sessions.

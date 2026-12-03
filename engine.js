@@ -1326,9 +1326,10 @@ function completeWave(bossDefeated = false, bossReward = null) {
     }
     const completedWaveNumber = game.wave;
     if (duel && game.bossRetryWave === completedWaveNumber) game.bossRetryWave = 0;
-    const firstDuel = duel && completedWaveNumber === 5 && isFirstEndlessSector();
+    const bossWon = duel && !!bossDefeated;
+    const firstDuel = bossWon && completedWaveNumber === 5 && isFirstEndlessSector();
     const wasHoldWave = game.holdWave;
-    const sectorCleared = !wasHoldWave && completedWaveNumber % 10 === 0
+    const sectorCleared = bossWon && !wasHoldWave && completedWaveNumber % 10 === 0
         ? window.EndlessSectors?.describe(completedWaveNumber) : null;
     let waveRewardGold = 0;
     let milestoneCrystalsAwarded = 0;
@@ -1387,8 +1388,8 @@ function completeWave(bossDefeated = false, bossReward = null) {
     if (window.EndlessSectors) ensureSectorBoss();
     else if (!game.holdWave && game.wave % 5 === 0 && !enemies.some(e => e.type === 'boss')) spawnEnemy(true);
     if (!wasHoldWave) {
-        const sectorReward = window.EndlessOperations?.record(completedWaveNumber);
-        const stationReceipt = window.MetaRuntime?.wave(completedWaveNumber,duel && !!bossDefeated);
+        const sectorReward = window.EndlessOperations?.record(completedWaveNumber,bossWon);
+        const stationReceipt = window.MetaRuntime?.wave(completedWaveNumber,bossWon);
         if (typeof showBattleMoment === 'function') {
             showBattleMoment('clear', {
                 wave: completedWaveNumber, nextWave: game.wave,

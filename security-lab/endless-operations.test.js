@@ -14,7 +14,7 @@ function setup(storage = new Map(), now = 86400000 * 100) {
 const key = 'towerEndlessOperationsV1:alpha';
 test('sector rewards grant equipment once per sector and stay scoped to the owner', () => {
     const {sandbox,storage,ops}=setup();
-    ops.record(10);ops.record(10);ops.record(20);
+    ops.record(10,true);ops.record(10,true);ops.record(20,true);
     const state=JSON.parse(storage.get(key));
     assert.deepEqual(state.owned,{'0':1,'1':1});
     assert.equal(state.career.sectors,2);
@@ -23,7 +23,7 @@ test('sector rewards grant equipment once per sector and stay scoped to the owne
 });
 test('offline gains cap at twelve hours, and story cannot earn rewards or gain equipment bonuses', () => {
     const {storage,ops}=setup();
-    ops.record(10);
+    ops.record(10,true);
     const state=JSON.parse(storage.get(key));state.equipped[0]=0;storage.set(key,JSON.stringify(state));
     const resumed=setup(storage,86400000*103);
     assert.equal(resumed.ops.bonus('damage'),.025);
@@ -31,7 +31,7 @@ test('offline gains cap at twelve hours, and story cannot earn rewards or gain e
     const saved=storage.get(key);
     resumed.sandbox.document.body.dataset.gameMode='story';
     assert.equal(resumed.ops.bonus('damage'),0);
-    resumed.ops.record(20);
+    resumed.ops.record(20,true);
     assert.equal(storage.get(key),saved);
 });
 
@@ -54,7 +54,7 @@ test('the first sector milestone previews existing loot, then guides equipping o
     assert.equal(ops.firstSectorMilestone(6).name,'Plazma Namlusu');
     assert.equal(ops.firstSectorMilestone(10).ready,false);
     assert.equal(ops.firstSectorMilestone(11),null);
-    ops.record(10);
+    ops.record(10,true);
     assert.equal(ops.firstSectorMilestone(11).ready,true);
     assert.equal(ops.firstSectorMilestone(16),null);
     const saved=JSON.parse(storage.get(key));saved.equipped[0]=0;storage.set(key,JSON.stringify(saved));
@@ -63,4 +63,19 @@ test('the first sector milestone previews existing loot, then guides equipping o
     assert.equal(loaded.bonus('damage'),.025);
     sandbox.document.body.dataset.gameMode='story';
     assert.equal(ops.firstSectorMilestone(11),null);
+});
+
+
+test('a normal repeat on a boss-numbered wave cannot grant boss or sector credit', () => {
+ const {ops}=setup();
+ ops.record(5, false);ops.record(10, false);
+ const before=ops.read();
+ assert.equal(before.career.waves,2);
+ assert.equal(before.career.bosses??0,0);
+ assert.equal(before.cleared,0);
+ assert.deepEqual(Object.keys(before.owned),[]);
+ ops.record(10, true);ops.record(10, true);
+ const after=ops.read();
+ assert.equal(after.career.bosses,2,'the player really killed a boss each time');
+ assert.equal(after.career.sectors,1,'the sector reward is still first-clear only');
 });
