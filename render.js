@@ -2860,14 +2860,15 @@ function renderGame() {
         // Their combat warning rings, HP labels and projectiles remain outside this path.
         const bossFamilyDrawn = window.TowerBossFamiliesV17 &&
             window.TowerBossFamiliesV17.drawEnemy(ctx, e, tx, ty, nowCompTime);
-        const unifiedEnemyDrawn = !bossFamilyDrawn && window.TowerUnifiedCharactersV17 &&
+        const texturedEnemyDrawn = !bossFamilyDrawn && window.TowerEnemySpritesV17?.renderPreferred(ctx, e, tx, ty, nowCompTime);
+        const unifiedEnemyDrawn = !bossFamilyDrawn && !texturedEnemyDrawn && window.TowerUnifiedCharactersV17 &&
             window.TowerUnifiedCharactersV17.drawEnemy(ctx, e, tx, ty, nowCompTime);
         // Stage 1.3: all remaining registered normal families get distinct shared-world
         // Canvas silhouettes; dedicated Scout and Titan references take priority.
         // A false return preserves V17 WebP and complete legacy fallbacks.
-        const unifiedFamilyDrawn = !unifiedEnemyDrawn && window.TowerUnifiedEnemyFamiliesV17 &&
+        const unifiedFamilyDrawn = !bossFamilyDrawn && !texturedEnemyDrawn && !unifiedEnemyDrawn && window.TowerUnifiedEnemyFamiliesV17 &&
             window.TowerUnifiedEnemyFamiliesV17.drawEnemy(ctx, e, tx, ty, nowCompTime);
-        const v17SpriteDrawn = bossFamilyDrawn || unifiedEnemyDrawn || unifiedFamilyDrawn ||
+        const v17SpriteDrawn = bossFamilyDrawn || texturedEnemyDrawn || unifiedEnemyDrawn || unifiedFamilyDrawn ||
             (typeof TowerEnemySpritesV17 !== "undefined" && TowerEnemySpritesV17.render(ctx, e, tx, ty, nowCompTime));
         if (!v17SpriteDrawn) {
             drawCustomEnemy(ctx, e, tx, ty, nowCompTime);

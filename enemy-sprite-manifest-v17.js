@@ -27,20 +27,34 @@
      facing:'down',scale,phaseIntensity
    });
  }
+ // Gemini concept art is keyed to existing visual IDs only. These four bodies
+ // opt in ahead of the unified Canvas art, which remains their loading/error fallback.
+ const texturedBodies=[
+   ['circuit','down',1.54], // teal beetle
+   ['cactus','down',1.40],  // copper rock crab
+   ['ice','up',1.48],       // glacial ray
+   ['scorpion','up',1.68]   // green mantis
+ ];
+ const texturedIds=new Set(texturedBodies.map(([id])=>id));
+ for(const [id,facing,scale] of texturedBodies){
+   sprites.register({id,body:'assets/enemies/v17/gemini/'+id+'.webp',facing,scale,preferred:true});
+ }
  // Layer 4: first two complete standard-enemy families.
  const earlyVariantIds=['circuit','drone','shield','raider','amber','redrunner'];
  for(const id of earlyVariantIds){
+   if(texturedIds.has(id))continue;
    sprites.register({
      id,body:'assets/enemies/v17/'+id+'/body.webp',
      pivot:[0.5,0.5],facing:'down',scale:id==='amber'?1.20:1.34
    });
  }
- // Layer 4: compact atlas for the remaining 14 normal identities.
+ // Layer 4: compact atlas, preserving its original tile indices.
  // A frame is an explicit [x, y, width, height] tile in a 7x2, 56px WebP atlas.
  const atlasIds=['ice','glacier','snowghost','scorpion','cactus','sand','violet',
                  'prism','void','nebula','pulse','bubble','butterfly','candy'];
  for(let i=0;i<atlasIds.length;i++){
    const id=atlasIds[i];
+   if(texturedIds.has(id))continue;
    sprites.register({
      id,body:'assets/enemies/v17/atlas/late-eras.webp',
      frame:[(i%7)*56,Math.floor(i/7)*56,56,56],

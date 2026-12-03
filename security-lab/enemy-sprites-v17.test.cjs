@@ -74,7 +74,7 @@ assert.equal(atlasImages.length,1,'all 14 late variants share one cached image')
 atlasImages[0].naturalWidth=392;atlasImages[0].naturalHeight=112;atlasImages[0].complete=true;atlasImages[0].onload();
 const drawArity=[];
 const tileCtx={save(){},restore(){},drawImage(...args){drawArity.push(args.length)}};
-assert.equal(sprites.render(tileCtx,{type:'frost',variantId:'ice',radius:13,hitFlash:0}),true);
+assert.equal(sprites.render(tileCtx,{type:'frost',variantId:'glacier',radius:13,hitFlash:0}),true);
 assert.equal(sprites.render(tileCtx,{type:'tank',variantId:'candy',radius:20,hitFlash:0}),true);
 assert.deepEqual(drawArity,[9,9],'atlas frame must use 9-argument source crop, not full atlas');
 
@@ -123,4 +123,32 @@ assert(smallDraw.length>0,'raster drawn');
 const last=smallDraw[smallDraw.length-1];
 assert(last[3]>=23,'tiny enemy display footprint is enlarged');
 assert.equal(JSON.stringify(tiny),original,'readability does not change gameplay hitbox or stats');
+const replacements={circuit:'green',cactus:'tank',ice:'frost',scorpion:'runner'};
+for(const [id,type] of Object.entries(replacements)){
+ const src='assets/enemies/v17/gemini/'+id+'.webp';
+ const bytes=fs.readFileSync(repoFile(src));
+ assert.equal(bytes.toString('ascii',8,12),'WEBP');
+ assert.equal(bytes.toString('ascii',12,16),'VP8X');
+ assert(bytes[20]&0x10,id+' asset has real transparency');
+ assert(bytes.length<32*1024,id+' compressed tablet asset stays small');
+ const entry=art.find(img=>img.src===src);
+ assert(entry,id+' preloads');
+ const unit={type,variantId:id,radius:13,hitFlash:0};
+ assert.equal(sprites.renderPreferred(tileCtx,unit),false,id+' initially falls back');
+ entry.naturalWidth=224; entry.naturalHeight=224;
+ if(id==='cactus'){
+  entry.onerror();
+  assert.equal(sprites.renderPreferred(tileCtx,unit),false,'load error still falls back');
+ }else{
+  entry.onload();
+  assert.equal(sprites.renderPreferred(tileCtx,unit),true,id+' draws before Canvas');
+  assert.equal(drawArity.at(-1),5,'transparent image is not cropped as an atlas');
+  sprites.setEnabled(false);
+  assert.equal(sprites.renderPreferred(tileCtx,unit),false,'legacy mode suppresses new art');
+  sprites.setEnabled(true);
+ }
+}
+assert.equal(sprites.renderPreferred(tileCtx,{type:'tank',variantId:'candy',radius:13}),false,
+ 'non-replaced variant retains its existing renderer order');
+assert.match(render,/!texturedEnemyDrawn && !unifiedEnemyDrawn && window.TowerUnifiedEnemyFamiliesV17/);
 console.log('V17 sprite registry/loader/fallback and raster assets checks passed');

@@ -1,7 +1,7 @@
 name: Mobile meta acceptance
 on:
   pull_request:
-    paths: ['data.js', 'engine.js', 'index.html', 'ui.js', 'silent-station-art.css', 'assets/station/relay-keyart.webp', 'security-lab/command-deck-browser.cjs', 'data/station-art.js', 'assets/station/foundry/**', 'meta-*.js', 'meta-*.css', 'signal-settings.*', 'fx-director.js', 'data/fx-config.js', 'data/meta-*.js', 'endless-operations.js', 'security-lab/meta-*', 'security-lab/station-art*', 'security-lab/workshop-*', '.github/workflows/mobile-meta.yml']
+    paths: ['data.js', 'engine.js', 'index.html', 'ui.js', 'silent-station-art.css', 'assets/station/relay-keyart.webp', 'assets/enemies/v17/gemini/**', 'enemy-sprite*.js', 'render.js', 'security-lab/enemy-sprites-v17.test.cjs', 'security-lab/command-deck-browser.cjs', 'data/station-art.js', 'assets/station/foundry/**', 'meta-*.js', 'meta-*.css', 'signal-settings.*', 'fx-director.js', 'data/fx-config.js', 'data/meta-*.js', 'endless-operations.js', 'security-lab/meta-*', 'security-lab/station-art*', 'security-lab/workshop-*', '.github/workflows/mobile-meta.yml']
   workflow_dispatch:
 jobs:
   mobile-meta:

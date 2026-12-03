@@ -16,6 +16,72 @@ const server = http.createServer((req, res) => {
     fs.createReadStream(file).pipe(res);
 });
 
+// Reproduce the user's Sector 46 / stage 9 in a disposable guest game.
+async function testSector46Enemies(page) {
+    const ids = ['circuit','cactus','ice','scorpion'];
+    await page.evaluate(() => {
+        if (!isPaused) togglePause();
+        game.wave = 459;
+        game.highestWave = 459;
+        game.settings.activeTheme = 'cengiz';
+        game.settings.showRange = false;
+        localStorage.setItem('towerDefenseLanguage','tr');
+        saveGame(true);
+    });
+    await page.reload({waitUntil:'load'});
+    await page.waitForFunction(()=>typeof game!=='undefined'&&game.wave===459);
+    await page.locator("#mode-main-menu button[onclick=\"enterGameMode('endless')\"]").click();
+    const setup = await page.evaluate(ids => {
+        if (!isPaused) togglePause();
+        waveFrostSpawns = 0;
+        const bases = ['green','tank','frost','runner'];
+        const rolls = [0.99,0.05,0.20,0.37];
+        const chosen = [];
+        const originalRandom = Math.random;
+        try {
+            ids.forEach((id,i) => {
+                const ordinal = Array.from({length:20},(_,n)=>n)
+                    .find(n=>TowerEnemyDiversity.select(bases[i],game.wave,n)?.id===id);
+                if (ordinal===undefined) throw new Error('No wave variant for '+id);
+                enemies = Array.from({length:ordinal},()=>({type:'green'}));
+                let n=0;
+                Math.random=()=>n++===1 ? rolls[i] : 0.65;
+                spawnEnemy();
+                const unit=enemies.at(-1);
+                unit.x=tower.x+[-155,-66,95,168][i];
+                unit.y=tower.y+[-115,100,-134,80][i];
+                chosen.push(unit);
+            });
+        } finally { Math.random=originalRandom; }
+        enemies=chosen;
+        updateHUD();
+        const drawn = new Set();
+        const draw = CanvasRenderingContext2D.prototype.drawImage;
+        CanvasRenderingContext2D.prototype.drawImage = function(img,...args) {
+            const result=draw.call(this,img,...args);
+            const match=img?.src?.match(/\/gemini\/([a-z]+)\.webp$/);
+            if(this.canvas===canvas&&match)drawn.add(match[1]);
+            return result;
+        };
+        window.sector46Test=()=>({positions:chosen.map(unit=>[unit.x,unit.y]),drawn:[...drawn]});
+        return {sector:EndlessSectors.describe(game.wave),ids:chosen.map(unit=>unit.variantId)};
+    },ids);
+    assert.equal(setup.sector.sector,46);
+    assert.equal(setup.sector.stage,9);
+    assert.deepEqual(setup.ids,ids,'existing spawn logic selects each art variant');
+    await page.waitForFunction(ids=>ids.every(id=>window.sector46Test().drawn.includes(id)),ids);
+    const original = await page.evaluate(()=>window.sector46Test().positions);
+    await page.evaluate(()=>togglePause());
+    await page.waitForFunction(original=>window.sector46Test().positions.every((xy,i)=>
+        Math.hypot(xy[0]-original[i][0],xy[1]-original[i][1])>=2),original);
+    assert.equal(await page.evaluate(()=>game.wave),459,'guest remains on the fixture wave');
+    if(process.env.DECK_SCREENSHOTS) {
+        fs.mkdirSync(process.env.DECK_SCREENSHOTS,{recursive:true});
+        await page.screenshot({path:path.join(process.env.DECK_SCREENSHOTS,'sector-46-enemies.png')});
+    }
+    console.log('PASS Sector 46/9: four native spawns use textured bodies while moving');
+}
+
 async function main() {
     const engine = process.env.BROWSER_ENGINE || 'chromium';
     const executablePath = engine === 'chromium' && process.env.CHROMIUM_PATH || undefined;
@@ -23,9 +89,9 @@ async function main() {
     let browser;
     try {
         browser = await playwright[engine].launch({headless:true,executablePath});
-        for (const [width,height] of [[740,360],[844,390],[600,530],[390,640],[1180,820]]) {
+        for (const [width,height] of (process.env.DECK_SECTOR_ONLY ? [[1376,975]] : [[740,360],[844,390],[600,530],[390,640],[1180,820],[1376,975]])) {
             const context = await browser.newContext({
-                viewport:{width,height},hasTouch:width<1000,ignoreHTTPSErrors:true
+                viewport:{width,height},hasTouch:width<1000||width===1376,ignoreHTTPSErrors:true
             });
             await context.route(/(?:firestore|identitytoolkit|securetoken)\.googleapis\.com/,route=>route.abort());
             if (process.env.DECK_TAILWIND_PATH) {
@@ -33,7 +99,9 @@ async function main() {
                     contentType:'text/javascript',path:process.env.DECK_TAILWIND_PATH
                 }));
             }
-            await context.addInitScript(() => localStorage.setItem('towerDefenseLanguage','de'));
+            await context.addInitScript(() => {
+                if (!localStorage.getItem('towerDefenseLanguage')) localStorage.setItem('towerDefenseLanguage','de');
+            });
             try {
                 const page = await context.newPage(), errors = [];
                 page.on('pageerror',error=>errors.push(error.message));
@@ -68,7 +136,7 @@ async function main() {
                 const dialog = page.locator('#daily-missions-modal');
                 await dialog.waitFor({state:'visible'});
                 await page.waitForFunction(() => document.querySelector('#daily-missions-close-action').textContent === 'ZUM HAUPTMENÜ');
-                await page.waitForFunction(() => document.activeElement.id === 'daily-missions-modal');
+                await page.waitForFunction(() => document.querySelector('#daily-missions-modal').contains(document.activeElement));
                 await page.keyboard.press('Escape');
                 await menu.waitFor({state:'visible'});
                 assert.equal(await dialog.isVisible(),false);
@@ -108,6 +176,7 @@ async function main() {
                     await page.reload({waitUntil:'domcontentloaded'});
                     await page.waitForFunction(() => typeof game !== 'undefined' && game.settings?.showRange === false);
                 }
+                if (width === 1376) await testSector46Enemies(page);
                 assert.deepEqual(errors,[]);
                 console.log('PASS',engine,width+'x'+height,'key art, menu layout, daily exit and Endless round trip');
             } finally { await context.close(); }

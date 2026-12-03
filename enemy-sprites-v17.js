@@ -16,6 +16,7 @@ function valid(def){
  if(!def||!ids.has(def.id)||!safeAsset(def.body))return false;
  if(def.hit!=null&&!safeAsset(def.hit))return false;
  if(def.phases!=null&&(!Array.isArray(def.phases)||def.phases.length>4||!def.phases.every(safeAsset)))return false;
+ if(def.preferred!=null&&typeof def.preferred!=='boolean')return false;
  if(def.pivot!=null&&(!Array.isArray(def.pivot)||def.pivot.length!==2||!def.pivot.every(n=>Number.isFinite(n)&&n>=0&&n<=1)))return false;
  if(def.scale!=null&&(!Number.isFinite(def.scale)||def.scale<=0||def.scale>3))return false;
  if(def.facing!=null&&!['up','down','left','right'].includes(def.facing))return false;
@@ -26,7 +27,7 @@ function valid(def){
 function register(def){
  if(!valid(def))return false;
  registry.set(def.id,Object.freeze({id:def.id,body:def.body,hit:def.hit||null,
-   phases:def.phases?Object.freeze([...def.phases]):null,
+   preferred:def.preferred===true,phases:def.phases?Object.freeze([...def.phases]):null,
    pivot:Object.freeze(def.pivot?[...def.pivot]:[0.5,0.5]),scale:def.scale||1,facing:def.facing||'up',frame:def.frame?Object.freeze([...def.frame]):null,phaseIntensity:def.phaseIntensity?Object.freeze([...def.phaseIntensity]):null}));
  return true;
 }
@@ -113,8 +114,12 @@ function render(ctx,enemy,tx,ty,timeMs){
    }
    // LOST SIGNAL visual language: dark tactical backing + thin colored
    // signature rim. Draw BEFORE sprite, never over enemy detail or hit indicators.
-   // High contrast even in the saturated Cengiz/red environment.
-   if(typeof ctx.beginPath==='function'&&typeof ctx.arc==='function'&&typeof ctx.fill==='function'){
+   // The textured creatures have their own silhouette. A small ground shadow
+   // separates them from the grid without enclosing them in a white vector ring.
+   if(def.preferred && typeof ctx.ellipse==='function'){
+    ctx.fillStyle='rgba(0,4,10,0.55)';
+    ctx.beginPath();ctx.ellipse(0,size*0.14,size*0.37,size*0.27,0,0,Math.PI*2);ctx.fill();
+   }else if(!def.preferred && typeof ctx.beginPath==='function'&&typeof ctx.arc==='function'&&typeof ctx.fill==='function'){
     ctx.save();
     try{
      // Red/redrunner sprites on the saturated red arena need a cool neutral edge;
@@ -168,6 +173,9 @@ function render(ctx,enemy,tx,ty,timeMs){
   return true;
  }catch(_){return false;}
 }
+function renderPreferred(ctx,enemy,tx,ty,timeMs){
+ return registry.get(idFor(enemy))?.preferred===true && render(ctx,enemy,tx,ty,timeMs);
+}
 function preload(idsToLoad){
  for(const id of idsToLoad||[]){
   const def=registry.get(id);
@@ -176,7 +184,7 @@ function preload(idsToLoad){
 }
 root.TowerEnemySpritesV17=Object.freeze({
  VARIANTS:Object.freeze([...VARIANTS]),BOSSES:Object.freeze([...BOSSES]),
- register,render,preload,idFor,
+ register,render,renderPreferred,preload,idFor,
  setEnabled(v){enabled=!!v;},
  getState(){return {enabled,registered:[...registry.values()].filter(d=>d.body).length,cacheSize:images.size};}
 });
