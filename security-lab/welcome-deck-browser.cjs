@@ -53,10 +53,11 @@ const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.we
                 assert.match(layout.art,/relay-keyart\.webp/);
                 assert.match(layout.artMask,/linear-gradient.*33%.*53%/);
                 assert.equal(layout.status,'none');
-                await story.focus();
+                assert.equal(await menu.locator('.mode-menu-grid > button').first().getAttribute('onclick'), "enterGameMode('endless')");
+                await endless.focus();
                 await page.keyboard.press('Tab');
-                assert.equal(await endless.evaluate(b=>b===document.activeElement),true);
-                const focus=await endless.evaluate(b=>({style:getComputedStyle(b).outlineStyle,
+                assert.equal(await story.evaluate(b=>b===document.activeElement),true);
+                const focus=await story.evaluate(b=>({style:getComputedStyle(b).outlineStyle,
                     width:parseFloat(getComputedStyle(b).outlineWidth)}));
                 assert.equal(focus.style,'solid');
                 assert.ok(focus.width>=2);
