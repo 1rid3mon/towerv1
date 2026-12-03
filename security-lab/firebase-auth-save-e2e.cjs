@@ -90,3 +90,48 @@ test("test-only Auth session owns separate Story and Endless saves across client
     await Promise.all([deleteApp(first.app), deleteApp(second.app)]);
   }
 });
+
+test("emulated Google account restores its own save on another client and keeps accounts separate", { timeout: 45000 }, async () => {
+  assertLocalEmulators();
+  const { initializeApp, deleteApp } = require("firebase/app");
+  const { getAuth, connectAuthEmulator, GoogleAuthProvider, signInWithCredential, signOut } = require("firebase/auth");
+  const { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, setDoc, runTransaction } = require("firebase/firestore");
+
+  const seed = randomUUID();
+  const device = name => {
+    const app = initializeApp({ projectId, apiKey: "demo-only-api-key", authDomain: "example.invalid" }, name + seed);
+    const auth = getAuth(app);
+    connectAuthEmulator(auth, "http://" + authHost, { disableWarnings: true });
+    const store = getFirestore(app);
+    connectFirestoreEmulator(store, "127.0.0.1", 8087);
+    return { app, auth, store };
+  };
+  const a = device("google-a"), b = device("google-b");
+  const credential = suffix => GoogleAuthProvider.credential(JSON.stringify({
+    sub: seed + suffix, email: seed + suffix + "@example.test", email_verified: true
+  }));
+  try {
+    const first = (await signInWithCredential(a.auth, credential("-a"))).user;
+    const same = (await signInWithCredential(b.auth, credential("-a"))).user;
+    assert.equal(first.uid, same.uid);
+    assert.ok(first.providerData.some(p => p.providerId === "google.com"));
+    const firstRef = doc(a.store, "users", first.uid), secondRef = doc(b.store, "users", first.uid);
+    const initial = { username: "Komutan_Test", highestWave: 7, updatedAt: Date.now(), saveData: JSON.stringify({ wave: 7 }) };
+    await setDoc(firstRef, initial);
+    const checkpoint = (await getDocFromServer(firstRef)).data().saveData;
+    const next = { ...initial, highestWave: 8, updatedAt: Date.now(), saveData: JSON.stringify({ wave: 8 }) };
+    await setDoc(secondRef, next, { merge: true });
+    await assert.rejects(runTransaction(a.store, async tx => {
+      const recorded = await tx.get(firstRef);
+      if (recorded.data().saveData !== checkpoint) throw new Error("CLOUD_SAVE_CONFLICT");
+      tx.set(firstRef, initial, { merge: true });
+    }), /CLOUD_SAVE_CONFLICT/);
+    assert.deepEqual((await getDocFromServer(firstRef)).data(), next);
+    await signOut(b.auth);
+    const other = (await signInWithCredential(b.auth, credential("-b"))).user;
+    assert.notEqual(other.uid, first.uid);
+    await assert.rejects(getDocFromServer(secondRef), { code: "permission-denied" });
+  } finally {
+    await Promise.all([deleteApp(a.app), deleteApp(b.app)]);
+  }
+});

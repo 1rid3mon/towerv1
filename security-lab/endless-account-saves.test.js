@@ -49,11 +49,19 @@ function harness(guest = fixture(30)) {
     clearTimeout: id => callbacks.delete(id),
     fakeAuth: { currentUser: null },
     fakeDb: {
+      runTransaction: async work => work({
+        get: async ref => snapshot(await docs.get(ref.uid)),
+        set: (ref, payload) => {
+          const saved = JSON.parse(payload.saveData);
+          docs.set(ref.uid, saved);
+          writes.push({ uid: ref.uid, wave: saved.wave });
+        }
+      }),
       collection: kind => {
         assert.equal(kind, 'users');
         return { doc: uid => ({
-          get: async options => { assert.equal(options.source, 'server'); reads.push(uid); const entry = await docs.get(uid); return snapshot(entry); },
-          set: async payload => { writes.push({ uid, wave: JSON.parse(payload.saveData).wave }); }
+          uid,
+          get: async options => { assert.equal(options.source, 'server'); reads.push(uid); const entry = await docs.get(uid); return snapshot(entry); }
         }) };
       }
     },
@@ -165,4 +173,37 @@ test('child Story simulation never saves over either guest or account state', as
   c.saveGame();
   assert.equal(storage.get(ownKey('A')), before);
   assert.equal(callbacks.size, 0);
+});
+
+
+test('a changed remote snapshot cannot be overwritten and manual restore backs up the local copy', async () => {
+  const { context: c, docs, storage, writes } = harness();
+  docs.set('A', fixture(18));
+  c.select(user('A'));
+  await c.forceCloudPull(true);
+  c.game.wave = c.game.highestWave = 19;
+  c.saveGame();
+  docs.set('A', fixture(20,300));
+  await c.forceCloudPush(true);
+  await c.forceCloudPush(false);
+  assert.deepEqual(writes,[]);
+  assert.equal(docs.get('A').wave,20);
+  assert.equal(JSON.parse(storage.get(ownKey('A'))).wave,19);
+  assert.equal(c.snapshotAccount().cloudConflict,true);
+  await c.forceCloudPull(false);
+  assert.equal(c.game.wave,20);
+  assert.equal(JSON.parse(storage.get(ownKey('A')+'_before_manual_cloud_restore')).wave,19);
+  c.game.wave=c.game.highestWave=21;
+  await c.forceCloudPush(true);
+  assert.deepEqual(writes,[{uid:'A',wave:21}]);
+});
+
+test('successive pushes advance the observed cloud checkpoint in the same session', async () => {
+  const {context:c,docs,writes}=harness();
+  c.select(user('A'));
+  await c.forceCloudPush(true);
+  c.game.wave=c.game.highestWave=2;
+  await c.forceCloudPush(true);
+  assert.deepEqual(writes.map(x=>x.wave),[1,2]);
+  assert.equal(docs.get('A').wave,2);
 });

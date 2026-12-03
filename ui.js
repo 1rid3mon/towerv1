@@ -2411,7 +2411,9 @@ function initAuthAndCloudSystem() {
                 selectEndlessSaveUser(user ? { uid: user.uid, isCloud: true } : null);
                 if (typeof handleStoryAccountChange === 'function') handleStoryAccountChange(user?.uid || null);
                 if (user) {
-                    const cleanName = user.displayName || (user.email ? user.email.split('@')[0] : 'Komutan');
+                    const cleanName = user.providerData?.some(provider => provider?.providerId === 'google.com')
+                        ? googlePublicNickname(user)
+                        : (user.displayName || (user.email ? user.email.split('@')[0] : 'Komutan'));
                     currentUser = { uid: user.uid, username: cleanName, email: user.email || '', isCloud: true };
                     clearTimeout(storyCloudSaveTimer);
                     updateAccountHeaderUI();
@@ -2470,6 +2472,14 @@ function normalizeUsernameKey(username) {
     return String(username || '').trim().toLowerCase()
         .replace(/[çğıiöşü]/g, char => trMap[char] || char)
         .replace(/[^a-z0-9_.-]/g, '');
+}
+
+// A Google account can lack a valid game nickname. Never publish its email.
+function googlePublicNickname(user) {
+    const display = String(user?.displayName || '').trim().slice(0, 18);
+    if (!display.includes('@') && normalizeUsernameKey(display).length >= 3) return display;
+    const suffix = String(user?.uid || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(-8);
+    return suffix ? 'Komutan_' + suffix : 'Komutan';
 }
 
 // Reserve names in Firestore, not only in the UI. The transaction makes two users
@@ -2569,11 +2579,15 @@ function updateAccountHeaderUI() {
 
     if (badgeEl) {
         badgeEl.innerHTML = isFirebaseReady
-            ? `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Firebase Bulut Aktif`
-            : `<span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span> Yerel & Simülasyon Bulutu Hazır`;
+            ? `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Firebase bağlantısı hazır`
+            : `<span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span> Yerel kayıt`;
     }
 
     if (currentUser) {
+        const sync = document.getElementById('auth-last-sync');
+        if (sync) sync.textContent = currentUser.isCloud
+            ? (endlessSaveSession.lastCloudWriteLabel || 'Bulut kaydı henüz doğrulanmadı.')
+            : 'Kayıt bu cihazda saklanıyor.';
         if (headerLabel) headerLabel.textContent = currentUser.username;
         if (guestView) guestView.classList.add('hidden');
         if (loggedView) loggedView.classList.remove('hidden');
@@ -2606,65 +2620,77 @@ function closeAuthModal() {
     if (modal) modal.classList.add('hidden');
 }
 
+let googleSignInPending = false;
 async function signInWithGoogle() {
     if (!isFirebaseReady || !fbAuth) {
         showAuthError('Firebase bağlantısı hazır değil. Lütfen tekrar dene.');
         return;
     }
-
+    if (googleSignInPending) return;
+    googleSignInPending = true;
     try {
         const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
         const result = await fbAuth.signInWithPopup(provider);
-
-        if (!result.user) {
+        const googleUser = result.user;
+        if (!googleUser) {
             showAuthError('Google hesabı alınamadı. Tekrar dene.');
             return;
         }
+        const stillCurrent = () => fbAuth.currentUser?.uid === googleUser.uid;
+        if (!stillCurrent()) return;
 
-        const googleUser = result.user;
-        const requestedName =
-            googleUser.displayName ||
-            (googleUser.email ? googleUser.email.split('@')[0] : 'Komutan');
+        const requestedName = googlePublicNickname(googleUser);
         const previousGoogleName = googleUser.displayName || requestedName;
         let username = requestedName;
         let reservedNameForCleanup = '';
         try {
             username = await reserveUniqueUsername(googleUser.uid, requestedName, previousGoogleName, true);
-            reservedNameForCleanup = normalizeUsernameKey(username) !== normalizeUsernameKey(requestedName) ? username : '';
-            if (username !== requestedName) {
+            if (!stillCurrent()) return;
+            reservedNameForCleanup = normalizeUsernameKey(username) !== normalizeUsernameKey(googleUser.displayName) ? username : '';
+            if (username !== googleUser.displayName) {
                 await googleUser.updateProfile({ displayName: username });
+                if (!stillCurrent()) return;
                 reservedNameForCleanup = '';
                 await releaseUsernameReservation(googleUser.uid, previousGoogleName, username);
+                if (!stillCurrent()) return;
             }
             if (currentUser && currentUser.uid === googleUser.uid) {
                 currentUser.username = username;
                 updateAccountHeaderUI();
             }
         } catch (reserveErr) {
+            if (!stillCurrent()) return;
             if (reservedNameForCleanup) {
                 try { await releaseUsernameReservation(googleUser.uid, reservedNameForCleanup); } catch (releaseErr) {
                     console.error('[Username Registry] Failed to release Google reservation:', releaseErr);
                 }
             }
+            if (!stillCurrent()) return;
             console.error('[Username Registry] Google name reservation failed:', reserveErr);
             try { await fbAuth.signOut(); } catch (signOutErr) {}
-            currentUser = null;
+            if (fbAuth.currentUser && !stillCurrent()) return;
+            if (currentUser?.uid === googleUser.uid) currentUser = null;
             localStorage.removeItem(LOCAL_CURRENT_USER_KEY);
             updateAccountHeaderUI();
-            showAuthError('⚠️ Kullanıcı adı kontrol edilemedi; güvenli şekilde oturum kapatıldı. Firebase usernameRegistry kurallarını kontrol et.');
+            showAuthError('⚠️ Kullanıcı adı doğrulanamadı. Google ile tekrar giriş yapmayı dene.');
             return;
         }
-
+        if (!stillCurrent()) return;
         closeAuthModal();
         showToast(`Google ile giriş başarılı, ${username}!`);
         refreshLeaderboard(false);
     } catch (err) {
         console.error('Google giriş hatası:', err);
-        showAuthError(
-            err.code === 'auth/popup-closed-by-user'
-                ? 'Giriş penceresi kapatıldı.'
-                : `Google giriş hatası: ${err.message || 'Tekrar dene.'}`
-        );
+        const messages = {
+            'auth/popup-closed-by-user': 'Giriş penceresi kapatıldı.',
+            'auth/popup-blocked': 'Tarayıcı Google penceresini engelledi. Açılır pencerelere izin verip tekrar dene.',
+            'auth/unauthorized-domain': 'Bu adres Google girişi için yetkili değil. Oyunun ana adresinden tekrar dene.',
+            'auth/network-request-failed': 'Google bağlantısı kurulamadı. İnternetini kontrol edip tekrar dene.'
+        };
+        showAuthError(messages[err?.code] || 'Google ile giriş tamamlanamadı. Tekrar dene.');
+    } finally {
+        googleSignInPending = false;
     }
 }
 
@@ -2678,6 +2704,10 @@ async function submitUsernameAuth() {
     if (password.length < 4) { showAuthError('⚠️ Şifre en az 4 karakter olmalı!'); return; }
 
     if (isFirebaseReady && fbAuth) {
+        if (authFormMode === 'register' && password.length < 6) {
+            showAuthError('⚠️ Yeni hesap şifresi en az 6 karakter olmalı.');
+            return;
+        }
         const email = sanitizeUsernameToEmail(username);
         try {
             if (authFormMode === 'register') {
@@ -2992,6 +3022,11 @@ async function deleteMyAccount() {
     localStorage.removeItem(deletedSaveKey + '_rejected_backup');
     localStorage.removeItem(deletedSaveKey + '_legacy_migration_backup');
     localStorage.removeItem(deletedSaveKey + '_before_first_cloud_restore');
+    localStorage.removeItem(deletedSaveKey + '_before_manual_cloud_restore');
+    const deletedStationKey = 'towerEndlessOperationsV1:' + uid;
+    localStorage.removeItem(deletedStationKey);
+    localStorage.removeItem(deletedStationKey + ':legacy-backup');
+    localStorage.removeItem(STORY_ACCOUNT_CACHE_PREFIX + uid);
     // Auth may already have emitted sign-out. Do not reset a different account.
     if (deletingSession === endlessSaveSession) selectEndlessSaveUser(null, { discardPrevious: true });
     if (deletingEndlessSession === deletingSession) deletingEndlessSession = null;
@@ -3000,7 +3035,6 @@ async function deleteMyAccount() {
     localStorage.removeItem(LOCAL_CURRENT_USER_KEY);
     localStorage.removeItem(STORY_PROGRESS_KEY);
     localStorage.removeItem(STORY_PROGRESS_OWNER_KEY);
-    localStorage.removeItem(STORY_ACCOUNT_CACHE_PREFIX + uid);
     updateAccountHeaderUI();
     refreshLeaderboard(false);
     showToast('🗑️ Hesap, oyun kaydı, hikâye ilerlemesi, kullanıcı adı ve arkadaş istekleri silindi. Bazı güvenlik kayıtları ayrı tutulabilir.');
@@ -3041,6 +3075,11 @@ async function forceCloudPush(silent = false) {
         if (!silent) showToast('⚠️ Önce giriş yapmalısın!');
         return;
     }
+    if (session.pushInFlight) return;
+    if (owner.isCloud && session.cloudConflict) {
+        if (!silent) showToast('⚠️ Bulutta daha yeni bir kayıt var. Yerel kayıt korundu. Buluttan yüklemeden önce ilerlemeni kontrol et.');
+        return;
+    }
     if (owner.isCloud && !session.cloudReady) {
         await forceCloudPull(true);
         if (!isEndlessSessionCurrent(session, owner)) return;
@@ -3051,17 +3090,32 @@ async function forceCloudPush(silent = false) {
     }
     if (typeof window._isSessionClean === 'function' && !window._isSessionClean()) return;
 
+    if (session.pushInFlight) return;
+    session.pushInFlight = true;
     try {
         // Bulut kopyası push anındaki değerlerle imzalansın (kayıttan sonra altın/kristal değişmiş olabilir)
         game._sigVersion = 2;
         if (typeof window._generateSaveSignature === 'function') game._sig = window._generateSaveSignature(game);
         if (isFirebaseReady && fbDb && owner.isCloud) {
-            await fbDb.collection('users').doc(owner.uid).set({
+            const ref = fbDb.collection('users').doc(owner.uid);
+            const data = {
                 username: owner.username,
                 saveData: JSON.stringify(game),
                 highestWave: Math.max(game.highestWave || 1, game.wave || 1),
                 updatedAt: Date.now()
-            }, { merge: true });
+            };
+            const checkpoint = session.cloudCheckpoint;
+            const pullSequence = session.pullSequence;
+            await fbDb.runTransaction(async tx => {
+                const recorded = await tx.get(ref);
+                if (!isEndlessSessionCurrent(session, owner) || session.pullSequence !== pullSequence ||
+                    !canPersistEndlessState()) throw new Error('CLOUD_SESSION_CHANGED');
+                const savedPayload = recorded.exists ? recorded.data().saveData : null;
+                if (savedPayload !== checkpoint) throw new Error('CLOUD_SAVE_CONFLICT');
+                tx.set(ref, data, { merge: true });
+            });
+            if (!isEndlessSessionCurrent(session, owner) || session.pullSequence !== pullSequence) return;
+            session.cloudCheckpoint = data.saveData;
         } else if (!owner.isCloud) {
             let accounts = {};
             try { accounts = JSON.parse(localStorage.getItem(LOCAL_ACCOUNTS_KEY) || '{}'); } catch (e) {}
@@ -3075,15 +3129,28 @@ async function forceCloudPush(silent = false) {
         if (!isEndlessSessionCurrent(session, owner)) return;
         await pushScoreToLeaderboard();
         if (!isEndlessSessionCurrent(session, owner)) return;
-        setElText('auth-last-sync', `Son Bulut Kaydı: ${new Date().toLocaleTimeString('tr-TR')}`);
+        if (owner.isCloud) {
+            session.lastCloudWriteLabel = `Son Bulut Kaydı: ${new Date().toLocaleTimeString('tr-TR')}`;
+            setElText('auth-last-sync', session.lastCloudWriteLabel);
+        }
         if (!silent) showToast('☁️ İlerlemen başarıyla buluta kaydedildi!');
     } catch (err) {
+        if (err?.message === 'CLOUD_SESSION_CHANGED') return;
+        if (err?.message === 'CLOUD_SAVE_CONFLICT') {
+            if (isEndlessSessionCurrent(session, owner)) {
+                session.cloudConflict = true;
+                showToast('⚠️ Başka cihazdaki bulut kaydı değişti. İki kayıt da korundu.');
+            }
+            return;
+        }
         // Keep autosave quiet, but retain diagnostics instead of swallowing Firestore failures.
         console.error('[Cloud Save] Firestore write failed:', err && err.code ? err.code : 'unknown', err);
         if (!silent && isEndlessSessionCurrent(session, owner)) {
             const code = err && err.code ? err.code : 'unknown';
             showToast(`❌ Bulut kaydı başarısız (${code}). Yerel kayıt korunuyor.`);
         }
+    } finally {
+        session.pushInFlight = false;
     }
 }
 
@@ -3097,12 +3164,14 @@ async function forceCloudPull(silent = false) {
 
     try {
         let cloudGame = null;
+        let remoteCheckpoint = null;
         if (isFirebaseReady && fbDb && owner.isCloud) {
             const doc = await fbDb.collection('users').doc(owner.uid).get({ source: 'server' });
             if (!stillCurrent()) return;
             if (doc.exists) {
                 const raw = doc.data().saveData;
                 if (typeof raw !== 'string') return;
+                remoteCheckpoint = raw;
                 cloudGame = JSON.parse(raw);
                 // Bound and validate the parsed payload before asking the signature routine to traverse it.
                 if (!isCompatibleSaveShape(cloudGame)) {
@@ -3134,12 +3203,15 @@ async function forceCloudPull(silent = false) {
             if ((!session.localLoaded && firstRead) || shouldApplyCloudSave(cloudGame, game, silent)) {
                 // A game may have autosaved while the initial account read was
                 // pending. Keep an untouched recovery copy before swapping it.
-                if (firstRead && !session.localLoaded) {
+                if (!silent || (firstRead && !session.localLoaded)) {
                     try {
                         const key = getEndlessStorageKey();
                         const unfinished = localStorage.getItem(key);
-                        if (unfinished && !localStorage.getItem(key + '_before_first_cloud_restore')) {
-                            localStorage.setItem(key + '_before_first_cloud_restore', unfinished);
+                        const backup = key + (silent ? '_before_first_cloud_restore' : '_before_manual_cloud_restore');
+                        if (silent) {
+                            if (unfinished && !localStorage.getItem(backup)) localStorage.setItem(backup, unfinished);
+                        } else {
+                            localStorage.setItem(backup, JSON.stringify(game));
                         }
                     } catch (error) {
                         console.warn('[Local Save] Cloud restore recovery copy failed:', error?.name);
@@ -3158,6 +3230,8 @@ async function forceCloudPull(silent = false) {
         } else if (!silent) {
             showToast('ℹ️ Bulutta henüz kayıtlı veri bulunamadı.');
         }
+        session.cloudCheckpoint = remoteCheckpoint;
+        session.cloudConflict = false;
         session.cloudReady = true;
     } catch (err) {
         if (!silent && stillCurrent()) showToast('❌ Buluttan veri çekilemedi.');

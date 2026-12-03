@@ -133,7 +133,7 @@ async function main() {
                     await page.locator('#inventory-open-archive').tap();
                     assert.equal(await toggle.getAttribute('aria-expanded'),'false');
                     const archive=page.locator('#meta-center[open]');
-                    assert.equal(await archive.locator('[data-item-id^="weapon_"]').count(),32);
+                    assert.equal(await archive.locator('[data-item-id^="weapon_"]').count(),60,'portrait Archive shows all 60 equipment cards');
                     await archive.locator('.meta-close').tap();
                 }
                 assert.deepEqual(errors,[]);

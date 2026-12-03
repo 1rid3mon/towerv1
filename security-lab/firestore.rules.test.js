@@ -1,3 +1,4 @@
+const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { before, after, beforeEach, test } = require("node:test");
@@ -551,4 +552,30 @@ test("V15 daily leaderboard rejects direct client score forgery", async () => {
   await assertFails(setDoc(doc(alice, path), { uid: "alice", score: 999999 }));
   await assertFails(deleteDoc(doc(alice, path)));
   await assertFails(setDoc(doc(alice, "dailyScoreSubmissions/fake"), { score: 999999 }));
+});
+
+test("owner saves require canonical fields and allow only the canonical fields to change", async () => {
+  const owner = testEnv.authenticatedContext("alice").firestore();
+  const ref = doc(owner, "users/alice");
+  const saved = { username: "Alice", saveData: "{}", highestWave: 2, updatedAt: Date.now() };
+  await assertFails(setDoc(ref, { username: "Alice" }));
+  await assertFails(setDoc(ref, { ...saved, note: "non-schema field" }));
+  await assertSucceeds(setDoc(ref, saved));
+  await assertFails(setDoc(ref, { highestWave: 2.5 }, { merge: true }));
+  await assertFails(setDoc(ref, { updatedAt: -1 }, { merge: true }));
+  await assertSucceeds(setDoc(ref, { highestWave: 3 }, { merge: true }));
+  await testEnv.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "users/alice"), { ...saved, legacyMarker: 1 });
+  });
+  await assertSucceeds(setDoc(ref, { highestWave: 4 }, { merge: true }));
+  await assertFails(setDoc(ref, { legacyMarker: 2 }, { merge: true }));
+  await assertFails(getDoc(doc(testEnv.authenticatedContext("bob").firestore(), "users/alice")));
+});
+
+test("participant can read an absent friend pair before submitting the first request", async () => {
+  const alice = testEnv.authenticatedContext("alice").firestore();
+  const outsider = testEnv.authenticatedContext("carol").firestore();
+  assert.equal((await assertSucceeds(getDoc(doc(alice, "friendRequests/alice_bob")))).exists(), false);
+  assert.equal((await assertSucceeds(getDoc(doc(alice, "friendRequests/bob_alice")))).exists(), false);
+  await assertFails(getDoc(doc(outsider, "friendRequests/alice_bob")));
 });
