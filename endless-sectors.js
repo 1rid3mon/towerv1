@@ -17,6 +17,15 @@
             bossWave: stage === 5 || stage === 10,
             remaining: stage <= 5 ? 5 - stage : 10 - stage };
     }
+    // Targets include the current boss until it is defeated. Distance counts future waves.
+    function bossGoal(value, skipCurrent = false) {
+        const numeric = Number(value);
+        const current = Number.isFinite(numeric) ? Math.max(1, Math.floor(numeric)) : 1;
+        const remaining = (5 - current % 5) % 5 || (skipCurrent ? 5 : 0);
+        const wave = current + remaining;
+        const boss = describe(wave);
+        return {wave, remaining, kind: boss.stage === 10 ? 'sector' : 'mid', bossName:boss.bossName};
+    }
     function bossPressure(wave) {
         const { sector, stage, bossWave } = describe(wave);
         if (!bossWave || sector <= 20) return null;
@@ -33,6 +42,6 @@
             !game.stats?.prestiges && !game.holdWave &&
             game.waveTargetKills > 0 && game.waveKills >= game.waveTargetKills);
     }
-    root.EndlessSectors = Object.freeze({ describe, bossPressure, firstBossDuel });
+    root.EndlessSectors = Object.freeze({ describe, bossGoal, bossPressure, firstBossDuel });
     if (typeof module !== 'undefined') module.exports = root.EndlessSectors;
 })(typeof window !== 'undefined' ? window : globalThis);

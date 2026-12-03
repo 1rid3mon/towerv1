@@ -46,6 +46,27 @@ async function main() {
                     await startup.tap();
                 }
                 const portrait=height>width;
+                const goal=page.locator(portrait ? '#ui-sector-countdown' : '#signal-sector-boss [data-boss-status]');
+                await goal.waitFor();
+                assert.match(await goal.textContent(),/Ara boss · 4 dalga/);
+                await page.evaluate(() => {
+                    if (!isPaused) togglePause();
+                    game.wave=4;game.highestWave=4;game.waveKills=6;game.waveTargetKills=15;
+                    enemies.length=0; resetSectorBoss(); window._syncShadow?.(); updateHUD(); MetaCommand.refresh(true);
+                });
+                assert.match(await goal.textContent(),/Ara boss · 1 dalga/);
+                const waveReadout=page.locator(portrait ? '#ui-wave-progress-text' : '#signal-wave-meter [data-wave-count]');
+                assert.equal((await waveReadout.textContent()).replace(/\s/g,''),'6/15');
+                const reading=await waveReadout.boundingBox();
+                assert.ok(reading.width>0 && reading.x>=0 && reading.x+reading.width<=width && reading.y>=0 && reading.y+reading.height<=height);
+                if(!portrait)assert.equal(await page.locator('#signal-wave-meter').getAttribute('aria-valuetext'),'6 / 15 düşman');
+                await page.evaluate(() => {
+                    game.wave=5;game.highestWave=5;game.waveKills=0;enemies.length=0;
+                    resetSectorBoss();window._syncShadow?.();ensureSectorBoss();killEnemy(enemies.find(e=>e.type==='boss'));
+                    window.TowerBossCinemaV15?.dismiss();updateHUD();MetaCommand.refresh(true);
+                });
+                assert.equal(await page.evaluate(()=>game.wave),5,'killing the boss early does not advance the wave');
+                assert.match(await goal.textContent(),/Sektör bossu · 5 dalga/);
                 const card=page.locator(portrait ? '#portrait-boss-card' : '#signal-sector-boss');
                 const retry=page.locator(portrait ? '#portrait-boss-retry' : '#command-boss-retry');
                 const meter=card.getByRole('progressbar',{name:'Boss canı'});
@@ -99,7 +120,7 @@ async function main() {
                 await meter.waitFor();
                 assert.equal(await meter.getAttribute('aria-valuenow'),'100');
                 assert.deepEqual(errors,[]);
-                console.log('PASS',engine,width+'x'+height,'boss damage readout, saved upgrades, touch retry');
+                console.log('PASS',engine,width+'x'+height,'wave target, boss handover, health, upgrades and touch retry');
             } finally { await c.close(); }
         }
     } finally {

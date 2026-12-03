@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {describe,firstBossDuel} = require('../endless-sectors.js');
+const {describe,bossGoal,firstBossDuel} = require('../endless-sectors.js');
 test('legacy waves map to sector boundaries and retain increasing sector numbers', () => {
     assert.deepEqual([1,5,10,11,50,51].map(w => [describe(w).sector,describe(w).stage]), [[1,1],[1,5],[1,10],[2,1],[5,10],[6,1]]);
     assert.equal(describe(10).bossWave,true);
@@ -52,4 +52,18 @@ test('the first boss finishing phase only starts once the wave quota is met', ()
     assert.equal(firstBossDuel({...first,highestWave:6},true),false);
     assert.equal(firstBossDuel({...first,stats:{prestiges:1}},true),false);
     assert.equal(firstBossDuel({...first,holdWave:true},true),false);
+});
+
+
+test('next boss distance distinguishes mid-sector, sector and defeated checkpoints', () => {
+    const row=(n,done=false)=>{const g=bossGoal(n,done);return [g.wave,g.remaining,g.kind];};
+    assert.deepEqual([1,4,5,6,9,10,11,459].map(n=>row(n)),[
+        [5,4,'mid'],[5,1,'mid'],[5,0,'mid'],[10,4,'sector'],[10,1,'sector'],
+        [10,0,'sector'],[15,4,'mid'],[460,1,'sector']
+    ]);
+    assert.deepEqual(row(5,true),[10,5,'sector']);
+    assert.deepEqual(row(10,true),[15,5,'mid']);
+    assert.deepEqual(row(9,true),[10,1,'sector']);
+    assert.equal(bossGoal(10,true).bossName,describe(15).bossName);
+    assert.equal(bossGoal(Infinity).wave,5);
 });

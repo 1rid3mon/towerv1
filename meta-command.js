@@ -136,7 +136,7 @@ function mount(){
  if(!document.getElementById('canvas-container'))return;
  bar=document.createElement('div');bar.id='meta-command-bar';
  const status=document.createElement('div');status.id='meta-command-status';
- status.innerHTML='<div class="signal-sector"><span class="command-sector-caption">'+t('sector')+'</span><strong id="signal-sector-label"></strong><span class="signal-stage-dots">'+Array.from({length:10},()=>'<i></i>').join('')+'</span><span id="signal-wave-meter" role="progressbar" aria-label="Dalga ilerlemesi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></span></div><div class="signal-health"><span class="command-health-icon">'+icon('health')+'</span><span id="signal-health-label"></span><i id="signal-health-fill"></i></div>'+['gold','credit','crystal','power'].map((key,i)=>'<div class="signal-pill" data-currency="'+key+'"><span aria-hidden="true">'+icon(key)+'</span><b id="signal-'+key+'"></b></div>').join('');
+ status.innerHTML='<div class="signal-sector"><span class="command-sector-caption">'+t('sector')+'</span><strong id="signal-sector-label"></strong><span class="signal-stage-dots">'+Array.from({length:10},()=>'<i></i>').join('')+'</span><span id="signal-wave-meter" role="progressbar" aria-label="Dalga ilerlemesi" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><span class="signal-wave-track"><i></i></span><small data-wave-count aria-hidden="true">0/1</small></span></div><div class="signal-health"><span class="command-health-icon">'+icon('health')+'</span><span id="signal-health-label"></span><i id="signal-health-fill"></i></div>'+['gold','credit','crystal','power'].map((key,i)=>'<div class="signal-pill" data-currency="'+key+'"><span aria-hidden="true">'+icon(key)+'</span><b id="signal-'+key+'"></b></div>').join('');
  const speed=btn('1×',()=>{toggleGameSpeed();refresh(true);});speed.setAttribute('aria-label',t('speed'));
  const pause=btn('Ⅱ',()=>{togglePause();refresh(true);});
  const settings=btn('',()=>openSettingsModal());settings.innerHTML=icon('settings');settings.setAttribute('aria-label',t('settings'));
@@ -251,22 +251,27 @@ function refresh(force=false){
  const target=Math.max(1,Number(game.waveTargetKills)||1);
  const kills=Math.min(target,Math.max(0,Number(game.waveKills)||0));
  const percent=Math.floor(kills/target*100);
- if(waveMeter.getAttribute('aria-valuenow')!==String(percent)){
+ const waveLabel=kills+'/'+target;
+ if(waveMeter.querySelector('[data-wave-count]').textContent!==waveLabel){
   waveMeter.style.setProperty('--wave-fill',percent+'%');
-  waveMeter.setAttribute('aria-valuenow',String(percent));
+  waveMeter.setAttribute('aria-valuenow',String(kills));
+  waveMeter.setAttribute('aria-valuemax',String(target));
+  waveMeter.setAttribute('aria-valuetext',kills+' / '+target+' düşman');
+  waveMeter.querySelector('[data-wave-count]').textContent=waveLabel;
  }
- const waveLabel=kills+' / '+target;
- if(waveMeter.title!==waveLabel){waveMeter.title=waveLabel;waveMeter.setAttribute('aria-valuetext',waveLabel);}
  const dots=document.querySelectorAll('.signal-stage-dots i');dots.forEach((dot,i)=>{dot.dataset.state=i+1<step?'done':i+1===step?'current':'next';dot.dataset.boss=String(i===4||i===9);});
  document.querySelector('.signal-sector').dataset.boss = String(bossActive);
  const bossStatus = document.getElementById('signal-sector-boss');
  const bossState = sectorBossState(descriptor, bossActive);
- const bossText = {active:'Sahada',cleared:'Yenildi',ready:'Geliyor',waiting:descriptor.remaining + ' dalga'};
  const preparing = isBossPreparationWave(), returning = hasEndlessBossReturnGoal(wave);
  bossStatus.dataset.state = preparing ? 'preparing' : returning ? 'returning' : bossState;
  const quickStatus = bossStatus.querySelector('[data-boss-status]');
  quickStatus.hidden = bossActive || preparing || returning;
- if(!quickStatus.hidden)quickStatus.textContent = 'Sektör Boss’u · ' + bossText[bossState];
+ if(!quickStatus.hidden){
+  const aim = describeEndlessBossGoal(wave,bossState==='cleared');
+  if(quickStatus.textContent!==aim.text)quickStatus.textContent=aim.text;
+  if(bossStatus.dataset.distance!==String(aim.remaining))bossStatus.dataset.distance=String(aim.remaining);
+ }else bossStatus.removeAttribute('data-distance');
  syncEndlessBossReadout(bossStatus.querySelector('[data-boss-readout]'),boss,preparing,wave,returning);
  document.getElementById('command-boss-retry').hidden = !preparing;
  const reward=window.EndlessOperations.firstSectorMilestone(wave);

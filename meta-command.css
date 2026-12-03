@@ -416,12 +416,16 @@ body.meta-command-active #meta-command-upgrades:not([hidden]) {
   #meta-command-upgrades .workshop-description { -webkit-line-clamp:1; }
 }
 
-/* Two distinct readings: sector checkpoints above, current wave below. */
-#signal-wave-meter {position:relative;display:block;height:4px;margin-top:3px;border-radius:3px;background:#314a58;overflow:hidden}
-#signal-wave-meter > i {display:block;width:var(--wave-fill,0%);height:100%;background:#75e1c9;border-radius:inherit;transition:width .12s ease-out}
-.signal-sector[data-boss=true] #signal-wave-meter > i {background:#ffd393}
-@media(prefers-reduced-motion:reduce){#signal-wave-meter > i {transition:none}}
-html[data-meta-reduced=true] #signal-wave-meter > i {transition:none}
+/* Sector checkpoints and the current wave are separate readings. */
+#signal-wave-meter {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center;margin-top:1px;min-width:0}
+.signal-wave-track {display:block;height:4px;border-radius:3px;background:#314a58;overflow:hidden}
+.signal-wave-track > i {display:block;width:var(--wave-fill,0%);height:100%;background:#75e1c9;border-radius:inherit;transition:width .12s ease-out}
+#signal-wave-meter small {font:700 10px/1.05 Inter,system-ui,sans-serif;color:#c0e1dc;font-variant-numeric:tabular-nums}
+.signal-sector[data-boss=true] .signal-wave-track > i {background:#ffd393}
+@media(prefers-reduced-motion:reduce){.signal-wave-track > i {transition:none}}
+html[data-meta-reduced=true] .signal-wave-track > i {transition:none}
+#meta-command-shortcuts #signal-sector-boss[data-distance="1"] {border-color:#d2a571;color:#ffe0ae;background:#382f31}
+#meta-command-shortcuts #signal-sector-boss[data-distance="0"] {border-color:#cf8d7a;color:#ffe1ce;background:#432c2e}
 
 /* Boss telemetry stays on the HUD; no overlay or interaction during the fight. */
 .boss-live-readout {min-width:0;max-width:100%;text-align:start;font:600 12px/1.25 Inter,system-ui,sans-serif;color:#ffeadb}

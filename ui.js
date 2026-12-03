@@ -1459,6 +1459,18 @@ function buildInventoryUI() {
 }
 
 // Shared by the portrait and landscape Endless HUDs. Never changes the fight.
+function describeEndlessBossGoal(wave, cleared = false) {
+    const goal = window.EndlessSectors.bossGoal(wave,cleared);
+    const language = getGameLanguage();
+    const words = {
+        tr:['Ara boss','Sektör bossu',n=>n+' dalga','Bu dalga'],
+        en:['Mid boss','Sector boss',n=>n+(n===1?' wave':' waves'),'This wave'],
+        es:['Minijefe','Jefe de sector',n=>n+(n===1?' oleada':' oleadas'),'Esta oleada'],
+        de:['Zwischenboss','Sektor-Boss',n=>n+(n===1?' Welle':' Wellen'),'Diese Welle']
+    };
+    const labels=words[language]||words.tr;
+    return {...goal,text:labels[goal.kind==='sector'?1:0]+' · '+(goal.remaining ? labels[2](goal.remaining) : labels[3])};
+}
 function hasEndlessBossReturnGoal(wave) {
     return !game.holdWave && game.highestWave === wave + 1 &&
         window.EndlessSectors?.describe(wave + 1).bossWave === true;
@@ -1557,11 +1569,20 @@ function updateHUD() {
         const brief = document.getElementById('ui-sector-detail');
         if (brief) {
             brief.hidden = false;
+            const bossOnField = typeof enemies !== 'undefined' && enemies.some(e=>e.type==='boss' && e.hp>0);
+            const bossCleared = sector.bossWave && !bossOnField &&
+                typeof sectorBossOwner === 'function' && typeof sectorBossWaveKey !== 'undefined' &&
+                sectorBossWaveKey === JSON.stringify([sectorBossOwner(),game.stats.prestiges,game.wave]);
+            const goalStamp = [game.wave,bossCleared,getGameLanguage()].join(':');
+            if (brief.dataset.bossGoal !== goalStamp) {
+                const goal = describeEndlessBossGoal(game.wave,bossCleared);
+                setElText('ui-sector-countdown',goal.text);
+                setElText('ui-sector-boss-name',goal.bossName);
+                brief.dataset.bossGoal = goalStamp;
+            }
             if (brief.dataset.wave !== String(game.wave)) {
                 brief.dataset.wave = String(game.wave);
                 setElText('ui-sector-name', sector.name);
-                setElText('ui-sector-countdown', sector.bossWave ? (sector.stage === 10 ? 'SEKTÖR BOSS’U' : 'ARA BOSS') : 'BOSS’A '+sector.remaining+' AŞAMA');
-                setElText('ui-sector-boss-name', sector.bossName);
                 const stages = document.getElementById('ui-sector-stages');
                 if (stages) {
                     stages.setAttribute('aria-label', 'Aşama '+sector.stage+' / 10');
