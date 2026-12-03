@@ -4,7 +4,7 @@
 const C=window.MetaConfig,M=window.MetaModel;
 // Capture pre-account device preferences once; switching accounts must not copy the previous account.
 let legacyFx;try{legacyFx=M.sanitizeFx(JSON.parse(localStorage.getItem('lostSignal:fx')));}catch{legacyFx=M.sanitizeFx(null);} 
-let ready=false,preparing=false,lastOwner='',queue=[],autoCount=0,cooldowns={},barrier=0,barrierTime=0;
+let ready=false,preparing=false,lastOwner='',cooldowns={},barrier=0,barrierTime=0;
 const owner=()=>typeof currentUser!=='undefined'&&currentUser?.uid||'guest';
 const allowed=()=>document.getElementById('story-mode-screen')?.getAttribute('aria-hidden')!=='false'&&document.body.dataset.gameMode!=='story'&&!window.GameModeRuntime?.isStoryActive()&&!(typeof isDuplicateTab!=='undefined'&&isDuplicateTab);
 const legacy=()=>window.EndlessOperations.read();
@@ -53,15 +53,13 @@ function action(name,args={}){
 }
 function prepare(){
  if(!allowed()||preparing||(ready&&owner()===lastOwner))return;
- preparing=true;lastOwner=owner();queue=[];autoCount=0;cooldowns={};barrier=0;barrierTime=0;
- const oldSeen=state().offline.activeAt;
+ preparing=true;lastOwner=owner();cooldowns={};barrier=0;barrierTime=0;
  const r=change('session',null,d=>{if(!d.fxInitialized){d.fx={...legacyFx};d.fxInitialized=true;}M.touchReturn(d);M.accrueOffline(d,Date.now(),legacy().cleared);return {ok:true};});
  if(r.ok){
   applyFxPreferences();
-  const daily=action('daily');if(daily.ok)queue.push('streak');
-  if(Date.now()-oldSeen>=300000&&state().offline.pending)queue.push('offline');
-  if(state().returnEvent.startedAt&&Date.now()<state().returnEvent.endsAt)queue.push('return');
-  // Notices travel through the nonblocking station radio, never the startup modal queue.
+  // Rewards still auto-credit as before. Report welcome items on the radio,
+  // not via dialogs which steal the first click and stop the fight.
+  action('daily');
  }else window.MetaUI?.notify(r.message);
  ready=true;preparing=false;document.dispatchEvent(new Event('meta-runtime-ready'));
 }
@@ -118,19 +116,15 @@ function tick(dt){
  if(state().autoSkills)state().archive.skillSlots.forEach((_,slot)=>useSkill(slot,true));
 }
 function absorb(amount){if(!allowed())return amount;const used=Math.min(barrier,amount);barrier-=used;return amount-used;}
-function showNext(){
- if(autoCount>=2||!queue.length||!allowed()||document.querySelector('dialog[open]')||document.querySelector('#mode-main-menu:not(.menu-hidden)'))return;
- autoCount++;window.MetaUI?.open(queue.shift());
-}
 function seen(){
  if(!ready||!allowed())return;
  change('last-seen',null,d=>{d.offline.activeAt=Math.max(d.offline.activeAt,Date.now());d.returnEvent.lastSeenAt=Math.max(d.returnEvent.lastSeenAt,Date.now());return {ok:true};});
 }
 document.addEventListener('visibilitychange',()=>{
  if(!ready||!allowed())return;
- if(document.hidden)seen();else {const gap=Date.now()-state().offline.activeAt;change('resume',null,d=>{M.touchReturn(d);M.accrueOffline(d,Date.now(),legacy().cleared);return {ok:true};});if(gap>=300000&&state().offline.pending)queue.push('offline');window.MetaUI?.refresh();}
+ if(document.hidden)seen();else {change('resume',null,d=>{M.touchReturn(d);M.accrueOffline(d,Date.now(),legacy().cleared);return {ok:true};});action('daily');window.MetaUI?.refresh();}
 });
 window.addEventListener('pagehide',seen);
-window.MetaRuntime=Object.freeze({getState:()=>JSON.parse(JSON.stringify(state())),getLegacy:()=>JSON.parse(JSON.stringify(legacy())),prepare,action,creditCost,route,eventBriefing:()=>window.EndlessOperations.eventBriefing(),startEvent,wave,bonus,useSkill,tick,absorb,cooldown:slot=>cooldowns[state().archive.skillSlots[slot]]||0,pending:()=>queue.slice()});
-window.addEventListener('load',()=>{prepare();window.setInterval(showNext,900);});
+window.MetaRuntime=Object.freeze({getState:()=>JSON.parse(JSON.stringify(state())),getLegacy:()=>JSON.parse(JSON.stringify(legacy())),prepare,action,creditCost,route,eventBriefing:()=>window.EndlessOperations.eventBriefing(),startEvent,wave,bonus,useSkill,tick,absorb,cooldown:slot=>cooldowns[state().archive.skillSlots[slot]]||0,pending:()=>[]});
+window.addEventListener('load',prepare);
 })();

@@ -203,25 +203,46 @@ for(const v of ['archive','supply','streak','season','return','event','notice'])
 // Radio cards stay outside the modal layer and never change pause state.
 let radioQueue,radioCard,radioBadge,radioId='',radioOwner='',radioTimer;
 const radioHistory=new Map();
-function radioNotices(){return [...new Map([...(window.MetaNotices||[]),...radioHistory.values()].map(n=>[n.id,n])).values()].filter(n=>MetaModel.noticeEligible(n,Date.now(),window.MetaBuild||2));}
+function welcomeRadio(now){
+ const cfg=C(), lang=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ const labels=({
+  tr:['Günlük ikmal alındı','Uzak ikmal hazır','Dönüş protokolü','Parça','Kristal','Kredi','Dönüş görevleri hazır.'],
+  en:['Daily supply received','Offline supply ready','Return protocol','Parts','Crystals','Credits','Return tasks are ready.'],
+  de:['Tagesvorrat erhalten','Offline-Vorrat bereit','Rückkehrprotokoll','Teile','Kristalle','Credits','Rückkehraufgaben sind bereit.'],
+  es:['Suministro diario recibido','Suministro sin conexión','Protocolo de regreso','Piezas','Cristales','Créditos','Las tareas de regreso están listas.']
+ })[lang]||['Daily supply received','Offline supply ready','Return protocol','Parts','Crystals','Credits','Return tasks are ready.'];
+ return MetaModel.welcomeSignals(state(),now).map(s=>({...s,welcome:true,type:'odul',
+  title:labels[s.kind==='daily'?0:s.kind==='offline'?1:2],
+  body:s.kind==='daily'?'+'+s.amount+' '+labels[3]+' · '+cfg.daily.kristal+' '+labels[4]+' · '+cfg.daily.kredi+' '+labels[5]
+   :s.kind==='offline'?s.amount+' '+labels[3]:labels[6],
+  action:{route:s.kind==='daily'?'streak':s.kind==='offline'?'supply':'return'}
+ }));
+}
+function radioNotices(now=Date.now(), welcome=welcomeRadio(now)){
+ return [...new Map([...welcome,...(window.MetaNotices||[]),...radioHistory.values()].map(n=>[n.id,n])).values()]
+  .filter(n=>MetaModel.noticeEligible(n,now,window.MetaBuild||2));
+}
 function radioBusy(){
  const settings=document.getElementById('settings-modal'),cinema=document.getElementById('boss-cinema-v15'),moment=document.getElementById('battle-moment');
  return document.hidden||document.body.classList.contains('command-workshop-open')||document.body.dataset.gameMode==='story'||document.getElementById('story-mode-screen')?.getAttribute('aria-hidden')==='false'||
  !document.getElementById('mode-main-menu')?.classList.contains('menu-hidden')||!!document.querySelector('dialog[open]')||
  !!(settings&&!settings.classList.contains('hidden'))||!!(moment?.classList.contains('is-visible')&&['boss','bossKill','clear','loss','defeat'].includes(moment.dataset.kind))||!!(cinema&&Number(getComputedStyle(cinema).opacity)>.05)||
- (typeof isDefeated!=='undefined'&&isDefeated);
+ (typeof isDefeated!=='undefined'&&isDefeated)||
+ (typeof isEndlessBossDuel==='function'&&isEndlessBossDuel())||
+ (typeof isBossPreparationWave==='function'&&isBossPreparationWave());
 }
 function radioTick(){
  if(!R())return;
  motionReduced();
  const account=typeof currentUser!=='undefined'&&currentUser?.uid||'guest';
  if(!radioQueue||account!==radioOwner){radioOwner=account;radioQueue=MetaModel.createNoticeQueue(state().seenNotices,window.MetaBuild||2);radioHistory.clear();radioId='';}
- for(const notice of radioNotices())radioQueue.enqueue(notice);
+ const now=Date.now(),welcome=welcomeRadio(now),available=new Set(welcome.map(n=>n.id));
+ for(const notice of radioNotices(now,welcome))radioQueue.enqueue(notice,now);
  const season=state().season;
  if(season){const tier=Math.min(C().season.tiers,Math.floor(season.xp/C().season.xpPerTier));const notice={id:'season:'+season.period+':'+tier,type:'sezon',title:t('seasonTitle')+' · '+t('tier')+' '+tier,body:C().season.partsPerTier+' '+t('parca')+' / '+t('tier'),action:{route:'season'}};if(radioQueue.enqueue(notice))radioHistory.set(notice.id,notice);}
- const entry=radioQueue.tick(Date.now(),radioBusy());
+ const entry=radioQueue.tick(now,radioBusy(),n=>!n.welcome||available.has(n.id));
  if(!radioCard){radioCard=el('aside',null,'meta-radio-card');radioCard.id='meta-radio';radioCard.setAttribute('aria-live','polite');let start=0;radioCard.addEventListener('pointerdown',e=>start=e.clientX);radioCard.addEventListener('pointerup',e=>{if(e.clientX-start>50){radioQueue.dismiss(Date.now());radioTick();}});radioBadge=button('',()=>open('notice'),'meta-radio-badge');radioBadge.setAttribute('aria-label',t('radioTitle'));document.body.append(radioCard,radioBadge);}
- const rail=document.getElementById('meta-command-rail');if(rail&&radioBadge.parentElement!==rail)rail.append(radioBadge);radioCard.hidden=!entry;radioBadge.hidden=radioBusy()||!rail;radioBadge.textContent='◉ '+radioNotices().filter(n=>!state().seenNotices?.[n.id]).length;
+ const rail=document.getElementById('meta-command-rail');if(rail&&radioBadge.parentElement!==rail)rail.append(radioBadge);radioCard.hidden=!entry;radioBadge.hidden=radioBusy()||!rail;radioBadge.textContent='◉ '+radioNotices(now,welcome).filter(n=>!state().seenNotices?.[n.id]).length;
  if(entry&&radioId!==entry.id){radioId=entry.id;R().action('noticeSeen',{id:entry.id});const copy=el('div');copy.append(el('strong',entry.title.slice(0,28)),el('p',entry.body.slice(0,60)));radioCard.replaceChildren(copy,button(t('radioView'),()=>{radioQueue.dismiss(Date.now());radioTick();if(entry.type==='sezon'){open('season');showSeasonPreview();}else R().route(entry.action?.route||'notice');}));}
  if(!entry)radioId='';
 }

@@ -81,6 +81,18 @@ async function main() {
                 assert.equal(await receipt.locator('.upgrade-receipt-head > span').textContent(),'+'+(1+beforeSecond.count)+' Sv.');
                 assert.deepEqual(await page.evaluate(()=>[game.upgrades.damage,game.gold]),[beforeSecond.level+beforeSecond.count,beforeSecond.gold-beforeSecond.cost]);
                 if(!portrait)assert.equal(await page.locator('[data-upgrade-row=damage]').getAttribute('data-recent-upgrade'),'true');
+                if(!portrait && width===568){
+                    // The hold is already a purchase; releasing the pointer must not buy again.
+                    await page.locator('#meta-command-upgrades [data-workshop-multiplier="1"]').tap();
+                    const baseline=await page.evaluate(()=>game.upgrades.damage);
+                    const button=await control.boundingBox();
+                    await page.mouse.move(button.x+button.width/2,button.y+button.height/2);
+                    await page.mouse.down();
+                    await page.waitForFunction(n=>game.upgrades.damage>n,baseline);
+                    const immediatelyBeforeRelease=await page.evaluate(()=>game.upgrades.damage);
+                    await page.mouse.up();
+                    assert.equal(await page.evaluate(()=>game.upgrades.damage),immediatelyBeforeRelease);
+                }
                 const rect=await receipt.boundingBox();
                 assert.ok(rect.x>=0&&rect.y>=0&&rect.x+rect.width<=width&&rect.y+rect.height<=height);
                 const style=await receipt.evaluate(el=>({events:getComputedStyle(el).pointerEvents,animation:getComputedStyle(el).animationName}));

@@ -39,6 +39,14 @@
         // First-sector wave five can be a practice wave after winning its boss.
         return !(value === 5 && game.highestWave > 5 && game.highestWave <= 10 && !game.stats?.prestiges);
     }
-    root.EndlessSectors = Object.freeze({ describe, bossGoal, bossPressure, bossDuel });
+    // Ease the first two swarm encounters without touching health, damage, loot,
+    // boss checkpoints, challenge runs after prestige, or the Story simulator.
+    function spawnPacing(wave, firstSector = false) {
+        if (wave % 3 !== 0) return { cap: 1, interval: 1 };
+        if (firstSector && wave === 3) return { cap: 1.27, interval: .81, simultaneousFrost: 1, totalFrost: 2 };
+        if (firstSector && wave === 6) return { cap: 1.52, interval: .64, simultaneousFrost: 2, totalFrost: 3 };
+        return { cap: 1.8, interval: .5 };
+    }
+    root.EndlessSectors = Object.freeze({ describe, bossGoal, bossPressure, bossDuel, spawnPacing });
     if (typeof module !== 'undefined') module.exports = root.EndlessSectors;
 })(typeof window !== 'undefined' ? window : globalThis);

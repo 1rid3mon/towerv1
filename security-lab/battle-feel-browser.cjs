@@ -44,14 +44,18 @@ async function main() {
                     drawBattleImpact = function (...args) { window.testBattleImpacts++; return original(...args); };
                 });
                 await page.locator("#mode-main-menu button[onclick=\"enterGameMode('endless')\"]").tap();
-                const startup = page.locator('#meta-center[open] .meta-close');
-                for (let i = 0; i < 4; i++) {
-                    await page.waitForFunction(() => document.querySelector('#meta-center[open]') || window.MetaRuntime?.pending().length === 0);
-                    if (!await startup.isVisible()) break;
-                    await startup.tap();
-                }
+                const guide = page.locator('#battle-first-upgrade');
+                await guide.waitFor();
+                assert.match(await guide.textContent(),/Kule otomatik ateş eder/);
+                assert.equal(await guide.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+                assert.equal(await page.locator('#meta-center[open]').count(),0,'daily reward never takes over the first battle');
+                const checkout = await page.evaluate(()=>[game.gold,MetaRuntime.getState().streak.day]);
+                assert.equal(checkout[1],1,'nonmodal startup still applies the daily reward');
+                assert.ok(checkout[0]>=25);
                 const meter = page.locator('#signal-wave-meter');
                 await meter.waitFor();
+                await page.locator('#meta-command-shelf [data-upgrade="damage"]').tap();
+                await guide.waitFor({state:'hidden'});
                 const speed = page.locator('#meta-command-bar > button').first();
                 await speed.tap();
                 await speed.tap();
@@ -63,6 +67,7 @@ async function main() {
                     const el = document.querySelector('#battle-moment');
                     return game.wave === 2 && el?.matches('[data-kind="clear"].is-visible') && el?.dataset.nextWave === '2';
                 },null,{timeout:75000, polling:50});
+                assert.equal(await page.locator('#meta-center[open]').count(),0,'reward notices never interrupt the live wave');
                 const receipt = page.locator('#battle-moment');
                 assert.match(await receipt.locator('#battle-title').textContent(),/DALGA 01 TEMİZLENDİ/);
                 assert.match(await receipt.locator('#battle-subtitle').textContent(),/Sırada dalga 2 · Boss’a 3 dalga/);

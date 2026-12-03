@@ -144,8 +144,8 @@ async function main() {
                 await endless.click();
                 await page.evaluate(() => {
                     if (!isPaused) togglePause();
-                    game.settings.showRange = false;
-                    window._syncShadow?.();
+                    if (game.settings.showRange) toggleRangeCircle();
+                    if (game.settings.showRange !== false) throw new Error('range toggle did not apply');
                 });
                 assert.equal(await page.locator('#btn-pause').getAttribute('aria-pressed'),'true');
                 assert.equal(await menu.isVisible(),false);
@@ -157,24 +157,24 @@ async function main() {
                     assert.ok(skill.x + skill.width <= upgrades.x,'bottom controls never cover each other');
                     assert.ok(upgrades.y >= height - 82, 'quick upgrades leave the battlefield center clear');
                 }
-                // Existing first-run rewards are queued independently of the command bar.
-                // Wait for either a delivered reward or the empty queue, not a guessed delay.
-                const startup = page.locator('#meta-center[open] .meta-close');
-                for (let i = 0; i < 2; i++) {
-                    await page.waitForFunction(() => document.querySelector('#meta-center[open]')
-                        || window.MetaRuntime?.pending().length === 0);
-                    if (!await startup.isVisible()) break;
-                    await startup.click();
-                }
+                assert.equal(await page.locator('#meta-center[open]').count(),0,'no automatic welcome dialog');
                 const home = page.locator(width > height ? '.command-main-menu' : '#battle-main-menu');
-                await home.click({timeout:5000});
+                if(width<1000||width===1376){
+                    await home.waitFor();
+                    const rect=await home.boundingBox(),x=rect.x+rect.width/2,y=rect.y+rect.height/2;
+                    assert.ok(x>=0&&x<=width&&y>=0&&y<=height,'home touch target is in the viewport');
+                    assert.ok(await home.evaluate((el,[x,y])=>el.contains(document.elementFromPoint(x,y)),[x,y]),
+                        'home touch target is not covered by another surface');
+                    await page.touchscreen.tap(x,y);
+                }else await home.click({timeout:10000});
                 await menu.waitFor({state:'visible'});
                 await endless.click();
                 assert.equal(await page.evaluate(() => isPaused),false);
                 assert.equal(await page.locator('#btn-pause').getAttribute('aria-pressed'),'false');
                 if (width === 740) {
-                    await page.reload({waitUntil:'domcontentloaded'});
-                    await page.waitForFunction(() => typeof game !== 'undefined' && game.settings?.showRange === false);
+                    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(SAVE_KEY))?.settings?.showRange),false,'range preference saved before reloading');
+                    await page.reload({waitUntil:'load'});
+                    assert.equal(await page.evaluate(()=>game.settings.showRange),false,'range preference restored on reload');
                 }
                 if (width === 1376) await testSector46Enemies(page);
                 assert.deepEqual(errors,[]);

@@ -17,7 +17,10 @@
   function spawn(e) {
     if (!endless() || !e || e.type !== 'boss' || !ALLOWED.includes(e.subType)) return false;
     e.v12Combat={phase:1, baseSpeed:e.speed,baseAttackInterval:e.attackInterval, lastPhase:1,disruption:0,terrain:0,terrainTime:0,pulseClock:0};
-    try { root.TowerBossCinemaV15?.cue(e.subType,1); } catch (_) {}
+    try {
+      // The solo duel already has a dedicated opening receipt and health HUD.
+      if (typeof isEndlessBossDuel !== 'function' || !isEndlessBossDuel()) root.TowerBossCinemaV15?.cue(e.subType,1);
+    } catch (_) {}
     return true;
   }
   function stage(hp,max) {

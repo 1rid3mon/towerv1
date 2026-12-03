@@ -475,3 +475,17 @@ html[data-meta-reduced=true] .signal-wave-track > i {transition:none}
 #signal-wave-meter[data-duel=true] .signal-wave-track {display:none}
 #signal-wave-meter[data-duel=true] small {color:#ffd39d}
 #btn-hold-wave:disabled {opacity:.48;cursor:default}
+
+#meta-command-shortcuts #command-practice-resume {
+  grid-column:1 / -1;
+  justify-self:start;
+  min-height:44px;
+  color:#d6fff0;
+  border-color:#63b9a7;
+}
+#meta-command-shortcuts #command-practice-resume[hidden] {display:none}
+#meta-command-shortcuts #signal-sector-boss[data-state=practice] {
+  border-color:#76b5a484;
+  gap:7px;
+  background:#183438;
+}

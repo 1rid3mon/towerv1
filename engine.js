@@ -217,7 +217,7 @@ function collectCargoDrone(index, reflexBonus = false) {
 }
 
 function handleCanvasPointerDown(e) {
-    if (isPaused || isDefeated || cargoDrones.length === 0) return;
+    if (isPaused || isDefeated || cargoDrones.length === 0 || isEndlessBossDuel()) return;
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
 
@@ -275,6 +275,9 @@ function ensureSectorBoss() {
     if (!enemies.some(enemy => enemy.type === 'boss' && enemy.hp > 0)) spawnEnemy(true);
 }
 
+function isFirstEndlessSector() {
+    return !GameModeRuntime.isStoryActive() && !game.stats?.prestiges && game.highestWave <= 10;
+}
 function spawnEnemy(isBoss = false) {
     const angle = Math.random() * Math.PI * 2;
     const dx = Math.cos(angle), dy = Math.sin(angle);
@@ -385,7 +388,11 @@ function spawnEnemy(isBoss = false) {
             dmg *= pressure.damage;
         }
 
-        if (typeof showToast === 'function') {
+        if (isEndlessBossDuel()) {
+            if (typeof clearBattleUpgradeReceipt === 'function') clearBattleUpgradeReceipt();
+            document.getElementById('toast-msg')?.classList.add('opacity-0');
+            window.TowerBossCinemaV15?.dismiss();
+        } else if (typeof showToast === 'function') {
             showToast(`⚠️ BOSS GELDİ: ${name}!`);
         }
         if (typeof showBattleMoment === 'function') {
@@ -403,7 +410,9 @@ function spawnEnemy(isBoss = false) {
             customPal = { color: '#64748b', secColor: '#e2e8f0' };
         } else if (w >= 3 && roll < 0.30) {
             const activeFrostCount = enemies.filter(e => e.type === 'frost').length;
-            if (activeFrostCount < 2 && waveFrostSpawns < 4) {
+            const pacing = window.EndlessSectors?.spawnPacing?.(w,isFirstEndlessSector());
+            if (activeFrostCount < (pacing?.simultaneousFrost ?? 2) &&
+                waveFrostSpawns < (pacing?.totalFrost ?? 4)) {
                 waveFrostSpawns++;
                 type = 'frost'; subType = 'frost'; name = 'Buzul Nöbetçisi'; radius = 13; speed = 32;
                 hp = baseHp * 0.95; dmg = baseDmg * 0.85; isRanged = true; isFrost = true;
@@ -594,58 +603,58 @@ function updateGame(dt) {
         }
     }
 
-    cargoSpawnTimer -= dt;
-    if (cargoSpawnTimer <= 0 && !bossDuel) {
-        cargoSpawnTimer = 45 + Math.random() * 15;
-        spawnCargoDrone();
-    }
+    // Neutral cargo is suspended, not discarded, while the arena belongs to the boss.
+    if (!bossDuel) {
+        cargoSpawnTimer -= dt;
+        if (cargoSpawnTimer <= 0) {
+            cargoSpawnTimer = 45 + Math.random() * 15;
+            spawnCargoDrone();
+        }
 
-    for (let i = cargoDrones.length - 1; i >= 0; i--) {
-        const d = cargoDrones[i];
-        d.x += d.vx * dt;
-        d.y += d.vy * dt;
-        d.rot += dt * 2.2;
-        d.pulsePhase += dt * 5;
-        d.life -= dt;
-        if (d.qteActive) {
-            d.qteTimer = Math.max(0, d.qteTimer - dt);
-            if (d.qteTimer <= 0) {
-                d.qteActive = false;
-                if (typeof showToast === 'function') showToast('⏱️ Bonus süresi doldu. Drona dokunarak normal ganimeti alabilirsin.');
+        for (let i = cargoDrones.length - 1; i >= 0; i--) {
+            const d = cargoDrones[i];
+            d.x += d.vx * dt;
+            d.y += d.vy * dt;
+            d.rot += dt * 2.2;
+            d.pulsePhase += dt * 5;
+            d.life -= dt;
+            if (d.qteActive) {
+                d.qteTimer = Math.max(0, d.qteTimer - dt);
+                if (d.qteTimer <= 0) {
+                    d.qteActive = false;
+                    if (typeof showToast === 'function') showToast('⏱️ Bonus süresi doldu. Drona dokunarak normal ganimeti alabilirsin.');
+                }
+            }
+            d.trailTick = (d.trailTick || 0) + dt;
+            if (d.trailTick >= 0.08 && particles.length < 160) {
+                d.trailTick = 0;
+                particles.push({
+                    x: d.x - (d.vx * 0.04),
+                    y: d.y - (d.vy * 0.04),
+                    vx: (Math.random() - 0.5) * 18,
+                    vy: (Math.random() - 0.5) * 18,
+                    radius: 2 + Math.random() * 1.5,
+                    color: d.color,
+                    alpha: 0.85,
+                    life: 0.35
+                });
+            }
+            const outOfBounds = d.x < -80 || d.x > canvas.width + 80 || d.y < -80 || d.y > canvas.height + 80;
+            if (d.life <= 0 || outOfBounds) {
+                cargoDrones.splice(i, 1);
             }
         }
-        d.trailTick = (d.trailTick || 0) + dt;
-        if (d.trailTick >= 0.08 && particles.length < 160) {
-            d.trailTick = 0;
-            particles.push({
-                x: d.x - (d.vx * 0.04),
-                y: d.y - (d.vy * 0.04),
-                vx: (Math.random() - 0.5) * 18,
-                vy: (Math.random() - 0.5) * 18,
-                radius: 2 + Math.random() * 1.5,
-                color: d.color,
-                alpha: 0.85,
-                life: 0.35
-            });
-        }
-        const outOfBounds = d.x < -80 || d.x > canvas.width + 80 || d.y < -80 || d.y > canvas.height + 80;
-        if (d.life <= 0 || outOfBounds) {
-            cargoDrones.splice(i, 1);
-        }
     }
 
-    const isSwarmWave = game.wave % 3 === 0;
     const baseCap = 9 + Math.floor(game.wave / 6);
-
-    let capMult = 1.0, intervalMult = 1.0;
-    if (isSwarmWave) { capMult = 1.8; intervalMult = 0.5; }
-
-    const maxEnemies = Math.min(40, Math.round(baseCap * capMult));
+    const spawnPacing = window.EndlessSectors?.spawnPacing?.(game.wave, isFirstEndlessSector())
+        ?? (game.wave % 3 === 0 ? { cap:1.8, interval:.5 } : { cap:1, interval:1 });
+    const maxEnemies = Math.min(40, Math.round(baseCap * spawnPacing.cap));
 
     spawnTimer -= simDt;
     if (!bossDuel && spawnTimer <= 0 && enemies.length < maxEnemies) {
         const baseInterval = Math.max(0.7, 1.7 - game.wave * 0.01);
-        spawnTimer = baseInterval * intervalMult;
+        spawnTimer = baseInterval * spawnPacing.interval;
         spawnEnemy(false);
     }
 
@@ -1114,6 +1123,7 @@ function killEnemy(enemy) {
     addFloatingText(enemy.x, enemy.y - 10, `+${formatNumber(goldEarned)} 🪙`, '#fbbf24', 11);
 
     let visualCrystals = 0;
+    let duelVictory = null;
     const crystalChance = getCrystalDropChance() * (game.holdWave ? 0.35 : 1.0);
     const crystalMult = getCrystalDropMult();
     if (enemy.type === 'boss') {
@@ -1121,9 +1131,11 @@ function killEnemy(enemy) {
         const c = game.holdWave ? Math.max(1, Math.round(baseBossCrystals * 0.35)) : baseBossCrystals;
         creditGameplayCrystals(c); visualCrystals = c; game.stats.bossKills++;
         addFloatingText(enemy.x, enemy.y - 24, `+${formatNumber(c)} 💎`, '#22d3ee', 15);
-        showToast(`${enemy.name || 'Boss'} İmha Edildi! +${formatNumber(c)} Kristal!`);
+        const defeated = { name: enemy.name || 'Boss', gold: goldEarned, crystals: c };
+        if (isEndlessBossDuel()) duelVictory = defeated;
+        else showToast(`${enemy.name || 'Boss'} İmha Edildi! +${formatNumber(c)} Kristal!`);
         if (typeof showBattleMoment === 'function') {
-            showBattleMoment('bossKill', { name: enemy.name || 'Boss', gold: goldEarned, crystals: c });
+            if (!duelVictory) showBattleMoment('bossKill', defeated);
             if (typeof window !== 'undefined' && typeof window.pikoReactEvent === 'function') {
                 window.pikoReactEvent('bossKill', { name: enemy.name || 'Boss', gold: goldEarned, crystals: c });
             }
@@ -1153,7 +1165,7 @@ function killEnemy(enemy) {
 
     game.stats.totalKills++; game.waveKills++;
     if (isEndlessBossDuel()) {
-        if (enemy.type === 'boss') completeWave(true);
+        if (enemy.type === 'boss') completeWave(true, duelVictory);
     } else if (game.waveKills >= game.waveTargetKills) completeWave();
     if (isDrawerOpen) refreshUpgradeButtonsState();
 }
@@ -1187,7 +1199,7 @@ function resetSectorBoss() {
     sectorBossWaveKey = '';
 }
 
-function completeWave(bossDefeated = false) {
+function completeWave(bossDefeated = false, bossReward = null) {
     if (GameModeRuntime.isStoryActive()) {
         if (!GameModeRuntime.isStoryCombatActive() || game.waveKills < game.waveTargetKills) return;
         if (typeof finishStoryBattleEncounter !== 'function') {
@@ -1225,6 +1237,7 @@ function completeWave(bossDefeated = false) {
         enemies = []; projectiles = [];
     }
     const completedWaveNumber = game.wave;
+    const firstDuel = duel && completedWaveNumber === 5 && isFirstEndlessSector();
     const wasHoldWave = game.holdWave;
     const sectorCleared = !wasHoldWave && completedWaveNumber % 10 === 0
         ? window.EndlessSectors?.describe(completedWaveNumber) : null;
@@ -1276,6 +1289,12 @@ function completeWave(bossDefeated = false) {
     }
     waveFrostSpawns = 0;
     game.waveKills = 0; game.waveTargetKills = Math.min(45, 14 + Math.floor(game.wave * 0.25)); tower.hp = Math.min(tower.maxHp, tower.hp + tower.maxHp * 0.15);
+    // Surviving the first duel should feel like a win, not an instant loss to
+    // the arriving swarm. Later encounters retain their existing recovery.
+    if (firstDuel) {
+        tower.hp = Math.max(tower.hp,tower.maxHp * .5);
+        spawnTimer = Math.max(spawnTimer,5.4);
+    }
     if (window.EndlessSectors) ensureSectorBoss();
     else if (!game.holdWave && game.wave % 5 === 0 && !enemies.some(e => e.type === 'boss')) spawnEnemy(true);
     if (!wasHoldWave) {
@@ -1283,7 +1302,10 @@ function completeWave(bossDefeated = false) {
         window.MetaRuntime?.wave(completedWaveNumber);
         if (typeof showBattleMoment === 'function') {
             showBattleMoment('clear', {
-                wave: completedWaveNumber, nextWave: game.wave, gold: waveRewardGold, crystals: milestoneCrystalsAwarded,
+                wave: completedWaveNumber, nextWave: game.wave,
+                gold: waveRewardGold + (duel ? bossReward?.gold || 0 : 0),
+                crystals: milestoneCrystalsAwarded + (duel ? bossReward?.crystals || 0 : 0),
+                duelVictory: duel ? bossReward?.name || null : null,
                 sector: sectorCleared,
                 nextSector: sectorCleared ? window.EndlessSectors.describe(game.wave) : null,
                 sectorReward
@@ -1315,6 +1337,19 @@ function retrySectorBoss() {
     saveGame(true);
 }
 
+function isEarlyWavePractice() {
+    return game.holdWave && game.highestWave > game.wave && isFirstEndlessSector() && !isBossPreparationWave();
+}
+function resumeEndlessAfterPractice() {
+    if (!isEarlyWavePractice() || isDefeated) return;
+    game.holdWave = false;
+    game.holdWaveTimer = 0;
+    game.consecutiveHoldWins = 0;
+    updateHoldWaveButton();
+    if (isPaused) togglePause();
+    updateHUD();
+    saveGame(true);
+}
 function triggerTowerDefeat() {
     const bossRetreat = !game.holdWave && (isEndlessBossDuel() || Boolean(endlessBossPressure(game.wave)));
     game.consecutiveDefeats++;

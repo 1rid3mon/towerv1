@@ -18,8 +18,22 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Install Android SDK 36 and signed build tools
-        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Install pinned Android SDK 36 and build tools
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/lost-signal-android-sdk"
+          mkdir -p "$sdk"/{platforms,build-tools}
+          curl --fail --silent --show-error --location --retry 3 https://dl.google.com/android/repository/platform-36_r02.zip -o "$sdk/platform.zip"
+          curl --fail --silent --show-error --location --retry 3 https://dl.google.com/android/repository/build-tools_r36_linux.zip -o "$sdk/build-tools.zip"
+          (cd "$sdk" && sha256sum -c <<'SHA'
+          37607369a28c5b640b3a7998868d45898ebcb777565a0e85f9acf36f29631d2e  platform.zip
+          5d9ac77fb6ff43d9da518a337b4fcf8f9097113df531d99ccefe80ef7ce8250b  build-tools.zip
+          SHA
+          )
+          unzip -q "$sdk/platform.zip" -d "$sdk/platforms"
+          unzip -q "$sdk/build-tools.zip" -d "$sdk/build-tools"
+          mv "$sdk/build-tools/android-16" "$sdk/build-tools/36.0.0"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: android-qa
       - run: npm install --no-audit --no-fund
@@ -27,7 +41,7 @@ jobs:
       - name: Compile, sign, verify and check APK manifest
         run: |
           bash android-qa/build.sh "${RUNNER_TEMP}/lost-signal"
-          aapt="$ANDROID_HOME/build-tools/36.0.0/aapt2"
+          aapt="$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt2"
           apk="${RUNNER_TEMP}/lost-signal/Lost-Signal-QA.apk"
           "$aapt" dump badging "$apk" > "${RUNNER_TEMP}/qa-badging.txt"
           grep -F "package: name='dev.lostsignal.towerv1.qa'" "${RUNNER_TEMP}/qa-badging.txt"

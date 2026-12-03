@@ -2750,7 +2750,8 @@ function renderGame() {
     }
     ctx.restore();
 
-    if (typeof cargoDrones !== 'undefined' && cargoDrones.length > 0) {
+    if (typeof cargoDrones !== 'undefined' && cargoDrones.length > 0 &&
+        !(typeof isEndlessBossDuel === 'function' && isEndlessBossDuel())) {
         for (const d of cargoDrones) {
             drawCargoDrone(ctx, d, nowCompTime);
         }

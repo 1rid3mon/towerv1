@@ -157,13 +157,16 @@ function renderBattleMoment(kind, data) {
     root.dataset.kind = kind;
     const sectorClear = kind === 'clear' && data.sector;
     root.dataset.sectorClear = String(Boolean(sectorClear));
+    const duelVictory = kind === 'clear' && typeof data.duelVictory === 'string' && data.duelVictory.trim();
+    root.dataset.duelVictory = String(Boolean(duelVictory));
     root.dataset.nextWave = kind === 'clear' && data.nextWave ? String(data.nextWave) : '';
     root.dataset.reduced = String(Boolean(window.Fx?.settings?.().reduced));
     root.dataset.bossType = kind === 'boss' ? String(data.subtype || 'default') : '';
+    root.dataset.duelOpening = String(kind === 'boss' && typeof isEndlessBossDuel === 'function' && isEndlessBossDuel());
     rewards.replaceChildren();
     if (kind === 'boss') {
         const bossName = String(data.name || 'BİLİNMEYEN HEDEF');
-        const duel = typeof isEndlessBossDuel === 'function' && isEndlessBossDuel();
+        const duel = root.dataset.duelOpening === 'true';
         kicker.textContent = duel ? 'BOSS DÜELLOSU · TEK HEDEF' : 'TEHDİT ALGILANDI  /  ÖNCELİKLİ HEDEF';
         title.textContent = bossName;
         // Each existing boss archetype gets a distinct tactical briefing; this is presentation only.
@@ -183,7 +186,19 @@ function renderBattleMoment(kind, data) {
         if (Number(data.crystals) > 0) addBattleReward('KRİSTAL', Number(data.crystals));
         playBattleCue('bossKill');
     } else if (kind === 'clear') {
-        if (sectorClear) {
+        if (duelVictory) {
+            const wording = {
+                tr: ['DÜELLO ZAFERİ', 'BOSS YENİLDİ', n => 'SEKTÖR ' + n + ' GEÇİLDİ', n => 'Sırada dalga ' + n, 'PARÇA'],
+                en: ['DUEL VICTORY', 'BOSS DEFEATED', n => 'SECTOR ' + n + ' CLEARED', n => 'Next: wave ' + n, 'PARTS'],
+                de: ['DUELLSIEG', 'BOSS BESIEGT', n => 'SEKTOR ' + n + ' GESCHAFFT', n => 'Als Nächstes: Welle ' + n, 'TEILE'],
+                es: ['VICTORIA DEL DUELO', 'JEFE DERROTADO', n => 'SECTOR ' + n + ' SUPERADO', n => 'Siguiente: oleada ' + n, 'PIEZAS']
+            }[getGameLanguage()] || ['DUEL VICTORY', 'BOSS DEFEATED', n => 'SECTOR ' + n + ' CLEARED', n => 'Next: wave ' + n, 'PARTS'];
+            kicker.textContent = wording[0] + ' · ' + duelVictory;
+            title.textContent = sectorClear ? wording[2](data.sector.sector) : wording[1];
+            subtitle.textContent = wording[3](data.nextWave) + (data.nextSector ? ' · ' + data.nextSector.name : '');
+            if (data.sectorReward?.parts) addBattleReward(wording[4], data.sectorReward.parts);
+            else if (data.sectorReward?.item) addBattleReward(data.sectorReward.item);
+        } else if (sectorClear) {
             kicker.textContent = data.sector.name;
             title.textContent = 'SEKTÖR ' + data.sector.sector + ' GEÇİLDİ';
             subtitle.textContent = 'Sırada: ' + data.nextSector.name + ' · Sektör ' + data.nextSector.sector;
@@ -212,7 +227,7 @@ function renderBattleMoment(kind, data) {
         }
         if (Number(data.gold) > 0) addBattleReward('ALTIN', Number(data.gold));
         if (Number(data.crystals) > 0) addBattleReward('KRİSTAL', Number(data.crystals));
-        playBattleCue(sectorClear || Number(data.crystals) > 0 ? 'reward' : 'clear');
+        playBattleCue(duelVictory ? 'bossKill' : sectorClear || Number(data.crystals) > 0 ? 'reward' : 'clear');
     } else {
         const wave = Math.max(1, Number(data.wave) || 1);
         const criticalWave = wave % 10 === 0;
@@ -230,7 +245,7 @@ function renderBattleMoment(kind, data) {
     // Restart the entrance transition even when two moments occur in the same frame.
     void root.offsetWidth;
     root.classList.add('is-visible');
-    const duration = kind === 'boss' ? 3300 : (kind === 'bossKill' ? 2850 : (kind === 'clear' ? (sectorClear ? 3100 : 2250) : 1650));
+    const duration = kind === 'boss' ? 3300 : (kind === 'bossKill' ? 2850 : (kind === 'clear' ? (sectorClear || duelVictory ? 3100 : 2250) : 1650));
     battleMomentHideTimer = setTimeout(() => root.classList.remove('is-visible'), duration);
 }
 
@@ -290,7 +305,7 @@ function showBattleMoment(kind, data = {}) {
         renderBattleMoment('wave', { wave });
         return;
     }
-    if (typeof TowerLostSignalEventSound === "function") TowerLostSignalEventSound(kind);
+    if (typeof TowerLostSignalEventSound === "function") TowerLostSignalEventSound(kind === 'clear' && data.duelVictory ? 'bossKill' : kind);
     if (kind === 'boss') {
         clearTimeout(battleMomentBossTimer);
         clearTimeout(battleMomentClearTimer);
@@ -309,7 +324,7 @@ function showBattleMoment(kind, data = {}) {
     if (kind === 'clear') {
         const root = document.getElementById('battle-moment');
         clearTimeout(battleMomentClearTimer);
-        if (data.sector) {
+        if (data.sector || data.duelVictory) {
             clearTimeout(battleMomentBossTimer);
             window.TowerBossCinemaV15?.dismiss();
             renderBattleMoment('clear', data);
@@ -1476,9 +1491,9 @@ function hasEndlessBossReturnGoal(wave) {
     return !game.holdWave && game.highestWave === wave + 1 &&
         window.EndlessSectors?.describe(wave + 1).bossWave === true;
 }
-function syncEndlessBossReadout(card, boss, preparing, wave, returning = false) {
+function syncEndlessBossReadout(card, boss, preparing, wave, returning = false, practice = false) {
     if (!card) return;
-    const mode = boss ? 'active' : preparing ? 'preparing' : returning ? 'returning' : '';
+    const mode = boss ? 'active' : preparing ? 'preparing' : returning ? 'returning' : practice ? 'practice' : '';
     const title = boss?.name ? String(boss.name) : 'Boss';
     const ratio = boss && Number.isFinite(boss.hp) && Number.isFinite(boss.maxHp) && boss.maxHp > 0
         ? Math.min(1, Math.max(0, boss.hp / boss.maxHp)) : 0;
@@ -1486,7 +1501,7 @@ function syncEndlessBossReadout(card, boss, preparing, wave, returning = false) 
     const phase = Math.max(1, Number(boss?.v12Combat?.phase) || 1);
     const rockWarning = boss?.duelRockWindup > 0;
     const decreasedMotion = Boolean(window.Fx?.settings?.().reduced);
-    const stamp = JSON.stringify([mode,boss ? title : null,boss ? percent : null,boss ? phase : null,preparing || returning ? wave : null,decreasedMotion,rockWarning]);
+    const stamp = JSON.stringify([mode,boss ? title : null,boss ? percent : null,boss ? phase : null,preparing || returning || practice ? wave : null,decreasedMotion,rockWarning,getGameLanguage()]);
     if (card.dataset.stamp === stamp) return;
     card.dataset.stamp = stamp;
     card.dataset.mode = mode;
@@ -1498,11 +1513,17 @@ function syncEndlessBossReadout(card, boss, preparing, wave, returning = false) 
             '<small class="boss-live-detail"></small>';
     }
     const detail = card.querySelector('.boss-live-detail');
-    card.querySelector('strong').textContent = boss ? title : preparing ? 'Rövanş hazırlığı' : 'Boss’a dönüş';
-    card.querySelector('.boss-live-heading span').textContent = boss ? '%' + percent : 'Dalga ' + wave;
+    const practiceCopy = ({
+        tr:['Toparlanma', 'Hazırsan dalgayı bitir ve ilerle.', 'Dalga '],
+        en:['Recovery', 'When ready, clear this wave to advance.', 'Wave '],
+        de:['Erholung', 'Beende diese Welle, wenn du bereit bist.', 'Welle '],
+        es:['Recuperación', 'Completa la oleada cuando estés listo.', 'Oleada ']
+    })[getGameLanguage()] || ['Recovery', 'When ready, clear this wave to advance.', 'Wave '];
+    card.querySelector('strong').textContent = boss ? title : preparing ? 'Rövanş hazırlığı' : practice ? practiceCopy[0] : 'Boss’a dönüş';
+    card.querySelector('.boss-live-heading span').textContent = boss ? '%' + percent : (practice ? practiceCopy[2] : 'Dalga ') + wave;
     detail.textContent = boss ? (rockWarning ? 'Kaya atışı hazırlanıyor' : phase > 1 ? 'Faz ' + phase : '') : preparing
         ? 'Yükseltmeler duruyor · Boss dalgası ' + (wave + 1)
-        : 'Bu dalgayı bitir · Sırada boss';
+        : practice ? practiceCopy[1] : 'Bu dalgayı bitir · Sırada boss';
     detail.hidden = boss ? phase <= 1 && !rockWarning : false;
     const track = card.querySelector('.boss-live-track');
     track.hidden = !boss;
@@ -1512,8 +1533,32 @@ function syncEndlessBossReadout(card, boss, preparing, wave, returning = false) 
     }
 }
 
+function refreshFirstUpgradeGuide() {
+    if (typeof game === 'undefined' || typeof isPaused === 'undefined') return;
+    const guide = document.getElementById('battle-first-upgrade');
+    if (guide) {
+        const open = document.body.dataset.gameMode === 'endless' &&
+            document.getElementById('mode-main-menu')?.classList.contains('menu-hidden') &&
+            game.wave === 1 && game.highestWave === 1 && !game.stats?.prestiges &&
+            game.upgrades.damage === 1 && game.upgrades.maxHp === 1 && !isPaused;
+        guide.hidden = !open;
+        if (open) {
+            const landscape = window.matchMedia('(orientation:landscape)').matches;
+            const copy = ({
+                tr: ['Kule otomatik ateş eder. İlk altınınla Hasar’ı artır.', 'Kule otomatik ateş eder. Atölye’den Hasar’ı artır.'],
+                en: ['The tower fires automatically. Spend your gold on Damage.', 'The tower fires automatically. Upgrade Damage in the Workshop.'],
+                de: ['Der Turm feuert automatisch. Erhöhe den Schaden mit Gold.', 'Der Turm feuert automatisch. Erhöhe den Schaden in der Werkstatt.'],
+                es: ['La torre dispara sola. Usa el oro para mejorar el daño.', 'La torre dispara sola. Mejora el daño en el taller.']
+            })[getGameLanguage()] || ['The tower fires automatically. Spend your gold on Damage.', 'The tower fires automatically. Upgrade Damage in the Workshop.'];
+            const message = copy[landscape ? 0 : 1];
+            if (guide.textContent !== message) guide.textContent = message;
+        }
+    }
+}
+
 function updateHUD() {
     if (typeof game === 'undefined' || typeof tower === 'undefined') return;
+    refreshFirstUpgradeGuide();
     const card = document.getElementById('portrait-boss-card');
     if (card) {
         const inBattle = document.body.dataset.gameMode === 'endless' && !GameModeRuntime.isStoryActive() &&
@@ -1522,9 +1567,12 @@ function updateHUD() {
         const boss = inBattle && portrait && typeof enemies !== 'undefined' ? enemies.find(e => e.type === 'boss' && e.hp > 0) : null;
         const preparing = Boolean(inBattle && portrait && typeof isBossPreparationWave === 'function' && isBossPreparationWave());
         const returning = Boolean(inBattle && portrait && hasEndlessBossReturnGoal(game.wave));
-        card.hidden = !boss && !preparing && !returning;
-        card.querySelector('button').hidden = !preparing;
-        syncEndlessBossReadout(card.querySelector('[data-boss-readout]'),boss,preparing,game.wave,returning);
+        const practice = Boolean(inBattle && portrait && typeof isEarlyWavePractice === 'function' && isEarlyWavePractice());
+        card.hidden = !boss && !preparing && !returning && !practice;
+        const rematch = card.querySelector('#portrait-boss-retry'), resume = card.querySelector('#portrait-practice-resume');
+        if (rematch) rematch.hidden = !preparing;
+        if (resume) resume.hidden = !practice;
+        syncEndlessBossReadout(card.querySelector('[data-boss-readout]'),boss,preparing,game.wave,returning,practice);
     }
     setElText('ui-gold', formatNumber(window.Fx?.displayValue?.('gold', game.gold) ?? game.gold));
     setElText('ui-crystals', formatNumber(window.Fx?.displayValue?.('crystal', game.crystals) ?? game.crystals));
@@ -1656,6 +1704,7 @@ function togglePause() {
         return;
     }
     isPaused = !isPaused;
+    refreshFirstUpgradeGuide();
     const ic = document.getElementById('icon-pause');
     const button = document.getElementById('btn-pause');
     if (ic) ic.className = isPaused ? 'fa-solid fa-play w-3 text-center' : 'fa-solid fa-pause w-3 text-center';
@@ -1665,6 +1714,7 @@ function togglePause() {
     }
 }
 function syncPlaybackControls() {
+    if (typeof refreshFirstUpgradeGuide === 'function') refreshFirstUpgradeGuide();
     setElText('ui-speed', `${gameSpeed}x`);
     const speedButton = document.getElementById('btn-speed');
     if (speedButton) speedButton.setAttribute('aria-label', `Oyun hızı ${gameSpeed}x`);
@@ -3063,20 +3113,17 @@ function openDailyMissionsModal() {
     if (action) action.textContent = dailyMissionsOpenedFromMainMenu ? 'ANA MENÜYE DÖN' : 'SAVAŞ ALANINA DÖN';
     modal.classList.remove('hidden');
     modal.classList.add('flex');
-    // Give Safari an explicit keyboard focus target; a generic dialog can refuse focus on touch.
-    const close = document.getElementById('daily-missions-close-icon');
-    close?.focus({ preventScroll: true });
-    requestAnimationFrame(() => {
-        if (!modal.classList.contains('hidden') && !modal.contains(document.activeElement)) {
-            close?.focus();
-            if (!modal.contains(document.activeElement)) modal.focus();
-        }
-    });
+    // Modal entry/exit uses the native focus trap; manual focus on CSS-only
+    // dialogs is unreliable in Safari touch and keyboard configurations.
+    if (!modal.open && typeof modal.showModal === 'function') modal.showModal();
+    else document.getElementById('daily-missions-close-icon')?.focus({preventScroll:true});
+    modal.oncancel = event => { event.preventDefault(); closeDailyMissionsModal(); };
 }
 
 function closeDailyMissionsModal() {
     const modal = document.getElementById('daily-missions-modal');
     if (!modal || modal.classList.contains('hidden')) return;
+    if (modal.open && typeof modal.close === 'function') modal.close();
     modal.classList.add('hidden');
     modal.classList.remove('flex');
     if (dailyMissionsOpenedFromMainMenu) {
@@ -4249,7 +4296,10 @@ function returnToMainMenu() {
     if (typeof syncHudPositionsWithDrawer === 'function') syncHudPositionsWithDrawer();
     ['daily-missions-modal','achievements-modal','settings-modal','theme-modal','confirm-modal','auth-modal','update-notes-modal','lootbox-anim-modal'].forEach(id => {
         const modal = document.getElementById(id);
-        if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+        if (modal) {
+            if (modal.open && typeof modal.close === 'function') modal.close();
+            modal.classList.add('hidden'); modal.classList.remove('flex');
+        }
     });
 }
 

@@ -53,10 +53,20 @@ function buy(key){
  if(game.upgrades[key]>before){window.Fx?.haptic?.(12);window.TowerCommandSounds?.play('confirm');}
  refresh(true);
 }
-function repeat(){if(!heldKey)return;buy(heldKey);if(heldKey)holdTimer=setTimeout(repeat,performance.now()-heldAt>=1000?60:120);}
+function repeat(onStart){
+ if(!heldKey)return;
+ onStart();buy(heldKey);
+ if(heldKey)holdTimer=setTimeout(()=>repeat(onStart),performance.now()-heldAt>=1000?60:120);
+}
 function upgradeButton(key){
- const b=btn('',()=>buy(key));b.dataset.upgrade=key;
- b.addEventListener('pointerdown',e=>{if(e.button!==0)return;stop();heldKey=key;heldAt=performance.now();b.setPointerCapture(e.pointerId);holdTimer=setTimeout(repeat,350);});
+ let repeated=false;
+ const b=btn('',e=>{if(e?.detail!==0&&repeated){repeated=false;return;}buy(key);});b.dataset.upgrade=key;
+ b.addEventListener('pointerdown',e=>{
+  if(e.button!==0||!e.isPrimary)return;
+  stop();repeated=false;heldKey=key;heldAt=performance.now();
+  b.setPointerCapture(e.pointerId);
+  holdTimer=setTimeout(()=>repeat(()=>{repeated=true;}),350);
+ });
  for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,stop);
  return b;
 }
@@ -174,6 +184,9 @@ function mount(){
  retry.id = 'command-boss-retry';
  retry.hidden = true;
  shortcuts.append(retry);
+ const resume = btn('İlerle',()=>resumeEndlessAfterPractice());
+ resume.id = 'command-practice-resume';resume.hidden = true;
+ shortcuts.append(resume);
  const goal=document.createElement('div');
  goal.id='command-sector-reward';
  const preview=document.createElement('span');
@@ -265,17 +278,18 @@ function refresh(force=false){
  document.querySelector('.signal-sector').dataset.boss = String(bossActive);
  const bossStatus = document.getElementById('signal-sector-boss');
  const bossState = sectorBossState(descriptor, bossActive);
- const preparing = isBossPreparationWave(), returning = hasEndlessBossReturnGoal(wave);
- bossStatus.dataset.state = preparing ? 'preparing' : returning ? 'returning' : bossState;
+ const preparing = isBossPreparationWave(), returning = hasEndlessBossReturnGoal(wave), practice = isEarlyWavePractice();
+ bossStatus.dataset.state = preparing ? 'preparing' : returning ? 'returning' : practice ? 'practice' : bossState;
  const quickStatus = bossStatus.querySelector('[data-boss-status]');
- quickStatus.hidden = bossActive || preparing || returning;
+ quickStatus.hidden = bossActive || preparing || returning || practice;
  if(!quickStatus.hidden){
   const aim = describeEndlessBossGoal(wave,bossState==='cleared');
   if(quickStatus.textContent!==aim.text)quickStatus.textContent=aim.text;
   if(bossStatus.dataset.distance!==String(aim.remaining))bossStatus.dataset.distance=String(aim.remaining);
  }else bossStatus.removeAttribute('data-distance');
- syncEndlessBossReadout(bossStatus.querySelector('[data-boss-readout]'),boss,preparing,wave,returning);
+ syncEndlessBossReadout(bossStatus.querySelector('[data-boss-readout]'),boss,preparing,wave,returning,practice);
  document.getElementById('command-boss-retry').hidden = !preparing;
+ document.getElementById('command-practice-resume').hidden = !practice;
  const reward=window.EndlessOperations.firstSectorMilestone(wave);
  const goal=document.getElementById('command-sector-reward');
  goal.hidden=!reward;
@@ -296,9 +310,9 @@ function refresh(force=false){
  for(const [key,value,label]of[['gold',window.Fx?.displayValue?.('gold',game.gold)??game.gold,t('battleGold')],['credit',m.currencies.kredi,t('kredi')],['crystal',m.currencies.kristal,t('kristal')],['power',getTowerDamage(),t('power')]]){const el=document.getElementById('signal-'+key),next=fmt(value);if(el.textContent!==next){el.textContent=next;if(!window.Fx?.settings().reduced)el.animate?.([{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:120});}el.parentElement.setAttribute('aria-label',label+' '+next);el.parentElement.title=label;}
  const xp=Math.min(100,m.season.xp/(MetaConfig.season.tiers*MetaConfig.season.xpPerTier)*100);const progress=document.getElementById('signal-season-progress');progress.style.setProperty('--season-progress',xp+'%');progress.setAttribute('aria-valuenow',String(Math.round(xp)));const seasonTier=Math.floor(m.season.xp/MetaConfig.season.xpPerTier);if(lastSeasonTier!==null&&seasonTier>lastSeasonTier){window.Fx?.haptic?.(20);window.TowerCommandSounds?.play('discover');if(!window.Fx?.settings().reduced)progress.animate?.([{filter:'brightness(2)'},{filter:'brightness(1)'}],{duration:400});}lastSeasonTier=seasonTier;
  bar.children[1].textContent=gameSpeed+'×';if(bar.children[2].dataset.paused!==String(isPaused)){bar.children[2].dataset.paused=String(isPaused);bar.children[2].innerHTML=icon(isPaused?'play':'pause');}bar.children[2].setAttribute('aria-label',isPaused?t('resume'):t('pause'));bar.children[2].setAttribute('aria-pressed',String(isPaused));
- // Keep the first encounter's pair learnable: don't swap a player's first
- // two buttons while they're buying them. Veterans keep the cheapest offers.
- const starterShelf=(game.highestWave||wave)<=5&&!game.stats?.prestiges;
+ // Keep Hasar and Gövde where the player learned them for the entire
+ // first sector. Veterans still get the cheapest available upgrades.
+ const starterShelf=(game.highestWave||wave)<=10&&!game.stats?.prestiges;
  const stamp=game.gold+':'+JSON.stringify(game.upgrades)+':'+buyMultiplier+':'+starterShelf;
  if(force===true||stamp!==lastStamp){lastStamp=stamp;
   const offers=new Map(Object.keys(UPGRADE_DEFS).map(k=>[k,getBulkUpgradeInfo(k)]));

@@ -65,3 +65,13 @@ test('next boss distance distinguishes mid-sector, sector and defeated checkpoin
     assert.equal(bossGoal(10,true).bossName,describe(15).bossName);
     assert.equal(bossGoal(Infinity).wave,5);
 });
+
+test('first-sector swarms introduce freeze pressure gradually without changing later waves', () => {
+    const {spawnPacing} = require('../endless-sectors.js');
+    assert.deepEqual(spawnPacing(3, true), {cap:1.27,interval:.81,simultaneousFrost:1,totalFrost:2});
+    assert.deepEqual(spawnPacing(6, true), {cap:1.52,interval:.64,simultaneousFrost:2,totalFrost:3});
+    assert.deepEqual(spawnPacing(9, true), {cap:1.8,interval:.5});
+    assert.deepEqual(spawnPacing(3, false), spawnPacing(9, true));
+    assert.deepEqual(spawnPacing(15, true), spawnPacing(9, true));
+    assert.deepEqual(spawnPacing(5, true), {cap:1,interval:1});
+});

@@ -1015,6 +1015,7 @@
                 <div id="portrait-boss-card" class="sector-boss-live" hidden>
                     <div class="boss-live-readout" data-boss-readout></div>
                     <button type="button" id="portrait-boss-retry" onclick="retrySectorBoss()" hidden>Boss’a dön</button>
+                    <button type="button" id="portrait-practice-resume" onclick="resumeEndlessAfterPractice()" hidden>İlerle</button>
                 </div>
             </div>
 
@@ -1550,7 +1551,7 @@
     </div>
 
     <!-- V2.0.0 — Günlük görevler ve sezon hedefleri -->
-    <div id="daily-missions-modal" tabindex="-1" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md items-center justify-center p-3 sm:p-4 z-[76]" role="dialog" aria-modal="true" aria-labelledby="daily-missions-title" onkeydown="if(event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeDailyMissionsModal(); }" onclick="if(event.target === this) closeDailyMissionsModal()">
+    <dialog id="daily-missions-modal" tabindex="-1" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md items-center justify-center p-3 sm:p-4 z-[76]" role="dialog" aria-modal="true" aria-labelledby="daily-missions-title" onkeydown="if(event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeDailyMissionsModal(); }" onclick="if(event.target === this) closeDailyMissionsModal()">
         <div class="w-full max-w-xl max-h-[92dvh] overflow-y-auto rounded-2xl border border-teal-400/25 bg-slate-900 p-4 sm:p-5 shadow-2xl">
             <div class="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
                 <div>
@@ -1558,7 +1559,7 @@
                     <h2 id="daily-missions-title" class="mt-1 font-tech text-xl sm:text-2xl font-bold text-white">Günlük Görevler</h2>
                     <p id="daily-missions-date" class="mt-1 text-xs text-slate-400">Günlük hedefler</p>
                 </div>
-                <button id="daily-missions-close-icon" type="button" onclick="closeDailyMissionsModal()" aria-label="Günlük görevleri kapat" class="rounded-lg bg-slate-800 px-3 py-2 text-slate-300 hover:bg-slate-700">✕</button>
+                <button id="daily-missions-close-icon" autofocus type="button" onclick="closeDailyMissionsModal()" aria-label="Günlük görevleri kapat" class="rounded-lg bg-slate-800 px-3 py-2 text-slate-300 hover:bg-slate-700">✕</button>
             </div>
             <div class="mt-3 flex items-center justify-between gap-2 rounded-xl border border-teal-400/20 bg-teal-500/5 p-3">
                 <div class="text-[10px] leading-relaxed text-slate-300">Hedefleri tamamla, altın ve kristal kazan. Görevler yerel gün değiştiğinde yenilenir.</div>
@@ -1568,7 +1569,7 @@
             <p class="mt-3 text-[10px] leading-relaxed text-slate-500">Günlük görevler bu cihazda saklanır ve istemci tarafında hesaplanır. Ödüller rekabetçi veya gerçek para değeri taşıyan ödüller değildir.</p>
             <button id="daily-missions-close-action" type="button" onclick="closeDailyMissionsModal()" class="mt-4 w-full rounded-xl border border-teal-400/30 bg-teal-500/10 py-2.5 font-tech font-bold text-teal-200 transition hover:bg-teal-500/20">SAVAŞ ALANINA DÖN</button>
         </div>
-    </div>
+    </dialog>
 
     <!-- V2.0.0 — Başarımlar, istatistikler ve komutan profili -->
     <div id="achievements-modal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md items-center justify-center p-3 sm:p-4 z-[75]" role="dialog" aria-modal="true" aria-labelledby="achievements-title" onclick="if(event.target === this) closeAchievementsModal()">
@@ -1743,6 +1744,7 @@
     </div>
 
     <!-- V2.3: battle moments are presentation-only and do not affect rewards or simulation. -->
+    <p id="battle-first-upgrade" role="status" hidden></p>
     <section id="battle-moment" data-kind="wave" aria-live="polite" aria-atomic="true">
         <div class="battle-frame">
             <div id="battle-kicker" class="battle-kicker">SAVUNMA HATTI</div>
