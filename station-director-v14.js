@@ -198,7 +198,7 @@ function mount(){
  if(document.getElementById('v14-station'))return;
  const root=document.createElement('div');root.id='v14-station';root.hidden=true;root.addEventListener('click',onClick);document.body.appendChild(root);
  const banner=document.createElement('div');banner.id='v14-anomaly';banner.hidden=true;document.body.appendChild(banner);
- const nav=document.querySelector('.mode-menu-tools');
+ const nav=(document.querySelector('.mode-menu-secondary-links')||document.querySelector('.mode-menu-tools'));
  if(nav){const btn=document.createElement('button');btn.id='v14-station-launch';btn.type='button';btn.className='mode-menu-tool';btn.textContent=t('✧ İSTASYON','✧ STATION');btn.addEventListener('click',()=>show('map'));nav.appendChild(btn);}
  document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(document.getElementById('v14-cinema'))stopCinema();else if(isOpen)close();return;}

@@ -55,7 +55,7 @@ function close(){open=false;const root=document.getElementById('cq-root');if(roo
 function mount(){
  if(document.getElementById('cq-root'))return;
  const root=document.createElement('div');root.id='cq-root';root.hidden=true;document.body.appendChild(root);
- const nav=document.querySelector('.mode-menu-tools');
+ const nav=(document.querySelector('.mode-menu-secondary-links')||document.querySelector('.mode-menu-tools'));
  if(nav&&!document.getElementById('cq-launch')){const b=document.createElement('button');b.type='button';b.id='cq-launch';b.className='mode-menu-tool';b.innerHTML='<i class="fa-solid fa-door-open text-cyan-300" aria-hidden="true"></i><span class="mode-menu-tool-label">'+safe(tr('Komutanın Odası',"Quarters"))+'</span>';b.addEventListener('click',show);nav.appendChild(b);}
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open)close();});
 }

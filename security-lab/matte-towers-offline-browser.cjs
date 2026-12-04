@@ -68,7 +68,16 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
     assert.equal(summary.cropped,0,'no matte appearance intersects preview canvas edge');
     assert.equal(summary.neon,0,'matte palette excludes high saturation highlights at rest');
     assert.ok(summary.aimChanges&&summary.recoilChanges&&summary.barrelCountChanges);
-    await list.locator("[onclick=\"selectTowerSkin('dgdvrn')\"]").tap();
+    assert.equal(await page.locator('#inv-sub-skins').getAttribute('aria-pressed'),'true');
+    const gated=list.locator('[data-cosmetic-state="locked"]').filter({has:page.locator('.cosmetic-lock-source')}).first();
+    assert.equal(await gated.evaluate(el=>el.tagName+':'+getComputedStyle(el).opacity),'ARTICLE:1');
+    assert.match(await gated.locator('.cosmetic-lock-source').innerText(),/Pass|Pase/);
+    const owned=list.locator("[onclick=\"selectTowerSkin('dgdvrn')\"]");
+    assert.equal(await owned.evaluate(el=>el.tagName),'BUTTON');
+    await owned.focus();
+    await owned.press('Enter');
+    assert.equal(await owned.getAttribute('aria-pressed'),'true');
+    assert.equal(await owned.evaluate(el=>el===document.activeElement),true);
     assert.equal(await page.evaluate(()=>game.activeSkin),'dgdvrn');
     if(process.env.TOWER_MATTE_EVIDENCE&&width===1180){
       const dir=process.env.TOWER_MATTE_EVIDENCE;

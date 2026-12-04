@@ -491,10 +491,9 @@ function spawnEnemy(isBoss = false) {
     if (isBoss && window.TowerFourSystemsV12) window.TowerFourSystemsV12.bossCue({type:'boss',subType});
     if (isBoss) {
         // A short, original arrival burst gives each boss a physical entrance without changing combat stats.
-        rings.push({ x, y, radius: Math.max(18, radius * 0.62), color: pal.color, life: 0.95 });
-        rings.push({ x, y, radius: Math.max(30, radius * 1.12), color: pal.secColor || '#f8fafc', life: 0.62 });
-        createParticles(x, y, pal.color, 16, 105);
-        createParticles(x, y, pal.secColor || '#f8fafc', 7, 68);
+        rings.push({ x, y, radius: Math.max(18, radius * .82), color: '#cbb187', life: .82, bossArrival: true });
+        createParticles(x, y, '#978670', 16, 61, true);
+        createParticles(x, y, '#b8aa91', 7, 48, true);
     }
 }
 
@@ -520,14 +519,14 @@ function applyFrostToTower(freezeDur = 0, slowDur = 3.0, normalEnemy = false) {
     createParticles(tower.x, tower.y, '#38bdf8', 8, 65);
 }
 
-function createParticles(x, y, color, count = 8, speed = 70) {
+function createParticles(x, y, color, count = 8, speed = 70, matte = false) {
     if (particles.length > 120) count = Math.min(count, 3);
     if (particles.length > 180) return;
 
     for (let i = 0; i < count; i++) {
         const ang = Math.random() * Math.PI * 2;
         const spd = (0.3 + Math.random() * 0.7) * speed;
-        particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, radius: 1.5 + Math.random() * 2.5, color, alpha: 1, life: 0.35 + Math.random() * 0.25 });
+        particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, radius: 1.5 + Math.random() * 2.5, color, matte, alpha: 1, life: 0.35 + Math.random() * 0.25 });
     }
 }
 
@@ -1235,15 +1234,13 @@ function killEnemy(enemy) {
     }
 
     window.Fx?.emit('enemyKill', { x: enemy.x, y: enemy.y, gold: goldEarned, crystals: visualCrystals, boss: enemy.type === 'boss', receiptOnly:sectorBossLoot });
-    createParticles(enemy.x, enemy.y, sectorBossLoot ? '#929188' : enemy.color, sectorBossLoot ? 6 : enemy.type === 'boss' ? 24 : 10, sectorBossLoot ? 42 : 85);
-    if (!sectorBossLoot) rings.push({ x: enemy.x, y: enemy.y, radius: enemy.radius * 0.5, color: enemy.color, life: 1.0, isBossDeath: enemy.type === 'boss' });
-    if (enemy.type === 'boss' && !sectorBossLoot) {
-        // V2.6 cinematic boss defeat: mark only the existing cosmetic rings for enhanced rendering.
-        // The same ring timing, reward path, and combat outcome are preserved.
-        rings.push({ x: enemy.x, y: enemy.y, radius: enemy.radius * 0.9, color: enemy.secColor || '#f8fafc', life: 0.9, isBossDeath: true });
-        rings.push({ x: enemy.x, y: enemy.y, radius: enemy.radius * 1.45, color: enemy.color, life: 0.66, isBossDeath: true });
-        createParticles(enemy.x, enemy.y, enemy.secColor || '#f8fafc', 12, 120);
-    }
+    const bossDefeat = enemy.type === 'boss';
+    // The Fx director owns the single boss ring. Preserve RNG use, but keep
+    // classic death sparks in a subdued material family and close to the wreck.
+    createParticles(enemy.x, enemy.y, bossDefeat ? '#92816b' : enemy.color,
+        sectorBossLoot ? 6 : bossDefeat ? 24 : 10, sectorBossLoot ? 42 : bossDefeat ? 48 : 85, bossDefeat);
+    if (!bossDefeat) rings.push({ x: enemy.x, y: enemy.y, radius: enemy.radius * 0.5, color: enemy.color, life: 1.0 });
+    if (bossDefeat && !sectorBossLoot) createParticles(enemy.x, enemy.y, '#b8aa91', 12, 59, true);
     if (enemy.isElite) {
         // Elite defeat gets a brief gold shockwave and extra sparks, using existing effects.
         createParticles(enemy.x, enemy.y, '#fbbf24', 12, 125);
@@ -1571,6 +1568,38 @@ let lastTabCheckTime = 0;
 // Automatically reduce decorative draw load when the GPU is consistently slow.
 const combatFramePacer = window.TowerFluidityV16 ? window.TowerFluidityV16.createFramePacer() : null;
 
+let combatFrameRequest = null;
+let engineFramesReady = false;
+let campDimmed = false;
+
+function canRunCombatFrames() {
+    return engineFramesReady && !isDuplicateTab && !document.hidden && !campDimmed;
+}
+
+function reconcileCombatFrames() {
+    if (!canRunCombatFrames()) {
+        if (combatFrameRequest !== null) cancelAnimationFrame(combatFrameRequest);
+        combatFrameRequest = null;
+        return;
+    }
+    if (combatFrameRequest === null) {
+        // Never catch up combat against the time spent sleeping or in another tab.
+        lastFrameTime = performance.now();
+        combatFrameRequest = requestAnimationFrame(gameLoop);
+    }
+}
+
+document.addEventListener('visibilitychange', () => {
+    window.Fx?.resetSampling();
+    reconcileCombatFrames();
+});
+document.addEventListener('meta-camp-standby-change', () => {
+    campDimmed = Boolean(document.querySelector('#meta-center[open] .meta-afk-camp') &&
+        document.querySelector('#meta-overlay[open].meta-afk-dim'));
+    window.Fx?.resetSampling();
+    reconcileCombatFrames();
+});
+
 const ACTIVE_TAB_KEY = 'towerDefense_activeTab';
 const TAB_ID = `${Date.now()}_${Math.random().toString(36).slice(2)}`;
 const TAB_LOCK_TIMEOUT = 8000;
@@ -1635,7 +1664,8 @@ function showDuplicateTabScreen() {
 }
 
 function gameLoop(now) {
-    if (isDuplicateTab) return;
+    combatFrameRequest = null;
+    if (!canRunCombatFrames()) return;
 
     // The isolated Story runtime has its own browsing context and must not compete
     // with the parent Endless tab's localStorage lock.
@@ -1648,7 +1678,7 @@ function gameLoop(now) {
         }
     }
 
-    const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+    const dt = Math.max(0, Math.min(0.1, (now - lastFrameTime) / 1000));
     lastFrameTime = now;
 
     const updateStart = performance.now();
@@ -1667,7 +1697,7 @@ function gameLoop(now) {
         }
     }
 
-    if (!isDuplicateTab) requestAnimationFrame(gameLoop);
+    if (canRunCombatFrames()) combatFrameRequest = requestAnimationFrame(gameLoop);
 }
 
 window.addEventListener('storage', event => {
@@ -1745,7 +1775,8 @@ window.onload = function () {
     if (isolatedStory && typeof initializeIsolatedStoryRuntime === 'function') {
         initializeIsolatedStoryRuntime();
     }
-    requestAnimationFrame(gameLoop);
+    engineFramesReady = true;
+    reconcileCombatFrames();
 };
 
 // =======================================================

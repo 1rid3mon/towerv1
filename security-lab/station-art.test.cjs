@@ -2,6 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const crypto=require('node:crypto');
+const path=require('node:path');
 const art=require('../data/station-art.js');
 
 test('every real workshop upgrade and weapon has a complete filled illustration',()=>{
@@ -37,12 +38,24 @@ test('60 equipment records have individually authored geometry and no neon glows
     for(const geometry of bodies)assert.ok(geometry.length>40);
     const outlines=bodies.map(geometry=>geometry.split('|')[0]);
     assert.equal(new Set(outlines).size,60,'every silhouette differs before fine details');
+    const raster=[];
     for(let i=0;i<60;i++){
         const markup=art.markup('weapon_'+i,{color:'#ff00ff'});
         assert.match(markup,new RegExp('data-station-art="weapon_'+i+'"'));
-        assert.match(markup,/fill-rule="evenodd"/);
-        assert.doesNotMatch(markup,/<filter|<radialGradient|#ff00ff|<image/i);
+        if(markup.startsWith('<img ')){
+            raster.push(i);
+            const src=markup.match(/src="(assets\/station\/foundry\/[a-z0-9-]+\.webp)"/)?.[1];
+            assert.ok(src,'archive raster uses a checked-in relative URL');
+            const asset=fs.readFileSync(path.join(__dirname,'..',src));
+            assert.equal(asset.toString('ascii',8,12),'WEBP');
+            assert.ok(asset.length<45000,'small UI icon payload');
+            assert.match(markup,/alt=""/);
+        }else{
+            assert.match(markup,/fill-rule="evenodd"/);
+            assert.doesNotMatch(markup,/<filter|<radialGradient|#ff00ff|<image/i);
+        }
     }
+    assert.deepEqual(raster,[33,38,54]);
 });
 
 test('SVG gradient IDs never collide when icons are repeated in one page',()=>{

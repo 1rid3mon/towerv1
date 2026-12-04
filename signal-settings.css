@@ -41,3 +41,17 @@ html[data-meta-reduced=true] #settings-modal.signal-settings-closing .signal-set
 .signal-switch[aria-checked=true]{color:#bfe8d9!important;background:linear-gradient(135deg,#25483f,#16312f)!important;border-color:#7cc8b33d!important}
 .signal-switch[aria-checked=true]::after{background:#8dd5bc;box-shadow:0 0 8px #77cdb526,0 1px 0 #d9ffee66 inset}
 .signal-settings-version{color:#667f8f;border-top:1px solid #ffffff08;padding-top:12px;letter-spacing:.06em}
+
+#settings-modal .signal-settings-camp {
+    width:100%;
+    margin:6px 0 3px;
+    text-align:start;
+    color:#f2e1c8;
+    background:#33302a;
+    border-color:#7f6a54;
+    font-weight:650;
+}
+#settings-modal .signal-settings-camp[hidden] {display:none}
+#settings-modal #ls-space-setting {margin:0!important;justify-content:space-between!important}
+#settings-modal #ls-space-quality {min-height:44px;padding:4px 8px!important}
+#btn-portrait-settings {min-width:44px;min-height:44px;color:#ded4c5}

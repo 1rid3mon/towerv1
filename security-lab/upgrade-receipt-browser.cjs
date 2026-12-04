@@ -20,7 +20,8 @@ async function main() {
     const url='http://127.0.0.1:' + server.address().port + '/';
     let browser;
     try {
-        browser=await playwright.chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
+        const webkit=process.env.BROWSER_ENGINE==='webkit';
+        browser=await (webkit?playwright.webkit:playwright.chromium).launch({headless:true,executablePath:webkit?undefined:process.env.CHROMIUM_PATH});
         for (const [width,height] of [[568,320],[390,780],[1376,975]]) {
             const portrait=height>width;
             const c=await browser.newContext({viewport:{width,height},hasTouch:true,reducedMotion:portrait ? 'reduce' : 'no-preference'});
@@ -50,10 +51,25 @@ async function main() {
                     game.gold=1500;window._syncShadow?.();setBuyMultiplier(1);MetaCommand.refresh(true);
                 });
                 const receipt=page.locator('#battle-upgrade-receipt');
+                if(portrait){
+                    const hud=await page.locator('#hud-wave-card').boundingBox();
+                    assert.ok(hud&&hud.x>=0&&hud.x+hud.width<=width&&hud.y+hud.height<height*.40,
+                        'top instruments do not reach the center of the arena');
+                    assert.equal(await page.locator('#hud-wave-card').evaluate(e=>getComputedStyle(e).backgroundImage),'none');
+                }
                 let control;
                 if(portrait){
                     await page.locator('header button[onclick="toggleUpgradeDrawer()"]').tap();
                     control=page.locator('#upg-btn-damage');
+                    const nav=page.locator('#upgrade-drawer nav');
+                    for(const btn of await nav.locator('button:visible').all()){
+                        const r=await btn.boundingBox();
+                        assert.ok(r.width>=44&&r.height>=44,'portrait tab is a full touch target');
+                    }
+                    await nav.locator('#tab-btn-defense').tap();
+                    assert.ok(await page.locator('#tab-defense').isVisible());
+                    await nav.locator('#tab-btn-attack').tap();
+                    assert.ok(!await page.locator('#battle-sfx-toggle').isVisible(),'overlapping sound control gives way to workshop');
                 }else control=page.locator('#meta-command-shelf [data-upgrade="damage"]');
                 const offer=await page.evaluate(()=>{
                     const level=game.upgrades.damage,info=getBulkUpgradeInfo('damage');
@@ -93,6 +109,9 @@ async function main() {
                     await page.mouse.up();
                     assert.equal(await page.evaluate(()=>game.upgrades.damage),immediatelyBeforeRelease);
                 }
+                assert.ok(!await page.locator('#meta-radio').isVisible(),'radio never overlays an open workshop');
+                const styleOfWorkshop=await control.evaluate(e=>getComputedStyle(e.closest('article, .legacy-workshop-card')).backgroundImage);
+                assert.equal(styleOfWorkshop,'none','workshop plate has no glowing gradient');
                 const rect=await receipt.boundingBox();
                 assert.ok(rect.x>=0&&rect.y>=0&&rect.x+rect.width<=width&&rect.y+rect.height<=height);
                 const style=await receipt.evaluate(el=>({events:getComputedStyle(el).pointerEvents,animation:getComputedStyle(el).animationName}));
@@ -101,6 +120,10 @@ async function main() {
                 await receipt.waitFor({state:'hidden',timeout:6800});
                 await page.evaluate(()=>{game.gold=0;window._syncShadow?.();buyUpgrade('damage');});
                 assert.ok(!await receipt.isVisible(),'rejected purchase has no receipt');
+                if(portrait){
+                    await page.locator('#upgrade-drawer [data-workshop-close]').tap();
+                    assert.ok(await page.locator('#battle-sfx-toggle').isVisible(),'sound control returns to the battlefield');
+                }
                 assert.deepEqual(errors,[]);
                 console.log('PASS',width+'x'+height,'touch purchases, exact stat and gold, repeat receipt and expiry');
             } finally {await c.close();}

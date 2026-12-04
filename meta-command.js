@@ -188,11 +188,6 @@ function mount(){
  theme.setAttribute('aria-controls','theme-modal');
  theme.innerHTML = '<span class="command-nav-icon">'+icon('theme')+'</span><span>Tema seç</span>';
  rail.insertBefore(theme, inventory);
- const camp=btn('',()=>R().route('camp'));
- camp.dataset.view='camp';
- camp.innerHTML='<span class="command-nav-icon">'+icon('camp')+'</span><span>AFK</span>';
- camp.setAttribute('aria-label','AFK Kampı');camp.setAttribute('aria-haspopup','dialog');
- rail.insertBefore(camp,rail.querySelector('[data-view="season"]'));
  const shortcuts = document.createElement('div');
  shortcuts.id = 'meta-command-shortcuts';
  const sectorBoss = document.createElement('div');
@@ -396,7 +391,6 @@ function refresh(force=false){
  if(firstCrate)archiveCommand.setAttribute('aria-description',crateWord.ready);
  else archiveCommand.removeAttribute('aria-description');
  archiveCommand.dataset.badge=String(!firstCrate&&Object.entries(m.archive.equipment).some(([id,v])=>v.level&&(!v.seen||v.copies>=MetaConfig.equipment.find(x=>x.id===id).fuseCopies)));
- rail.querySelector('[data-view="camp"]').dataset.badge=String(m.offline.pending>0);
  rail.querySelector('[data-view="supply"]').dataset.badge=String(m.offline.pending>0||R().pending().length>0);
  const pass=window.MetaModel.seasonSummary(m);
  const goldPill=bar.querySelector('[data-currency=gold]'),goldOn=R().passGold?.()===2;

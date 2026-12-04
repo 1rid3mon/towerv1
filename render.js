@@ -558,6 +558,32 @@ function drawDuelBoulder(ctx, shot, now, reduced) {
     ctx.restore();
 }
 
+function drawBossPresenceMark(ctx, boss, time, reduced) {
+    const radius = Math.max(boss.radius + 12, boss.radius * 1.60);
+    const pulse = reduced ? 1 : 0.5 + 0.5 * Math.sin(time * .0018 + (boss.animPhase || 0));
+    const r = radius + (reduced ? 0 : pulse * 1.1), diagonal = r * .7071;
+    const length = Math.max(4, Math.min(8, r * .13));
+    const pigment = boss.subType === 'frost_boss' ? '#aebdc1'
+        : boss.subType === 'leviathan' ? '#b8a8b9' : '#c1aa84';
+    ctx.save();
+    try {
+        ctx.beginPath();
+        for (const [x, y] of [[-1,-1], [1,-1], [1,1], [-1,1]]) {
+            ctx.moveTo(x * (diagonal-length), y * diagonal);
+            ctx.lineTo(x * diagonal, y * diagonal);
+            ctx.lineTo(x * diagonal, y * (diagonal-length*.8));
+        }
+        // A dark underprint maintains contrast on ice without a luminous outline.
+        ctx.lineJoin = 'bevel';
+        ctx.globalAlpha = .74;
+        ctx.strokeStyle = '#24211e'; ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.globalAlpha = .47 + pulse * .12;
+        ctx.strokeStyle = pigment; ctx.lineWidth = 1.25;
+        ctx.stroke();
+    } finally { ctx.restore(); }
+}
+
 function drawDuelBoulderWarning(ctx, boss, tx, ty, reduced) {
     const progress = Math.min(1, Math.max(0, 1 - boss.duelRockWindup / .7));
     const aim = Math.atan2(ty - boss.y, tx - boss.x);
@@ -1540,6 +1566,29 @@ function drawArenaBase(c, theme, width, height, tx, ty, maxDim) {
     c.drawImage(surface, 0, 0);
 }
 
+// Far-field normal enemies keep moving and fighting; omit only paint that cannot
+// reach the screen. The generous margin covers scaled sprites, local FX and shake.
+function isEnemyVisualFarOutsideCanvas(enemy, width, height) {
+    if (enemy.type === 'boss' || enemy.isElite || enemy.duelRockWindup > 0) return false;
+    const padding = Math.max(180, enemy.radius * 6 + 48);
+    return enemy.x < -padding || enemy.y < -padding ||
+        enemy.x > width + padding || enemy.y > height + padding;
+}
+
+const enemyHealthInk = new WeakMap();
+function healthBarInk(ctx, height, zone) {
+    let palette = enemyHealthInk.get(ctx);
+    if (!palette) { palette = new Map(); enemyHealthInk.set(ctx, palette); }
+    const key = height * 3 + zone;
+    if (!palette.has(key)) {
+        const gradient = ctx.createLinearGradient(0, 0, 0, height);
+        gradient.addColorStop(0, ['#86efac', '#fbbf24', '#fb7185'][zone]);
+        gradient.addColorStop(1, ['#15803d', '#b45309', '#be123c'][zone]);
+        palette.set(key, gradient);
+    }
+    return palette.get(key);
+}
+
 function renderGame() {
     if (!canvas || !ctx) return;
 
@@ -1708,8 +1757,8 @@ function renderGame() {
 
         const sunX = canvas.width * 0.85, sunY = canvas.height * 0.18;
         const sunGrad = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 75);
-        sunGrad.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
-        sunGrad.addColorStop(0.4, 'rgba(245, 158, 11, 0.22)');
+        sunGrad.addColorStop(0, 'rgba(223, 184, 123, 0.37)');
+        sunGrad.addColorStop(0.4, 'rgba(207, 146, 82, 0.15)');
         sunGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
         ctx.fillStyle = sunGrad; ctx.beginPath(); ctx.arc(sunX, sunY, 75, 0, Math.PI * 2); ctx.fill();
 
@@ -1732,14 +1781,22 @@ function renderGame() {
             ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc);
             ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
             ctx.beginPath(); ctx.ellipse(0, 22, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#15803d'; ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 1.5;
-            ctx.beginPath(); ctx.roundRect(-6, -24, 12, 46, 6); ctx.fill(); ctx.stroke();
-            ctx.beginPath(); ctx.roundRect(-18, -8, 14, 7, 3.5); ctx.fill(); ctx.stroke();
-            ctx.beginPath(); ctx.roundRect(-18, -20, 7, 16, 3.5); ctx.fill(); ctx.stroke();
-            ctx.beginPath(); ctx.roundRect(4, -2, 14, 7, 3.5); ctx.fill(); ctx.stroke();
-            ctx.beginPath(); ctx.roundRect(11, -15, 7, 17, 3.5); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#f43f5e';
-            ctx.beginPath(); ctx.arc(0, -25, 3.5, 0, Math.PI * 2); ctx.fill();
+            // Dry, asymmetrical plants sit behind the enemy silhouettes.
+            ctx.fillStyle = '#55583a';
+            ctx.beginPath();ctx.moveTo(-5,21);ctx.lineTo(-8,4);
+            ctx.quadraticCurveTo(-22,3,-20,-14);ctx.quadraticCurveTo(-18,-20,-14,-15);
+            ctx.quadraticCurveTo(-15,-2,-8,-3);ctx.lineTo(-8,-18);
+            ctx.quadraticCurveTo(-7,-29,1,-27);ctx.quadraticCurveTo(8,-26,7,-17);
+            ctx.lineTo(6,4);ctx.quadraticCurveTo(14,2,13,-8);
+            ctx.quadraticCurveTo(15,-15,19,-10);ctx.quadraticCurveTo(22,8,5,11);
+            ctx.lineTo(5,21);ctx.quadraticCurveTo(0,24,-5,21);ctx.fill();
+            ctx.fillStyle='#3d452f';
+            ctx.beginPath();ctx.moveTo(1,-24);ctx.quadraticCurveTo(7,-22,5,-11);
+            ctx.lineTo(3,21);ctx.lineTo(-1,22);ctx.quadraticCurveTo(1,5,1,-24);ctx.fill();
+            ctx.strokeStyle='#858061';ctx.lineWidth=.9;ctx.lineCap='round';
+            ctx.beginPath();ctx.moveTo(-4,-19);ctx.lineTo(-3,15);
+            ctx.moveTo(-17,-12);ctx.quadraticCurveTo(-18,-3,-12,-1);
+            ctx.moveTo(16,-7);ctx.quadraticCurveTo(17,1,11,5);ctx.stroke();
             ctx.restore();
         }
 
@@ -1751,14 +1808,14 @@ function renderGame() {
 
     } else if (theme === 'space') {
         const grad = ctx.createRadialGradient(tx, ty, 20, tx, ty, maxDim * 0.85);
-        grad.addColorStop(0, '#1e1038'); grad.addColorStop(0.5, '#0f0822'); grad.addColorStop(1, '#05020c');
+        grad.addColorStop(0, '#292636'); grad.addColorStop(0.5, '#1d1b2a'); grad.addColorStop(1, '#100e17');
         ctx.fillStyle = grad; ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         const nebulaSpots = [
-            [canvas.width * 0.25, canvas.height * 0.30, 220, 'rgba(168, 85, 247, 0.18)'],
-            [canvas.width * 0.75, canvas.height * 0.68, 250, 'rgba(236, 72, 153, 0.16)'],
-            [canvas.width * 0.68, canvas.height * 0.25, 190, 'rgba(6, 182, 212, 0.15)'],
-            [tx, ty, 180, 'rgba(99, 102, 241, 0.16)']
+            [canvas.width * 0.25, canvas.height * 0.30, 220, 'rgba(122, 107, 152, .14)'],
+            [canvas.width * 0.75, canvas.height * 0.68, 250, 'rgba(151, 105, 123, .12)'],
+            [canvas.width * 0.68, canvas.height * 0.25, 190, 'rgba(83, 117, 128, .12)'],
+            [tx, ty, 180, 'rgba(103, 100, 135, .11)']
         ];
         for (const [nx, ny, nr, col] of nebulaSpots) {
             const nGrad = ctx.createRadialGradient(nx, ny, 10, nx, ny, nr);
@@ -1768,42 +1825,30 @@ function renderGame() {
             ctx.beginPath(); ctx.arc(nx, ny, nr, 0, Math.PI * 2); ctx.fill();
         }
 
-        ctx.save(); ctx.translate(tx, ty); ctx.rotate(nowThemeTime * 0.0003);
-        ctx.strokeStyle = 'rgba(192, 132, 252, 0.14)'; ctx.lineWidth = 2;
-        for (let arm = 0; arm < 3; arm++) {
-            ctx.rotate((Math.PI * 2) / 3);
-            ctx.beginPath();
-            for (let r = 35; r < 230; r += 8) {
-                const a = r * 0.025;
-                const px = Math.cos(a) * r, py = Math.sin(a) * r;
-                if (r === 35) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-            }
-            ctx.stroke();
-        }
-        ctx.restore();
-
-        const px = canvas.width * 0.15, py = canvas.height * 0.22;
-        ctx.save(); ctx.translate(px, py); ctx.rotate(-0.35);
-        const pGrad = ctx.createRadialGradient(-8, -8, 4, 0, 0, 28);
-        pGrad.addColorStop(0, '#f472b6'); pGrad.addColorStop(0.6, '#7e22ce'); pGrad.addColorStop(1, '#1e1b4b');
-        ctx.fillStyle = pGrad; ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.ellipse(0, 0, 52, 13, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = 'rgba(244, 114, 182, 0.4)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(0, 0, 60, 16, 0, 0, Math.PI * 2); ctx.stroke();
+        const px = canvas.width * .15, py = canvas.height * .22;
+        ctx.save(); ctx.translate(px, py); ctx.rotate(-.35);
+        // Draw the far side before the planet so it reads as an orbit, not a UI marker.
+        ctx.strokeStyle='rgba(156, 144, 137, .42)';ctx.lineWidth=2.7;
+        ctx.beginPath();ctx.ellipse(0,0,54,13,0,Math.PI,Math.PI*2);ctx.stroke();
+        const pGrad=ctx.createRadialGradient(-10,-9,4,0,0,28);
+        pGrad.addColorStop(0,'#a2928c');pGrad.addColorStop(.6,'#62596a');pGrad.addColorStop(1,'#302839');
+        ctx.fillStyle=pGrad;ctx.beginPath();ctx.arc(0,0,28,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle='rgba(189, 172, 145, .57)';
+        ctx.beginPath();ctx.ellipse(0,0,54,13,0,0,Math.PI);ctx.stroke();
         ctx.restore();
 
         for (let i = 0; i < bgStars.length; i++) {
             const st = bgStars[i];
             const sx = st.x % canvas.width, sy = st.y % canvas.height;
+            if ((sx-px)**2 + (sy-py)**2 < 32**2) continue;
             const twinkle = 0.5 + 0.5 * Math.sin(nowThemeTime * 0.003 + i);
-            ctx.fillStyle = i % 3 === 0 ? '#f0abfc' : (i % 3 === 1 ? '#bae6fd' : '#ffffff');
-            ctx.globalAlpha = st.alpha * twinkle;
+            ctx.fillStyle = i % 3 === 0 ? '#b2a0b8' : (i % 3 === 1 ? '#aac0bc' : '#d0c7b8');
+            ctx.globalAlpha = st.alpha * twinkle * .78;
             ctx.beginPath(); ctx.arc(sx, sy, st.size * 1.2, 0, Math.PI * 2); ctx.fill();
             if (i % 9 === 0) {
                 ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1;
-                ctx.beginPath(); ctx.moveTo(sx - 6, sy); ctx.lineTo(sx + 6, sy);
-                ctx.moveTo(sx, sy - 6); ctx.lineTo(sx, sy + 6); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(sx - 3, sy); ctx.lineTo(sx + 3, sy);
+                ctx.moveTo(sx, sy - 3); ctx.lineTo(sx, sy + 3); ctx.stroke();
             }
         }
         ctx.globalAlpha = 1;
@@ -1973,27 +2018,17 @@ function renderGame() {
     }
 
     for (const r of rings) {
+        if (r.bossArrival && frameFx?.reduced) continue;
         ctx.save();
         const life = Math.max(0, Math.min(1, r.life));
         ctx.beginPath();
-        ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+        ctx.arc(r.x, r.y, r.radius, r.bossArrival ? .24 : 0, Math.PI * (r.bossArrival ? 1.75 : 2));
         ctx.strokeStyle = r.color;
-        ctx.globalAlpha = r.isBossDeath ? life * 0.9 : life;
-        ctx.lineWidth = r.isBossDeath ? 1.5 + life * 4.5 : 1 + life * 3;
+        ctx.globalAlpha = life * (r.bossArrival ? .78 : 1);
+        ctx.lineWidth = 1 + life * (r.bossArrival ? 1 : 3);
         ctx.shadowColor = r.color;
-        ctx.shadowBlur = decorativeGlow ? (r.isBossDeath ? 16 : 10) : 0;
+        ctx.shadowBlur = decorativeGlow && !r.bossArrival ? 10 : 0;
         ctx.stroke();
-
-        // Boss takedown rings get a second, broken arc for a more cinematic implosion/explosion.
-        if (r.isBossDeath) {
-            ctx.globalAlpha = life * 0.62;
-            ctx.lineWidth = 1.2 + life * 2;
-            ctx.setLineDash([7, 9]);
-            ctx.beginPath();
-            ctx.arc(r.x, r.y, Math.max(2, r.radius - 5), -0.9, Math.PI * 1.55);
-            ctx.stroke();
-            ctx.setLineDash([]);
-        }
         ctx.restore();
     }
 
@@ -2192,6 +2227,7 @@ function renderGame() {
     let impactBudget = impactFx?.reduced ? 0 : impactIntensity === 'low' ? 4 : impactIntensity === 'high' ? 14 : 9;
     let bossImpactReserved = impactBudget > 0;
     for (const e of enemies) {
+        if (isEnemyVisualFarOutsideCanvas(e, canvas.width, canvas.height)) continue;
         if (e.duelRockWindup > 0) drawDuelBoulderWarning(ctx,e,tx,ty,duelReduced);
         ctx.save();
         ctx.translate(e.x, e.y);
@@ -2281,43 +2317,8 @@ function renderGame() {
             ctx.restore();
         }
 
-        // V2.5: restrained boss presence aura. Purely visual; no gameplay state is changed.
-        if (e.type === 'boss') {
-            const bossPulse = 0.5 + 0.5 * Math.sin(nowCompTime * 0.003 + (e.animPhase || 0));
-            const bossRadius = e.radius + 13 + bossPulse * 5;
-            const bossColor = e.color || '#c084fc';
-            ctx.save();
-            const auraGradient = ctx.createRadialGradient(0, 0, Math.max(2, e.radius * 0.35), 0, 0, bossRadius + 13);
-            auraGradient.addColorStop(0, 'rgba(0, 0, 0, 0)');
-            auraGradient.addColorStop(0.62, bossColor);
-            auraGradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
-            ctx.fillStyle = auraGradient;
-            ctx.globalAlpha = 0.16;
-            ctx.beginPath(); ctx.arc(0, 0, bossRadius + 13, 0, Math.PI * 2); ctx.fill();
-            ctx.globalAlpha = 1;
-
-            ctx.rotate(-nowCompTime * 0.00045);
-            ctx.strokeStyle = bossColor;
-            ctx.globalAlpha = 0.28 + bossPulse * 0.18;
-            ctx.lineWidth = e.subType === 'leviathan' ? 2 : 1.35;
-            ctx.setLineDash(e.subType === 'tank_boss' ? [10, 5] : [3, 7]);
-            ctx.beginPath();
-            ctx.arc(0, 0, bossRadius, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            // Four small markers create a readable boss silhouette without covering its sprite.
-            ctx.globalAlpha = 0.42 + bossPulse * 0.2;
-            ctx.fillStyle = bossColor;
-            for (let marker = 0; marker < 4; marker++) {
-                const a = marker * Math.PI / 2;
-                const r = bossRadius + 2;
-                ctx.beginPath();
-                ctx.arc(Math.cos(a) * r, Math.sin(a) * r, e.subType === 'leviathan' ? 2.8 : 2, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            ctx.restore();
-        }
+        // Boss presence is a matte ground mark, not another attack warning.
+        if (e.type === 'boss') drawBossPresenceMark(ctx, e, nowCompTime, duelReduced);
 
         if (e.type === 'boss' && e.v12Combat && e.v12Combat.phase > 1) {
             ctx.save();ctx.font = "bold 10px 'Rajdhani', sans-serif";
@@ -2358,9 +2359,7 @@ function renderGame() {
             const barY = -e.radius - (isBoss ? 15 : 12);
             const barH = isBoss ? 7 : (e.isElite ? 5 : 4);
             const barX = -barW / 2;
-            const healthColor = isBoss
-                ? (e.color || '#c084fc')
-                : (pct <= 0.25 ? '#fb7185' : pct <= 0.55 ? '#fbbf24' : '#86efac');
+            const healthZone = pct <= 0.25 ? 2 : pct <= 0.55 ? 1 : 0;
 
             // Dark plate + subtle outline improve readability on bright themes.
             ctx.fillStyle = 'rgba(2, 6, 23, 0.88)';
@@ -2373,11 +2372,18 @@ function renderGame() {
             ctx.fillStyle = 'rgba(71, 85, 105, 0.72)';
             ctx.fillRect(barX, barY, barW, barH);
             if (pct > 0) {
-                const healthGradient = ctx.createLinearGradient(barX, barY, barX, barY + barH);
-                healthGradient.addColorStop(0, healthColor);
-                healthGradient.addColorStop(1, isBoss ? healthColor : (pct <= 0.25 ? '#be123c' : pct <= 0.55 ? '#b45309' : '#15803d'));
-                ctx.fillStyle = healthGradient;
-                ctx.fillRect(barX, barY, barW * pct, barH);
+                if (isBoss) {
+                    // The previous two endpoints used the same boss-specific color.
+                    ctx.fillStyle = e.color || '#c084fc';
+                    ctx.fillRect(barX, barY, barW * pct, barH);
+                } else {
+                    // Translate the shared four/five-pixel palette into place.
+                    // The previous gradient was vertical, so x does not affect it.
+                    ctx.translate(0, barY);
+                    ctx.fillStyle = healthBarInk(ctx, barH, healthZone);
+                    ctx.fillRect(barX, 0, barW * pct, barH);
+                    ctx.translate(0, -barY);
+                }
             }
 
             // Boss bars use small phase-like ticks as decoration only; HP math is unchanged.
@@ -2408,7 +2414,7 @@ function renderGame() {
     window.Fx?.drawHalos(ctx);
     window.Fx?.drawChain(ctx, tower);
     if (window.TowerCombatV12) window.TowerCombatV12.render(ctx, Math.min(0.05, Math.max(0, (typeof dt !== 'undefined' ? dt : 1 / 60))));
-    for (const pt of particles) { if (window.Fx && !window.Fx.takeBudget()) break; ctx.save(); ctx.globalAlpha = pt.alpha; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2); ctx.fillStyle = pt.color; ctx.fill(); ctx.restore(); }
+    for (const pt of particles) { if (window.Fx && !window.Fx.takeBudget()) break; ctx.save(); ctx.globalAlpha = pt.alpha * (pt.matte ? .56 : 1); ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2); ctx.fillStyle = pt.color; ctx.fill(); ctx.restore(); }
     for (const ft of floatingTexts) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, ft.alpha);

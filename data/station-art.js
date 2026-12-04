@@ -1,4 +1,4 @@
-/* Original Lost Signal inventory miniatures. Pure SVG art, no game state or assets. */
+/* Original Lost Signal inventory miniatures. SVG silhouettes and local painted WebPs; no game state. */
 (function(root,factory){
     'use strict';
     const api=factory();
@@ -166,7 +166,10 @@
         damage: 'plasma',
         maxHp: 'hull',
         range: 'radar',
-        part: 'salvage'
+        part: 'salvage',
+        weapon_33: 'tin-shield',
+        weapon_38: 'crescent-visor',
+        weapon_54: 'steel-anvil'
     });
 
     function markup(key, options) {

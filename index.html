@@ -753,6 +753,7 @@
     <link rel="stylesheet" href="daily-operations.css">
     <link rel="stylesheet" href="field-survey.css">
     <link rel="stylesheet" href="meta-command.css">
+    <link rel="stylesheet" href="workshop-instruments.css">
     <link rel="stylesheet" href="battle-themes.css">
     <link rel="stylesheet" href="signal-settings.css">
 </head>
@@ -765,17 +766,17 @@
         <p id="mode-menu-subtitle" class="mode-menu-subtitle">Bir sinyal kayboldu. İstasyon hâlâ dinliyor. Komuta sende.</p>
         <div class="ls-command-status" aria-label="İstasyon teması: bağlantı kayıp"><span class="ls-status-light" aria-hidden="true"></span><span>BAĞLANTI / SİNYAL KAYIP</span><span class="ls-status-detail">TOWER-01 · STANDBY</span></div>
         <div class="mode-menu-grid">
-            <button type="button" id="mode-story-button" class="mode-menu-card border-violet-400/30 bg-gradient-to-br from-violet-950/65 via-slate-900 to-slate-900" aria-haspopup="dialog" onclick="showStoryModeComingSoon()">
-                <span class="mode-menu-icon bg-violet-500/15 border border-violet-400/25 text-violet-200">✦</span>
-                <span class="mode-menu-card-title">Hikâye Modu</span>
-                <span class="mode-menu-card-desc">Bilinmeyen sinyali araştır, ekibini kur ve istasyonun sırrını ortaya çıkar.</span>
-                <span id="mode-story-action" class="mode-menu-card-action text-violet-300">Yakında</span>
-            </button>
             <button type="button" class="mode-menu-card border-cyan-400/35 bg-gradient-to-br from-cyan-950/70 via-slate-900 to-slate-900" onclick="enterGameMode('endless')">
                 <span class="mode-menu-icon bg-cyan-500/15 border border-cyan-400/25 text-cyan-200">∞</span>
                 <span class="mode-menu-card-title">Sonsuz Mod</span>
                 <span class="mode-menu-card-desc">Mevcut savunmana devam et. Dalga sınırı yok; rekorunu geliştir, giderek güçlenen düşmanlara dayan.</span>
                 <span class="mode-menu-card-action">Savunmaya başla <span aria-hidden="true">→</span></span>
+            </button>
+            <button type="button" id="mode-story-button" class="mode-menu-card border-violet-400/30 bg-gradient-to-br from-violet-950/65 via-slate-900 to-slate-900" aria-haspopup="dialog" onclick="showStoryModeComingSoon()">
+                <span class="mode-menu-icon bg-violet-500/15 border border-violet-400/25 text-violet-200">✦</span>
+                <span class="mode-menu-card-title">Hikâye Modu</span>
+                <span class="mode-menu-card-desc">Bilinmeyen sinyali araştır, ekibini kur ve istasyonun sırrını ortaya çıkar.</span>
+                <span id="mode-story-action" class="mode-menu-card-action text-violet-300">Yakında</span>
             </button>
         </div>
         <nav class="mode-menu-tools" aria-label="Hesap ve oyun seçenekleri">
@@ -792,13 +793,14 @@
             <button type="button" id="mode-menu-season-pass" class="mode-menu-tool" aria-haspopup="dialog" onclick="MetaRuntime.route('season')">
                 <i class="fa-solid fa-ticket text-amber-300" aria-hidden="true"></i><span class="mode-menu-tool-label">Sezon Geçidi</span>
             </button>
-            <button type="button" id="mode-menu-afk-camp" class="mode-menu-tool" aria-haspopup="dialog" onclick="MetaRuntime.route('camp')">
-                <i class="fa-solid fa-campground text-teal-300" aria-hidden="true"></i><span class="mode-menu-tool-label">AFK Kampı</span>
-            </button>
             <button type="button" id="mode-menu-daily-missions" tabindex="0" class="mode-menu-tool" onclick="openDailyMissionsFromMainMenu()">
                 <i class="fa-solid fa-list-check text-teal-300"></i><span class="mode-menu-tool-label">Görevler</span>
             </button>
         </nav>
+        <details id="mode-menu-more">
+            <summary>Diğer bölümler</summary>
+            <div class="mode-menu-secondary-links" role="group" aria-label="Diğer bölümler"></div>
+        </details>
         <div class="mode-menu-footer">KOMUTA PANELİ / STANDBY · KAYITLAR KORUNUR</div>
     </div>
     <div class="ls-command-viewport-label" aria-hidden="true"><span>EXTERNAL OBSERVATION</span><strong>NO RETURN SIGNAL</strong><span>01 / LAST CONTACT UNKNOWN</span></div>
@@ -932,7 +934,7 @@
  </div>
 </div>
 
-    <header class="bg-slate-900/95 backdrop-blur-xl border-b border-slate-800 p-2 sm:p-3 flex items-center justify-between z-20 shadow-lg shrink-0">
+    <header id="battle-legacy-header" class="bg-slate-900/95 backdrop-blur-xl border-b border-slate-800 p-2 sm:p-3 flex items-center justify-between z-20 shadow-lg shrink-0">
         <div class="flex items-center gap-2 sm:gap-4">
             <button onclick="toggleUpgradeDrawer()" class="p-2 sm:p-2.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-400 transition flex items-center justify-center">
                 <i class="fa-solid fa-bars text-sm sm:text-base"></i>
@@ -967,6 +969,9 @@
             <button id="battle-theme-button" type="button" onclick="openThemeModal(this)" class="px-2 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-tech font-bold text-xs transition flex items-center gap-1" aria-haspopup="dialog" aria-controls="theme-modal">
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 1.8 1.8 0 0 1 1.4-3h2.9a2.2 2.2 0 0 0 2.2-2.2C21 7.2 17 3 12 3z M7 11h.01 M10 7.5h.01 M14.5 7.5h.01 M17.5 10.5h.01"/></svg>
                 <span>Tema seç</span>
+            </button>
+            <button id="btn-portrait-settings" type="button" onclick="openSettingsModal()" aria-label="Ayarlar" title="Ayarlar" class="rounded-lg border flex items-center justify-center">
+                <i class="fa-solid fa-gear" aria-hidden="true"></i>
             </button>
             <button id="btn-speed" aria-label="Oyun hızı 1x" onclick="toggleGameSpeed()" class="px-2 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-300 font-tech font-bold text-xs transition flex items-center gap-1">
                 <i class="fa-solid fa-forward-fast text-xs"></i>
@@ -1075,7 +1080,7 @@
         </div>
 
         <div id="upgrade-drawer" class="absolute top-0 bottom-0 left-0 w-full sm:w-[440px] bg-slate-900/95 backdrop-blur-xl border-r border-slate-800 flex flex-col z-30 -translate-x-full shadow-2xl">
-            <div class="p-3 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between shrink-0">
+            <div class="legacy-workshop-heading p-3 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between shrink-0">
                 <div class="flex items-center gap-2">
                     <span class="font-tech font-bold text-sm text-white tracking-wide uppercase flex items-center gap-1.5">
                         <i class="fa-solid fa-wrench text-blue-400"></i> <span class="legacy-systems-title">Sistem Paneli</span><span class="legacy-inventory-title">Envanter</span>
@@ -1095,7 +1100,7 @@
                 </div>
             </div>
 
-            <div class="sm:hidden bg-slate-950/95 border-b border-slate-800/90 px-2.5 py-1.5 grid grid-cols-6 gap-1 text-center text-[10px] shrink-0">
+            <div class="legacy-workshop-stats sm:hidden bg-slate-950/95 border-b border-slate-800/90 px-2.5 py-1.5 grid grid-cols-6 gap-1 text-center text-[10px] shrink-0">
                 <div class="bg-slate-900/80 rounded px-1 py-0.5"><span class="text-slate-400 block text-[8px]">CAN</span><b id="ui-drawer-hp" class="font-tech text-emerald-400">100</b></div>
                 <div class="bg-slate-900/80 rounded px-1 py-0.5"><span class="text-slate-400 block text-[8px]">ZIRH</span><b id="ui-drawer-armor" class="font-tech text-slate-200">0</b></div>
                 <div class="bg-slate-900/80 rounded px-1 py-0.5"><span class="text-slate-400 block text-[8px]">HASAR</span><b id="ui-drawer-dmg" class="font-tech text-red-400">12</b></div>
@@ -1141,10 +1146,10 @@
                     <button id="inventory-open-archive" type="button" onclick="openArchiveFromInventory()" aria-haspopup="dialog">
                         <span aria-hidden="true">◈</span> <span>Arşiv · Sandıklar ve Protokoller</span><small data-first-crate hidden></small>
                     </button>
-                    <div class="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
-                        <button onclick="switchInventorySubTab('gear')" id="inv-sub-gear" class="py-1.5 rounded-lg font-tech font-bold text-[11px] bg-blue-600 text-white transition"><i class="fa-solid fa-toolbox mr-1"></i>Eşyalar (<span id="owned-items-count">0/0</span>)</button>
-                        <button onclick="switchInventorySubTab('skins')" id="inv-sub-skins" class="py-1.5 rounded-lg font-tech font-bold text-[11px] text-slate-400 hover:text-white transition"><i class="fa-solid fa-chess-rook mr-1"></i>Kule (<span id="owned-skins-count">1/26</span>)</button>
-                        <button onclick="switchInventorySubTab('compskins')" id="inv-sub-compskins" class="py-1.5 rounded-lg font-tech font-bold text-[11px] text-slate-400 hover:text-white transition"><i class="fa-solid fa-satellite mr-1"></i>Yoldaş (<span id="owned-compskins-count">1/10</span>)</button>
+                    <div class="inventory-section-switch">
+                        <button onclick="switchInventorySubTab('gear')" id="inv-sub-gear" type="button" aria-controls="inv-panel-gear" aria-pressed="true"><i class="fa-solid fa-toolbox mr-1"></i>Eşyalar (<span id="owned-items-count">0/0</span>)</button>
+                        <button onclick="switchInventorySubTab('skins')" id="inv-sub-skins" type="button" aria-controls="inv-panel-skins" aria-pressed="false"><i class="fa-solid fa-chess-rook mr-1"></i>Kule (<span id="owned-skins-count">1/26</span>)</button>
+                        <button onclick="switchInventorySubTab('compskins')" id="inv-sub-compskins" type="button" aria-controls="inv-panel-compskins" aria-pressed="false"><i class="fa-solid fa-satellite mr-1"></i>Yoldaş (<span id="owned-compskins-count">1/10</span>)</button>
                     </div>
 
                     <div id="inv-panel-gear" class="space-y-3">
@@ -1192,25 +1197,23 @@
                     </div>
 
                     <div id="inv-panel-skins" class="hidden space-y-3">
-                        <div class="premium-card p-3 flex items-center justify-between">
+                        <div class="cosmetic-current">
                             <div>
-                                <div class="text-[10px] text-amber-400 font-tech uppercase font-bold">Aktif Kule Görünümü</div>
-                                <div id="active-skin-title" class="text-sm font-tech font-bold text-white">Klasik Plazma Kulesi</div>
+                                <div class="cosmetic-kicker">Aktif Kule Görünümü</div>
+                                <div id="active-skin-title" class="cosmetic-current-name" aria-live="polite">Klasik Plazma Kulesi</div>
                             </div>
-                            <span class="px-2 py-1 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-tech font-bold">AKTİF</span>
                         </div>
-                        <div id="skins-inventory-list" class="grid grid-cols-2 gap-2 max-h-[340px] overflow-y-auto pr-1"></div>
+                        <div id="skins-inventory-list" class="cosmetic-inventory-list"></div>
                     </div>
 
                     <div id="inv-panel-compskins" class="hidden space-y-3">
-                        <div class="premium-card p-3 flex items-center justify-between">
+                        <div class="cosmetic-current">
                             <div>
-                                <div class="text-[10px] text-cyan-400 font-tech uppercase font-bold">Aktif Yoldaş Görünümü</div>
-                                <div id="active-compskin-title" class="text-sm font-tech font-bold text-white">Siber Dron</div>
+                                <div class="cosmetic-kicker">Aktif Yoldaş Görünümü</div>
+                                <div id="active-compskin-title" class="cosmetic-current-name" aria-live="polite">Siber Dron</div>
                             </div>
-                            <span class="px-2 py-1 rounded bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-[10px] font-tech font-bold">AKTİF</span>
                         </div>
-                        <div id="compskins-inventory-list" class="grid grid-cols-2 gap-2 max-h-[340px] overflow-y-auto pr-1"></div>
+                        <div id="compskins-inventory-list" class="cosmetic-inventory-list"></div>
                     </div>
                 </div>
 
@@ -1601,7 +1604,7 @@
     </dialog>
 
     <!-- V2.0.0 — Başarımlar, istatistikler ve komutan profili -->
-    <div id="achievements-modal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md items-center justify-center p-3 sm:p-4 z-[75]" role="dialog" aria-modal="true" aria-labelledby="achievements-title" onclick="if(event.target === this) closeAchievementsModal()">
+    <div id="achievements-modal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md items-center justify-center p-3 sm:p-4 z-[75]" role="dialog" aria-modal="true" aria-labelledby="achievements-title" onkeydown="handleAchievementsKeys(event)" onclick="if(event.target === this) closeAchievementsModal()">
         <div class="w-full max-w-2xl max-h-[92dvh] overflow-y-auto rounded-2xl border border-amber-400/25 bg-slate-900 p-4 sm:p-5 shadow-2xl">
             <div class="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
                 <div>
@@ -1609,45 +1612,42 @@
                     <h2 id="achievements-title" class="mt-1 font-tech text-xl sm:text-2xl font-bold text-white">Başarımlar & İstatistikler</h2>
                     <p class="mt-1 text-xs text-slate-400">İlerlemen mevcut kayıt verilerinden hesaplanır; eski kayıtların sıfırlanmaz.</p>
                 </div>
-                <button type="button" onclick="closeAchievementsModal()" aria-label="Profil penceresini kapat" class="rounded-lg bg-slate-800 px-3 py-2 text-slate-300 hover:bg-slate-700">✕</button>
+                <button type="button" onclick="closeAchievementsModal()" data-achievements-close aria-label="Profil penceresini kapat" class="rounded-lg bg-slate-800 px-3 py-2 text-slate-300 hover:bg-slate-700">✕</button>
             </div>
-            <div class="mt-4 rounded-xl border border-amber-400/20 bg-gradient-to-r from-amber-950/40 to-slate-950/60 p-3">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Komutan rozeti</div>
-                        <div id="profile-badge" class="mt-1 inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-bold text-slate-200">⚔️ Yeni Komutan</div>
-                        <div id="profile-title-equipped" class="mt-2 text-xs font-bold text-violet-200">⚔️ Yeni Komutan · Kuşanıldı</div>
-                    </div>
-                    <div class="text-right">
-                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Başarım ilerlemesi</div>
-                        <div id="achievement-progress" class="mt-1 font-tech text-lg font-bold text-emerald-300">0 / 22 tamamlandı</div>
+            <div id="achievement-progress" class="achievement-summary" aria-live="polite"></div>
+            <div id="achievement-categories" role="group"></div>
+            <details class="achievement-profile">
+                <summary>Komutan profili ve istatistikler</summary>
+                <div class="mt-4 rounded-xl border border-amber-400/20 bg-gradient-to-r from-amber-950/40 to-slate-950/60 p-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <div class="text-[10px] uppercase tracking-wider text-slate-400">Komutan rozeti</div>
+                            <div id="profile-badge" class="mt-1 inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-bold text-slate-200">⚔️ Yeni Komutan</div>
+                            <div id="profile-title-equipped" class="mt-2 text-xs font-bold text-violet-200">⚔️ Yeni Komutan · Kuşanıldı</div>
+                        </div>
                     </div>
                 </div>
-            </div>
-            <div class="mt-3 rounded-xl border border-violet-400/20 bg-violet-950/20 p-3">
-                <label for="commander-title-select" class="block text-[10px] font-bold uppercase tracking-wider text-violet-200">Komutan unvanı / Commander title</label>
-                <select id="commander-title-select" onchange="setCommanderTitle(this.value)" class="mt-2 w-full rounded-lg border border-violet-400/20 bg-slate-950 px-3 py-2 text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-violet-400"></select>
-                <p id="commander-title-hint" class="mt-1 text-[10px] text-slate-400">Zor başarımlarla yeni unvanlar aç.</p>
-            </div>
-            <div class="mt-3 grid grid-cols-2 gap-2">
-                <button onclick="closeAchievementsModal(); openDailyMissionsModal()" class="rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200 hover:bg-amber-500/20"><i class="fa-solid fa-calendar-check mr-1.5"></i>Günlük Görevler</button>
-                <button id="btn-season-music" onclick="toggleSeasonMusic()" class="rounded-xl border border-teal-400/25 bg-teal-500/10 px-3 py-2 text-xs font-bold text-teal-200 hover:bg-teal-500/20"><i class="fa-solid fa-music mr-1.5"></i><span>Müzik</span></button>
-            </div>
-            <div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div class="rounded-xl border border-white/10 bg-slate-950/70 p-3"><div class="text-[10px] text-slate-400">En yüksek dalga</div><div id="profile-stat-wave" class="mt-1 font-tech text-lg font-bold text-amber-300">1</div></div>
-                <div class="rounded-xl border border-white/10 bg-slate-950/70 p-3"><div class="text-[10px] text-slate-400">İmha edilen</div><div id="profile-stat-kills" class="mt-1 font-tech text-lg font-bold text-red-300">0</div></div>
-                <div class="rounded-xl border border-white/10 bg-slate-950/70 p-3"><div class="text-[10px] text-slate-400">Yenilen boss</div><div id="profile-stat-bosses" class="mt-1 font-tech text-lg font-bold text-purple-300">0</div></div>
-                <div class="rounded-xl border border-white/10 bg-slate-950/70 p-3"><div class="text-[10px] text-slate-400">Prestij</div><div id="profile-stat-prestige" class="mt-1 font-tech text-lg font-bold text-fuchsia-300">0</div></div>
-                <div class="rounded-xl border border-white/10 bg-slate-950/70 p-3"><div class="text-[10px] text-slate-400">Oyun süresi</div><div id="profile-stat-time" class="mt-1 font-tech text-lg font-bold text-cyan-300">0 dk</div></div>
-                <div class="rounded-xl border border-white/10 bg-slate-950/70 p-3"><div class="text-[10px] text-slate-400">Kule görünümleri</div><div id="profile-stat-skins" class="mt-1 font-tech text-lg font-bold text-pink-300">1</div></div>
-                <div class="rounded-xl border border-white/10 bg-slate-950/70 p-3"><div class="text-[10px] text-slate-400">Eşya koleksiyonu</div><div id="profile-stat-items" class="mt-1 font-tech text-lg font-bold text-indigo-300">0</div></div>
-                <div class="rounded-xl border border-white/10 bg-slate-950/70 p-3"><div class="text-[10px] text-slate-400">Eldeki altın</div><div id="profile-stat-gold" class="mt-1 font-tech text-lg font-bold text-amber-300">25</div></div>
-            </div>
-            <div class="mt-4 flex items-center justify-between gap-2">
-                <h3 class="font-tech text-sm font-bold text-white"><i class="fa-solid fa-trophy mr-1.5 text-amber-300"></i>Başarım koleksiyonu</h3>
-                <span class="text-[10px] text-slate-500">Ödüller otomatik hesaplanır</span>
-            </div>
-            <div id="achievements-list" class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                <div class="mt-3 rounded-xl border border-violet-400/20 bg-violet-950/20 p-3">
+                    <label for="commander-title-select" class="block text-[10px] font-bold uppercase tracking-wider text-violet-200">Komutan unvanı / Commander title</label>
+                    <select id="commander-title-select" onchange="setCommanderTitle(this.value)" class="mt-2 w-full rounded-lg border border-violet-400/20 bg-slate-950 px-3 py-2 text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-violet-400"></select>
+                    <p id="commander-title-hint" class="mt-1 text-[10px] text-slate-400">Zor başarımlarla yeni unvanlar aç.</p>
+                </div>
+                <div class="mt-3 grid grid-cols-2 gap-2">
+                    <button onclick="closeAchievementsModal(); openDailyMissionsModal()" class="rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200 hover:bg-amber-500/20"><i class="fa-solid fa-calendar-check mr-1.5"></i>Günlük Görevler</button>
+                    <button id="btn-season-music" onclick="toggleSeasonMusic()" class="rounded-xl border border-teal-400/25 bg-teal-500/10 px-3 py-2 text-xs font-bold text-teal-200 hover:bg-teal-500/20"><i class="fa-solid fa-music mr-1.5"></i><span>Müzik</span></button>
+                </div>
+                <div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div class="rounded-xl border border-white/10 bg-slate-950/70 p-3"><div class="text-[10px] text-slate-400">En yüksek dalga</div><div id="profile-stat-wave" class="mt-1 font-tech text-lg font-bold text-amber-300">1</div></div>
+                    <div class="rounded-xl border border-white/10 bg-slate-950/70 p-3"><div class="text-[10px] text-slate-400">İmha edilen</div><div id="profile-stat-kills" class="mt-1 font-tech text-lg font-bold text-red-300">0</div></div>
+                    <div class="rounded-xl border border-white/10 bg-slate-950/70 p-3"><div class="text-[10px] text-slate-400">Yenilen boss</div><div id="profile-stat-bosses" class="mt-1 font-tech text-lg font-bold text-purple-300">0</div></div>
+                    <div class="rounded-xl border border-white/10 bg-slate-950/70 p-3"><div class="text-[10px] text-slate-400">Prestij</div><div id="profile-stat-prestige" class="mt-1 font-tech text-lg font-bold text-fuchsia-300">0</div></div>
+                    <div class="rounded-xl border border-white/10 bg-slate-950/70 p-3"><div class="text-[10px] text-slate-400">Oyun süresi</div><div id="profile-stat-time" class="mt-1 font-tech text-lg font-bold text-cyan-300">0 dk</div></div>
+                    <div class="rounded-xl border border-white/10 bg-slate-950/70 p-3"><div class="text-[10px] text-slate-400">Kule görünümleri</div><div id="profile-stat-skins" class="mt-1 font-tech text-lg font-bold text-pink-300">1</div></div>
+                    <div class="rounded-xl border border-white/10 bg-slate-950/70 p-3"><div class="text-[10px] text-slate-400">Eşya koleksiyonu</div><div id="profile-stat-items" class="mt-1 font-tech text-lg font-bold text-indigo-300">0</div></div>
+                    <div class="rounded-xl border border-white/10 bg-slate-950/70 p-3"><div class="text-[10px] text-slate-400">Eldeki altın</div><div id="profile-stat-gold" class="mt-1 font-tech text-lg font-bold text-amber-300">25</div></div>
+                </div>
+            </details>
+            <div id="achievements-list"></div>
             <p class="mt-3 text-[10px] leading-relaxed text-slate-500">Rozet ve başarımlar mevcut oyun istatistiklerine dayanır. İstemci tarafında hesaplandıkları için tek başlarına hileye dayanıklı rekabet kanıtı değildir.</p>
             <button type="button" onclick="closeAchievementsModal()" class="mt-4 w-full rounded-xl border border-amber-400/30 bg-amber-500/10 py-2.5 font-tech font-bold text-amber-200 transition hover:bg-amber-500/20">OYUNA DÖN</button>
         </div>

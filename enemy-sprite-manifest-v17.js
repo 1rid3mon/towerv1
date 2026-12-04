@@ -79,10 +79,11 @@
      ['speed_boss',1.47,[1.16,1.28]],['frost_boss',1.42,[1.10,1.23]],
      ['leviathan',1.46,[1.14,1.29]]
    ];
+   const handEdged = new Set(['pulse','bubble','butterfly','candy']);
    for(const [id,scale,phaseIntensity] of [...creatures,...bosses]){
-     const folder=repaintIds.has(id)?'repaint':'gemini';
+     const folder=handEdged.has(id)?'studio':(['ranged_boss','frost_boss','leviathan'].includes(id))?'studio':repaintIds.has(id)?'repaint':'gemini';
      sprites.register({id,body:'assets/enemies/v17/'+folder+'/'+id+'.webp',
-       facing:'down',scale,phaseIntensity,preferred:true});
+       facing:'down',scale,phaseIntensity,preferred:true,fineEdge:handEdged.has(id)});
    }
  }
  if(artMode==='legacy'){

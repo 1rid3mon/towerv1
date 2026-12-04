@@ -135,12 +135,15 @@ async function main() {
                     const image = new Image();
                     image.src = 'assets/station/relay-keyart.webp';
                     await image.decode();
-                    return {width:image.naturalWidth, background:getComputedStyle(el).backgroundImage,
+                    const art = getComputedStyle(el,'::before');
+                    return {width:image.naturalWidth, background:art.backgroundImage,
+                        mask:art.maskImage || art.webkitMaskImage,
                         title:el.querySelector('h1').getBoundingClientRect().top, scrollWidth:el.scrollWidth,
                         clientWidth:el.clientWidth};
                 });
                 assert.ok(artwork.width > 1000);
                 assert.match(artwork.background,/relay-keyart\.webp/);
+                assert.match(artwork.mask,/linear-gradient.*33%.*53%/,'art mask hides the baked neon beam');
                 assert.ok(await page.locator("#toast-msg").evaluate(el=>el.classList.contains("opacity-0")),"startup does not cover the deck with a device setting toast");
                 assert.ok(artwork.title >= 0,'menu title is reachable at the initial scroll position');
                 assert.ok(artwork.scrollWidth <= artwork.clientWidth + 1,'menu never scrolls sideways');

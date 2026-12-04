@@ -75,3 +75,31 @@ assert.match(render,/unifiedEnemyDrawn \|\| unifiedFamilyDrawn \|\|/);
 assert.match(render,/if \(!v17SpriteDrawn\) \{\s*drawCustomEnemy\(/,
  'single renderer or complete legacy fallback, never double draw');
 console.log('Stage 1.3: all 20 distinct variants, era palettes, 1x contrast, collision isolation and fallback passed');
+
+// WebKit can use the atlas without repainting its shapes for every instance.
+// Loading/blocked/invalid sources must still draw the full native fallback.
+const atlasPath='assets/enemies/v17/fallback/industrial.webp';
+assert.ok(fs.statSync(path.join(__dirname,'..',atlasPath)).size<100000,'bounded single fallback atlas');
+let atlas;
+const webkitRoot={navigator:{userAgent:'AppleWebKit/605.1.15 Safari/605.1.15'},location:{search:''},
+ Image:class {constructor(){atlas=this;this.complete=false;this.naturalWidth=0;this.naturalHeight=0;}}};
+vm.runInNewContext(read('lost-signal-enemy-families-v17.js'),{window:webkitRoot,globalThis:webkitRoot});
+const {drawEnemy,getState}=webkitRoot.TowerUnifiedEnemyFamiliesV17, atlasCalls=[];
+const atlasCtx=new Proxy({},{get(_t,name){return (...args)=>atlasCalls.push([name,...args]);},set(){return true;}});
+const atlasEnemy=Object.freeze({type:'runner',variantId:'butterfly',radius:13,x:20,y:30,hitFlash:1});
+assert.equal(atlas.src,atlasPath);
+assert(drawEnemy(atlasCtx,atlasEnemy,80,80,100));
+assert(atlasCalls.some(([name])=>name==='fill'),'vector art while decoding');
+atlas.complete=true;atlas.naturalWidth=600;atlas.naturalHeight=480;
+atlasCalls.length=0;
+assert(drawEnemy(atlasCtx,atlasEnemy,80,80,100));
+const blits=atlasCalls.filter(([name])=>name==='drawImage');
+assert.equal(blits.length,1);
+assert.deepEqual(blits[0].slice(2,6),[360,360,120,120],'painted slot matches atlas order');
+assert(atlasCalls.some(([name])=>name==='arc'),'hit accent remains live');
+assert.equal(getState().atlasDraws,1);
+assert.equal(getState().cacheEntries,0,'WebKit still avoids a live canvas-to-canvas source');
+atlas.naturalWidth=599;
+atlasCalls.length=0;
+assert(drawEnemy(atlasCtx,atlasEnemy,80,80,100));
+assert(atlasCalls.some(([name])=>name==='fill'),'invalid atlas still uses vector art');

@@ -109,7 +109,8 @@
         function reward(kind, value, x, y, boss) {
             const current = settings();
             if (!Number.isFinite(value) || value <= 0 || current.reduced || current.effectiveIntensity === 'low') return;
-            const count = boss ? Math.min(6, Math.ceil(value)) : 1;
+            // Small groups read as salvage; the real credited amount is unchanged.
+            const count = boss ? Math.min(3, Math.ceil(value)) : 1;
             for (let i = 0; i < count; i++) {
                 const amount = value / count;
                 let merged;
@@ -118,7 +119,7 @@
                 const drop = dropPool.acquire();
                 if (!drop) continue; // At budget: show credited value immediately.
                 const angle = boss ? i / count * Math.PI * 2 : random() * Math.PI * 2;
-                const distance = 18 + random() * 14;
+                const distance = 13 + random() * 10;
                 Object.assign(drop, { kind, value: amount, x, y, ox: x, oy: y,
                     dx: Math.cos(angle) * distance, dy: Math.sin(angle) * distance,
                     age: 0, speed: 120, size: 1 });
@@ -201,7 +202,7 @@
             if (!(age >= 0 && age < 1) || !takeBudget()) return;
             const radius = 14 + 45 * (1 - (1 - age) ** 3);
             ctx.save();ctx.translate(bossAccent.x,bossAccent.y);
-            ctx.globalAlpha = .76 * (1 - age) ** 2;ctx.strokeStyle = '#ffe0a9';ctx.lineWidth = 2 - age;
+            ctx.globalAlpha = .62 * (1 - age) ** 2;ctx.strokeStyle = '#d3af76';ctx.lineWidth = 2 - age;
             ctx.beginPath();ctx.arc(0,0,radius,Math.PI*.13,Math.PI*.86);ctx.stroke();
             ctx.beginPath();ctx.arc(0,0,radius,Math.PI*1.13,Math.PI*1.86);ctx.stroke();
             ctx.restore();
@@ -213,14 +214,12 @@
                 if (!takeBudget()) break;
                 const size = (d.kind === 'gold' ? 3.5 : 5) * d.size * Math.min(1, d.age / .12);
                 ctx.save(); ctx.translate(d.x, d.y);
-                ctx.fillStyle = d.kind === 'gold' ? '#f6bd66' : '#69e9f1';
-                ctx.strokeStyle = '#e9fdff'; ctx.lineWidth = 1;
-                ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 3;
+                ctx.fillStyle = d.kind === 'gold' ? '#c8944e' : '#83aaa6';
+                ctx.strokeStyle = d.kind === 'gold' ? '#e3bf80' : '#b6ccc4'; ctx.lineWidth = 1;
                 ctx.beginPath();
                 if (d.kind === 'gold') ctx.arc(0, 0, size, 0, Math.PI * 2);
                 else { ctx.moveTo(0, -size); ctx.lineTo(size * .8, 0); ctx.lineTo(0, size); ctx.lineTo(-size * .8, 0); ctx.closePath(); }
-                ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
-                ctx.fillStyle = '#fff'; ctx.fillRect(-1, -size * .5, 2, 2); ctx.restore();
+                ctx.fill(); ctx.stroke(); ctx.restore();
             }
         }
         function drawHalos(ctx) {
@@ -228,8 +227,8 @@
             for (const halo of halos) {
                 if (halo.age >= .12 || !takeBudget()) continue;
                 const progress = halo.age / .12;
-                ctx.save(); ctx.globalAlpha = (1 - progress) * .65;
-                ctx.strokeStyle = halo.crystal ? '#92e7e8' : '#e7c889'; ctx.lineWidth = 1.5;
+                ctx.save(); ctx.globalAlpha = (1 - progress) * .48;
+                ctx.strokeStyle = halo.crystal ? '#9cbab3' : '#d2ae78'; ctx.lineWidth = 1.5;
                 ctx.beginPath(); ctx.arc(halo.x, halo.y, 12 + progress * 16, 0, Math.PI * 2);
                 ctx.stroke(); ctx.restore();
             }
@@ -240,7 +239,7 @@
             const elapsed = clock() - bossAccent.started;
             if (!(elapsed >= 0 && elapsed < config.bossShakeMs)) return;
             const decay = (1 - elapsed / config.bossShakeMs) ** 2;
-            const size = (current.effectiveIntensity === 'high' ? 3.2 : 2.2) * decay;
+            const size = (current.effectiveIntensity === 'high' ? 2.4 : 1.5) * decay;
             ctx.translate(Math.sin(elapsed * .085) * size, Math.sin(elapsed * .117) * size * .65);
         }
 

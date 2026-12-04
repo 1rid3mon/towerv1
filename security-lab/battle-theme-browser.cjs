@@ -76,10 +76,24 @@ async function main() {
                 const panel = await modal.locator('.theme-picker').boundingBox();
                 assert.ok(panel.y >= 0 && panel.y + panel.height <= height, 'picker panel fits the viewport');
                 assert.equal(await modal.locator('[data-theme]:not([data-theme^="pass_"])').count(),7);
+                const layout = await modal.locator('#theme-list').evaluate(el => ({
+                    columns: getComputedStyle(el).gridTemplateColumns.split(' ').length,
+                    fits: el.scrollWidth <= el.clientWidth + 1,
+                    matte: Array.from(el.children).every(card =>
+                        getComputedStyle(card).backgroundImage === 'none' &&
+                        getComputedStyle(card.querySelector('.theme-swatch')).backgroundImage === 'none')
+                }));
+                assert.ok(layout.fits && layout.matte, 'no horizontal clipping or gradient over arena samples');
+                assert.equal(layout.columns, width > height && width >= 560 ? 2 : 1);
+                if(width<height && width<=480) assert.ok(!await page.locator('#mobilePanelToggleBtn').isVisible(), 'floating workshop control is behind the modal');
+                await page.keyboard.press('Tab');
+                assert.equal(await modal.locator('.theme-choice:focus-visible').count(), 1, 'keyboard focus remains visible');
                 assert.ok(await modal.locator(".theme-choice-desc").evaluateAll(nodes => nodes.every(node => node.getBoundingClientRect().bottom <= node.closest(".theme-choice").getBoundingClientRect().bottom)), "descriptions fit their cards");
                 const locked = modal.locator('[data-theme=snow]');
                 assert.ok(await locked.isDisabled());
                 assert.equal(await locked.locator('.theme-choice-state').textContent(),'Dalga 30');
+                assert.equal(await locked.locator('.theme-choice-name').textContent(),'Buzul Gezegeni');
+                assert.equal(await locked.locator('.theme-choice-desc').textContent(),'Karlı çamlar ve kutup ışığı.');
                 const original = await page.evaluate(() => game.settings.activeTheme);
                 await page.evaluate(() => selectTheme('snow'));
                 assert.equal(await page.evaluate(() => game.settings.activeTheme),original);

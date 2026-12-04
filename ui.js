@@ -12,6 +12,7 @@ let battleAudioResumePending = false;
 let battleMasterGain = null;
 let battleCompressor = null;
 let battleCueLastAt = Object.create(null);
+let battleTextureQuietUntil = -Infinity;
 let battleMomentHideTimer = null;
 let battleMomentBossTimer = null;
 let battleMomentClearTimer = null;
@@ -54,10 +55,11 @@ document.addEventListener('pointerdown', unlockBattleAudio, { once: true, passiv
 document.addEventListener('keydown', unlockBattleAudio, { once: true });
 
 const BATTLE_FOLEY_GAPS = Object.freeze({
-    shot: .09, impact: .072, critical: .155, criticalWave: .72, ui: .11,
+    shot: .14, impact: .104, critical: .20, criticalWave: .72, ui: .11,
     towerHit: .21, wave: .34, clear: .36, reward: .39, boss: .85,
     bossKill: .55, upgrade: .16, lootbox: .56
 });
+const BATTLE_TEXTURE_HEADROOM = Object.freeze({critical:.10,towerHit:.14,boss:.33,bossKill:.26,criticalWave:.18});
 function playBattleCue(kind) {
     if (!battleSfxEnabled || !battleAudioUnlocked || !battleAudioContext || !battleMasterGain || document.hidden) return;
     if (!Object.hasOwn(BATTLE_FOLEY_GAPS, kind)) return;
@@ -68,7 +70,14 @@ function playBattleCue(kind) {
     }
     const now = audio.currentTime;
     if (now - (battleCueLastAt[kind] ?? -Infinity) < BATTLE_FOLEY_GAPS[kind]) return;
-    if (window.TowerCommandSounds?.playFoley?.(audio, battleMasterGain, kind, true)) battleCueLastAt[kind] = now;
+    // A hit or boss cue should cut through clustered volleys rather than pile on top.
+    if ((kind === 'shot' || kind === 'impact') && now < battleTextureQuietUntil) return;
+    if (kind === 'shot' && now - (battleCueLastAt.impact ?? -Infinity) < .075) return;
+    if (window.TowerCommandSounds?.playFoley?.(audio, battleMasterGain, kind, true)) {
+        battleCueLastAt[kind] = now;
+        if (Object.hasOwn(BATTLE_TEXTURE_HEADROOM, kind))
+            battleTextureQuietUntil = Math.max(battleTextureQuietUntil, now + BATTLE_TEXTURE_HEADROOM[kind]);
+    }
 }
 function toggleBattleSfx() {
     battleSfxEnabled = !battleSfxEnabled;
@@ -473,14 +482,14 @@ function buildUpgradesUI() {
             let subLabel = (!info.maxed && !info.lockedReason && info.count > 1) ? `+${info.count} Sv` : '';
 
             container.innerHTML += `
-                <div class="premium-card p-2.5 flex items-center justify-between gap-2">
+                <div class="premium-card legacy-workshop-card p-2.5 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <div class="w-9 h-9 rounded-xl bg-slate-900 border border-white/5 flex items-center justify-center shrink-0 ${def.color}">
                             <i class="${def.icon} text-sm"></i>
                         </div>
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5">
-                                <span class="font-tech font-bold text-xs sm:text-sm text-white truncate">${localizeGameContent(def.name)}</span>
+                                <span class="legacy-workshop-name font-tech font-bold text-xs sm:text-sm text-white">${localizeGameContent(def.name)}</span>
                                 <span id="upg-lvl-${key}" class="text-[10px] font-tech px-1.5 py-0.2 rounded bg-slate-800 text-slate-300">Sv.${lvl}</span>
                             </div>
                             <div class="text-[10px] text-slate-400 leading-tight">${localizeGameContent(def.desc)}</div>
@@ -1327,10 +1336,13 @@ function selectTowerSkin(skinId) {
     if (!game || !Array.isArray(game.ownedSkins) || !SKIN_DATABASE ||
         typeof skinId !== 'string' || !Object.prototype.hasOwnProperty.call(SKIN_DATABASE, skinId) ||
         !hasTowerSkin(skinId)) return;
+    const restoreFocus = document.activeElement?.id === 'skin-card-' + skinId;
     game.activeSkin = skinId;
     const skin = SKIN_DATABASE[skinId];
     showToast(localizeGameMessage(`Kule Skini Kuşanıldı: ${skin.emoji} ${cosmeticName(skin)}`));
-    buildInventoryUI(); saveGame(true);
+    buildInventoryUI();
+    if (restoreFocus) document.getElementById('skin-card-' + skinId)?.focus({preventScroll:true});
+    saveGame(true);
 }
 
 function selectCompanionSkin(skinId) {
@@ -1339,10 +1351,13 @@ function selectCompanionSkin(skinId) {
     if (!COMPANION_SKIN_DATABASE || typeof skinId !== 'string' ||
         !Object.prototype.hasOwnProperty.call(COMPANION_SKIN_DATABASE, skinId) ||
         !hasCompanionSkin(skinId)) return;
+    const restoreFocus = document.activeElement?.id === 'compskin-card-' + skinId;
     game.activeCompanionSkin = skinId;
     const cSkin = COMPANION_SKIN_DATABASE[skinId];
     showToast(localizeGameMessage(`Yoldaş Skini Kuşanıldı: ${cSkin.emoji} ${cosmeticName(cSkin)}`));
-    buildInventoryUI(); buildCompanionsUI(); saveGame(true);
+    buildInventoryUI();
+    if (restoreFocus) document.getElementById('compskin-card-' + skinId)?.focus({preventScroll:true});
+    buildCompanionsUI(); saveGame(true);
 }
 
 function firstCrateCopy(language) {
@@ -1358,16 +1373,38 @@ function openArchiveFromInventory() {
     if (isDrawerOpen) toggleUpgradeDrawer();
     window.MetaRuntime.route('archive');
 }
+function renderInventoryCosmetic(skin, owned, active, companion) {
+    const prefix = companion ? 'compskin' : 'skin';
+    const control = companion ? 'selectCompanionSkin' : 'selectTowerSkin';
+    const tag = owned ? 'button' : 'article';
+    const state = active ? 'active' : owned ? 'owned' : 'locked';
+    const language = getGameLanguage();
+    const labels = ({
+        tr: ['Kuşanıldı', 'Mevcut', 'Kilitli'], en: ['Equipped', 'Available', 'Locked'],
+        de: ['Ausgerüstet', 'Verfügbar', 'Gesperrt'], es: ['Equipado', 'Disponible', 'Bloqueado']
+    })[language] || ['Equipped', 'Available', 'Locked'];
+    const lock = !owned && skin.passOnly ? seasonSkinLock(skin) : '';
+    const interaction = owned ? ` type="button" aria-pressed="${active}" onclick="${control}('${skin.id}')"` : '';
+    return `<${tag} id="${prefix}-card-${skin.id}"${interaction} class="cosmetic-inventory-card" data-cosmetic-state="${state}">
+        <canvas id="${prefix}-preview-${skin.id}" width="52" height="52" class="cosmetic-thumbnail" aria-hidden="true"></canvas>
+        <span class="cosmetic-card-copy">
+            <strong>${escapeHtml(cosmeticName(skin))}</strong>
+            <span class="cosmetic-card-meta"><span>${getRarityBadge(skin.rarity).text}</span><span>${active ? labels[0] : owned ? labels[1] : labels[2]}</span></span>
+            ${lock ? `<small class="cosmetic-lock-source">${lock}</small>` : ''}
+            <small>${escapeHtml(localizeGameContent(skin.desc))}</small>
+        </span>
+    </${tag}>`;
+}
+
 function switchInventorySubTab(sub) {
     const gP = document.getElementById('inv-panel-gear'), sP = document.getElementById('inv-panel-skins'), cP = document.getElementById('inv-panel-compskins');
     if (gP) gP.classList.toggle('hidden', sub !== 'gear');
     if (sP) sP.classList.toggle('hidden', sub !== 'skins');
     if (cP) cP.classList.toggle('hidden', sub !== 'compskins');
 
-    const gB = document.getElementById('inv-sub-gear'), sB = document.getElementById('inv-sub-skins'), cB = document.getElementById('inv-sub-compskins');
-    if (gB) gB.className = sub === 'gear' ? 'py-1.5 rounded-lg font-tech font-bold text-[11px] bg-blue-600 text-white transition' : 'py-1.5 rounded-lg font-tech font-bold text-[11px] text-slate-400 hover:text-white transition';
-    if (sB) sB.className = sub === 'skins' ? 'py-1.5 rounded-lg font-tech font-bold text-[11px] bg-amber-600 text-white transition' : 'py-1.5 rounded-lg font-tech font-bold text-[11px] text-slate-400 hover:text-white transition';
-    if (cB) cB.className = sub === 'compskins' ? 'py-1.5 rounded-lg font-tech font-bold text-[11px] bg-cyan-600 text-white transition' : 'py-1.5 rounded-lg font-tech font-bold text-[11px] text-slate-400 hover:text-white transition';
+    for (const key of ['gear', 'skins', 'compskins']) {
+        document.getElementById('inv-sub-' + key)?.setAttribute('aria-pressed', String(sub === key));
+    }
     buildInventoryUI();
 }
 
@@ -1543,14 +1580,17 @@ function buildInventoryUI() {
         const rOrder = typeof RARITY_ORDER !== 'undefined' ? RARITY_ORDER : { rare: 1, super_rare: 2, epic: 3, mythic: 4, legendary: 5 };
         const allSkins = Object.values(SKIN_DATABASE).sort((a, b) => (rOrder[b.rarity] || 0) - (rOrder[a.rarity] || 0));
         const activeId=activeOwnedTowerSkin(), activeSkinDef=SKIN_DATABASE[activeId]||SKIN_DATABASE.default_cyber;
-        if (activeSkinDef) setElText('active-skin-title', `${activeSkinDef.emoji} ${activeSkinDef.name}`);
+        if (activeSkinDef) setElText('active-skin-title', `${activeSkinDef.emoji} ${cosmeticName(activeSkinDef)}`);
 
         const skinsListEl = document.getElementById('skins-inventory-list');
         if (skinsListEl) {
-            skinsListEl.innerHTML = allSkins.map(skin => {
-                const owned=hasTowerSkin(skin.id), isActive=activeId===skin.id, rb = getRarityBadge(skin.rarity);
-                return `<div onclick="${owned ? `selectTowerSkin('${skin.id}')` : ''}" class="${owned ? 'cursor-pointer hover:border-amber-500/50' : 'opacity-45 cursor-not-allowed'} p-2.5 rounded-xl border ${isActive ? 'border-amber-400 bg-amber-500/10' : 'border-slate-800 bg-slate-900/50'} transition flex flex-col justify-between"><div class="flex items-center justify-between mb-1"><span class="px-1.5 py-0.5 rounded text-[8px] font-tech font-bold border ${rb.cls}">${rb.text}</span><span class="text-[9px] font-tech font-bold ${isActive ? 'text-amber-300' : (owned ? 'text-emerald-400' : 'text-slate-500')}">${isActive ? 'AKTİF' : (owned ? 'SAHİP' : seasonSkinLock(skin))}</span></div><div class="flex items-center gap-2 my-1"><canvas id="skin-preview-${skin.id}" width="52" height="52" class="w-[46px] h-[46px] rounded-lg bg-slate-950/80 border border-white/10 shrink-0"></canvas><div class="min-w-0"><div class="font-tech font-bold text-xs text-white truncate">${cosmeticName(skin)}</div><div class="text-[10px] text-slate-400 leading-tight line-clamp-2">${localizeGameContent(skin.desc)}</div></div></div></div>`;
-            }).join('');
+            const markup = allSkins.map(skin =>
+                renderInventoryCosmetic(skin, hasTowerSkin(skin.id), activeId === skin.id, false)).join('');
+            const changed = skinsListEl._cosmeticMarkup !== markup;
+            if (changed) {
+                skinsListEl.innerHTML = markup;
+                skinsListEl._cosmeticMarkup = markup;
+            }
 
             allSkins.forEach(skin => {
                 const pCanvas = document.getElementById(`skin-preview-${skin.id}`);
@@ -1575,10 +1615,14 @@ function buildInventoryUI() {
 
         const compSkinsListEl = document.getElementById('compskins-inventory-list');
         if (compSkinsListEl) {
-            compSkinsListEl.innerHTML = allCompSkins.map(cSkin => {
-                const owned = hasCompanionSkin(cSkin.id), isActive = activeOwnedCompanionSkin() === cSkin.id, rb = getRarityBadge(cSkin.rarity);
-                return `<div onclick="${owned ? `selectCompanionSkin('${cSkin.id}')` : ''}" class="${owned ? 'cursor-pointer hover:border-cyan-500/50' : 'opacity-45 cursor-not-allowed'} p-2.5 rounded-xl border ${isActive ? 'border-cyan-400 bg-cyan-500/10' : 'border-slate-800 bg-slate-900/50'} transition flex flex-col justify-between"><div class="flex items-center justify-between mb-1"><span class="px-1.5 py-0.5 rounded text-[8px] font-tech font-bold border ${rb.cls}">${rb.text}</span><span class="text-[9px] font-tech font-bold ${isActive ? 'text-cyan-300' : (owned ? 'text-emerald-400' : 'text-slate-500')}">${isActive ? 'AKTİF' : (owned ? 'SAHİP' : seasonSkinLock(cSkin))}</span></div><div class="flex items-center gap-2 my-1"><canvas id="compskin-preview-${cSkin.id}" width="52" height="52" class="w-[46px] h-[46px] rounded-lg bg-slate-950/80 border border-white/10 shrink-0"></canvas><div class="min-w-0"><div class="font-tech font-bold text-xs text-white truncate">${cosmeticName(cSkin)}</div><div class="text-[10px] text-slate-400 leading-tight line-clamp-2">${localizeGameContent(cSkin.desc)}</div></div></div></div>`;
-            }).join('');
+            const activeId = activeOwnedCompanionSkin();
+            const markup = allCompSkins.map(skin =>
+                renderInventoryCosmetic(skin, hasCompanionSkin(skin.id), activeId === skin.id, true)).join('');
+            const changed = compSkinsListEl._cosmeticMarkup !== markup;
+            if (changed) {
+                compSkinsListEl.innerHTML = markup;
+                compSkinsListEl._cosmeticMarkup = markup;
+            }
 
             allCompSkins.forEach(cSkin => {
                 const pCanvas = document.getElementById(`compskin-preview-${cSkin.id}`);
@@ -1903,7 +1947,6 @@ function openThemeModal(opener = document.activeElement) {
         button.innerHTML = '<span class="theme-swatch" aria-hidden="true"><i></i></span><span class="theme-choice-copy"><span class="theme-choice-name"></span><span class="theme-choice-desc"></span></span><span class="theme-choice-state"></span>';
         button.querySelector('i').className = theme.icon;
         button.querySelector('.theme-choice-name').textContent = cosmeticName(theme);
-        if (theme.previewColors?.length===2) button.querySelector('.theme-swatch').style.background='linear-gradient(135deg,'+theme.previewColors.join(',')+')';
         button.querySelector('.theme-choice-desc').textContent = theme.localizedDescriptions?.[getGameLanguage()]||localizeGameContent(theme.desc);
         button.querySelector('.theme-choice-state').textContent = active ? labels[0] : unlocked ? labels[1] : theme.passOnly ? seasonSkinLock(theme) : labels[2] + ' ' + theme.reqWave;
         button.addEventListener('click', () => selectTheme(theme.id));
@@ -3197,6 +3240,25 @@ function getCommanderBadge(highestWave = 1, prestiges = 0, bossKills = 0, totalK
     return { id: 'rookie', name: 'Yeni Komutan', icon: '⚔️', className: 'text-slate-200 bg-slate-500/15 border-slate-400/30' };
 }
 
+const ACHIEVEMENT_GROUPS = {
+    all: ['Tümü','All','Alle','Todos'],
+    sectors: ['Sektörler','Sectors','Sektoren','Sectores'],
+    combat: ['Muharebe','Combat','Kampf','Combate'],
+    arsenal: ['Arşiv','Archive','Archiv','Archivo'],
+    hangar: ['Hangar','Hangar','Hangar','Hangar'],
+    service: ['Görev Kaydı','Service Log','Dienstakte','Registro'],
+    story: ['Hikâye','Story','Geschichte','Historia']
+};
+let achievementCategory = 'all';
+function achievementWords(words) {
+    const index = ['tr','en','de','es'].indexOf(getGameLanguage());
+    return words[index] || words[0];
+}
+function achievementStat(value) {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.max(0, n) : 0;
+}
+
 function getAchievementDefinitions() {
     const stats = game?.stats || {};
     const highestWave = Math.max(Number(game?.highestWave) || 1, Number(game?.wave) || 1);
@@ -3208,7 +3270,7 @@ function getAchievementDefinitions() {
     const items = Array.isArray(game?.inventory) ? new Set(game.inventory).size : 0;
     const unlockedCompanions = Object.values(game?.companions || {}).filter(c => c && c.unlocked).length;
     const storyProgress = typeof getStoryProgress === 'function' ? getStoryProgress() : {};
-    return [
+    const legacy = [
         { id: 'wave5', icon: '🌱', name: 'İlk Savunma', desc: '5. dalgaya ulaş', value: highestWave, target: 5, done: highestWave >= 5 },
         { id: 'wave25', icon: '🛡️', name: 'Öncü Komutan', desc: '25. dalgaya ulaş', value: highestWave, target: 25, done: highestWave >= 25 },
         { id: 'wave50', icon: '💠', name: 'Elit Muhafız', desc: '50. dalgaya ulaş', value: highestWave, target: 50, done: highestWave >= 50 },
@@ -3237,6 +3299,34 @@ function getAchievementDefinitions() {
         { id: 'v12-story19', icon: '📡', name: 'Echo Haritacısı', desc: 'Hikâye Görev 19: İmkânsız Yörüngeyi tamamla', value: storyProgress.mission19Complete ? 1 : 0, target: 1, done: storyProgress.mission19Complete === true },
         { id: 'v12-story27', icon: '🌠', name: 'Kayıp Sinyalin Tanığı', desc: 'Hikâye Görev 27: finali tamamla', value: storyProgress.mission27Complete ? 1 : 0, target: 1, done: storyProgress.mission27Complete === true }
     ];
+    const meta = window.MetaRuntime?.getState?.() || {};
+    const equipment = Object.values(meta.archive?.equipment || {}).filter(item => achievementStat(item?.level) > 0);
+    const protocols = Object.values(meta.archive?.skills || {}).filter(item => achievementStat(item?.level) > 0);
+    const maxGear = Math.max(0, ...equipment.map(item => achievementStat(item.level)));
+    const starLevel = Math.max(0, ...Object.values(game?.companions || {}).map(c => c?.unlocked ? achievementStat(c.level) : 0));
+    const sectorsCleared = Math.max(achievementStat(meta.offline?.cleared), achievementStat(meta.legacy?.cleared), achievementStat(window.MetaRuntime?.getLegacy?.()?.cleared));
+    // Theme unlocks by wave are available without Premium or consumptive choices.
+    const exploredThemes = typeof THEME_DEFS === 'undefined' ? 0 :
+        Object.values(THEME_DEFS).filter(theme => !theme.passOnly && highestWave >= theme.reqWave).length;
+    const newer = [
+        ['sector1','sectors','◈',sectorsCleared,1,['Kör Kum Geçidi','Across Blind Sand','Durch den Blindsand','Cruce de Arena Ciega'],['Bir Sonsuz Mod sektörünü tamamla','Clear one Endless sector','Schließe einen Endlossektor ab','Completa un sector del modo Infinito']],
+        ['sector5','sectors','◈',sectorsCleared,5,['Beş Hattın Ötesinde','Beyond Five Lines','Hinter fünf Linien','Tras cinco líneas'],['Sonsuz Modda 5 sektör tamamla','Clear 5 Endless sectors','Schließe 5 Endlossektoren ab','Completa 5 sectores del modo Infinito']],
+        ['boss100','combat','◇',bosses,100,['Son Söz','The Last Word','Das letzte Wort','La última palabra'],['100 boss yen','Defeat 100 bosses','Besiege 100 Bosse','Derrota a 100 jefes']],
+        ['archive-first','arsenal','▣',equipment.length,1,['İlk Parça','First Find','Erster Fund','Primer hallazgo'],['Arşiv’de ilk ekipmanını edin','Acquire your first Archive equipment','Erwirb deine erste Archivausrüstung','Consigue tu primer equipo del Archivo']],
+        ['archive-fifteen','arsenal','▣',equipment.length,15,['Tezgâh Dolusu','A Full Workbench','Eine volle Werkbank','Banco de trabajo lleno'],['Arşiv’de 15 farklı ekipman topla','Collect 15 different Archive items','Sammle 15 verschiedene Archivobjekte','Reúne 15 equipos distintos del Archivo']],
+        ['gear-level2','arsenal','▣',maxGear,2,['Usta İşi','Craftsman’s Mark','Handwerksarbeit','Trabajo de maestro'],['Bir Arşiv ekipmanını 2. seviyeye çıkar','Reach level 2 on any Archive equipment','Verbessere ein Archivobjekt auf Stufe 2','Sube un equipo del Archivo al nivel 2']],
+        ['protocol-three','arsenal','▣',protocols.length,3,['Üç Frekans','Three Frequencies','Drei Frequenzen','Tres frecuencias'],['Arşiv’de 3 farklı protokol edin','Acquire 3 different Archive protocols','Erwirb 3 verschiedene Archivprotokolle','Consigue 3 protocolos distintos del Archivo']],
+        ['companion-three-stars','hangar','✦',starLevel,3,['Usta Kanat','Ace Wing','Meisterflügel','Ala experta'],['Bir yoldaşı 3 yıldıza yükselt','Upgrade a companion to 3 stars','Verbessere einen Begleiter auf 3 Sterne','Mejora un compañero a 3 estrellas']],
+        ['theme-four','hangar','✦',exploredThemes,4,['Dört Ufuk','Four Horizons','Vier Horizonte','Cuatro horizontes'],['Dalgalarla açılan 4 temaya eriş','Unlock 4 wave-based themes','Schalte 4 wellenbasierte Themen frei','Desbloquea 4 temas de oleadas']],
+        ['supply-ten','service','⌁',achievementStat(meta.streak?.totalDays),10,['Düzenli İkmal','Steady Supply','Steter Nachschub','Suministro constante'],['Günlük ikmali 10 farklı günde al','Claim daily supplies on 10 different days','Hole an 10 verschiedenen Tagen Tagesnachschub','Recoge suministros diarios 10 días distintos']]
+    ].map(([id,category,icon,value,target,name,desc])=>({id,category,icon,value,target,done:value>=target,name:achievementWords(name),desc:achievementWords(desc)}));
+    return [...legacy.map(item=>{
+        const id = item.id.replace(/^v12-/,'');
+        const category = id.startsWith('wave') ? 'sectors' : /^(kills|boss)/.test(id) ? 'combat' :
+            id.startsWith('items') ? 'arsenal' : /^(skins|companions)/.test(id) ? 'hangar' :
+            id.startsWith('story') ? 'story' : 'service';
+        return {...item, category, name:localizeGameContent(item.name), desc:localizeGameContent(item.desc)};
+    }), ...newer];
 }
 
 const COMMANDER_TITLES = [
@@ -3261,15 +3351,100 @@ function setCommanderTitle(titleId) {
     renderAchievementsModal();
     showToast(getGameLanguage() === 'en' ? 'Title equipped: ' + title.en : 'Unvan kuşanıldı: ' + title.name);
 }
+let achievementOpener = null;
 function openAchievementsModal() {
-    renderAchievementsModal();
     const modal = document.getElementById('achievements-modal');
-    if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    if (!modal) return;
+    if (modal.classList.contains('hidden')) {
+        const active = document.activeElement;
+        achievementOpener = active?.matches('button') ? active : document.querySelector('[onclick="openAchievementsModal()"]');
+    }
+    renderAchievementsModal();
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    modal.querySelector('[data-achievements-close]')?.focus({preventScroll:true});
 }
-
 function closeAchievementsModal() {
     const modal = document.getElementById('achievements-modal');
-    if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    if (!modal || modal.classList.contains('hidden')) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    if (achievementOpener?.isConnected) achievementOpener.focus({preventScroll:true});
+    achievementOpener = null;
+}
+function handleAchievementsKeys(event) {
+    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeAchievementsModal(); }
+    if (event.key !== 'Tab') return;
+    const buttons = [...event.currentTarget.querySelectorAll('button:not(:disabled),select,summary')].filter(node=>node.getClientRects().length>0);
+    const active = document.activeElement;
+    const first = buttons[0], last = buttons.at(-1);
+    if (event.shiftKey ? active===first : active===last) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+    }
+}
+function renderAchievementCollection(achievements) {
+    const categories = document.getElementById('achievement-categories');
+    const list = document.getElementById('achievements-list');
+    if (!categories || !list) return;
+    const build = (tag, value, className) => {
+        const node = document.createElement(tag);
+        if (value !== undefined) node.textContent = value;
+        if (className) node.className = className;
+        return node;
+    };
+    const groupItems = key => key === 'all' ? achievements : achievements.filter(item=>item.category===key);
+    categories.setAttribute('aria-label',achievementWords(['Başarım temaları','Achievement categories','Erfolgskategorien','Categorías de logros']));
+    categories.replaceChildren(...Object.entries(ACHIEVEMENT_GROUPS).map(([key,label])=>{
+        const group = groupItems(key);
+        const button = build('button',achievementWords(label));
+        button.type = 'button';
+        button.dataset.achievementCategory = key;
+        button.setAttribute('aria-pressed',String(achievementCategory===key));
+        button.setAttribute('aria-controls','achievements-list');
+        button.append(build('small',group.filter(item=>item.done).length+'/'+group.length));
+        button.addEventListener('click',()=>{
+            if (achievementCategory === key) return;
+            achievementCategory = key;
+            renderAchievementCollection(achievements);
+            categories.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+        });
+        return button;
+    }));
+    const progressLabel = achievementWords(['İlerleme','Progress','Fortschritt','Progreso']);
+    const doneLabel = achievementWords(['Tamamlandı','Complete','Abgeschlossen','Completado']);
+    const number = new Intl.NumberFormat(getGameLanguage(), {maximumFractionDigits:1});
+    list.replaceChildren(...Object.keys(ACHIEVEMENT_GROUPS).slice(1).filter(key=>achievementCategory==='all'||achievementCategory===key).map(key=>{
+        const group = build('section',undefined,'achievement-group');
+        const label = build('h4',achievementWords(ACHIEVEMENT_GROUPS[key]));
+        label.id = 'achievement-group-'+key;
+        group.setAttribute('aria-labelledby',label.id);
+        const cards = build('div',undefined,'achievement-cards');
+        for (const a of groupItems(key)) {
+            const current = Math.min(a.target,achievementStat(a.value));
+            const card = build('article',undefined,'achievement-card');
+            card.dataset.achievementId = a.id;
+            card.dataset.earned = String(a.done);
+            const icon = build('span',a.icon,'achievement-icon');
+            icon.setAttribute('aria-hidden','true');
+            const copy = build('div',undefined,'achievement-card-copy');
+            const title = build('h5',a.name);
+            copy.append(title,build('p',a.desc));
+            const meter = build('progress');
+            meter.max = a.target;
+            meter.value = current;
+            meter.setAttribute('aria-label',a.name+' · '+progressLabel);
+            const format = v => a.format ? number.format(v/3600)+' '+achievementWords(['sa','h','Std.','h']) : number.format(v);
+            const note = build('div',undefined,'achievement-card-progress');
+            note.append(build('span',format(current)+' / '+format(a.target)));
+            if (a.done) note.append(build('strong','✓ '+doneLabel));
+            copy.append(meter,note);
+            card.append(icon,copy);
+            cards.append(card);
+        }
+        group.append(label,cards);
+        return group;
+    }));
 }
 
 function renderAchievementsModal() {
@@ -3283,7 +3458,11 @@ function renderAchievementsModal() {
     const achievements = getAchievementDefinitions();
     const unlocked = achievements.filter(a => a.done).length;
     const progressEl = document.getElementById('achievement-progress');
-    if (progressEl) progressEl.textContent = getGameLanguage() === 'en' ? `${unlocked} / ${achievements.length} completed` : `${unlocked} / ${achievements.length} tamamlandı`;
+    if (progressEl) progressEl.textContent = unlocked + ' / ' + achievements.length + ' ' + achievementWords(['tamamlandı','complete','abgeschlossen','completados']);
+    const close = document.querySelector('#achievements-modal [data-achievements-close]');
+    if (close) close.setAttribute('aria-label',achievementWords(['Başarımları kapat','Close achievements','Erfolge schließen','Cerrar logros']));
+    const profileSummary = document.querySelector('#achievements-modal .achievement-profile summary');
+    if (profileSummary) profileSummary.textContent = achievementWords(['Komutan profili ve istatistikler','Commander profile and statistics','Kommandantenprofil und Statistik','Perfil y estadísticas del comandante']);
     const badgeEl = document.getElementById('profile-badge');
     if (badgeEl) {
         badgeEl.className = `inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-bold ${badge.className}`;
@@ -3315,25 +3494,7 @@ function renderAchievementsModal() {
         'profile-stat-gold': formatNumber(game.gold || 0)
     };
     Object.entries(values).forEach(([id, value]) => setElText(id, value));
-    const list = document.getElementById('achievements-list');
-    if (list) list.innerHTML = achievements.map(a => {
-        const current = Math.max(0, Number(a.value) || 0);
-        const ratio = Math.max(0, Math.min(100, current / Math.max(1, a.target) * 100));
-        const currentText = a.format ? a.format(current) : formatNumber(current);
-        const targetText = a.format ? a.format(a.target) : formatNumber(a.target);
-        return `<div class="rounded-xl border ${a.done ? 'border-emerald-400/35 bg-emerald-500/5' : 'border-white/10 bg-slate-950/60'} p-3">
-            <div class="flex items-start gap-2.5">
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${a.done ? 'bg-emerald-500/15' : 'bg-slate-800'} text-xl">${a.icon}</div>
-                <div class="min-w-0 flex-1">
-                    <div class="flex items-center justify-between gap-2"><div class="text-xs font-bold text-white">${a.name}</div><span class="text-[9px] font-bold ${a.done ? 'text-emerald-300' : 'text-slate-500'}">${a.done ? 'TAMAMLANDI ✓' : 'KİLİTLİ'}</span></div>
-                    <p class="mt-0.5 text-[10px] text-slate-400">${a.desc}</p>
-                    ${a.done ? `<div class="mt-1.5 inline-flex items-center gap-1 rounded-md border border-amber-400/25 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-bold text-amber-200" title="Kazanılan kozmetik başarı rozeti">${a.icon} ROZET AÇILDI</div>` : ''}
-                    <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800"><div class="h-full rounded-full ${a.done ? 'bg-emerald-400' : 'bg-cyan-500'}" style="width:${ratio}%"></div></div>
-                    <div class="mt-1 text-right text-[9px] text-slate-500">${currentText} / ${targetText}</div>
-                </div>
-            </div>
-        </div>`;
-    }).join('');
+    renderAchievementCollection(achievements);
 }
 
 

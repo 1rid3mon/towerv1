@@ -29,6 +29,32 @@ const FAMILIES=Object.freeze({
  candy:{era:'dream',kind:'candy',accent:'#ffaad5'}
 });
 const IDS=Object.freeze(Object.keys(FAMILIES));
+// In WebKit a mutable canvas source can force deferred work on each draw.
+// Bake the same vector designs into one immutable image for this fallback.
+// Painter output stays available while the atlas is loading or unavailable.
+const ua=typeof root.navigator?.userAgent==='string'?root.navigator.userAgent:'';
+const safariWebKit=/AppleWebKit/i.test(ua)&&!/(?:Chrome|Chromium|Edg)\//i.test(ua);
+const tile=120, columns=5, atlasWidth=columns*tile, atlasHeight=Math.ceil(IDS.length/columns)*tile;
+const atlasSlots=new Map(IDS.map((id,i)=>[id,[(i%columns)*tile,Math.floor(i/columns)*tile]]));
+let fallbackAtlas=null, atlasDraws=0;
+if(safariWebKit&&typeof root.Image==='function'&&!/(?:[?&])enemyArt=legacy(?:&|$)/.test(root.location?.search||'')){
+ try{
+  fallbackAtlas=new root.Image();
+  fallbackAtlas.decoding='async';
+  fallbackAtlas.src='assets/enemies/v17/fallback/industrial.webp';
+ }catch(_){fallbackAtlas=null;}
+}
+function drawAtlasBody(c,id,r){
+ const img=fallbackAtlas;
+ if(!img?.complete||img.naturalWidth!==atlasWidth||img.naturalHeight!==atlasHeight||
+  typeof c.drawImage!=='function')return false;
+ const [x,y]=atlasSlots.get(id),pad=r*30/22;
+ try{
+  c.drawImage(img,x,y,tile,tile,-pad,-pad,pad*2,pad*2);
+  atlasDraws++;
+  return true;
+ }catch(_){return false;}
+}
 function path(c,p,fill,stroke=EDGE,width=1.25){
  c.beginPath();c.moveTo(p[0][0],p[0][1]);
  for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);
@@ -203,12 +229,7 @@ function paintFamily(c,kind,r,a){
 const SPRITE_CACHE=new Map(),CACHE_LIMIT=96;
 let cacheHits=0,cacheMisses=0;
 function cachedBody(c,id,def,r){
- // WebKit on iPad exhibited costly deferred Canvas-to-Canvas blits in QA.
- // Preserve its stable native vector path; Chromium safely uses the 2x cache.
- const ua=root.navigator&&typeof root.navigator.userAgent==='string'?
-    root.navigator.userAgent:'';
- const safariWebKit=/AppleWebKit/i.test(ua)&&
-    !/(?:Chrome|Chromium|Edg)\//i.test(ua);
+ // Keep deferred Canvas-to-Canvas caching out of WebKit.
  if(safariWebKit||!root.document||
     typeof root.document.createElement!=='function'||
     typeof c.drawImage!=='function')return false;
@@ -263,7 +284,7 @@ function drawEnemy(c,e,tx,ty,ms){
   c.translate(0,Math.sin(time*3.2+phase)*0.32);
   // Always preserve complete vector geometry as a safe fallback (test doubles,
   // older Canvas implementations or a failed offscreen allocation).
-  if(!cachedBody(c,id,def,radius)){
+  if(!drawAtlasBody(c,id,radius)&&!cachedBody(c,id,def,radius)){
    backing(c,radius,def.accent);
    paintFamily(c,def.kind,radius,def.accent);
   }
@@ -278,7 +299,7 @@ function drawEnemy(c,e,tx,ty,ms){
 root.TowerUnifiedEnemyFamiliesV17=Object.freeze({
  drawEnemy,IDS,
  getState(){return {familyCount:IDS.length,styles:'lost-signal-industrial-v1.7-cached',
-  cacheEntries:SPRITE_CACHE.size,cacheLimit:CACHE_LIMIT,cacheHits,cacheMisses,
+  cacheEntries:SPRITE_CACHE.size,cacheLimit:CACHE_LIMIT,cacheHits,cacheMisses,atlasDraws,
   eras:Object.freeze(['core','khan','snow','desert','nebula','dream'])};}
 });
 })(typeof window!=='undefined'?window:globalThis);

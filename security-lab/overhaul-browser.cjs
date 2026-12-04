@@ -29,6 +29,7 @@ async function main() {
     await page.goto(target,{waitUntil:'networkidle'});
     await page.waitForFunction(()=>window.TowerOverhaulV11 && typeof game !== 'undefined');
     assert.equal(await page.evaluate(()=>TowerOverhaulV11.active()),false);
+    await page.locator('#mode-menu-more > summary').click();
     await page.locator('#ls-v11-tools button').first().click();
     assert.equal(await page.locator('.ls-v11-choice:disabled').count(),3);
     await page.getByRole('button',{name:'KAPAT ✕',exact:true}).click();

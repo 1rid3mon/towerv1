@@ -6,7 +6,7 @@ const NAMES={tank_boss:['TİTAN','TITAN'],ranged_boss:['TOPÇU','ARTILLERY'],spe
 let host=null,timer=null,token=0,enabled=true,lastCue=null;
 const english=()=>{try{return typeof getGameLanguage==='function'&&getGameLanguage()==='en';}catch(_){return false;}};
 const label=(tr,en)=>english()?en:tr;
-function mount(){if(!w.document?.body)return null;if(host?.isConnected)return host;host=w.document.createElement('div');host.id='boss-cinema-v15';host.setAttribute('role','status');host.setAttribute('aria-live','polite');host.style.cssText='position:fixed;left:50%;top:max(74px,env(safe-area-inset-top));transform:translateX(-50%);z-index:95;pointer-events:none;width:min(90vw,460px);text-align:center;color:#eaf9ff;font:700 15px system-ui,sans-serif;letter-spacing:.11em;opacity:0;transition:opacity .22s';w.document.body.appendChild(host);return host;}
+function mount(){if(!w.document?.body)return null;if(host?.isConnected)return host;host=w.document.createElement('div');host.id='boss-cinema-v15';host.setAttribute('role','status');host.setAttribute('aria-live','polite');host.dataset.active='false';w.document.body.appendChild(host);return host;}
 function cue(type,phase){
  if(!enabled||!NAMES[type]||![1,2,3].includes(phase))return false;
  try{if(w.document?.body?.dataset?.gameMode==='story')return false;if(typeof GameModeRuntime!=='undefined'&&(GameModeRuntime.isStoryActive()||GameModeRuntime.isIsolatedStoryRuntime()))return false;}catch(_){return false;}
@@ -21,16 +21,21 @@ function cue(type,phase){
  lastCue={type,phase};
  node.dataset.phase=String(phase);
  node.dataset.boss=type;
- const reduced=!!w.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const reduced=!!(w.Fx?.settings?.().reduced||w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
  node.style.transition=reduced?'none':'opacity .22s';
- node.style.cssText+=';padding:13px 16px;border:1px solid '+(phase===3?'#f59e0b':'#22d3ee')+';border-radius:12px;background:rgba(5,13,30,.94);box-shadow:0 0 28px rgba(34,211,238,.26);opacity:1';
+ node.dataset.active='true';
  node.style.opacity='1';
+ if(phase>1){
+  const opening=w.document.getElementById?.('battle-moment');
+  if(opening?.dataset.duelOpening==='true')opening.classList.remove('is-visible');
+ }
  if(timer)w.clearTimeout(timer);const id=++token;
- timer=w.setTimeout(()=>{if(id===token&&host)host.style.opacity='0';},phase===1?2400:1900);
+ timer=w.setTimeout(()=>{if(id===token)hide();},phase===1?2400:1900);
  return true;
 }
-function setEnabled(value){enabled=!!value;if(!enabled&&host)host.style.opacity='0';return enabled;}
-function dismiss(){lastCue=null;token++;if(timer)w.clearTimeout(timer);timer=null;if(host)host.style.opacity='0';}
+function hide(){if(host){host.dataset.active='false';host.style.opacity='0';}}
+function setEnabled(value){enabled=!!value;if(!enabled)dismiss();return enabled;}
+function dismiss(){lastCue=null;token++;if(timer)w.clearTimeout(timer);timer=null;hide();}
 function state(){return {enabled,phase:host?.dataset.phase||null,boss:host?.dataset.boss||null};}
 function resetEncounter(){dismiss();if(host){delete host.dataset.phase;delete host.dataset.boss;}}
 w.TowerBossCinemaV15=Object.freeze({cue,setEnabled,dismiss,resetEncounter,state});

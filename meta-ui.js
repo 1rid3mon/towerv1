@@ -30,7 +30,15 @@ function stationSprite(name,cls,fallback){
  img.src='assets/station/workshop-visuals/'+name+'.webp';art.append(img);
  return art;
 }
-function glyph(item,kind){const art=itemArt(item?.id||'part',colors[item?.rarity||0],'meta-glyph meta-painted-item');art.style.setProperty('--rarity',colors[item?.rarity||0]);return art;}
+function glyph(item,kind){
+ const id=item?.id||'part',color=colors[item?.rarity||0],art=itemArt(id,color,'meta-glyph meta-painted-item');
+ art.style.setProperty('--rarity',color);
+ if(id.startsWith('weapon_')){
+  const img=art.querySelector('img.station-sprite');
+  img?.addEventListener('error',()=>{art.innerHTML=window.StationArt.svg(id,{color});},{once:true});
+ }
+ return art;
+}
 function motionReduced(){const reduced=window.Fx?.settings().reduced||matchMedia('(prefers-reduced-motion: reduce)').matches;document.documentElement.dataset.metaReduced=String(!!reduced);return reduced;}
 function badge(label){const b=el('small',null,'meta-badge');b.title=label;b.setAttribute('aria-label',label);return b;}
 function navIcon(key){const e=outlineGlyph({id:key,rarity:5},key==='skills'?'skills':'equipment');e.classList.add('meta-nav-icon');return e;}
@@ -53,7 +61,14 @@ function action(name,args={}){if(!R()?.action){notify(t('unavailable'));return {
  const result=R().action(name,args);if(result?.then){notify(t('failed'));return {ok:false};}refresh();if(result?.message)notify(result.message);else if(!result?.ok)notify(t('failed'));if(result?.ok&&name==='fuse'){body.classList.add('meta-fusion-success');setTimeout(()=>body.classList.remove('meta-fusion-success'),300);}if(result?.ok&&['seasonClaim','offline','returnClaim'].includes(name)){flyRewards(lastActionRect);wallet.classList.add('meta-wallet-reward');setTimeout(()=>wallet.classList.remove('meta-wallet-reward'),600);}if(result?.ok&&(name==='summon'||name==='seasonCrate'))showResults(result.results||result.items||[],name==='seasonCrate'?'equipment':args.type,priorOwned,result.cost);return result;}catch(error){console.error('Meta action',error);notify(t('failed'));return {ok:false};}}
 function push(layer){history.pushState({...history.state,metaUI:layer,metaSerial:++historySerial},'');}
 function unwind(layer){if(history.state?.metaUI===layer){suppressPop++;history.back();}}
-function mount(){if(dialog||!document.body)return;dialog=el('dialog');dialog.id='meta-center';dialog.setAttribute('aria-labelledby','meta-title');const header=el('header',null,'meta-header');title=el('h2',t('title'));title.id='meta-title';wallet=el('div',null,'meta-wallet');const closeBtn=button('×',close,'meta-close');closeBtn.setAttribute('aria-label',t('close'));header.append(title,wallet,closeBtn);nav=el('nav',null,'meta-nav');nav.setAttribute('aria-label',t('menu'));body=el('div',null,'meta-body');footer=el('footer',null,'meta-footer');const layout=el('div',null,'meta-layout'),main=el('div',null,'meta-main');main.append(body,footer);layout.append(nav,main);dialog.append(header,layout);overlay=el('dialog');overlay.id='meta-overlay';overlay.setAttribute('aria-labelledby','meta-overlay-title');const toast=el('div');toast.id='meta-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');document.body.append(dialog,overlay,toast);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});overlay.addEventListener('cancel',e=>{e.preventDefault();closeOverlay();});dialog.addEventListener('close',()=>{document.body.style.overflow=oldOverflow;document.dispatchEvent(new Event('meta-dialog-closed'));});window.addEventListener('popstate',()=>{if(suppressPop){suppressPop--;return;}if(overlay.open)overlay.close();else if(dialog.open)dialog.close();});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});}
+function clearStaleMetaHistory(){
+ const state=history.state;
+ if(!state?.metaUI)return;
+ // The browser retains history.state on reload; native dialogs do not survive it.
+ const {metaUI,metaSerial,...rest}=state;
+ history.replaceState(rest,'');
+}
+function mount(){if(dialog||!document.body)return;clearStaleMetaHistory();dialog=el('dialog');dialog.id='meta-center';dialog.setAttribute('aria-labelledby','meta-title');const header=el('header',null,'meta-header');title=el('h2',t('title'));title.id='meta-title';wallet=el('div',null,'meta-wallet');const closeBtn=button('×',close,'meta-close');closeBtn.setAttribute('aria-label',t('close'));header.append(title,wallet,closeBtn);nav=el('nav',null,'meta-nav');nav.setAttribute('aria-label',t('menu'));body=el('div',null,'meta-body');footer=el('footer',null,'meta-footer');const layout=el('div',null,'meta-layout'),main=el('div',null,'meta-main');main.append(body,footer);layout.append(nav,main);dialog.append(header,layout);overlay=el('dialog');overlay.id='meta-overlay';overlay.setAttribute('aria-labelledby','meta-overlay-title');const toast=el('div');toast.id='meta-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');document.body.append(dialog,overlay,toast);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});overlay.addEventListener('cancel',e=>{e.preventDefault();closeOverlay();});overlay.addEventListener('close',restoreCampDim);dialog.addEventListener('close',()=>{document.body.style.overflow=oldOverflow;document.dispatchEvent(new Event('meta-dialog-closed'));});window.addEventListener('popstate',()=>{if(suppressPop){suppressPop--;return;}if(overlay.open){overlay.close();restoreCampDim();}else if(dialog.open)dialog.close();else clearStaleMetaHistory();});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});}
 function open(next='menu'){mount();if(!dialog)return;if(next==='notice'&&!window.MetaNotices?.length)return;
  if(next==='season')R()?.action('seasonSync');
  if(next==='camp'&&(!dialog.open||view!=='camp')){
@@ -70,7 +85,7 @@ function closeForRoute(callback){
  if(!depth){callback();return;}
  suppressPop++;window.addEventListener('popstate',callback,{once:true});history.go(-depth);
 }
-function closeOverlay(){if(!overlay?.open)return;clearTimeout(seasonPreviewTimer);overlay.classList.remove('meta-season-preview');overlay.close();unwind('overlay');}
+function closeOverlay(){if(!overlay?.open)return;clearTimeout(seasonPreviewTimer);overlay.classList.remove('meta-season-preview');overlay.close();restoreCampDim();unwind('overlay');}
 function popup(heading,content,buttons){motionReduced();const already=overlay.open;clearTimeout(seasonPreviewTimer);overlay.classList.remove('meta-season-preview');if(already)overlay.close();overlay.replaceChildren();const h=el('header',null,'meta-header'),name=el('h2',heading);name.id='meta-overlay-title';const x=button('×',closeOverlay,'meta-close');x.setAttribute('aria-label',t('close'));h.append(name,x);const c=el('div',null,'meta-overlay-content');c.append(content);const f=el('footer',null,'meta-overlay-footer');(buttons||[button(t('done'),closeOverlay)]).forEach(b=>f.append(b));overlay.append(h,c,f);overlay.showModal();if(!already)push('overlay');}
 function probabilities(){const wrap=el('div');wrap.append(el('p',t('probabilityNote')));const table=el('table'),catalog=C()[type]||[],rates=new Map();for(const r of C().rarities||[]){let rarity=r.id;if(type==='skills')while(rarity>0&&!catalog.some(i=>i.rarity===rarity))rarity--;rates.set(rarity,(rates.get(rarity)||0)+r.probability);}for(const [id,rate]of rates){if(!rate)continue;const tr=el('tr');tr.append(el('th',C().rarities[id]?.name),el('td',rate.toLocaleString('tr-TR')+'%'));table.append(tr);}wrap.append(table);popup(t('probability'),wrap);}
 function loadoutWords(locale){
@@ -91,7 +106,8 @@ function weaponPreview(comp,locale,compact=false){
  const count=value=>new Intl.NumberFormat(locale,{maximumFractionDigits:0}).format(value);
  const pct=value=>new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:2}).format(value);
  const compare=el('section',null,'loadout-compare'+(compact?' is-compact':''));
- compare.dataset.delta=comp.delta>1e-10?'gain':comp.delta< -1e-10?'loss':'same';
+ // Color describes the actual hit value shown above, not the raw bonus.
+ compare.dataset.delta=comp.nextDamage>comp.currentDamage?'gain':comp.nextDamage<comp.currentDamage?'loss':'same';
  compare.setAttribute('aria-label',heading);
  compare.append(el('h4',heading));
  const endpoints=el('div',null,'loadout-endpoints');
@@ -102,6 +118,11 @@ function weaponPreview(comp,locale,compact=false){
   endpoints.append(endpoint);
  }
  compare.append(endpoints);
+ if(compare.dataset.delta==='same'&&Math.abs(comp.delta)>1e-10){
+  const same=({tr:'Bu seviyede vuruş hasarı değişmez.',en:'Hit damage stays the same at this level.',
+   de:'Der Trefferschaden bleibt auf dieser Stufe gleich.',es:'El daño por golpe no cambia en este nivel.'})[locale]||'Hit damage stays the same at this level.';
+  compare.append(el('p',same,'loadout-note loadout-rounding-note'));
+ }
  if(comp.attachmentStats?.length){
   const stats=el('dl',null,'loadout-stat-ledger');
   for(const {stat,before,after} of comp.attachmentStats){
@@ -124,11 +145,11 @@ function showResults(results,kind,priorOwned,cost){
  const catalog=C()[group]||[],known=new Map(priorOwned||[]),received=state().archive?.[group]||{};
  const locale=typeof getGameLanguage==='function'?getGameLanguage():'tr';
  const copy=({
-  tr:['TESLİMAT AÇILDI','Yeni','Kopya','Birleştirmeye hazır','Arşivde incele','Takmak için Arşivde incele','Yeterli kopya olduğunda Arşivde birleştir','Harcanan'],
-  en:['DELIVERY OPENED','New','Duplicate','Ready to fuse','Inspect in Archive','Inspect in Archive to equip','Fuse in Archive when you have enough copies','Spent'],
-  de:['LIEFERUNG GEÖFFNET','Neu','Kopie','Bereit zum Kombinieren','Im Archiv ansehen','Zum Ausrüsten im Archiv ansehen','Mit genug Kopien im Archiv kombinieren','Ausgegeben'],
-  es:['ENVÍO ABIERTO','Nuevo','Copia','Listo para fusionar','Ver en el archivo','Ve al archivo para equipar','Fusiona en el archivo cuando tengas suficientes copias','Gastado']
- })[locale]||['DELIVERY OPENED','New','Duplicate','Ready to fuse','Inspect in Archive','Inspect in Archive to equip','Fuse in Archive when you have enough copies','Spent'];
+  tr:['Teslimat açıldı','Yeni','Kopya','Birleştirmeye hazır','Arşivde incele','Takmak için Arşivde incele','Yeterli kopya olduğunda Arşivde birleştir','Harcanan'],
+  en:['Delivery opened','New','Duplicate','Ready to fuse','Inspect in Archive','Inspect in Archive to equip','Fuse in Archive when you have enough copies','Spent'],
+  de:['Lieferung geöffnet','Neu','Kopie','Bereit zum Kombinieren','Im Archiv ansehen','Zum Ausrüsten im Archiv ansehen','Mit genug Kopien im Archiv kombinieren','Ausgegeben'],
+  es:['Envío abierto','Nuevo','Copia','Listo para fusionar','Ver en el archivo','Ve al archivo para equipar','Fusiona en el archivo cuando tengas suficientes copias','Gastado']
+ })[locale]||['Delivery opened','New','Duplicate','Ready to fuse','Inspect in Archive','Inspect in Archive to equip','Fuse in Archive when you have enough copies','Spent'];
  const content=el('section',null,'meta-crate'),grid=el('div',null,'meta-result-grid');
  const rendered=[];
  for(const result of results){
@@ -159,7 +180,6 @@ function showResults(results,kind,priorOwned,cost){
  const newly=rendered.filter(r=>r.isNew).length;
  const duplicates=rendered.filter(r=>!r.isNew).length;
  const rarity=Math.max(0,...rendered.map(r=>r.item.rarity));
- content.style.setProperty('--crate-signal',colors[rarity]||colors[0]);
  const ledger=el('div',null,'meta-crate-ledger'),
   tally=el('p',[newly+' '+copy[1],duplicates+' '+copy[2]].join(' · '),'meta-crate-tally');
  ledger.append(stationSprite('acik-sandik','meta-crate-emblem',()=>itemArt('crate','#e5a561')),tally);
@@ -176,7 +196,7 @@ function showResults(results,kind,priorOwned,cost){
   const rec=received[found.item.id];
   const maxed=!found.isNew&&!fuse&&rec?.level>=C().fusion?.maxLevel;
   const stat=!found.isNew&&!maxed?' · '+(rec?.copies||0)+'/'+found.item.fuseCopies:'';
-  const step=el('p',found.item.name+stat+' · '+(maxed?copy[4]:hint),'meta-crate-next');
+  const step=el('p',(rendered.length===1&&!stat?'':found.item.name+stat+' · ')+(maxed?copy[4]:hint),'meta-crate-next');
   content.append(step);
  }
  if(preview)content.append(weaponPreview(preview,locale,true));
@@ -188,7 +208,7 @@ function showResults(results,kind,priorOwned,cost){
  if(found)actions.push(button(copy[4],()=>{
   closeOverlay();view='archive';type=group;selected=found.item.id;if(group==='equipment')archiveFilter='all';
   refresh();body.querySelector('.meta-archive-intro h3')?.focus({preventScroll:true});
- },'meta-primary'));
+ },preview?.delta>1e-10?'meta-crate-archive-link':'meta-primary meta-crate-archive-link'));
  if(preview?.delta>1e-10){
   actions.push(button(loadoutWords(locale)[4]+' · '+preview.name,()=>{
    const result=action('equip',{type:'equipment',id:preview.id});
@@ -321,7 +341,7 @@ function renderArchive(m){
  const starter=skillMode?starterProtocolPicker(m,language):null;
  if(starter)collection.append(starter);
  const [allFilter,ownedFilter,emptyOwned,filterLabel]=({
-  tr:['Tümü','Sahip olduklarım','Henüz Arşiv eşyan yok.','Eşya filtresi'],en:['All','Owned','No Archive equipment owned yet.','Equipment filter'],
+  tr:['Tümü','Bende','Henüz Arşiv eşyan yok.','Eşya filtresi'],en:['All','Owned','No Archive equipment owned yet.','Equipment filter'],
   de:['Alle','Im Besitz','Noch keine Archivausrüstung.','Ausrüstungsfilter'],es:['Todo','En propiedad','Aún no tienes equipo de Archivo.','Filtro de equipo']
  })[language]||['All','Owned','No Archive equipment owned yet.','Equipment filter'];
  const filtered=skillMode||archiveFilter==='all'?catalog:catalog.filter(i=>archiveFilter==='owned'?owned[i.id]?.level>0:(i.attachment?.stat||'damage')===archiveFilter);
@@ -400,7 +420,7 @@ function renderArchive(m){
    else if(!has){
     const preview=el('section',null,'meta-gear-decision meta-gear-preview');
     preview.append(el('h4',copy.lockedPreview),el('strong','+'+percent(attachment?.amount??equippedDamage)+' '+role(item)[0]));
-    detail.append(preview);
+    intro.append(preview);
    }
    if(has){
     const copies=el('div',null,'meta-gear-fusion'),line=el('p');
@@ -473,6 +493,31 @@ function campCopy(){
  const lang=typeof getGameLanguage==='function'?getGameLanguage():'tr';
  return afkLabels[lang]||afkLabels.tr;
 }
+function restoreCampDim(){
+ if(!overlay?.classList.contains('meta-afk-dim')||overlay.open)return;
+ overlay.classList.remove('meta-afk-dim');
+ document.dispatchEvent(new Event('meta-camp-standby-change'));
+ if(dialog?.open&&view==='camp')footer.querySelector('[data-afk-dim]')?.focus({preventScroll:true});
+}
+function showCampDim(){
+ if(view!=='camp'||!dialog?.open||overlay?.open)return;
+ const lang=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ const [heading,note,back]=({
+  tr:['Ekran karartıldı','Savaş durdu. Çevrimdışı ikmal için sekmeden ayrılabilir veya oyunu kapatabilirsin.','Kampa dön'],
+  en:['Screen dimmed','Battle is paused. Leave the tab or close the game for offline supply.','Return to camp'],
+  de:['Bildschirm abgedunkelt','Der Kampf pausiert. Für Offline-Vorräte wechsle den Tab oder schließe das Spiel.','Zurück ins Lager'],
+  es:['Pantalla atenuada','El combate está en pausa. Cambia de pestaña o cierra el juego para recibir suministros.','Volver al campamento']
+ })[lang]||['Screen dimmed','Battle is paused. Leave the tab or close the game for offline supply.','Return to camp'];
+ const name=el('h2',heading);name.id='meta-overlay-title';
+ const content=el('div',null,'afk-dim-content');
+ const wake=button(back,closeOverlay,'afk-dim-wake');wake.dataset.afkDimWake='';
+ content.append(name,el('p',note),wake);
+ overlay.replaceChildren(content);
+ overlay.classList.add('meta-afk-dim');
+ overlay.showModal();push('overlay');
+ document.dispatchEvent(new Event('meta-camp-standby-change'));
+ wake.focus({preventScroll:true});
+}
 function renderAfkCamp(m){
  body.classList.add('meta-afk-camp');
  const copy=campCopy(),cfg=C().offline||{},pending=m.offline?.pending||0;
@@ -505,7 +550,10 @@ function renderAfkCamp(m){
   const spend={tr:'Parçaları kullan',en:'Spend parts',de:'Teile einsetzen',es:'Usar piezas'};
   footer.append(button(spend[getGameLanguage()]||spend.tr,()=>R().route('gear')));
  }
- footer.append(back);
+ const dimLabel={tr:'Ekranı karart',en:'Dim screen',de:'Bildschirm abdunkeln',es:'Atenuar pantalla'};
+ const dim=button(dimLabel[getGameLanguage()]||dimLabel.tr,showCampDim);
+ dim.dataset.afkDim='';
+ footer.append(dim,back);
 }
 function renderSupply(m){
  body.classList.add('meta-cards');
@@ -996,6 +1044,14 @@ function radioTick(){
  if(entry&&radioId!==entry.id){radioId=entry.id;R().action('noticeSeen',{id:entry.id});const copy=el('div');copy.append(el('strong',entry.title.slice(0,28)),el('p',entry.body.slice(0,60)));radioCard.replaceChildren(copy,button(t('radioView'),()=>{radioQueue.dismiss(Date.now());radioTick();if(entry.type==='sezon'){open('season');showSeasonPreview();}else R().route(entry.action?.route||'notice');}));}
  if(!entry)radioId='';
 }
-function startRadio(){if(!radioTimer)radioTimer=setInterval(radioTick,250);}
-window.MetaUI=Object.freeze({open,close,closeForRoute,notify,refresh,showResults,showSeasonPreview});document.addEventListener('meta-runtime-ready',()=>{mount();refresh();startRadio();});document.addEventListener('meta-state-changed',refresh);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+let radioReady=false;
+function syncRadio(){
+ if(!radioReady)return;
+ if(document.hidden||(overlay?.open&&overlay.classList.contains('meta-afk-dim'))){
+  if(radioTimer){clearInterval(radioTimer);radioTimer=null;}
+ }else if(!radioTimer)radioTimer=setInterval(radioTick,250);
+}
+document.addEventListener('meta-camp-standby-change',syncRadio);
+document.addEventListener('visibilitychange',syncRadio);
+window.MetaUI=Object.freeze({open,close,closeForRoute,notify,refresh,showResults,showSeasonPreview});document.addEventListener('meta-runtime-ready',()=>{mount();refresh();radioReady=true;syncRadio();});document.addEventListener('meta-state-changed',refresh);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })();
