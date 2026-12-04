@@ -37,3 +37,8 @@ Kontrol: 390×780, 844×390 ve geniş ekranda menü girişi; savaşta normal/aza
 - Kuantum Gözü'nde gömülü optik ve açık halka; Sakız Bombacısı'nda iki yan hazne; Kelebek Drone'da kırık seramik kanatlar; Şeker Kristali'nde geniş, eklemli mineral zırh kullanıldı. Dört özgün, tekrar üretilebilir raster, küçük bir saydam WebP olarak yüklenir.
 - Bu çizimler için kenar daha ince; gereksiz egzoz noktaları kaldırıldı. Hareket, vuruş işareti, saldırı uyarısı, boyut ve çarpışma alanı aynı. 61/101'de gerçek düşman üretimi, aynı istatistikler ve koşucunun ilerleyişi eski-yeni karşılaştırılarak kontrol edilir.
 - Aktif 26 yaratık/boss görseli: 7 stüdyo çizimi, 6 repaint ve 13 değiştirilmemiş Gemini dosyası. Sırada diğer aileleri topluca renklendirmek yerine Devre Paraziti ve Kehribar Psişik'in malzeme/rol ayrımı; eşya turunda sandık fişi ve zayıf ikonlar.
+
+## Gece 04.00: gerçek savaş döngüsünde akıcılık
+
+- Canlı 11/101/35. dalgalarda tarayıcı kare aralığı, güncelleme ve çizim ayrı ölçüldü. Yoğun Çöl arka planını önbelleğe alma denemesi P95'i tutarlı iyileştirmedi; oyun çiziminde, FPS hedefinde veya savaşta değişiklik yapılmadı.
+- Tekrar kullanılabilir ölçüm ve sonuçlar: `security-lab/LIVE_FRAME_PACING_TR.md`. Bunlar gerçek telefon FPS'i değil. Ana menü, ikmal, Arşiv kartı ve Kryos görünümü yeniden açıldı; Çöl kaktüslerinin yeşil çizgileri sonraki görsel kontrol notu.
