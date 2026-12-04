@@ -2109,10 +2109,12 @@ function renderGame() {
         ctx.restore();
     }
 
-    if (!storyRenderSession?.active && (game.wave === 6 || game.wave === 7) &&
-        !isPaused && !isDefeated && document.body.dataset.gameMode === 'endless' &&
-        document.getElementById('mode-main-menu')?.classList.contains('menu-hidden')) {
-        window.FieldSurvey?.drawAssist(ctx, tx + 39, ty + 25);
+    const scout = window.FieldSurvey;
+    if (scout) {
+        const visit = scout.visitKind(game.wave) && !storyRenderSession?.active && !isDefeated &&
+            document.body.dataset.gameMode === 'endless' &&
+            document.getElementById('mode-main-menu')?.classList.contains('menu-hidden');
+        scout.syncVisit(game.wave, game.stats?.playTimeSeconds, !!visit, !isPaused && !document.hidden, visit ? document.documentElement.lang : '');
     }
 
     for (const [key, st] of Object.entries(game.companions)) {

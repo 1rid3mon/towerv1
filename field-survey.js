@@ -129,17 +129,95 @@ function progress(input,lang){
  return {rank,rankName:words.ranks[rank-1],next,boss};
 }
 const asset='assets/operations/kum-feneri.webp';
-let assistArt;
-function drawAssist(context,x,y){
- if(!context||!Number.isFinite(x)||!Number.isFinite(y)||typeof root.Image!=='function')return false;
- if(!assistArt){assistArt=new root.Image();assistArt.src=asset;}
- if(!assistArt.complete||!assistArt.naturalWidth)return false;
- const size=36;
- // Park below the tower's silhouette. No moving beam, no hitbox, no companion slot.
- context.drawImage(assistArt,Math.round(x-size/2),Math.round(y),size,size);
- return true;
+// A short field visit, independent of combat and persistent saves.
+const visitSeconds=9;
+const visitCopy={
+ tr:['Kum Feneri: taramayı aç veya sürükleyerek taşı','Konumu değiştirmek için yön tuşlarına bas.'],
+ en:['Sand Lantern: open scan or drag to move','Use the arrow keys to move it.'],
+ de:['Sandlaterne: Scan öffnen oder verschieben','Zum Verschieben die Pfeiltasten verwenden.'],
+ es:['Farol de Arena: abre el escáner o arrástralo','Usa las flechas para moverlo.']
+};
+function visitKind(wave){
+ if(!Number.isSafeInteger(wave))return '';
+ return wave===6||wave===7?'fog':wave>=11&&wave%10===1?'sector':'';
 }
-const api=Object.freeze({ labels, assess, fogBrief, progress, drawAssist, asset });
+let visitor, visitWave=0, visitUntil=0, lastVisitTime=0, visitLocale='';
+let drag=null, suppressClick=false;
+function positionVisitor(button,x,y){
+ const board=button.parentElement, w=board.clientWidth, h=board.clientHeight;
+ if(!w||!h)return;
+ const radius=button.offsetWidth/2||24;
+ const clamp=(v,d)=>Math.min(Math.max(v,Math.min(radius,d/2)),Math.max(d-radius,d/2));
+ button.style.left=(100*clamp(x,w)/w)+'%';
+ button.style.top=(100*clamp(y,h)/h)+'%';
+}
+function attachVisitor(){
+ const button=root.document?.getElementById('field-scout-visitor');
+ if(!button)return null;
+ button.addEventListener('pointerdown',event=>{
+  if(!event.isPrimary||event.button!==0)return;
+  suppressClick=false;
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,
+   fromX:button.offsetLeft,fromY:button.offsetTop,moved:false};
+  button.setPointerCapture(event.pointerId);
+ });
+ button.addEventListener('pointermove',event=>{
+  if(!drag||event.pointerId!==drag.id)return;
+  const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+  if(!drag.moved&&Math.hypot(dx,dy)<7)return;
+  drag.moved=true;
+  positionVisitor(button,drag.fromX+dx,drag.fromY+dy);
+ });
+ const end=event=>{
+  if(!drag||event.pointerId!==drag.id)return;
+  suppressClick=drag.moved;
+  drag=null;
+ };
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,end);
+ button.addEventListener('click',()=>{
+  if(button.hidden||suppressClick){suppressClick=false;return;}
+  root.MetaUI?.open('field');
+ });
+ button.addEventListener('keydown',event=>{
+  if(event.key==='Enter'||event.key===' ')suppressClick=false;
+  const delta={ArrowLeft:[-18,0],ArrowRight:[18,0],ArrowUp:[0,-18],ArrowDown:[0,18]}[event.key];
+  if(!delta||button.hidden)return;
+  event.preventDefault();event.stopPropagation();suppressClick=false;
+  positionVisitor(button,button.offsetLeft+delta[0],button.offsetTop+delta[1]);
+ });
+ return button;
+}
+function syncVisit(wave,seconds,inBattle,active,locale){
+ const kind=inBattle?visitKind(wave):'';
+ if(!kind){
+  visitWave=0;drag=null;
+  if(visitor&&!visitor.hidden)visitor.hidden=true;
+  return;
+ }
+ if(!Number.isFinite(seconds))return;
+ if(!visitor)visitor=attachVisitor();
+ if(!visitor)return;
+ if(visitWave!==wave||seconds<lastVisitTime){
+  visitWave=wave;visitUntil=seconds+visitSeconds;
+  drag=null;suppressClick=false;
+  visitor.style.left=wave===7?'72%':'28%';
+  visitor.style.top=wave===7?'63%':'58%';
+ }
+ lastVisitTime=seconds;
+ const hide=!active||(seconds>=visitUntil&&!drag?.moved);
+ if(visitor.hidden!==hide){
+  visitor.hidden=hide;
+  if(hide){drag=null;suppressClick=false;}
+ }
+ if(!hide&&locale!==visitLocale){
+  const [label,hint]=visitCopy[locale]||visitCopy.en;
+  visitor.setAttribute('aria-label',label);
+  visitor.title=label;
+  const help=root.document?.getElementById('field-scout-visitor-hint');if(help)help.textContent=hint;
+  visitLocale=locale;
+ }
+}
+const api=Object.freeze({ labels, assess, fogBrief, progress, visitKind, syncVisit, asset });
 if(typeof module!=='undefined')module.exports=api;
 root.FieldSurvey=api;
 })(typeof window==='undefined'?globalThis:window);
