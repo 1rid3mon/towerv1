@@ -1566,6 +1566,29 @@ function drawArenaBase(c, theme, width, height, tx, ty, maxDim) {
     c.drawImage(surface, 0, 0);
 }
 
+// Far-field normal enemies keep moving and fighting; omit only paint that cannot
+// reach the screen. The generous margin covers scaled sprites, local FX and shake.
+function isEnemyVisualFarOutsideCanvas(enemy, width, height) {
+    if (enemy.type === 'boss' || enemy.isElite || enemy.duelRockWindup > 0) return false;
+    const padding = Math.max(180, enemy.radius * 6 + 48);
+    return enemy.x < -padding || enemy.y < -padding ||
+        enemy.x > width + padding || enemy.y > height + padding;
+}
+
+const enemyHealthInk = new WeakMap();
+function healthBarInk(ctx, height, zone) {
+    let palette = enemyHealthInk.get(ctx);
+    if (!palette) { palette = new Map(); enemyHealthInk.set(ctx, palette); }
+    const key = height * 3 + zone;
+    if (!palette.has(key)) {
+        const gradient = ctx.createLinearGradient(0, 0, 0, height);
+        gradient.addColorStop(0, ['#86efac', '#fbbf24', '#fb7185'][zone]);
+        gradient.addColorStop(1, ['#15803d', '#b45309', '#be123c'][zone]);
+        palette.set(key, gradient);
+    }
+    return palette.get(key);
+}
+
 function renderGame() {
     if (!canvas || !ctx) return;
 
@@ -2204,6 +2227,7 @@ function renderGame() {
     let impactBudget = impactFx?.reduced ? 0 : impactIntensity === 'low' ? 4 : impactIntensity === 'high' ? 14 : 9;
     let bossImpactReserved = impactBudget > 0;
     for (const e of enemies) {
+        if (isEnemyVisualFarOutsideCanvas(e, canvas.width, canvas.height)) continue;
         if (e.duelRockWindup > 0) drawDuelBoulderWarning(ctx,e,tx,ty,duelReduced);
         ctx.save();
         ctx.translate(e.x, e.y);
@@ -2335,9 +2359,7 @@ function renderGame() {
             const barY = -e.radius - (isBoss ? 15 : 12);
             const barH = isBoss ? 7 : (e.isElite ? 5 : 4);
             const barX = -barW / 2;
-            const healthColor = isBoss
-                ? (e.color || '#c084fc')
-                : (pct <= 0.25 ? '#fb7185' : pct <= 0.55 ? '#fbbf24' : '#86efac');
+            const healthZone = pct <= 0.25 ? 2 : pct <= 0.55 ? 1 : 0;
 
             // Dark plate + subtle outline improve readability on bright themes.
             ctx.fillStyle = 'rgba(2, 6, 23, 0.88)';
@@ -2350,11 +2372,18 @@ function renderGame() {
             ctx.fillStyle = 'rgba(71, 85, 105, 0.72)';
             ctx.fillRect(barX, barY, barW, barH);
             if (pct > 0) {
-                const healthGradient = ctx.createLinearGradient(barX, barY, barX, barY + barH);
-                healthGradient.addColorStop(0, healthColor);
-                healthGradient.addColorStop(1, isBoss ? healthColor : (pct <= 0.25 ? '#be123c' : pct <= 0.55 ? '#b45309' : '#15803d'));
-                ctx.fillStyle = healthGradient;
-                ctx.fillRect(barX, barY, barW * pct, barH);
+                if (isBoss) {
+                    // The previous two endpoints used the same boss-specific color.
+                    ctx.fillStyle = e.color || '#c084fc';
+                    ctx.fillRect(barX, barY, barW * pct, barH);
+                } else {
+                    // Translate the shared four/five-pixel palette into place.
+                    // The previous gradient was vertical, so x does not affect it.
+                    ctx.translate(0, barY);
+                    ctx.fillStyle = healthBarInk(ctx, barH, healthZone);
+                    ctx.fillRect(barX, 0, barW * pct, barH);
+                    ctx.translate(0, -barY);
+                }
             }
 
             // Boss bars use small phase-like ticks as decoration only; HP math is unchanged.
