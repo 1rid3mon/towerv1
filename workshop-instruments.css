@@ -185,3 +185,113 @@ body[data-game-mode="endless"] #upgrade-drawer nav>.tab-active {background:#3935
 #main-body[data-game-mode="endless"] #ui-shield-bar {background:#a0b4bb!important}
 #main-body[data-game-mode="endless"] #ui-wave-bar {background:#d2b782!important}
 #main-body[data-game-mode="endless"] .hud-critical #ui-hp-bar {background:#ee987f!important}
+
+/* Cosmetics share the Workshop's warm, matte materials. Lock the action, not the artwork. */
+#upgrade-drawer:has(#tab-items:not(.hidden)) {
+  background: #26221e;
+  border-color: #625346;
+}
+#upgrade-drawer:has(#tab-items:not(.hidden)) .inventory-theme-button,
+#tab-items .inventory-section-switch {
+  background: #302922;
+  border: 1px solid #69594a;
+  color: #e3d5c2;
+}
+#tab-items .inventory-section-switch {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  padding: 3px;
+  gap: 3px;
+  border-radius: 8px;
+}
+#tab-items .inventory-section-switch button {
+  min-width: 0;
+  padding: 4px 3px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  font-size: .74rem;
+  line-height: 1.2;
+  font-weight: 700;
+  color: #e2d3bf;
+  overflow-wrap: anywhere;
+}
+#tab-items .inventory-section-switch button[aria-pressed="true"] {
+  background: #4b3c2d;
+  border-color: #ae895f;
+  color: #fff0d7;
+}
+#tab-items .cosmetic-current {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #302922;
+  border: 1px solid #74614d;
+}
+#tab-items .cosmetic-kicker { color: #dbb68b; font-size: .72rem; font-weight: 650; }
+#tab-items .cosmetic-current-name { color: #f4e5d2; font-size: .9rem; font-weight: 700; }
+#tab-items .cosmetic-inventory-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%, 160px),1fr));
+  align-items: stretch;
+  gap: 6px;
+}
+#tab-items .cosmetic-inventory-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 7px;
+  width: 100%;
+  min-height: 55px;
+  text-align: start;
+  border-radius: 6px;
+  border: 1px solid #625244;
+  color: #e7d9c8;
+  background: #2e2924;
+}
+#tab-items button.cosmetic-inventory-card:hover { border-color: #be966f; }
+#tab-items .cosmetic-inventory-card[data-cosmetic-state="active"] {
+  border-color: #ba926a;
+  background: #3b3026;
+}
+#tab-items .cosmetic-thumbnail {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  background: #201d1a;
+  border: 1px solid #5d5145;
+  border-radius: 4px;
+}
+#tab-items .cosmetic-card-copy { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; line-height: 1.22; }
+#tab-items .cosmetic-card-copy strong { color: #f0e4d4; font-size: .78rem; }
+#tab-items .cosmetic-card-copy small { color: #cbbba7; font-size: .72rem; }
+#tab-items .cosmetic-card-meta { display: flex; flex-wrap: wrap; gap: 2px 6px; color: #e0b688; font-size: .67rem; font-weight: 700; }
+#tab-items .cosmetic-card-meta > span + span::before { content: "· "; }
+#tab-items .cosmetic-card-copy .cosmetic-lock-source { color: #eed2a9; }
+#tab-items :is(.inventory-section-switch button,button.cosmetic-inventory-card):focus-visible {
+  outline: 2px solid #edc193;
+  outline-offset: -2px;
+}
+#upgrade-drawer:has(#tab-items:not(.hidden)) > :is(.legacy-workshop-heading,.legacy-workshop-stats,nav) {
+  background: #2d2721;
+  border-color: #5a4c3f;
+}
+#upgrade-drawer:has(#tab-items:not(.hidden)) > .legacy-workshop-stats > div {
+  background: #383027;
+}
+#upgrade-drawer:has(#tab-items:not(.hidden)) > nav button { color: #d8c9b6; }
+#upgrade-drawer:has(#tab-items:not(.hidden)) > nav button i,
+#upgrade-drawer:has(#tab-items:not(.hidden)) > .legacy-workshop-heading i { color: #d9b58c; }
+#upgrade-drawer:has(#tab-items:not(.hidden)) > nav button.tab-active {
+  background: #4b3c2d;
+  color: #fff0d7;
+}
+#upgrade-drawer:has(#tab-items:not(.hidden)) [data-workshop-close] {
+  min-width: 44px;
+  min-height: 44px;
+  background: #40352a;
+  border: 1px solid #6d5b49;
+}
+#upgrade-drawer:has(#tab-items:not(.hidden)) #inventory-open-archive {
+  background: #3b3026;
+  border-color: #826548;
+  color: #f2dec4;
+}

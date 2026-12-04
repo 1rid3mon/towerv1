@@ -1142,10 +1142,10 @@
                     <button id="inventory-open-archive" type="button" onclick="openArchiveFromInventory()" aria-haspopup="dialog">
                         <span aria-hidden="true">◈</span> <span>Arşiv · Sandıklar ve Protokoller</span><small data-first-crate hidden></small>
                     </button>
-                    <div class="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
-                        <button onclick="switchInventorySubTab('gear')" id="inv-sub-gear" class="py-1.5 rounded-lg font-tech font-bold text-[11px] bg-blue-600 text-white transition"><i class="fa-solid fa-toolbox mr-1"></i>Eşyalar (<span id="owned-items-count">0/0</span>)</button>
-                        <button onclick="switchInventorySubTab('skins')" id="inv-sub-skins" class="py-1.5 rounded-lg font-tech font-bold text-[11px] text-slate-400 hover:text-white transition"><i class="fa-solid fa-chess-rook mr-1"></i>Kule (<span id="owned-skins-count">1/26</span>)</button>
-                        <button onclick="switchInventorySubTab('compskins')" id="inv-sub-compskins" class="py-1.5 rounded-lg font-tech font-bold text-[11px] text-slate-400 hover:text-white transition"><i class="fa-solid fa-satellite mr-1"></i>Yoldaş (<span id="owned-compskins-count">1/10</span>)</button>
+                    <div class="inventory-section-switch">
+                        <button onclick="switchInventorySubTab('gear')" id="inv-sub-gear" type="button" aria-controls="inv-panel-gear" aria-pressed="true"><i class="fa-solid fa-toolbox mr-1"></i>Eşyalar (<span id="owned-items-count">0/0</span>)</button>
+                        <button onclick="switchInventorySubTab('skins')" id="inv-sub-skins" type="button" aria-controls="inv-panel-skins" aria-pressed="false"><i class="fa-solid fa-chess-rook mr-1"></i>Kule (<span id="owned-skins-count">1/26</span>)</button>
+                        <button onclick="switchInventorySubTab('compskins')" id="inv-sub-compskins" type="button" aria-controls="inv-panel-compskins" aria-pressed="false"><i class="fa-solid fa-satellite mr-1"></i>Yoldaş (<span id="owned-compskins-count">1/10</span>)</button>
                     </div>
 
                     <div id="inv-panel-gear" class="space-y-3">
@@ -1193,25 +1193,23 @@
                     </div>
 
                     <div id="inv-panel-skins" class="hidden space-y-3">
-                        <div class="premium-card p-3 flex items-center justify-between">
+                        <div class="cosmetic-current">
                             <div>
-                                <div class="text-[10px] text-amber-400 font-tech uppercase font-bold">Aktif Kule Görünümü</div>
-                                <div id="active-skin-title" class="text-sm font-tech font-bold text-white">Klasik Plazma Kulesi</div>
+                                <div class="cosmetic-kicker">Aktif Kule Görünümü</div>
+                                <div id="active-skin-title" class="cosmetic-current-name" aria-live="polite">Klasik Plazma Kulesi</div>
                             </div>
-                            <span class="px-2 py-1 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-tech font-bold">AKTİF</span>
                         </div>
-                        <div id="skins-inventory-list" class="grid grid-cols-2 gap-2 max-h-[340px] overflow-y-auto pr-1"></div>
+                        <div id="skins-inventory-list" class="cosmetic-inventory-list"></div>
                     </div>
 
                     <div id="inv-panel-compskins" class="hidden space-y-3">
-                        <div class="premium-card p-3 flex items-center justify-between">
+                        <div class="cosmetic-current">
                             <div>
-                                <div class="text-[10px] text-cyan-400 font-tech uppercase font-bold">Aktif Yoldaş Görünümü</div>
-                                <div id="active-compskin-title" class="text-sm font-tech font-bold text-white">Siber Dron</div>
+                                <div class="cosmetic-kicker">Aktif Yoldaş Görünümü</div>
+                                <div id="active-compskin-title" class="cosmetic-current-name" aria-live="polite">Siber Dron</div>
                             </div>
-                            <span class="px-2 py-1 rounded bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-[10px] font-tech font-bold">AKTİF</span>
                         </div>
-                        <div id="compskins-inventory-list" class="grid grid-cols-2 gap-2 max-h-[340px] overflow-y-auto pr-1"></div>
+                        <div id="compskins-inventory-list" class="cosmetic-inventory-list"></div>
                     </div>
                 </div>
 

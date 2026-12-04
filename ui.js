@@ -1336,10 +1336,13 @@ function selectTowerSkin(skinId) {
     if (!game || !Array.isArray(game.ownedSkins) || !SKIN_DATABASE ||
         typeof skinId !== 'string' || !Object.prototype.hasOwnProperty.call(SKIN_DATABASE, skinId) ||
         !hasTowerSkin(skinId)) return;
+    const restoreFocus = document.activeElement?.id === 'skin-card-' + skinId;
     game.activeSkin = skinId;
     const skin = SKIN_DATABASE[skinId];
     showToast(localizeGameMessage(`Kule Skini Kuşanıldı: ${skin.emoji} ${cosmeticName(skin)}`));
-    buildInventoryUI(); saveGame(true);
+    buildInventoryUI();
+    if (restoreFocus) document.getElementById('skin-card-' + skinId)?.focus({preventScroll:true});
+    saveGame(true);
 }
 
 function selectCompanionSkin(skinId) {
@@ -1348,10 +1351,13 @@ function selectCompanionSkin(skinId) {
     if (!COMPANION_SKIN_DATABASE || typeof skinId !== 'string' ||
         !Object.prototype.hasOwnProperty.call(COMPANION_SKIN_DATABASE, skinId) ||
         !hasCompanionSkin(skinId)) return;
+    const restoreFocus = document.activeElement?.id === 'compskin-card-' + skinId;
     game.activeCompanionSkin = skinId;
     const cSkin = COMPANION_SKIN_DATABASE[skinId];
     showToast(localizeGameMessage(`Yoldaş Skini Kuşanıldı: ${cSkin.emoji} ${cosmeticName(cSkin)}`));
-    buildInventoryUI(); buildCompanionsUI(); saveGame(true);
+    buildInventoryUI();
+    if (restoreFocus) document.getElementById('compskin-card-' + skinId)?.focus({preventScroll:true});
+    buildCompanionsUI(); saveGame(true);
 }
 
 function firstCrateCopy(language) {
@@ -1367,16 +1373,38 @@ function openArchiveFromInventory() {
     if (isDrawerOpen) toggleUpgradeDrawer();
     window.MetaRuntime.route('archive');
 }
+function renderInventoryCosmetic(skin, owned, active, companion) {
+    const prefix = companion ? 'compskin' : 'skin';
+    const control = companion ? 'selectCompanionSkin' : 'selectTowerSkin';
+    const tag = owned ? 'button' : 'article';
+    const state = active ? 'active' : owned ? 'owned' : 'locked';
+    const language = getGameLanguage();
+    const labels = ({
+        tr: ['Kuşanıldı', 'Mevcut', 'Kilitli'], en: ['Equipped', 'Available', 'Locked'],
+        de: ['Ausgerüstet', 'Verfügbar', 'Gesperrt'], es: ['Equipado', 'Disponible', 'Bloqueado']
+    })[language] || ['Equipped', 'Available', 'Locked'];
+    const lock = !owned && skin.passOnly ? seasonSkinLock(skin) : '';
+    const interaction = owned ? ` type="button" aria-pressed="${active}" onclick="${control}('${skin.id}')"` : '';
+    return `<${tag} id="${prefix}-card-${skin.id}"${interaction} class="cosmetic-inventory-card" data-cosmetic-state="${state}">
+        <canvas id="${prefix}-preview-${skin.id}" width="52" height="52" class="cosmetic-thumbnail" aria-hidden="true"></canvas>
+        <span class="cosmetic-card-copy">
+            <strong>${escapeHtml(cosmeticName(skin))}</strong>
+            <span class="cosmetic-card-meta"><span>${getRarityBadge(skin.rarity).text}</span><span>${active ? labels[0] : owned ? labels[1] : labels[2]}</span></span>
+            ${lock ? `<small class="cosmetic-lock-source">${lock}</small>` : ''}
+            <small>${escapeHtml(localizeGameContent(skin.desc))}</small>
+        </span>
+    </${tag}>`;
+}
+
 function switchInventorySubTab(sub) {
     const gP = document.getElementById('inv-panel-gear'), sP = document.getElementById('inv-panel-skins'), cP = document.getElementById('inv-panel-compskins');
     if (gP) gP.classList.toggle('hidden', sub !== 'gear');
     if (sP) sP.classList.toggle('hidden', sub !== 'skins');
     if (cP) cP.classList.toggle('hidden', sub !== 'compskins');
 
-    const gB = document.getElementById('inv-sub-gear'), sB = document.getElementById('inv-sub-skins'), cB = document.getElementById('inv-sub-compskins');
-    if (gB) gB.className = sub === 'gear' ? 'py-1.5 rounded-lg font-tech font-bold text-[11px] bg-blue-600 text-white transition' : 'py-1.5 rounded-lg font-tech font-bold text-[11px] text-slate-400 hover:text-white transition';
-    if (sB) sB.className = sub === 'skins' ? 'py-1.5 rounded-lg font-tech font-bold text-[11px] bg-amber-600 text-white transition' : 'py-1.5 rounded-lg font-tech font-bold text-[11px] text-slate-400 hover:text-white transition';
-    if (cB) cB.className = sub === 'compskins' ? 'py-1.5 rounded-lg font-tech font-bold text-[11px] bg-cyan-600 text-white transition' : 'py-1.5 rounded-lg font-tech font-bold text-[11px] text-slate-400 hover:text-white transition';
+    for (const key of ['gear', 'skins', 'compskins']) {
+        document.getElementById('inv-sub-' + key)?.setAttribute('aria-pressed', String(sub === key));
+    }
     buildInventoryUI();
 }
 
@@ -1552,14 +1580,17 @@ function buildInventoryUI() {
         const rOrder = typeof RARITY_ORDER !== 'undefined' ? RARITY_ORDER : { rare: 1, super_rare: 2, epic: 3, mythic: 4, legendary: 5 };
         const allSkins = Object.values(SKIN_DATABASE).sort((a, b) => (rOrder[b.rarity] || 0) - (rOrder[a.rarity] || 0));
         const activeId=activeOwnedTowerSkin(), activeSkinDef=SKIN_DATABASE[activeId]||SKIN_DATABASE.default_cyber;
-        if (activeSkinDef) setElText('active-skin-title', `${activeSkinDef.emoji} ${activeSkinDef.name}`);
+        if (activeSkinDef) setElText('active-skin-title', `${activeSkinDef.emoji} ${cosmeticName(activeSkinDef)}`);
 
         const skinsListEl = document.getElementById('skins-inventory-list');
         if (skinsListEl) {
-            skinsListEl.innerHTML = allSkins.map(skin => {
-                const owned=hasTowerSkin(skin.id), isActive=activeId===skin.id, rb = getRarityBadge(skin.rarity);
-                return `<div onclick="${owned ? `selectTowerSkin('${skin.id}')` : ''}" class="${owned ? 'cursor-pointer hover:border-amber-500/50' : 'opacity-45 cursor-not-allowed'} p-2.5 rounded-xl border ${isActive ? 'border-amber-400 bg-amber-500/10' : 'border-slate-800 bg-slate-900/50'} transition flex flex-col justify-between"><div class="flex items-center justify-between mb-1"><span class="px-1.5 py-0.5 rounded text-[8px] font-tech font-bold border ${rb.cls}">${rb.text}</span><span class="text-[9px] font-tech font-bold ${isActive ? 'text-amber-300' : (owned ? 'text-emerald-400' : 'text-slate-500')}">${isActive ? 'AKTİF' : (owned ? 'SAHİP' : seasonSkinLock(skin))}</span></div><div class="flex items-center gap-2 my-1"><canvas id="skin-preview-${skin.id}" width="52" height="52" class="w-[46px] h-[46px] rounded-lg bg-slate-950/80 border border-white/10 shrink-0"></canvas><div class="min-w-0"><div class="font-tech font-bold text-xs text-white truncate">${cosmeticName(skin)}</div><div class="text-[10px] text-slate-400 leading-tight line-clamp-2">${localizeGameContent(skin.desc)}</div></div></div></div>`;
-            }).join('');
+            const markup = allSkins.map(skin =>
+                renderInventoryCosmetic(skin, hasTowerSkin(skin.id), activeId === skin.id, false)).join('');
+            const changed = skinsListEl._cosmeticMarkup !== markup;
+            if (changed) {
+                skinsListEl.innerHTML = markup;
+                skinsListEl._cosmeticMarkup = markup;
+            }
 
             allSkins.forEach(skin => {
                 const pCanvas = document.getElementById(`skin-preview-${skin.id}`);
@@ -1584,10 +1615,14 @@ function buildInventoryUI() {
 
         const compSkinsListEl = document.getElementById('compskins-inventory-list');
         if (compSkinsListEl) {
-            compSkinsListEl.innerHTML = allCompSkins.map(cSkin => {
-                const owned = hasCompanionSkin(cSkin.id), isActive = activeOwnedCompanionSkin() === cSkin.id, rb = getRarityBadge(cSkin.rarity);
-                return `<div onclick="${owned ? `selectCompanionSkin('${cSkin.id}')` : ''}" class="${owned ? 'cursor-pointer hover:border-cyan-500/50' : 'opacity-45 cursor-not-allowed'} p-2.5 rounded-xl border ${isActive ? 'border-cyan-400 bg-cyan-500/10' : 'border-slate-800 bg-slate-900/50'} transition flex flex-col justify-between"><div class="flex items-center justify-between mb-1"><span class="px-1.5 py-0.5 rounded text-[8px] font-tech font-bold border ${rb.cls}">${rb.text}</span><span class="text-[9px] font-tech font-bold ${isActive ? 'text-cyan-300' : (owned ? 'text-emerald-400' : 'text-slate-500')}">${isActive ? 'AKTİF' : (owned ? 'SAHİP' : seasonSkinLock(cSkin))}</span></div><div class="flex items-center gap-2 my-1"><canvas id="compskin-preview-${cSkin.id}" width="52" height="52" class="w-[46px] h-[46px] rounded-lg bg-slate-950/80 border border-white/10 shrink-0"></canvas><div class="min-w-0"><div class="font-tech font-bold text-xs text-white truncate">${cosmeticName(cSkin)}</div><div class="text-[10px] text-slate-400 leading-tight line-clamp-2">${localizeGameContent(cSkin.desc)}</div></div></div></div>`;
-            }).join('');
+            const activeId = activeOwnedCompanionSkin();
+            const markup = allCompSkins.map(skin =>
+                renderInventoryCosmetic(skin, hasCompanionSkin(skin.id), activeId === skin.id, true)).join('');
+            const changed = compSkinsListEl._cosmeticMarkup !== markup;
+            if (changed) {
+                compSkinsListEl.innerHTML = markup;
+                compSkinsListEl._cosmeticMarkup = markup;
+            }
 
             allCompSkins.forEach(cSkin => {
                 const pCanvas = document.getElementById(`compskin-preview-${cSkin.id}`);
