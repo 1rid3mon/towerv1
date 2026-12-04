@@ -32,10 +32,32 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
     assert.equal(new Set(row.map(b=>b.y)).size,1);
     const hp=await page.locator('#hud-hp-card').boundingBox(),wave=await page.locator('#hud-wave-card').boundingBox();
     assert.ok(Math.abs(hp.y-wave.y)<1&&hp.x+hp.width<=wave.x&&wave.x+wave.width<=width,JSON.stringify({hp,wave}));
-    assert.ok(wave.height<210);
+    assert.ok(wave.height<160,JSON.stringify(wave));
     assert.equal(await page.locator('#ui-hp-text').innerText(),'100 / 100');
     assert.match(await page.locator('#ui-wave-badge').innerText(),/SEKTÖR/);
-    if(width===390&&process.env.PORTRAIT_SCREENSHOT) await page.screenshot({path:process.env.PORTRAIT_SCREENSHOT});
+    assert.equal(await page.locator('#battle-sfx-toggle').isVisible(),false);
+    if(width===390){
+     const receipt=page.locator('#meta-radio');
+     await receipt.waitFor({state:'visible'});
+     assert.match(await receipt.locator('strong').innerText(),/Günlük ikmal/);
+     assert.equal(await receipt.locator('p').isVisible(),false);
+     const old=await page.evaluate(()=>[game.crystals,MetaRuntime.getState().streak.day]);
+     if(process.env.PORTRAIT_SCREENSHOT) await page.screenshot({path:process.env.PORTRAIT_SCREENSHOT});
+     await receipt.locator('button').tap();
+     await page.locator('#meta-center[open]').waitFor();
+     await receipt.waitFor({state:'hidden'});
+     await page.locator('#meta-center .meta-close').tap();
+     assert.equal(await receipt.isVisible(),false);
+     assert.deepEqual(await page.evaluate(()=>[game.crystals,MetaRuntime.getState().streak.day]),old);
+     if(process.env.PORTRAIT_AFTER) await page.screenshot({path:process.env.PORTRAIT_AFTER});
+     await page.locator('#btn-portrait-settings').tap();
+     const effects=page.locator('#settings-modal [role="switch"]').first();
+     const previous=await effects.getAttribute('aria-checked');
+     await effects.tap();
+     assert.notEqual(await effects.getAttribute('aria-checked'),previous);
+     await page.keyboard.press('Escape');
+     await page.locator('#settings-modal').waitFor({state:'hidden'});
+    }
     await page.locator('#battle-theme-button').tap();
     await page.locator('#theme-modal').waitFor({state:'visible'});
     await page.keyboard.press('Escape');

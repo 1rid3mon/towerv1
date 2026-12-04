@@ -295,7 +295,17 @@ body:has(#defeat-overlay:not(.hidden)) :is(#hud-top-bar, #hud-quick-stats, #hud-
         opacity: 1;
     }
     body#main-body[data-game-mode="endless"] #hud-top-bar :is(#hud-hp-card,#hud-wave-card) > div.mobile-hud-compact { padding: 0 !important; }
-    body#main-body[data-game-mode="endless"] #hud-wave-card { justify-content: flex-start; }
+    body#main-body[data-game-mode="endless"] #hud-wave-card {
+        display: grid;
+        grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1.4fr);
+        align-items: center;
+        column-gap: 3px;
+        pointer-events: none !important;
+    }
+    body#main-body[data-game-mode="endless"] #hud-wave-card > div:first-child { grid-column: 1 / -1; }
+    body#main-body[data-game-mode="endless"] #hud-wave-card > div:nth-child(2) { display: contents; }
+    body#main-body[data-game-mode="endless"] #hud-wave-card > div:nth-child(2) > span { color: #c4c0b5; }
+    body#main-body[data-game-mode="endless"] #hud-wave-card :is(#operations-open,#btn-hold-wave) { pointer-events: auto; }
     body#main-body[data-game-mode="endless"] #hud-hp-card { gap: 3px; }
     body#main-body[data-game-mode="endless"] #hud-hp-card.hud-critical { border-color: #db8c82 !important; }
     body#main-body[data-game-mode="endless"] #hud-hp-card :is(#ui-hp-text,#ui-hud-regen,#ui-hud-armor),
@@ -324,7 +334,9 @@ body:has(#defeat-overlay:not(.hidden)) :is(#hud-top-bar, #hud-quick-stats, #hud-
 
     body#main-body[data-game-mode="endless"] #hud-wave-card :is(#btn-hold-wave,#operations-open) {
         min-height: 44px;
-        padding: 0 4px;
+        justify-content: center;
+        min-width: 44px;
+        padding: 0 2px;
         border: 0;
         border-radius: 4px;
         color: #e7e2d5;
@@ -334,8 +346,52 @@ body:has(#defeat-overlay:not(.hidden)) :is(#hud-top-bar, #hud-quick-stats, #hud-
         letter-spacing: 0;
     }
 
-    body#main-body[data-game-mode="endless"] #hud-wave-card #operations-open { margin: 0; border-top: 1px solid #45463d; }
+    body#main-body[data-game-mode="endless"] #hud-wave-card #btn-hold-wave > i { display: none; }
+    body#main-body[data-game-mode="endless"] #hud-wave-card #operations-open {
+        width: 100%;
+        margin: 0;
+        border-inline-start: 1px solid #45463d;
+    }
     body#main-body[data-game-mode="endless"] #hud-wave-card #operations-open::before { display: none; }
     body#main-body[data-game-mode="endless"] #hud-wave-card :is(#btn-hold-wave,#operations-open):active { background: #393a31; }
     body#main-body[data-game-mode="endless"] #hud-wave-card :is(#btn-hold-wave,#operations-open):focus-visible { outline: 2px solid #dfbf7c; outline-offset: -3px; }
+
+    /* The receipt is transient; itemized details remain behind Gör. */
+    body#main-body[data-game-mode="endless"] #meta-radio.meta-radio-card {
+        bottom: max(126px, calc(env(safe-area-inset-bottom) + 116px));
+        left: max(8px, env(safe-area-inset-left));
+        right: auto;
+        width: max-content;
+        max-width: min(248px, calc(100vw - 20px));
+        min-height: 44px;
+        padding: 0 2px 0 9px;
+        gap: 3px;
+        border: 1px solid #55574b;
+        border-radius: 6px;
+        box-shadow: none;
+    }
+    body#main-body[data-game-mode="endless"] #meta-radio.meta-radio-card p { display: none; }
+    body#main-body[data-game-mode="endless"] #meta-radio.meta-radio-card strong {
+        white-space: normal;
+        letter-spacing: 0;
+    }
+    body#main-body[data-game-mode="endless"] #meta-radio.meta-radio-card button {
+        border: 0;
+        background: transparent;
+    }
+    body#main-body[data-game-mode="endless"] #battle-sfx-toggle { display: none; }
+    body#main-body[data-game-mode="endless"] #game-mascot { width: 48px; height: 48px; }
+    body#main-body[data-game-mode="endless"] #battle-first-upgrade {
+        width: max-content;
+        max-width: calc(100vw - 110px);
+        right: auto;
+        left: max(8px, env(safe-area-inset-left));
+        bottom: max(64px, calc(env(safe-area-inset-bottom) + 58px));
+        transform: none;
+        text-align: start;
+        padding: 4px 6px;
+        color: #dedbcd;
+        background: #242622;
+        border-color: #4a4b40;
+    }
 }
