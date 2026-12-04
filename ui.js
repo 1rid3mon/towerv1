@@ -613,7 +613,7 @@ function buildCompanionsUI() {
     const list = document.getElementById('companions-list');
     if (!list || typeof COMPANION_DEFS === 'undefined') return;
     const labels = {
-        tr:['Savaş Yoldaşları','Açtığın yoldaşlar kuleye otomatik destek verir. Görünümler güç vermez.','Savaş kristali','Aktif','Kilitli','Şu an','Sonraki yıldız','Aç','Yükselt','En yüksek seviye','Eksik','Tek hedef','Yavaşlatma','Alan hasarı','Onarım','Zincir hasarı','kule hasarı','yavaşlatma','patlama yarıçapı','can ve varsa kalkan','hedef','düşmanın azami canı','sn','Yalnızca görünüm'],
+        tr:['Savaş yoldaşları','Yoldaşlar kuleye kendiliğinden destek olur. Görünüm gücü değiştirmez.','Savaş kristali','Aktif','Kilitli','Şu an','Sonraki yıldız','Aç','Yükselt','En yüksek seviye','Eksik','Tek hedef','Yavaşlatma','Alan hasarı','Onarım','Zincir hasarı','kule hasarı','yavaşlatma','patlama yarıçapı','can ve varsa kalkan','hedef','düşmanın azami canı','sn','Yalnızca görünüm'],
         en:['Battle Companions','Unlocked companions aid the tower automatically. Skins do not add power.','Battle crystal','Active','Locked','Current','Next star','Unlock','Upgrade','Max rank','Needed','Single target','Slow','Area damage','Repair','Chain damage','tower damage','slow','blast radius','health and shield if unlocked','targets','enemy max health','s','Appearance only'],
         de:['Kampfbegleiter','Freigeschaltete Begleiter helfen automatisch. Designs geben keine Stärke.','Kampfkristall','Aktiv','Gesperrt','Aktuell','Nächster Stern','Freischalten','Verbessern','Maximaler Rang','Fehlen','Einzelziel','Verlangsamen','Flächenschaden','Reparatur','Kettenschaden','Turmschaden','Verlangsamung','Explosionsradius','Leben und vorhandener Schild','Ziele','max. Gegnerleben','s','Nur Aussehen'],
         es:['Compañeros de combate','Los compañeros desbloqueados ayudan automáticamente. Los aspectos no dan poder.','Cristal de combate','Activo','Bloqueado','Actual','Siguiente estrella','Desbloquear','Mejorar','Nivel máximo','Faltan','Un objetivo','Ralentización','Daño en área','Reparación','Daño en cadena','daño de torre','ralentización','radio de explosión','vida y escudo si está desbloqueado','objetivos','vida máxima del enemigo','s','Solo apariencia']
@@ -639,7 +639,7 @@ function buildCompanionsUI() {
     intro.append(make('h3',l[0]),make('p',l[1]),make('strong',num.format(wallet)+' ◆ '+l[2],'companion-console-wallet'));
     const recruitmentOpen = isCompanionRecruitmentOpen();
     const recruitCopy = ({
-        tr:['Yeni yoldaş alımı 35. dalga boss’undan sonra açılır. Açılmış yoldaşların kalır.','35. dalgadan sonra'],
+        tr:['Yeni yoldaşlar 35. dalganın boss’unu yenince açılır. Eskiler sende kalır.','35. dalgadan sonra'],
         en:['Recruiting companions unlocks after the wave 35 boss. Already unlocked companions stay.','After wave 35'],
         de:['Neue Begleiter gibt es nach dem Boss in Welle 35. Freigeschaltete Begleiter bleiben.','Nach Welle 35'],
         es:['Recluta compañeros tras vencer al jefe de la oleada 35. Conservas los ya desbloqueados.','Tras la oleada 35']
@@ -648,7 +648,7 @@ function buildCompanionsUI() {
     const cards = [intro];
     const roleKeys = ['laserDrone','frostOrb','missileBot','repairDrone','plasmaSatellite'];
     const artKeys = ['critChance','slow','overload','hpRegen','bounce'];
-    const hues = ['#f7bd86','#85dff4','#f6a769','#7be7b1','#d0b1ff'];
+    const hues = ['#d6ae88','#9fb9bf','#d5a383','#a8b79b','#b9adc4'];
     // Values come from the same definitions as the combat engine.
     const pct = value => num.format(value) + ' %';
     function effect(key, def, star) {
@@ -1384,6 +1384,8 @@ function renderInventoryCosmetic(skin, owned, active, companion) {
         de: ['Ausgerüstet', 'Verfügbar', 'Gesperrt'], es: ['Equipado', 'Disponible', 'Bloqueado']
     })[language] || ['Equipped', 'Available', 'Locked'];
     const lock = !owned && skin.passOnly ? seasonSkinLock(skin) : '';
+    const notes = escapeHtml(localizeGameContent(skin.desc));
+    const detailLabel = ({ tr: 'Görünüm notu', en: 'Appearance notes', de: 'Designnotiz', es: 'Nota de aspecto' })[language] || 'Appearance notes';
     const interaction = owned ? ` type="button" aria-pressed="${active}" onclick="${control}('${skin.id}')"` : '';
     return `<${tag} id="${prefix}-card-${skin.id}"${interaction} class="cosmetic-inventory-card" data-cosmetic-state="${state}">
         <canvas id="${prefix}-preview-${skin.id}" width="52" height="52" class="cosmetic-thumbnail" aria-hidden="true"></canvas>
@@ -1391,8 +1393,9 @@ function renderInventoryCosmetic(skin, owned, active, companion) {
             <strong>${escapeHtml(cosmeticName(skin))}</strong>
             <span class="cosmetic-card-meta"><span>${getRarityBadge(skin.rarity).text}</span><span>${active ? labels[0] : owned ? labels[1] : labels[2]}</span></span>
             ${lock ? `<small class="cosmetic-lock-source">${lock}</small>` : ''}
-            <small>${escapeHtml(localizeGameContent(skin.desc))}</small>
+            ${owned ? `<small>${notes}</small>` : ''}
         </span>
+        ${!owned && notes ? `<details class="cosmetic-card-details"><summary>${detailLabel}</summary><p>${notes}</p></details>` : ''}
     </${tag}>`;
 }
 
@@ -1985,8 +1988,8 @@ function selectTheme(id) {
     openThemeModal();
 }
 
-function openSettingsModal() {
-    if (window.SignalSettings) { window.SignalSettings.open(); return; }
+function openSettingsModal(opener) {
+    if (window.SignalSettings) { window.SignalSettings.open(opener); return; }
     setElText('stat-total-kills', formatNumber(game.stats.totalKills));
     setElText('stat-boss-kills', formatNumber(game.stats.bossKills));
     setElText('stat-max-wave', game.highestWave);
@@ -4152,7 +4155,7 @@ document.addEventListener('DOMContentLoaded', () => {
             settingsBtn.addEventListener('touchend', (ev) => {
                 ev.preventDefault();
                 ev.stopPropagation();
-                openSettingsModal();
+                openSettingsModal(ev.currentTarget);
             }, { passive: false });
         }
 
