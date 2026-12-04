@@ -103,3 +103,52 @@ body[data-game-mode=endless].meta-command-active #meta-command-rail{
 #meta-center .meta-season-page .meta-season-row[data-track=premium] {--track-color:#d3a473;}
 #meta-center.meta-daily-supply :is(.streak-transmission,.meta-camp,.meta-camp-hero){border-color:#91724a;}
 #meta-center.meta-daily-supply :is(.streak-transmission,.meta-camp-hero) h3{color:var(--world-light);}
+
+/* The field manual carries the same ochre from the catalogue into station readouts. */
+#meta-center [data-foundry-detail] .meta-archive-intro .meta-gear-worn-effect{color:#46301c;}
+#meta-center:not(.meta-notice-panel) > .meta-header,
+#meta-center:not(.meta-notice-panel) > .meta-footer,
+#meta-center:not(.meta-notice-panel) > .meta-nav{
+ background:#222520;border-color:#6b5d46;
+}
+#meta-center:not(.meta-notice-panel) .meta-nav button[aria-pressed=true]{
+ background:#433829;color:#f0dfbe;border-color:#9a774c;
+}
+#meta-center:not(.meta-notice-panel) .meta-wallet span{background:#242620;border-color:#5f5545;color:#e6dac2;}
+#meta-center:not(.meta-notice-panel) :is(.meta-footer button,.meta-close):focus-visible{
+ outline-color:#dbc18c;
+}
+#meta-center .streak-transmission{
+ background:linear-gradient(115deg,#29271f,#222623);
+ border-color:#937650;
+}
+#meta-center .streak-loot li{
+ background:var(--world-paper);border-color:#8e7045;
+}
+#meta-center .streak-loot :is(strong,li>span:last-child){color:var(--world-ink);}
+#meta-center .streak-schedule-header{color:var(--world-quiet);}
+#meta-center .streak-day{background:#292922;border-color:#605642;}
+#meta-center .streak-day[data-state=current]{background:#4a3b29;border-color:#ad8c58;}
+#meta-center .afk-camp-transmission{
+ min-block-size:min-content;
+ background:linear-gradient(90deg,#242620 8%,#242620ee 48%,#28251f69),
+  url("assets/station/relay-keyart.webp") 66% 46%/cover;
+ border-color:#8c704b;
+}
+#meta-center .afk-camp-signal{color:#c1a57e;}
+#meta-center .afk-camp-info :is(h3,p){color:#eadac0;}
+#meta-center .afk-camp-beacon{background:none;filter:drop-shadow(0 5px 7px #111b);}
+#meta-center .afk-camp-readout>div{background:#282922;border-color:#665a43;}
+#meta-center .afk-camp-readout>div:first-child{
+ background:var(--world-paper);border-color:#96794d;
+}
+#meta-center .afk-camp-readout dt,#meta-center .afk-camp-note :is(p,.afk-camp-state){color:#dacbb1;}
+#meta-center .afk-camp-readout>div:first-child :is(dt,dd){color:var(--world-ink);}
+#meta-center .meta-season-page .meta-season-summary{border-color:#8b704c;}
+#meta-center .meta-season-page .meta-pass-track-heading small{color:var(--world-quiet);}
+@media(orientation:landscape) and (max-height:360px){
+ #meta-center .afk-camp-transmission{padding:5px 10px;}
+ #meta-center .afk-camp-beacon{width:46px;}
+ #meta-center .afk-camp-info h3{font-size:20px;}
+ #meta-center .afk-camp-info p{margin-top:3px;}
+}
