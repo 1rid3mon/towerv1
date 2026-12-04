@@ -53,7 +53,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
     await page.goto(origin+'/index.html');
     assert.equal(await page.evaluate(()=>{
      TowerCommandSounds.setEnabled(true);
-     return TowerCommandSounds.play('tap')||TowerCommandSounds.play('crate');
+     return TowerCommandSounds.play('tap')||TowerCommandSounds.play('crate')||TowerCommandSounds.playRadio('boss');
     }),false,'never synthesize before a user gesture');
     await page.locator('#mode-main-menu button[onclick*=endless]').tap();
     await page.evaluate(()=>{
@@ -63,7 +63,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
     const notes=()=>page.evaluate(()=>[...scheduledNotes]);
     const resetNotes=()=>page.evaluate(()=>{scheduledNotes.length=0;scheduledTextures.length=0;});
     const textures=(...keys)=>page.evaluate(keys=>scheduledTextures.filter(v=>
-     keys.some(key=>TowerCommandSounds.makeMaterial(key,v.rate).length===v.length)&&v.energy>.004),keys);
+     keys.some(key=>TowerCommandSounds.makeMaterial(key,v.rate).length===v.length)&&v.energy>.001),keys);
     const near=(actual,expected)=>Math.abs(actual-expected)<.08;
     const count=(arr,f)=>arr.filter(v=>near(v,f)).length;
     await resetNotes();
@@ -94,7 +94,8 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
     assert.equal(await page.evaluate(()=>rings.filter(r=>r.bossArrival).length),1,'one matte arrival mark');
     let got=await notes();
     assert.equal(count(got,132),0,'legacy entry cue is not layered over main score');
-    assert.equal(count(got,115),0,'radio entry cue is not layered over main score');
+    assert.deepEqual(got,[],'no oscillator sounds during boss entry');
+    assert.equal((await textures('radioBoss')).length,0,'radio entry cue is not layered over main score');
 
     await resetNotes();
     const takedown=await page.evaluate(()=>{
@@ -109,7 +110,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
     got=await notes();
     assert.equal((await textures('bossKill')).length,1,'one audible boss victory cue');
     assert.equal(count(got,588),0,'legacy victory cue is not layered over main score');
-    assert.equal(count(got,300),0,'radio victory cue is not layered over main score');
+    assert.equal((await textures('radioClear')).length,0,'radio victory cue is not layered over main score');
     if(evidence){
      await page.evaluate(()=>renderGame());
      await page.screenshot({path:path.join(evidence,'finish-'+width+'x'+height+'.png')});
@@ -137,9 +138,17 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
     assert.equal(await effects.getAttribute('aria-checked'),'false');
     assert.equal(await page.evaluate(()=>localStorage.getItem('lostSignal:battleSfx')),'off');
     assert.equal(await page.evaluate(()=>TowerCommandSounds.play('crate')),false,'battle mute silences crate');
+    await page.waitForTimeout(660);
     await resetNotes();
+    await page.evaluate(()=>{LostSignalAtmosphereV5.handleMoment('boss');LostSignalAtmosphereV5.handleMoment('boss');});
+    assert.equal((await textures('radioBoss')).length,1,'opted-in radio works independently without repeating');
+    assert.deepEqual(await notes(),[],'no oscillator fallback');
+    await page.evaluate(()=>document.getElementById('ls-sound-toggle').click());
+    await page.waitForTimeout(660);
     await page.evaluate(()=>LostSignalAtmosphereV5.handleMoment('boss'));
-    assert.equal(count(await notes(),115),1,'opted-in radio works independently when battle sound is off');
+    assert.equal((await textures('radioBoss')).length,1,'radio mute silences the next alert');
+    assert.equal(await page.evaluate(()=>TowerCommandSounds.play('warning')),true,'console warning remains independently audible');
+    assert.equal((await textures('consoleWarning')).length,1);
     assert.deepEqual(errors,[]);
     console.log('PASS audio + motion',engine,width,height,'dense tactical buffers',dense.length,'/ 90');
    }finally{await context.close();}

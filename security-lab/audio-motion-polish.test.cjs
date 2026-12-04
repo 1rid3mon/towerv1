@@ -120,3 +120,37 @@ test('boss payout uses a small cluster and keeps credited currency exact',()=>{
  assert.equal(fx.displayValue('gold',value.gold),value.gold);
  assert.equal(fx.displayValue('crystal',value.crystal),value.crystal);
 });
+
+test('radio has independent opt-in, rate limit, gesture and immediate mute',()=>{
+ const {doc,log,mixer,notes,buffers,stopped,advance,battle,contextCount}=fixture();
+ battle(false);
+ mixer.setRadioEnabled(true);
+ assert.equal(mixer.playRadio('boss'),false);
+ assert.equal(contextCount(),0);
+ log.get('pointerdown')();
+ assert.equal(mixer.playRadio('boss'),true);
+ assert.equal(mixer.playRadio('boss'),false);
+ assert.equal(mixer.play('tap'),false);
+ assert.equal(mixer.play('crate'),false);
+ mixer.setEnabled(true);
+ assert.equal(mixer.play('warning'),true);
+ mixer.setRadioEnabled(false);
+ assert.equal(stopped.length,1,'only the active radio buffer stopped');
+ advance(660);
+ assert.equal(mixer.playRadio('boss'),false);
+ assert.equal(mixer.play('tap'),true);
+ mixer.setRadioEnabled(true);
+ doc.hidden=true;log.get('visibilitychange')();
+ assert.equal(stopped.length,buffers.length);
+ assert.equal(mixer.playRadio('boss'),false);
+ assert.equal(contextCount(),1);
+ assert.deepEqual(notes,[]);
+});
+test('console and radio cues are short quiet material buffers, not pitched sequences',()=>{
+ for(const key of ['consoleWarning','consoleConfirm','radioTap','radioDiscover','radioBoss','radioClear']){
+  const pcm=makeMaterial(key,48000);
+  assert.ok(pcm.length>2400&&pcm.length<=12000,key);
+  const peak=pcm.reduce((p,x)=>Math.max(p,Math.abs(x)),0);
+  assert.ok(peak>.015&&peak<.10,key+' '+peak);
+ }
+});
