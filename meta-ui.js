@@ -940,7 +940,7 @@ function renderNotices(){body.classList.add('meta-cards','meta-notices');for(con
 function renderEvent(){
  const locale=document.documentElement.lang||'tr';
  const words=({
-  tr:['Günlük Boss Akını','Bugün açık','Akın devam ediyor','Bugünkü akın bitti','Yeni akın','Yenilenir','Akına gir','Ana menüye dön','Savaşa dön'],
+  tr:['Günün akını','Bugünün rakibi','Akın sürüyor','Bugünkü akın bitti','Sonraki akın','Yeni rakip','Akına gir','Ana menüye dön','Savaşa dön'],
   en:['Daily Boss Raid','Open today','Raid in progress','Today’s raid is over','Next raid','Resets','Start raid','Return to menu','Return to battle'],
   de:['Täglicher Bossangriff','Heute offen','Angriff läuft','Heutiger Angriff beendet','Nächster Angriff','Wechsel','Angriff starten','Zum Menü','Zum Kampf'],
   es:['Incursión diaria','Disponible hoy','Incursión en curso','Incursión de hoy terminada','Próxima incursión','Se renueva','Iniciar incursión','Volver al menú','Volver al combate']
@@ -959,15 +959,17 @@ function renderEvent(){
  const bossId=({0:'tank_boss',6:'ranged_boss',12:'frost_boss',18:'leviathan'})[challenge.item]||'tank_boss';
  portrait.setAttribute('role','img');portrait.setAttribute('aria-label',event.boss);portrait.dataset.boss=bossId;
  const img=el('img');
- img.src=bossId==='tank_boss'?'assets/enemies/v17/tank_boss/body.webp':'assets/enemies/v17/studio/'+bossId+'.webp';
+ const fieldStudy=bossId==='leviathan'&&phase!=='fighting';
+ if(fieldStudy)art.dataset.fieldStudy='';
+ img.src=fieldStudy?'assets/operations/leviathan-field-study.svg':bossId==='tank_boss'?'assets/enemies/v17/tank_boss/body.webp':'assets/enemies/v17/studio/'+bossId+'.webp';
  img.alt='';portrait.append(img);
  art.append(portrait);
  body.classList.add('meta-event');body.append(sheet);sheet.append(art);
- const intro=({tr:'Boss’un hamlesini oku: kalkan kur ya da ateş et.',en:'Read the boss: raise your shield or fire.',de:'Lies den Angriff: Schild heben oder feuern.',es:'Lee el ataque: levanta el escudo o dispara.'})[locale]||t('bossNote');
+ const intro=({tr:bossId==='leviathan'?'Röle sustu. Leviathan’ı tuz düzlüğünde gördüler.':'Düşmanın hamlesine göre kalkan kur ya da ateş et.',en:'Read the boss: raise your shield or fire.',de:'Lies den Angriff: Schild heben oder feuern.',es:'Lee el ataque: levanta el escudo o dispara.'})[locale]||t('bossNote');
  const briefing=card(sheet,event.boss,phase==='open'?intro:'');briefing.classList.add('meta-boss-briefing');
  briefing.prepend(el('small',event.result?words[3]:event.fight?words[2]:words[1],'meta-event-status'));
  const reward=el('div',null,'meta-boss-reward');
- const rewardLine=el('p',t('eventReward')+' · '+event.reward);
+ const rewardLine=el('p',(locale==='tr'?'Kazanırsan: ':t('eventReward')+' · ')+event.reward);
  const rewardMark=itemArt('part','#d5b684');rewardMark.classList.add('meta-event-reward-mark');reward.append(rewardMark,rewardLine);
  if (!event.result) briefing.append(reward);
  if (phase!=='fighting') briefing.append(schedule);

@@ -1050,3 +1050,17 @@ body:has(#meta-overlay.meta-afk-dim[open]) *::after{animation-play-state:paused!
     height:min(clamp(400px,calc(56vw + 245px),490px),calc(100dvh - 12px)) !important;
   }
 }
+#meta-center .meta-event-sheet:not([data-phase="fighting"]) h3 {
+  font-family:Georgia, "Times New Roman", serif;
+  font-weight:700;
+  letter-spacing:-.02em;
+}
+#meta-center .meta-event-sheet:not([data-phase="fighting"]) .meta-event-art[data-field-study] .meta-boss-portrait {
+  left:62%; top:59%;
+  width:72%; height:90%;
+  filter:none;
+}
+#meta-center .meta-event-sheet:not([data-phase="fighting"]) .meta-event-art[data-field-study]::before {
+  left:64%; top:83%; width:59%; height:13%;
+  background:radial-gradient(ellipse,#4a332c9d 7%,#633e364b 48%,transparent 76%);
+}

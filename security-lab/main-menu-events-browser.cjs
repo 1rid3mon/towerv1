@@ -33,7 +33,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
    const initial=await page.evaluate(()=>MetaRuntime.eventBriefing());
    assert.equal(await sheet.getAttribute('data-phase'),'open');
    const localized=await page.evaluate(e=>[
-    GameLocale.translate(e.boss),GameLocale.translate(MetaStrings.eventReward+' · '+e.reward)
+    GameLocale.translate(e.boss),GameLocale.translate((document.documentElement.lang==='tr'?'Kazanırsan: ':MetaStrings.eventReward+' · ')+e.reward)
    ],initial);
    assert.equal(await sheet.locator('h3').innerText(),localized[0]);
    assert.equal((await sheet.locator('.meta-boss-reward p').innerText()).trim(),localized[1]);
@@ -52,6 +52,11 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
    });
    assert.equal(scene.path,'/assets/operations/salt-relay-raid.svg');
    assert.equal(scene.artWidth,760);
+   if(initial.boss.includes('Leviathan')){
+    const featured=sheet.locator('[data-field-study] img');
+    await featured.evaluate(img=>img.decode());
+    assert.equal(await featured.getAttribute('src'),'assets/operations/leviathan-field-study.svg');
+   }
    assert.ok(scene.width>140&&scene.height>70);
    if(evidence&&[390,740].includes(width)) await page.screenshot({path:path.join(evidence,width===390?'etkinlik-dikey.png':'etkinlik-acik.png')});
    await page.keyboard.press('Escape');
