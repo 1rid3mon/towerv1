@@ -1,5 +1,5 @@
 /* The field scanner has a tactile, functional silhouette. Story keeps its own mascot. */
-#game-mascot-scout{display:none;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#game-mascot-scout{display:none;width:44%;height:44%;margin:auto;color:#ddc593;pointer-events:none}
 body[data-game-mode=endless] #game-mascot-scout{display:block}
 body[data-game-mode=endless] #game-mascot-face{display:none}
 body[data-game-mode=endless] #game-mascot{border-color:#aa764b;background:linear-gradient(160deg,#3c312a,#17191e);animation:none!important}
@@ -32,3 +32,15 @@ body[data-game-mode=endless] #game-mascot-bubble{visibility:hidden}
 .scout-contact{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;align-items:baseline;color:#e8fbff;font-size:13px}
 #meta-center .scout-contact span,#meta-center .scout-rank-next,#meta-center .scout-tactics p{margin:2px 0;color:#c5dce6;font-size:12px}
 #meta-center .scout-tactics summary{color:#f7d49d;padding:5px 0;font-size:12px;cursor:pointer}
+
+/* Brief scout visit: matte mark, dedicated input target, no combat hitbox. */
+#field-scout-visitor{
+ position:absolute;z-index:8;display:grid;place-items:center;width:48px;height:48px;min-width:48px;min-height:48px;
+ transform:translate(-50%,-50%);padding:3px;border:1px solid #9a805a;border-radius:7px;
+ background:#28271fd9;color:#e7d4ae;touch-action:none;cursor:grab;
+}
+#field-scout-visitor img{width:35px;height:35px;pointer-events:none;user-select:none}
+#field-scout-visitor:active{cursor:grabbing}
+#field-scout-visitor:focus-visible{outline:2px solid #dbc18c;outline-offset:2px}
+#field-scout-visitor[hidden],body[data-game-mode=story] #field-scout-visitor,
+body:has(#mode-main-menu:not(.menu-hidden),#upgrade-drawer:not(.-translate-x-full),#meta-command-upgrades:not([hidden]),dialog[open],#settings-modal:not(.hidden),#defeat-overlay:not(.hidden)) #field-scout-visitor{display:none}

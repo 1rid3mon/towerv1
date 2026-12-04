@@ -76,3 +76,9 @@ test('field observations and the first fog forecast are unchanged by scouting pr
     assert.equal(scout.assess({contacts:8}),'swarm');
     assert.equal(scout.assess(),'clear');
 });
+
+test('visits are limited to fog and new sectors, never boss waves',()=>{
+ for(const wave of [0,1,5,8,10,15,20,25,30,'11',11.5])assert.equal(scout.visitKind(wave),'');
+ for(const wave of [6,7])assert.equal(scout.visitKind(wave),'fog');
+ for(const wave of [11,21,51])assert.equal(scout.visitKind(wave),'sector');
+});

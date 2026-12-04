@@ -328,7 +328,7 @@ html[data-meta-reduced="true"] body[data-game-mode="endless"].meta-command-activ
 }
 #field-fog[data-state=active]{border-color:#e4ba7c;background:#352d28f2;color:#ffe6b9}
 #field-fog:focus-visible{outline:2px solid #a8f7ea;outline-offset:2px}
-.field-fog-mark{flex:none;color:inherit;font:bold 24px/.85 system-ui,sans-serif}
+.field-fog-mark{flex:none;width:22px;height:22px;object-fit:contain}
 #field-fog[hidden],body:has(#field-fog:not([hidden])) #v14-anomaly,
 body[data-game-mode=story] #field-fog,
 body:has(#mode-main-menu:not(.menu-hidden),#upgrade-drawer:not(.-translate-x-full),#meta-command-upgrades:not([hidden]),dialog[open],#settings-modal:not(.hidden),#defeat-overlay:not(.hidden)) #field-fog{display:none}
@@ -338,7 +338,8 @@ body.meta-command-active #v14-anomaly{top:max(62px,calc(env(safe-area-inset-top)
     #meta-radio.meta-radio-card{top:auto;bottom:max(66px,calc(env(safe-area-inset-bottom) + 61px));right:max(9px,env(safe-area-inset-right));width:min(260px,48vw);height:auto;min-height:58px;}
 }
 @media(orientation:portrait){
-    #field-fog{top:max(111px,calc(env(safe-area-inset-top) + 105px));max-width:45vw}
+    #field-fog{top:max(153px,calc(env(safe-area-inset-top) + 147px));left:max(10px,env(safe-area-inset-left));right:auto;max-width:43vw}
+    body:has(#field-fog:not([hidden])) #game-mascot{visibility:hidden}
     #meta-radio.meta-radio-card{top:auto;bottom:max(172px,calc(env(safe-area-inset-bottom) + 162px));right:max(9px,env(safe-area-inset-right));width:min(260px,70vw);height:auto;min-height:58px;}
 }
 body[data-game-mode=endless] #meta-radio.meta-radio-card{animation:field-radio-in 170ms ease-out}
