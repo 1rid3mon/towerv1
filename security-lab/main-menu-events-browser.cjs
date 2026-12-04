@@ -7,7 +7,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
  const web=process.env.BROWSER_ENGINE==='webkit', engine=web?'WebKit':'Chromium';
  const browser=await (web?webkit:chromium).launch({headless:true,executablePath:web?undefined:process.env.CHROMIUM_PATH});
  try{
-  for(const [width,height,locale] of [[568,320,'tr'],[740,360,'tr'],[390,780,'en'],[1180,820,'tr']]){
+  for(const [width,height,locale] of [[568,320,'tr'],[740,360,'tr'],[390,780,'tr'],[1180,820,'en']]){
    const page=await browser.newPage({viewport:{width,height},hasTouch:true,timezoneId:'Europe/Istanbul',reducedMotion:'reduce'});
    page.setDefaultTimeout(7500);
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -44,7 +44,16 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
     return {scroll:panel.scrollWidth-panel.clientWidth,btn:btn.top>=r.top&&btn.bottom<=r.bottom&&btn.height>=44};
    });
    assert.ok(view.btn&&view.scroll<=1,JSON.stringify(view));
-   if(evidence&&width===740) await page.screenshot({path:path.join(evidence,'etkinlik-acik.png')});
+   const scene=await sheet.locator('.meta-event-art').evaluate(async art=>{
+    const source=getComputedStyle(art).backgroundImage.replace(/^url\(["']?|["']?\)$/g,'');
+    const img=new Image();img.src=source;await img.decode();
+    const {width,height}=art.getBoundingClientRect();
+    return {path:new URL(img.src).pathname,artWidth:img.naturalWidth,width,height};
+   });
+   assert.equal(scene.path,'/assets/operations/salt-relay-raid.svg');
+   assert.equal(scene.artWidth,760);
+   assert.ok(scene.width>140&&scene.height>70);
+   if(evidence&&[390,740].includes(width)) await page.screenshot({path:path.join(evidence,width===390?'etkinlik-dikey.png':'etkinlik-acik.png')});
    await page.keyboard.press('Escape');
    await dialog.waitFor({state:'hidden'});
    assert.equal(await page.evaluate(()=>document.activeElement.id),'mode-menu-events');

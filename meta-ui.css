@@ -976,3 +976,77 @@ body:has(#meta-overlay.meta-afk-dim[open]) *::after{animation-play-state:paused!
   #meta-center .meta-event-sheet[data-phase="fighting"] h3 { font-size:22px; }
   #meta-center .meta-event-sheet[data-phase="fighting"] .meta-boss-reward { display:none; }
 }
+
+/* Illustrated field card: the existing boss now inhabits the salt relay scene. */
+#meta-center .meta-event-sheet:not([data-phase="fighting"]) {
+  grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);
+}
+#meta-center .meta-event-sheet:not([data-phase="fighting"]) .meta-event-art {
+  grid-column:1;
+  width:100%;
+  aspect-ratio:38/21;
+  max-height:240px;
+  overflow:hidden;
+  border:1px solid #756151;
+  border-radius:7px;
+  background:#97775f url("assets/operations/salt-relay-raid.svg") center/cover no-repeat;
+  box-shadow:0 3px 0 #161613;
+}
+#meta-center .meta-event-sheet:not([data-phase="fighting"]) .meta-event-art::before {
+  content:"";
+  display:block;
+  position:absolute;
+  left:65%; top:78%;
+  width:44%; height:14%;
+  transform:translate(-50%,-50%);
+  border:0; border-radius:50%;
+  background:radial-gradient(ellipse,#3a2927ae 5%,#60403972 48%,transparent 72%);
+  box-shadow:none;
+}
+#meta-center .meta-event-sheet:not([data-phase="fighting"]) .meta-event-art .meta-boss-portrait {
+  position:absolute;
+  left:64%; top:47%;
+  transform:translate(-50%,-50%);
+  width:52%; height:76%;
+  filter:drop-shadow(0 3px 1px #392b2a66);
+}
+#meta-center .meta-event-sheet:not([data-phase="fighting"]) .meta-boss-briefing { grid-column:2; }
+#meta-center .meta-event-sheet:not([data-phase="fighting"]) .meta-boss-reward {
+  align-items:center;
+  padding:5px 7px;
+  background:#343629;
+  border:1px solid #565844;
+  border-radius:5px;
+  color:#e6d8b5;
+}
+#meta-center .meta-event-sheet:not([data-phase="fighting"]) .meta-boss-reward p { color:#e8dbbe; }
+#meta-center .meta-event-sheet:not([data-phase="fighting"]) .meta-event-reward-mark {
+  display:block; flex:none;
+  width:25px; height:25px;
+  filter:saturate(.62);
+}
+#meta-center:has(.meta-event-sheet:not([data-phase="fighting"])) .meta-footer button.meta-primary {
+  background:#b6bc8e;
+  color:#222419;
+  border:1px solid #c2c898;
+  box-shadow:0 2px 0 #5f6247;
+}
+#meta-center:has(.meta-event-sheet:not([data-phase="fighting"])) .meta-footer button.meta-primary:hover { background:#c9cda2; }
+@media (orientation:portrait) and (max-width:520px) {
+  #meta-center .meta-event-sheet:not([data-phase="fighting"]) {
+    grid-template-columns:1fr;
+    gap:12px;
+  }
+  #meta-center .meta-event-sheet:not([data-phase="fighting"]) .meta-boss-briefing { grid-column:1; grid-row:2; }
+  #meta-center:has(.meta-event-sheet:not([data-phase="fighting"])) .meta-footer { justify-content:center; }
+}
+/* Do not leave a full-height blank well below the scene on tall phones. */
+#meta-center:has(.meta-event-sheet:not([data-phase="fighting"])) {
+  min-height:0 !important;
+  height:min(312px,calc(100dvh - 12px)) !important;
+}
+@media (orientation:portrait) and (max-width:520px) {
+  #meta-center:has(.meta-event-sheet:not([data-phase="fighting"])) {
+    height:min(clamp(400px,calc(56vw + 245px),490px),calc(100dvh - 12px)) !important;
+  }
+}
