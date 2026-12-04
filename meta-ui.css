@@ -838,3 +838,32 @@ html[data-meta-reduced=true] .meta-radio-card{animation:none!important}
     min-width:44px;padding-inline:4px;overflow-wrap:anywhere;
   }
 }
+
+/* A locked item is a preview, not a second receipt above the collection. */
+#meta-center .meta-archive-intro > .meta-gear-preview {
+  margin-top: 6px;
+  padding: 5px 0 0;
+  border: 0;
+  border-top: 1px solid #5e5b4d;
+  border-radius: 0;
+  background: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+}
+#meta-center .meta-archive-intro > .meta-gear-preview h4 {
+  font-size: 12px;
+  margin: 0;
+}
+#meta-center .meta-archive-intro > .meta-gear-preview strong { font-size: 13px; }
+@media (orientation:portrait) and (max-width:480px) {
+  #meta-center .meta-equipment-archive [data-foundry-detail] {padding: 7px 9px 4px}
+  #meta-center .meta-equipment-archive .meta-collection {padding: 5px 9px 8px}
+  #meta-center .meta-equipment-archive .archive-earn {padding: 3px 5px;gap: 5px;margin: 0 0 4px}
+  #meta-center .meta-equipment-archive .archive-earn-help {padding-inline: 6px;min-height: 44px}
+  #meta-center .meta-equipment-archive .archive-earn-crate {width: 25px;height: 25px}
+  #meta-center .meta-equipment-archive .meta-rarity-heading {margin: 5px 0}
+  #meta-center .meta-equipment-archive .meta-gear-extra {margin-top: 3px}
+  #meta-center .meta-equipment-archive .meta-gear-extra summary {padding-block: 11px 5px}
+}

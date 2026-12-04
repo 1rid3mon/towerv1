@@ -334,7 +334,7 @@ function renderArchive(m){
  const starter=skillMode?starterProtocolPicker(m,language):null;
  if(starter)collection.append(starter);
  const [allFilter,ownedFilter,emptyOwned,filterLabel]=({
-  tr:['Tümü','Sahip olduklarım','Henüz Arşiv eşyan yok.','Eşya filtresi'],en:['All','Owned','No Archive equipment owned yet.','Equipment filter'],
+  tr:['Tümü','Bende','Henüz Arşiv eşyan yok.','Eşya filtresi'],en:['All','Owned','No Archive equipment owned yet.','Equipment filter'],
   de:['Alle','Im Besitz','Noch keine Archivausrüstung.','Ausrüstungsfilter'],es:['Todo','En propiedad','Aún no tienes equipo de Archivo.','Filtro de equipo']
  })[language]||['All','Owned','No Archive equipment owned yet.','Equipment filter'];
  const filtered=skillMode||archiveFilter==='all'?catalog:catalog.filter(i=>archiveFilter==='owned'?owned[i.id]?.level>0:(i.attachment?.stat||'damage')===archiveFilter);
@@ -413,7 +413,7 @@ function renderArchive(m){
    else if(!has){
     const preview=el('section',null,'meta-gear-decision meta-gear-preview');
     preview.append(el('h4',copy.lockedPreview),el('strong','+'+percent(attachment?.amount??equippedDamage)+' '+role(item)[0]));
-    detail.append(preview);
+    intro.append(preview);
    }
    if(has){
     const copies=el('div',null,'meta-gear-fusion'),line=el('p');

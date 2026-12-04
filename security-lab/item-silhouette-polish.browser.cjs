@@ -76,6 +76,21 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
     assert.ok(measured.colors.every(c=>c.visible>=135&&c.contrasting>=40),JSON.stringify(measured.colors));
     assert.ok(measured.minContour>=.15,'each silhouette must differ even without surface paint; '+JSON.stringify(measured.closest));
     assert.ok(measured.minDistance>=.24,'silhouette and internal grayscale forms remain distinct at 32px; '+JSON.stringify(measured.closest));
+    const topOfList=await archive.evaluate(el=>{
+     const frame=el.getBoundingClientRect(), cards=[...el.querySelectorAll('.meta-item[data-item-id^="weapon_"]')];
+     return {visible:cards.filter(card=>{const r=card.getBoundingClientRect();return r.top>=frame.top && r.bottom<=frame.bottom;}).length,
+      filters:[...el.querySelectorAll('[data-archive-filter]')].map(e=>e.getBoundingClientRect().height)};
+    });
+    assert.ok(topOfList.filters.every(h=>h>=44),'all filters remain touch targets');
+    if(width===390)assert.ok(topOfList.visible>=2,'two full item cards visible without scrolling: '+JSON.stringify(topOfList));
+    if(width===390){
+     const owned=archive.locator('[data-archive-filter="owned"]');
+     await owned.tap();
+     assert.equal(await owned.getAttribute('aria-pressed'),'true');
+     assert.equal(await archive.locator('.meta-item[data-item-id^="weapon_"]').count(),0);
+     await archive.locator('[data-archive-filter="all"]').tap();
+     assert.equal(await archive.locator('.meta-item[data-item-id^="weapon_"]').count(),60);
+    }
     if(preview){
      fs.mkdirSync(preview,{recursive:true});
      await page.screenshot({path:path.join(preview,'archive-'+width+'x'+height+'.png')});

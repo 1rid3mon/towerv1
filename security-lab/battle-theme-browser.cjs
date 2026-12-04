@@ -92,6 +92,8 @@ async function main() {
                 const locked = modal.locator('[data-theme=snow]');
                 assert.ok(await locked.isDisabled());
                 assert.equal(await locked.locator('.theme-choice-state').textContent(),'Dalga 30');
+                assert.equal(await locked.locator('.theme-choice-name').textContent(),'Buzul Gezegeni');
+                assert.equal(await locked.locator('.theme-choice-desc').textContent(),'Karlı çamlar ve kutup ışığı.');
                 const original = await page.evaluate(() => game.settings.activeTheme);
                 await page.evaluate(() => selectTheme('snow'));
                 assert.equal(await page.evaluate(() => game.settings.activeTheme),original);
