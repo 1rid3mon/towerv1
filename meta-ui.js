@@ -963,9 +963,12 @@ function renderEvent(){
  img.alt='';portrait.append(img);
  art.append(portrait);
  body.classList.add('meta-event');body.append(sheet);sheet.append(art);
- const briefing=card(sheet,event.boss,phase==='open'?t('bossNote'):'');briefing.classList.add('meta-boss-briefing');
+ const intro=({tr:'Boss’un hamlesini oku: kalkan kur ya da ateş et.',en:'Read the boss: raise your shield or fire.',de:'Lies den Angriff: Schild heben oder feuern.',es:'Lee el ataque: levanta el escudo o dispara.'})[locale]||t('bossNote');
+ const briefing=card(sheet,event.boss,phase==='open'?intro:'');briefing.classList.add('meta-boss-briefing');
  briefing.prepend(el('small',event.result?words[3]:event.fight?words[2]:words[1],'meta-event-status'));
- const reward=el('div',null,'meta-boss-reward');reward.append(itemArt('part','#e6b578'),el('p',t('eventReward')+' · '+event.reward));
+ const reward=el('div',null,'meta-boss-reward');
+ const rewardLine=el('p',t('eventReward')+' · '+event.reward);
+ const rewardMark=itemArt('part','#d5b684');rewardMark.classList.add('meta-event-reward-mark');reward.append(rewardMark,rewardLine);
  if (!event.result) briefing.append(reward);
  if (phase!=='fighting') briefing.append(schedule);
  if (event.result) {
