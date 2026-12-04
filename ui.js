@@ -1843,8 +1843,10 @@ function updateHUD() {
     if (bossWarn) bossWarn.classList.toggle('hidden', !duel && (!GameModeRuntime.isStoryActive() || game.wave % 5 !== 0));
     const hold = document.getElementById('btn-hold-wave');
     if (hold) {
-        hold.disabled = duel;
-        if (duel) hold.title = 'Hazırlık için bir önceki dalgaya dön.';
+        const preparing = typeof isBossPreparationWave === 'function' && isBossPreparationWave();
+        hold.hidden = preparing;
+        hold.disabled = duel || preparing;
+        if (duel) hold.title = 'Yenilince hazırlık için iki dalga geri dönersin.';
         else if (hold.title) hold.removeAttribute('title');
     }
     setElText('ui-wave-progress-text', duel ? 'Tek hedef' : `${game.waveKills} / ${game.waveTargetKills}`);
