@@ -149,7 +149,8 @@ async function main(){
      const webKitSafari=/AppleWebKit/i.test(ua)&&
        !/(?:Chrome|Chromium|Edg)\//i.test(ua);
      if(webKitSafari){
-       if(cache.cacheEntries!==0)throw new Error('Safari must use stable native vector path');
+       if(cache.cacheEntries!==0||cache.atlasDraws<100)
+        throw new Error('Safari must use the static family atlas without mutable canvas blits');
      }else if(cache.cacheEntries<20||cache.cacheEntries>cache.cacheLimit||
         cache.cacheHits<100||cache.cacheMisses<20){
        throw new Error('Chromium offscreen cache not populated or bounded: '+
@@ -161,7 +162,7 @@ async function main(){
      const bubbleStyle=bubble?getComputedStyle(bubble):null;
      return {resolutions,
       canvas:{width:canvas.width,height:canvas.height},
-      cache:{entries:cache.cacheEntries,hits:cache.cacheHits,misses:cache.cacheMisses},
+      cache:{entries:cache.cacheEntries,hits:cache.cacheHits,misses:cache.cacheMisses,atlasDraws:cache.atlasDraws},
       pikoPresent:!!(piko&&piko.querySelector('.piko-v17-armor')),
       speechWrap:bubbleStyle?bubbleStyle.overflowWrap:'missing',
       screenOverflow:overflow,themeRestored:game.settings.activeTheme===original.theme};
