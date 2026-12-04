@@ -218,13 +218,25 @@ async function pushStoryProgressToCloud(silent = true) {
         const progress = getStoryProgress();
         const payload = { ...progress, updatedAt: Math.max(Date.now(), progress.updatedAt || 0) };
         let legacyCloud = false;
+        const ref = fbDb.collection('storyProgress').doc(ownerUid);
+        const isStillOwner = () => currentUser?.uid === ownerUid && localStorage.getItem(STORY_PROGRESS_OWNER_KEY) === ownerUid;
+        const denied = error => error?.code === 'permission-denied' || error?.code === 'firestore/permission-denied';
         try {
-            await fbDb.collection('storyProgress').doc(ownerUid).set(payload);
+            await ref.set(payload);
         } catch (error) {
-            if (!String(error?.code || '').includes('permission-denied') || typeof legacyStoryCloudPayload !== 'function') throw error;
-            if (currentUser?.uid !== ownerUid || localStorage.getItem(STORY_PROGRESS_OWNER_KEY) !== ownerUid) return false;
-            await fbDb.collection('storyProgress').doc(ownerUid).set(legacyStoryCloudPayload(payload));
-            legacyCloud = true;
+            if (!denied(error)) throw error;
+            if (!isStillOwner()) return false;
+            // Some deployments support the finale but do not yet allow mission
+            // 13's choice. Keep the exact local record and sync the other fields.
+            const { trustChoice, ...withoutTrust } = payload;
+            try {
+                await ref.set(withoutTrust);
+            } catch (legacyError) {
+                if (!denied(legacyError) || typeof legacyStoryCloudPayload !== 'function') throw legacyError;
+                if (!isStillOwner()) return false;
+                await ref.set(legacyStoryCloudPayload(withoutTrust));
+                legacyCloud = true;
+            }
         }
         window.storyCloudExpansionPending = legacyCloud;
         const cloudNote = document.getElementById('story-cloud-expansion-note');

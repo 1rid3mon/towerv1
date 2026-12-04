@@ -154,6 +154,20 @@ test("story finale schema accepts optional new fields without requiring old clie
   await assertFails(setDoc(doc(alice, "storyProgress/alice"), validStoryProgress({ stabilityChoice:'erase' })));
 });
 
+test("mission 13 trust choice accepts only known values on the owner's save", async () => {
+  const alice = testEnv.authenticatedContext("alice").firestore();
+  const bob = testEnv.authenticatedContext("bob").firestore();
+  const save = doc(alice, "storyProgress/alice");
+  for (const trustChoice of [undefined, null, "human", "piko"]) {
+    const extra = trustChoice === undefined ? {} : { trustChoice };
+    await assertSucceeds(setDoc(save, validStoryProgress(extra)));
+  }
+  for (const trustChoice of ["station", false, ["piko"]]) {
+    await assertFails(setDoc(save, validStoryProgress({ trustChoice })));
+  }
+  await assertFails(setDoc(doc(bob, "storyProgress/alice"), validStoryProgress({ trustChoice: "piko" })));
+});
+
 test("story progress owner can create a valid cloud save", async () => {
   const alice = testEnv.authenticatedContext("alice").firestore();
   await assertSucceeds(setDoc(doc(alice, "storyProgress/alice"), validStoryProgress({ mission1Complete: true })));
