@@ -23,12 +23,15 @@ test('battle textures respect clock zero, have a global voice ceiling and do not
   audio.state='suspended';fire('shot',100);fire('bossKill',100);
   assert.deepEqual([started,buffers,resume],[1,1,1]);
   audio.state='running';release();await new Promise(setImmediate);
-  audio.currentTime=.10;fire('shot',1);
+  assert.equal(started,1,'resuming does not replay suspended cues');
+  audio.currentTime=.12;fire('shot',1);
+  assert.equal(started,1,'closely spaced shots remain throttled');
+  audio.currentTime=.20;fire('shot',1);
   assert.deepEqual([started,buffers,resume],[2,1,1],'repeated shots reuse the same baked material');
-  for(let i=0;i<20;i++){audio.currentTime+=.1;fire('shot',1);}
+  for(let i=0;i<20;i++){audio.currentTime+=.20;fire('shot',1);}
   assert.equal(started,10,'ten live foley voices maximum');
   fire('boss',100);assert.deepEqual([started,stopped],[11,1],'boss takes a slot from a short cue');
-  sandbox.document.hidden=true;fire('impact',1);
+  audio.currentTime+=.50;sandbox.document.hidden=true;fire('bossKill',1);
   assert.equal(started,11,'does not add sounds in a background tab');
   stopBattleFoley();assert.equal(stopped,11,'mute stops live textures across contexts');
  }finally{for(const source of seen)source.onended?.();}
