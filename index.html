@@ -754,6 +754,7 @@
     <link rel="stylesheet" href="field-survey.css">
     <link rel="stylesheet" href="meta-command.css">
     <link rel="stylesheet" href="workshop-instruments.css">
+    <link rel="stylesheet" href="station-paper.css">
     <link rel="stylesheet" href="battle-themes.css">
     <link rel="stylesheet" href="signal-settings.css">
 </head>
@@ -787,7 +788,7 @@
             <button type="button" class="mode-menu-tool" onclick="openAchievementsModal()">
                 <i class="fa-solid fa-medal text-amber-300"></i><span class="mode-menu-tool-label">Başarımlar</span>
             </button>
-            <button type="button" class="mode-menu-tool" onclick="openSettingsModal()">
+            <button type="button" class="mode-menu-tool" onclick="openSettingsModal(this)">
                 <i class="fa-solid fa-gear text-slate-300"></i><span class="mode-menu-tool-label">Ayarlar</span>
             </button>
             <button type="button" id="mode-menu-season-pass" class="mode-menu-tool" aria-haspopup="dialog" onclick="MetaRuntime.route('season')">
@@ -970,7 +971,7 @@
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 1.8 1.8 0 0 1 1.4-3h2.9a2.2 2.2 0 0 0 2.2-2.2C21 7.2 17 3 12 3z M7 11h.01 M10 7.5h.01 M14.5 7.5h.01 M17.5 10.5h.01"/></svg>
                 <span>Tema seç</span>
             </button>
-            <button id="btn-portrait-settings" type="button" onclick="openSettingsModal()" aria-label="Ayarlar" title="Ayarlar" class="rounded-lg border flex items-center justify-center">
+            <button id="btn-portrait-settings" type="button" onclick="openSettingsModal(this)" aria-label="Ayarlar" title="Ayarlar" class="rounded-lg border flex items-center justify-center">
                 <i class="fa-solid fa-gear" aria-hidden="true"></i>
             </button>
             <button id="btn-speed" aria-label="Oyun hızı 1x" onclick="toggleGameSpeed()" class="px-2 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-300 font-tech font-bold text-xs transition flex items-center gap-1">

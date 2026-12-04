@@ -81,7 +81,7 @@
         const reset = node('button','signal-existing-toggle',t('resetGame')); reset.onclick=()=>close(false,openHardResetConfirm);account.append(reset);
         const stats = section('statsSection');
         for (const [key,id] of [['totalKills','stat-total-kills'],['bossKills','stat-boss-kills'],['highestWave','stat-max-wave']]) { const row=node('div','signal-settings-row',t(key)), value=node('strong','');value.id=id;row.append(value);stats.append(row); }
-        panel.append(node('small','signal-settings-version','LOST SIGNAL · v2'));
+        panel.append(node('small','signal-settings-version','LOST SIGNAL'));
         modal.addEventListener('click', e=> { if(e.target===modal)close(); });
         let startX=0,startY=0;
         shell.addEventListener('pointerdown',e=>{startX=e.clientX;startY=e.clientY;},{passive:true});
@@ -96,16 +96,23 @@
         addEventListener('popstate',()=>{if(!modal.classList.contains('hidden'))close(true);});
         addEventListener('resize',()=>{if(game.deviceMode==='auto')applyBodyClasses();});
     }
-    function open() {
+    function open(opener) {
         if(!modal)mount(); if(!modal||!modal.classList.contains('hidden'))return;
         // Opening from a native meta dialog must wait until its history unwind completes.
-        if(history.state?.metaUI){setTimeout(open,60);return;}
-        returnFocus=document.activeElement; resume=!isPaused; if(resume)togglePause();
+        if(history.state?.metaUI){setTimeout(()=>open(opener),60);return;}
+        returnFocus=opener?.isConnected ? opener : document.activeElement; resume=!isPaused; if(resume)togglePause();
         setElText('stat-total-kills',formatNumber(game.stats.totalKills));setElText('stat-boss-kills',formatNumber(game.stats.bossKills));setElText('stat-max-wave',game.highestWave);
         const camp = modal.querySelector('#settings-afk-mode');
         if (camp) {
             const lang = typeof getGameLanguage === 'function' ? getGameLanguage() : 'tr';
-            camp.textContent = ({tr:'AFK Modu',en:'AFK Mode',de:'AFK-Modus',es:'Modo AFK'})[lang] || 'AFK Mode';
+            const [title, hint] = ({
+                tr:['AFK Modu','Savaşa ara ver. İkmal biriksin.'],
+                en:['AFK Mode','Pause combat. Let supplies build up.'],
+                de:['AFK-Modus','Kampf pausieren. Vorräte sammeln.'],
+                es:['Modo AFK','Pausa el combate y acumula suministros.']
+            })[lang] || ['AFK Mode','Pause combat. Let supplies build up.'];
+            camp.setAttribute('aria-label',title);
+            camp.replaceChildren(node('strong','',title),node('small','',hint));
             camp.hidden = Boolean(window.GameModeRuntime?.isStoryActive() || document.body.dataset.gameMode==='story');
         }
         modal.classList.remove('hidden'); document.body.classList.add('signal-settings-open');
@@ -126,7 +133,7 @@
                 if(after)addEventListener('popstate',after,{once:true});
                 history.back();
             }else {pushing=false;if(after)after();}
-            if(returnFocus?.isConnected)returnFocus.focus();
+            if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});
         },reduced?120:180);
     }
     window.SignalSettings={open,close};
