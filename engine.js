@@ -1568,6 +1568,38 @@ let lastTabCheckTime = 0;
 // Automatically reduce decorative draw load when the GPU is consistently slow.
 const combatFramePacer = window.TowerFluidityV16 ? window.TowerFluidityV16.createFramePacer() : null;
 
+let combatFrameRequest = null;
+let engineFramesReady = false;
+let campDimmed = false;
+
+function canRunCombatFrames() {
+    return engineFramesReady && !isDuplicateTab && !document.hidden && !campDimmed;
+}
+
+function reconcileCombatFrames() {
+    if (!canRunCombatFrames()) {
+        if (combatFrameRequest !== null) cancelAnimationFrame(combatFrameRequest);
+        combatFrameRequest = null;
+        return;
+    }
+    if (combatFrameRequest === null) {
+        // Never catch up combat against the time spent sleeping or in another tab.
+        lastFrameTime = performance.now();
+        combatFrameRequest = requestAnimationFrame(gameLoop);
+    }
+}
+
+document.addEventListener('visibilitychange', () => {
+    window.Fx?.resetSampling();
+    reconcileCombatFrames();
+});
+document.addEventListener('meta-camp-standby-change', () => {
+    campDimmed = Boolean(document.querySelector('#meta-center[open] .meta-afk-camp') &&
+        document.querySelector('#meta-overlay[open].meta-afk-dim'));
+    window.Fx?.resetSampling();
+    reconcileCombatFrames();
+});
+
 const ACTIVE_TAB_KEY = 'towerDefense_activeTab';
 const TAB_ID = `${Date.now()}_${Math.random().toString(36).slice(2)}`;
 const TAB_LOCK_TIMEOUT = 8000;
@@ -1632,7 +1664,8 @@ function showDuplicateTabScreen() {
 }
 
 function gameLoop(now) {
-    if (isDuplicateTab) return;
+    combatFrameRequest = null;
+    if (!canRunCombatFrames()) return;
 
     // The isolated Story runtime has its own browsing context and must not compete
     // with the parent Endless tab's localStorage lock.
@@ -1645,7 +1678,7 @@ function gameLoop(now) {
         }
     }
 
-    const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+    const dt = Math.max(0, Math.min(0.1, (now - lastFrameTime) / 1000));
     lastFrameTime = now;
 
     const updateStart = performance.now();
@@ -1664,7 +1697,7 @@ function gameLoop(now) {
         }
     }
 
-    if (!isDuplicateTab) requestAnimationFrame(gameLoop);
+    if (canRunCombatFrames()) combatFrameRequest = requestAnimationFrame(gameLoop);
 }
 
 window.addEventListener('storage', event => {
@@ -1742,7 +1775,8 @@ window.onload = function () {
     if (isolatedStory && typeof initializeIsolatedStoryRuntime === 'function') {
         initializeIsolatedStoryRuntime();
     }
-    requestAnimationFrame(gameLoop);
+    engineFramesReady = true;
+    reconcileCombatFrames();
 };
 
 // =======================================================

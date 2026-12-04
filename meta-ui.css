@@ -867,3 +867,19 @@ html[data-meta-reduced=true] .meta-radio-card{animation:none!important}
   #meta-center .meta-equipment-archive .meta-gear-extra {margin-top: 3px}
   #meta-center .meta-equipment-archive .meta-gear-extra summary {padding-block: 11px 5px}
 }
+
+/* AFK standby: no ornament or moving layers, and a single reversible action. */
+#meta-overlay.meta-afk-dim[open]{
+ position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+ margin:0;border:0;border-radius:0;background:#000;box-shadow:none;
+ display:grid;place-items:center;overflow:auto;padding:clamp(12px,4vw,24px);
+}
+#meta-overlay.meta-afk-dim::backdrop{background:#000}
+#meta-overlay .afk-dim-content{width:min(310px,100%);text-align:center;color:#c8c4ba}
+#meta-overlay .afk-dim-content p{color:#a7a298;margin:10px 0 16px}
+#meta-overlay .afk-dim-wake{min-height:44px;border-color:#5f5a50;background:#171613;color:#eee6d7}
+#meta-overlay .afk-dim-wake:hover{background:#25221d;border-color:#a19784}
+#meta-center:has(.meta-afk-camp) .meta-footer{flex-wrap:wrap}
+body:has(#meta-overlay.meta-afk-dim[open]) *,
+body:has(#meta-overlay.meta-afk-dim[open]) *::before,
+body:has(#meta-overlay.meta-afk-dim[open]) *::after{animation-play-state:paused!important}

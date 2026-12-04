@@ -61,7 +61,14 @@ function action(name,args={}){if(!R()?.action){notify(t('unavailable'));return {
  const result=R().action(name,args);if(result?.then){notify(t('failed'));return {ok:false};}refresh();if(result?.message)notify(result.message);else if(!result?.ok)notify(t('failed'));if(result?.ok&&name==='fuse'){body.classList.add('meta-fusion-success');setTimeout(()=>body.classList.remove('meta-fusion-success'),300);}if(result?.ok&&['seasonClaim','offline','returnClaim'].includes(name)){flyRewards(lastActionRect);wallet.classList.add('meta-wallet-reward');setTimeout(()=>wallet.classList.remove('meta-wallet-reward'),600);}if(result?.ok&&(name==='summon'||name==='seasonCrate'))showResults(result.results||result.items||[],name==='seasonCrate'?'equipment':args.type,priorOwned,result.cost);return result;}catch(error){console.error('Meta action',error);notify(t('failed'));return {ok:false};}}
 function push(layer){history.pushState({...history.state,metaUI:layer,metaSerial:++historySerial},'');}
 function unwind(layer){if(history.state?.metaUI===layer){suppressPop++;history.back();}}
-function mount(){if(dialog||!document.body)return;dialog=el('dialog');dialog.id='meta-center';dialog.setAttribute('aria-labelledby','meta-title');const header=el('header',null,'meta-header');title=el('h2',t('title'));title.id='meta-title';wallet=el('div',null,'meta-wallet');const closeBtn=button('×',close,'meta-close');closeBtn.setAttribute('aria-label',t('close'));header.append(title,wallet,closeBtn);nav=el('nav',null,'meta-nav');nav.setAttribute('aria-label',t('menu'));body=el('div',null,'meta-body');footer=el('footer',null,'meta-footer');const layout=el('div',null,'meta-layout'),main=el('div',null,'meta-main');main.append(body,footer);layout.append(nav,main);dialog.append(header,layout);overlay=el('dialog');overlay.id='meta-overlay';overlay.setAttribute('aria-labelledby','meta-overlay-title');const toast=el('div');toast.id='meta-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');document.body.append(dialog,overlay,toast);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});overlay.addEventListener('cancel',e=>{e.preventDefault();closeOverlay();});dialog.addEventListener('close',()=>{document.body.style.overflow=oldOverflow;document.dispatchEvent(new Event('meta-dialog-closed'));});window.addEventListener('popstate',()=>{if(suppressPop){suppressPop--;return;}if(overlay.open)overlay.close();else if(dialog.open)dialog.close();});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});}
+function clearStaleMetaHistory(){
+ const state=history.state;
+ if(!state?.metaUI)return;
+ // The browser retains history.state on reload; native dialogs do not survive it.
+ const {metaUI,metaSerial,...rest}=state;
+ history.replaceState(rest,'');
+}
+function mount(){if(dialog||!document.body)return;clearStaleMetaHistory();dialog=el('dialog');dialog.id='meta-center';dialog.setAttribute('aria-labelledby','meta-title');const header=el('header',null,'meta-header');title=el('h2',t('title'));title.id='meta-title';wallet=el('div',null,'meta-wallet');const closeBtn=button('×',close,'meta-close');closeBtn.setAttribute('aria-label',t('close'));header.append(title,wallet,closeBtn);nav=el('nav',null,'meta-nav');nav.setAttribute('aria-label',t('menu'));body=el('div',null,'meta-body');footer=el('footer',null,'meta-footer');const layout=el('div',null,'meta-layout'),main=el('div',null,'meta-main');main.append(body,footer);layout.append(nav,main);dialog.append(header,layout);overlay=el('dialog');overlay.id='meta-overlay';overlay.setAttribute('aria-labelledby','meta-overlay-title');const toast=el('div');toast.id='meta-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');document.body.append(dialog,overlay,toast);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});overlay.addEventListener('cancel',e=>{e.preventDefault();closeOverlay();});overlay.addEventListener('close',restoreCampDim);dialog.addEventListener('close',()=>{document.body.style.overflow=oldOverflow;document.dispatchEvent(new Event('meta-dialog-closed'));});window.addEventListener('popstate',()=>{if(suppressPop){suppressPop--;return;}if(overlay.open){overlay.close();restoreCampDim();}else if(dialog.open)dialog.close();else clearStaleMetaHistory();});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});}
 function open(next='menu'){mount();if(!dialog)return;if(next==='notice'&&!window.MetaNotices?.length)return;
  if(next==='season')R()?.action('seasonSync');
  if(next==='camp'&&(!dialog.open||view!=='camp')){
@@ -78,7 +85,7 @@ function closeForRoute(callback){
  if(!depth){callback();return;}
  suppressPop++;window.addEventListener('popstate',callback,{once:true});history.go(-depth);
 }
-function closeOverlay(){if(!overlay?.open)return;clearTimeout(seasonPreviewTimer);overlay.classList.remove('meta-season-preview');overlay.close();unwind('overlay');}
+function closeOverlay(){if(!overlay?.open)return;clearTimeout(seasonPreviewTimer);overlay.classList.remove('meta-season-preview');overlay.close();restoreCampDim();unwind('overlay');}
 function popup(heading,content,buttons){motionReduced();const already=overlay.open;clearTimeout(seasonPreviewTimer);overlay.classList.remove('meta-season-preview');if(already)overlay.close();overlay.replaceChildren();const h=el('header',null,'meta-header'),name=el('h2',heading);name.id='meta-overlay-title';const x=button('×',closeOverlay,'meta-close');x.setAttribute('aria-label',t('close'));h.append(name,x);const c=el('div',null,'meta-overlay-content');c.append(content);const f=el('footer',null,'meta-overlay-footer');(buttons||[button(t('done'),closeOverlay)]).forEach(b=>f.append(b));overlay.append(h,c,f);overlay.showModal();if(!already)push('overlay');}
 function probabilities(){const wrap=el('div');wrap.append(el('p',t('probabilityNote')));const table=el('table'),catalog=C()[type]||[],rates=new Map();for(const r of C().rarities||[]){let rarity=r.id;if(type==='skills')while(rarity>0&&!catalog.some(i=>i.rarity===rarity))rarity--;rates.set(rarity,(rates.get(rarity)||0)+r.probability);}for(const [id,rate]of rates){if(!rate)continue;const tr=el('tr');tr.append(el('th',C().rarities[id]?.name),el('td',rate.toLocaleString('tr-TR')+'%'));table.append(tr);}wrap.append(table);popup(t('probability'),wrap);}
 function loadoutWords(locale){
@@ -486,6 +493,31 @@ function campCopy(){
  const lang=typeof getGameLanguage==='function'?getGameLanguage():'tr';
  return afkLabels[lang]||afkLabels.tr;
 }
+function restoreCampDim(){
+ if(!overlay?.classList.contains('meta-afk-dim')||overlay.open)return;
+ overlay.classList.remove('meta-afk-dim');
+ document.dispatchEvent(new Event('meta-camp-standby-change'));
+ if(dialog?.open&&view==='camp')footer.querySelector('[data-afk-dim]')?.focus({preventScroll:true});
+}
+function showCampDim(){
+ if(view!=='camp'||!dialog?.open||overlay?.open)return;
+ const lang=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ const [heading,note,back]=({
+  tr:['Ekran karartıldı','Savaş durdu. Çevrimdışı ikmal için sekmeden ayrılabilir veya oyunu kapatabilirsin.','Kampa dön'],
+  en:['Screen dimmed','Battle is paused. Leave the tab or close the game for offline supply.','Return to camp'],
+  de:['Bildschirm abgedunkelt','Der Kampf pausiert. Für Offline-Vorräte wechsle den Tab oder schließe das Spiel.','Zurück ins Lager'],
+  es:['Pantalla atenuada','El combate está en pausa. Cambia de pestaña o cierra el juego para recibir suministros.','Volver al campamento']
+ })[lang]||['Screen dimmed','Battle is paused. Leave the tab or close the game for offline supply.','Return to camp'];
+ const name=el('h2',heading);name.id='meta-overlay-title';
+ const content=el('div',null,'afk-dim-content');
+ const wake=button(back,closeOverlay,'afk-dim-wake');wake.dataset.afkDimWake='';
+ content.append(name,el('p',note),wake);
+ overlay.replaceChildren(content);
+ overlay.classList.add('meta-afk-dim');
+ overlay.showModal();push('overlay');
+ document.dispatchEvent(new Event('meta-camp-standby-change'));
+ wake.focus({preventScroll:true});
+}
 function renderAfkCamp(m){
  body.classList.add('meta-afk-camp');
  const copy=campCopy(),cfg=C().offline||{},pending=m.offline?.pending||0;
@@ -518,7 +550,10 @@ function renderAfkCamp(m){
   const spend={tr:'Parçaları kullan',en:'Spend parts',de:'Teile einsetzen',es:'Usar piezas'};
   footer.append(button(spend[getGameLanguage()]||spend.tr,()=>R().route('gear')));
  }
- footer.append(back);
+ const dimLabel={tr:'Ekranı karart',en:'Dim screen',de:'Bildschirm abdunkeln',es:'Atenuar pantalla'};
+ const dim=button(dimLabel[getGameLanguage()]||dimLabel.tr,showCampDim);
+ dim.dataset.afkDim='';
+ footer.append(dim,back);
 }
 function renderSupply(m){
  body.classList.add('meta-cards');
@@ -1009,6 +1044,14 @@ function radioTick(){
  if(entry&&radioId!==entry.id){radioId=entry.id;R().action('noticeSeen',{id:entry.id});const copy=el('div');copy.append(el('strong',entry.title.slice(0,28)),el('p',entry.body.slice(0,60)));radioCard.replaceChildren(copy,button(t('radioView'),()=>{radioQueue.dismiss(Date.now());radioTick();if(entry.type==='sezon'){open('season');showSeasonPreview();}else R().route(entry.action?.route||'notice');}));}
  if(!entry)radioId='';
 }
-function startRadio(){if(!radioTimer)radioTimer=setInterval(radioTick,250);}
-window.MetaUI=Object.freeze({open,close,closeForRoute,notify,refresh,showResults,showSeasonPreview});document.addEventListener('meta-runtime-ready',()=>{mount();refresh();startRadio();});document.addEventListener('meta-state-changed',refresh);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+let radioReady=false;
+function syncRadio(){
+ if(!radioReady)return;
+ if(document.hidden||(overlay?.open&&overlay.classList.contains('meta-afk-dim'))){
+  if(radioTimer){clearInterval(radioTimer);radioTimer=null;}
+ }else if(!radioTimer)radioTimer=setInterval(radioTick,250);
+}
+document.addEventListener('meta-camp-standby-change',syncRadio);
+document.addEventListener('visibilitychange',syncRadio);
+window.MetaUI=Object.freeze({open,close,closeForRoute,notify,refresh,showResults,showSeasonPreview});document.addEventListener('meta-runtime-ready',()=>{mount();refresh();radioReady=true;syncRadio();});document.addEventListener('meta-state-changed',refresh);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })();

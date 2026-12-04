@@ -89,6 +89,7 @@
    peak=Math.max(peak,Math.abs(out[i]));
   }
   if(peak>0)for(let i=0;i<out.length;i++)out[i]*=level/peak;
+  out[0]=out[out.length-1]=0; // Canonical silent boundaries, including signed zero.
   return out;
  }
  function evict(voice){
