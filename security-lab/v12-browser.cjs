@@ -45,6 +45,7 @@ const server=http.createServer((req,res)=>{
    assert.deepEqual(results.phases,[1,2,3]);
    assert.equal(results.combo,109,'real damage hook should apply frost+laser +9%');
    assert.equal(results.pikoTier,3);
+   await page.locator('#mode-menu-more > summary').click();
    await page.locator('#v12-console-launch').click();
    await page.locator('[data-v12-tab="story"]').click();
    assert.match(await page.locator('[data-v12-body]').innerText(),/Echo|19/);

@@ -295,3 +295,160 @@ body[data-game-mode="endless"] #upgrade-drawer nav>.tab-active {background:#3935
   border-color: #826548;
   color: #f2dec4;
 }
+
+/* Achievements are a dossier: quiet paper colors and readable data, not reward effects. */
+#achievements-modal > div {
+  background: #27231f !important;
+  border-color: #746453 !important;
+  color: #eee2d0;
+  padding: clamp(10px, 3vw, 20px);
+}
+#achievements-modal #achievements-title { color: #f4e8d6; }
+#achievements-modal [data-achievements-close] {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid #88715a;
+  color: #f4e8d6;
+  background: #3c3228;
+}
+#achievements-modal .achievement-summary {
+  color: #ead5b7;
+  font-size: .93rem;
+  font-weight: 700;
+  margin: 9px 0 6px;
+}
+#achievement-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 3px 0 8px;
+  border-bottom: 1px solid #544638;
+}
+#achievement-categories button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1px solid #71604e;
+  border-radius: 5px;
+  background: #322b24;
+  color: #eee0cd;
+  font-size: .8rem;
+  font-weight: 650;
+  text-align: start;
+}
+#achievement-categories button[aria-pressed=true] {
+  color: #fff1d9;
+  background: #584633;
+  border-color: #ba996e;
+}
+#achievement-categories button small {
+  color: #e4c99f;
+  font-variant-numeric: tabular-nums;
+}
+#achievements-modal :is(button,select,summary):focus-visible {
+  outline: 2px solid #edc899;
+  outline-offset: -2px;
+}
+#achievements-list .achievement-group > h4 {
+  margin: 10px 0 4px;
+  font-size: .88rem;
+  font-weight: 750;
+  color: #dbc1a0;
+}
+#achievements-list .achievement-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%, 224px),1fr));
+  gap: 6px;
+}
+#achievements-list .achievement-card {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 7px;
+  padding: 8px;
+  border: 1px solid #5a4d3e;
+  border-radius: 6px;
+  background: #302a23;
+}
+#achievements-list .achievement-card[data-earned=true] {
+  border-color: #9b805d;
+  background: #383027;
+}
+#achievements-list .achievement-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  height: 28px;
+  color: #f0c48e;
+  font-size: 15px;
+  border: 1px solid #6c5945;
+  border-radius: 4px;
+  background: #27231f;
+}
+#achievements-list .achievement-card-copy { flex: 1; min-width: 0; }
+#achievements-list .achievement-card-copy h5 {
+  color: #f2e1c8;
+  font-size: .87rem;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+#achievements-list .achievement-card-copy p {
+  color: #d5c4ae;
+  font-size: .79rem;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+#achievements-list progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin: 6px 0 4px;
+  border: 0;
+  border-radius: 3px;
+  background: #211d19;
+  accent-color: #c19d75;
+}
+#achievements-list progress::-webkit-progress-bar {border-radius: 3px; background: #211d19}
+#achievements-list progress::-webkit-progress-value {border-radius: 3px; background: #c19d75}
+#achievements-list progress::-moz-progress-bar {border-radius: 3px; background: #c19d75}
+#achievements-list .achievement-card-progress {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 5px;
+  color: #d5c4ae;
+  font-size: .73rem;
+  font-variant-numeric: tabular-nums;
+}
+#achievements-list .achievement-card-progress strong { color: #ecd2a5; font-weight: 700; }
+#achievements-modal .achievement-profile {
+  margin-top: 12px;
+  border-top: 1px solid #615040;
+}
+#achievements-modal .achievement-profile summary {
+  display: list-item;
+  min-height: 44px;
+  padding: 11px 2px;
+  cursor: pointer;
+  color: #ead5b7;
+  font-size: .86rem;
+  font-weight: 700;
+}
+#achievements-modal .achievement-profile [class*="bg-"],
+#achievements-modal > div > button {
+  background: #302a23;
+  border-color: #71604e;
+  box-shadow: none;
+}
+#achievements-modal .achievement-profile [class*="text-"]:not([class*="text-["]) { color: #e8d7be; }
+@media (orientation: landscape) and (max-height: 450px) {
+  #achievements-modal > div { padding: 8px 12px; }
+  #achievements-modal > div > div:first-child { padding-bottom: 5px; }
+  #achievements-modal .achievement-summary { margin: 5px 0 4px; }
+}

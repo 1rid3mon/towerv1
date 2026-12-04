@@ -8,13 +8,25 @@ async function verifyAfkCamp(page){
  const account=()=>page.evaluate(()=>{const s=MetaRuntime.getState();return {offline:s.offline,parts:s.currencies.parca,crystal:s.currencies.kristal,credit:s.currencies.kredi,progress:s.progress}});
  const field=()=>page.evaluate(()=>({wave:game.wave,waveKills:game.waveKills,playTime:game.stats.playTimeSeconds,gold:game.gold,crystals:game.crystals}));
  const closeWait=()=>page.waitForFunction(()=>!document.querySelector('#meta-center')?.open&&!history.state?.metaUI);
+ const settings=page.locator('#settings-modal');
+ const openCamp=async(inBattle=false)=>{
+  const landscape=await page.evaluate(()=>matchMedia('(orientation:landscape)').matches);
+  const selector=!inBattle?'#mode-main-menu button[onclick="openSettingsModal()"]':
+   landscape?'#meta-command-bar [aria-label="Ses ve ayarlar"]':'#btn-portrait-settings';
+  const trigger=page.locator(selector);
+  await trigger.tap();
+  await settings.waitFor();
+  await settings.locator('#settings-afk-mode').tap();
+  await camp.waitFor();
+  assert.equal(await settings.isVisible(),false);
+  assert.equal(await page.evaluate(()=>Boolean(history.state?.signalSettings)),false);
+ };
  await closeWait();
  await page.evaluate(()=>{
   const r=EndlessOperations.transactMeta('qa:afk-empty','disposable AFK fixture',d=>{d.offline.pending=0;d.offline.cleared=0;return {ok:true};});
   if(!r.ok)throw new Error(r.message);
  });
- await page.locator('#mode-menu-afk-camp').tap();
- await camp.waitFor();
+ await openCamp();
  assert.equal(await value('rate'),'0');
  assert.equal(await value('pending'),'0');
  assert.match(await value('limit'),/^12/);
@@ -23,10 +35,7 @@ async function verifyAfkCamp(page){
  assert.equal(await page.locator('#mode-main-menu:not(.menu-hidden)').isVisible(),true);
  await page.locator('#mode-main-menu button[onclick*="enterGameMode"]').first().tap();
  await page.waitForFunction(()=>!isPaused);
- const campEntry=page.locator('#meta-command-rail [data-view="camp"]');
- if(await campEntry.isVisible())await campEntry.tap();
- else await page.evaluate(()=>MetaRuntime.route('camp'));
- await camp.waitFor();
+ await openCamp(true);
  const stop=await field();
  await page.waitForTimeout(350);
  assert.deepEqual(await field(),stop,'AFK dialog pauses actual combat without advancing waves, time or currencies');
@@ -78,7 +87,7 @@ async function verifyAfkCamp(page){
  assert.equal(await page.evaluate(()=>game.wave),stop.wave,'returning resumes the exact same wave');
  assert.equal(await page.evaluate(()=>isPaused),false,'camp does not force paused state after return');
  await page.reload();await page.waitForFunction(()=>window.MetaRuntime&&window.MetaUI);
- await page.locator('#mode-menu-afk-camp').tap();await camp.waitFor();
+ await openCamp();
  assert.equal(await value('pending'),'0');
  assert.equal(await claim.isDisabled(),true);
  assert.equal((await account()).parts,paid.parts,'collected parts persist across reload');

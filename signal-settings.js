@@ -62,6 +62,10 @@
             consoleButton.textContent = t('consoleSound')+' · '+t(enabled?'on':'off');
             consoleButton.addEventListener('click',()=> { try { localStorage.setItem('lostSignal:console',TowerCommandSounds.isEnabled()?'on':'off'); } catch {} });
         }
+        const camp = node('button','signal-settings-camp'); camp.type = 'button'; camp.id = 'settings-afk-mode';
+        camp.setAttribute('aria-haspopup','dialog');
+        camp.onclick = () => close(false, () => window.MetaRuntime?.route('camp'));
+        panel.append(camp);
         const feel = section('feelSection');
         toggle(feel,'vibration',()=>Fx.settings().vibration,()=>preference({vibration:!Fx.settings().vibration}));
         toggle(feel,'reduceMotion',()=>Fx.settings().reducedMotion,()=>preference({reducedMotion:!Fx.settings().reducedMotion}));
@@ -70,6 +74,8 @@
         try { const saved=localStorage.getItem('lostSignal:device');if(['auto','phone','tablet','pc'].includes(saved))game.deviceMode=saved; } catch {}
         if (language) { for (const option of language.options) option.textContent = ({tr:'TR · Türkçe',en:'EN · English',es:'ES · Español',de:'DE · Deutsch'})[option.value] || option.value; device.append(language); }
         select(device,'deviceMode',['auto','phone','tablet','pc'].map(k=>[k,t(k==='auto'?'automatic':k)]),()=>game.deviceMode||'auto',setDeviceMode);
+        const space = document.getElementById('ls-space-setting');
+        if (space) { space.className = 'signal-settings-row'; device.append(space); }
         const account = section('accountSection');
         const signIn = node('button','signal-existing-toggle',t('accountOpen')); signIn.onclick=()=>close(false,()=>{if(typeof openAuthModal==='function')openAuthModal();});account.append(signIn);
         const reset = node('button','signal-existing-toggle',t('resetGame')); reset.onclick=()=>close(false,openHardResetConfirm);account.append(reset);
@@ -96,6 +102,12 @@
         if(history.state?.metaUI){setTimeout(open,60);return;}
         returnFocus=document.activeElement; resume=!isPaused; if(resume)togglePause();
         setElText('stat-total-kills',formatNumber(game.stats.totalKills));setElText('stat-boss-kills',formatNumber(game.stats.bossKills));setElText('stat-max-wave',game.highestWave);
+        const camp = modal.querySelector('#settings-afk-mode');
+        if (camp) {
+            const lang = typeof getGameLanguage === 'function' ? getGameLanguage() : 'tr';
+            camp.textContent = ({tr:'AFK Modu',en:'AFK Mode',de:'AFK-Modus',es:'Modo AFK'})[lang] || 'AFK Mode';
+            camp.hidden = Boolean(window.GameModeRuntime?.isStoryActive() || document.body.dataset.gameMode==='story');
+        }
         modal.classList.remove('hidden'); document.body.classList.add('signal-settings-open');
         modal.querySelectorAll('.signal-switch').forEach(button=>button.sync());
         history.pushState({...history.state,signalSettings:true},'');pushing=true;

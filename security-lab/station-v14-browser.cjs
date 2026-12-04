@@ -21,6 +21,7 @@ const server=http.createServer((req,res)=>{
    await page.goto('http://127.0.0.1:4184/',{waitUntil:'networkidle'});
    await page.waitForFunction(()=>typeof window.TowerStationDirectorV14==='object'&&document.getElementById('v14-station-launch'));
    const before=await page.evaluate(()=>localStorage.getItem('towerDefenseStoryProgressV1'));
+   await page.locator('#mode-menu-more > summary').click();
    await page.locator('#v14-station-launch').click();
    assert.equal(await page.locator('#v14-station').evaluate(x=>x.hidden),false);
    assert.equal(await page.locator('[data-v14-room]').count(),6);

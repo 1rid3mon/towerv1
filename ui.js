@@ -3240,6 +3240,25 @@ function getCommanderBadge(highestWave = 1, prestiges = 0, bossKills = 0, totalK
     return { id: 'rookie', name: 'Yeni Komutan', icon: '⚔️', className: 'text-slate-200 bg-slate-500/15 border-slate-400/30' };
 }
 
+const ACHIEVEMENT_GROUPS = {
+    all: ['Tümü','All','Alle','Todos'],
+    sectors: ['Sektörler','Sectors','Sektoren','Sectores'],
+    combat: ['Muharebe','Combat','Kampf','Combate'],
+    arsenal: ['Arşiv','Archive','Archiv','Archivo'],
+    hangar: ['Hangar','Hangar','Hangar','Hangar'],
+    service: ['Görev Kaydı','Service Log','Dienstakte','Registro'],
+    story: ['Hikâye','Story','Geschichte','Historia']
+};
+let achievementCategory = 'all';
+function achievementWords(words) {
+    const index = ['tr','en','de','es'].indexOf(getGameLanguage());
+    return words[index] || words[0];
+}
+function achievementStat(value) {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.max(0, n) : 0;
+}
+
 function getAchievementDefinitions() {
     const stats = game?.stats || {};
     const highestWave = Math.max(Number(game?.highestWave) || 1, Number(game?.wave) || 1);
@@ -3251,7 +3270,7 @@ function getAchievementDefinitions() {
     const items = Array.isArray(game?.inventory) ? new Set(game.inventory).size : 0;
     const unlockedCompanions = Object.values(game?.companions || {}).filter(c => c && c.unlocked).length;
     const storyProgress = typeof getStoryProgress === 'function' ? getStoryProgress() : {};
-    return [
+    const legacy = [
         { id: 'wave5', icon: '🌱', name: 'İlk Savunma', desc: '5. dalgaya ulaş', value: highestWave, target: 5, done: highestWave >= 5 },
         { id: 'wave25', icon: '🛡️', name: 'Öncü Komutan', desc: '25. dalgaya ulaş', value: highestWave, target: 25, done: highestWave >= 25 },
         { id: 'wave50', icon: '💠', name: 'Elit Muhafız', desc: '50. dalgaya ulaş', value: highestWave, target: 50, done: highestWave >= 50 },
@@ -3280,6 +3299,34 @@ function getAchievementDefinitions() {
         { id: 'v12-story19', icon: '📡', name: 'Echo Haritacısı', desc: 'Hikâye Görev 19: İmkânsız Yörüngeyi tamamla', value: storyProgress.mission19Complete ? 1 : 0, target: 1, done: storyProgress.mission19Complete === true },
         { id: 'v12-story27', icon: '🌠', name: 'Kayıp Sinyalin Tanığı', desc: 'Hikâye Görev 27: finali tamamla', value: storyProgress.mission27Complete ? 1 : 0, target: 1, done: storyProgress.mission27Complete === true }
     ];
+    const meta = window.MetaRuntime?.getState?.() || {};
+    const equipment = Object.values(meta.archive?.equipment || {}).filter(item => achievementStat(item?.level) > 0);
+    const protocols = Object.values(meta.archive?.skills || {}).filter(item => achievementStat(item?.level) > 0);
+    const maxGear = Math.max(0, ...equipment.map(item => achievementStat(item.level)));
+    const starLevel = Math.max(0, ...Object.values(game?.companions || {}).map(c => c?.unlocked ? achievementStat(c.level) : 0));
+    const sectorsCleared = Math.max(achievementStat(meta.offline?.cleared), achievementStat(meta.legacy?.cleared), achievementStat(window.MetaRuntime?.getLegacy?.()?.cleared));
+    // Theme unlocks by wave are available without Premium or consumptive choices.
+    const exploredThemes = typeof THEME_DEFS === 'undefined' ? 0 :
+        Object.values(THEME_DEFS).filter(theme => !theme.passOnly && highestWave >= theme.reqWave).length;
+    const newer = [
+        ['sector1','sectors','◈',sectorsCleared,1,['Kör Kum Geçidi','Across Blind Sand','Durch den Blindsand','Cruce de Arena Ciega'],['Bir Sonsuz Mod sektörünü tamamla','Clear one Endless sector','Schließe einen Endlossektor ab','Completa un sector del modo Infinito']],
+        ['sector5','sectors','◈',sectorsCleared,5,['Beş Hattın Ötesinde','Beyond Five Lines','Hinter fünf Linien','Tras cinco líneas'],['Sonsuz Modda 5 sektör tamamla','Clear 5 Endless sectors','Schließe 5 Endlossektoren ab','Completa 5 sectores del modo Infinito']],
+        ['boss100','combat','◇',bosses,100,['Son Söz','The Last Word','Das letzte Wort','La última palabra'],['100 boss yen','Defeat 100 bosses','Besiege 100 Bosse','Derrota a 100 jefes']],
+        ['archive-first','arsenal','▣',equipment.length,1,['İlk Parça','First Find','Erster Fund','Primer hallazgo'],['Arşiv’de ilk ekipmanını edin','Acquire your first Archive equipment','Erwirb deine erste Archivausrüstung','Consigue tu primer equipo del Archivo']],
+        ['archive-fifteen','arsenal','▣',equipment.length,15,['Tezgâh Dolusu','A Full Workbench','Eine volle Werkbank','Banco de trabajo lleno'],['Arşiv’de 15 farklı ekipman topla','Collect 15 different Archive items','Sammle 15 verschiedene Archivobjekte','Reúne 15 equipos distintos del Archivo']],
+        ['gear-level2','arsenal','▣',maxGear,2,['Usta İşi','Craftsman’s Mark','Handwerksarbeit','Trabajo de maestro'],['Bir Arşiv ekipmanını 2. seviyeye çıkar','Reach level 2 on any Archive equipment','Verbessere ein Archivobjekt auf Stufe 2','Sube un equipo del Archivo al nivel 2']],
+        ['protocol-three','arsenal','▣',protocols.length,3,['Üç Frekans','Three Frequencies','Drei Frequenzen','Tres frecuencias'],['Arşiv’de 3 farklı protokol edin','Acquire 3 different Archive protocols','Erwirb 3 verschiedene Archivprotokolle','Consigue 3 protocolos distintos del Archivo']],
+        ['companion-three-stars','hangar','✦',starLevel,3,['Usta Kanat','Ace Wing','Meisterflügel','Ala experta'],['Bir yoldaşı 3 yıldıza yükselt','Upgrade a companion to 3 stars','Verbessere einen Begleiter auf 3 Sterne','Mejora un compañero a 3 estrellas']],
+        ['theme-four','hangar','✦',exploredThemes,4,['Dört Ufuk','Four Horizons','Vier Horizonte','Cuatro horizontes'],['Dalgalarla açılan 4 temaya eriş','Unlock 4 wave-based themes','Schalte 4 wellenbasierte Themen frei','Desbloquea 4 temas de oleadas']],
+        ['supply-ten','service','⌁',achievementStat(meta.streak?.totalDays),10,['Düzenli İkmal','Steady Supply','Steter Nachschub','Suministro constante'],['Günlük ikmali 10 farklı günde al','Claim daily supplies on 10 different days','Hole an 10 verschiedenen Tagen Tagesnachschub','Recoge suministros diarios 10 días distintos']]
+    ].map(([id,category,icon,value,target,name,desc])=>({id,category,icon,value,target,done:value>=target,name:achievementWords(name),desc:achievementWords(desc)}));
+    return [...legacy.map(item=>{
+        const id = item.id.replace(/^v12-/,'');
+        const category = id.startsWith('wave') ? 'sectors' : /^(kills|boss)/.test(id) ? 'combat' :
+            id.startsWith('items') ? 'arsenal' : /^(skins|companions)/.test(id) ? 'hangar' :
+            id.startsWith('story') ? 'story' : 'service';
+        return {...item, category, name:localizeGameContent(item.name), desc:localizeGameContent(item.desc)};
+    }), ...newer];
 }
 
 const COMMANDER_TITLES = [
@@ -3304,15 +3351,100 @@ function setCommanderTitle(titleId) {
     renderAchievementsModal();
     showToast(getGameLanguage() === 'en' ? 'Title equipped: ' + title.en : 'Unvan kuşanıldı: ' + title.name);
 }
+let achievementOpener = null;
 function openAchievementsModal() {
-    renderAchievementsModal();
     const modal = document.getElementById('achievements-modal');
-    if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    if (!modal) return;
+    if (modal.classList.contains('hidden')) {
+        const active = document.activeElement;
+        achievementOpener = active?.matches('button') ? active : document.querySelector('[onclick="openAchievementsModal()"]');
+    }
+    renderAchievementsModal();
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    modal.querySelector('[data-achievements-close]')?.focus({preventScroll:true});
 }
-
 function closeAchievementsModal() {
     const modal = document.getElementById('achievements-modal');
-    if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    if (!modal || modal.classList.contains('hidden')) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    if (achievementOpener?.isConnected) achievementOpener.focus({preventScroll:true});
+    achievementOpener = null;
+}
+function handleAchievementsKeys(event) {
+    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeAchievementsModal(); }
+    if (event.key !== 'Tab') return;
+    const buttons = [...event.currentTarget.querySelectorAll('button:not(:disabled),select,summary')].filter(node=>node.getClientRects().length>0);
+    const active = document.activeElement;
+    const first = buttons[0], last = buttons.at(-1);
+    if (event.shiftKey ? active===first : active===last) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+    }
+}
+function renderAchievementCollection(achievements) {
+    const categories = document.getElementById('achievement-categories');
+    const list = document.getElementById('achievements-list');
+    if (!categories || !list) return;
+    const build = (tag, value, className) => {
+        const node = document.createElement(tag);
+        if (value !== undefined) node.textContent = value;
+        if (className) node.className = className;
+        return node;
+    };
+    const groupItems = key => key === 'all' ? achievements : achievements.filter(item=>item.category===key);
+    categories.setAttribute('aria-label',achievementWords(['Başarım temaları','Achievement categories','Erfolgskategorien','Categorías de logros']));
+    categories.replaceChildren(...Object.entries(ACHIEVEMENT_GROUPS).map(([key,label])=>{
+        const group = groupItems(key);
+        const button = build('button',achievementWords(label));
+        button.type = 'button';
+        button.dataset.achievementCategory = key;
+        button.setAttribute('aria-pressed',String(achievementCategory===key));
+        button.setAttribute('aria-controls','achievements-list');
+        button.append(build('small',group.filter(item=>item.done).length+'/'+group.length));
+        button.addEventListener('click',()=>{
+            if (achievementCategory === key) return;
+            achievementCategory = key;
+            renderAchievementCollection(achievements);
+            categories.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+        });
+        return button;
+    }));
+    const progressLabel = achievementWords(['İlerleme','Progress','Fortschritt','Progreso']);
+    const doneLabel = achievementWords(['Tamamlandı','Complete','Abgeschlossen','Completado']);
+    const number = new Intl.NumberFormat(getGameLanguage(), {maximumFractionDigits:1});
+    list.replaceChildren(...Object.keys(ACHIEVEMENT_GROUPS).slice(1).filter(key=>achievementCategory==='all'||achievementCategory===key).map(key=>{
+        const group = build('section',undefined,'achievement-group');
+        const label = build('h4',achievementWords(ACHIEVEMENT_GROUPS[key]));
+        label.id = 'achievement-group-'+key;
+        group.setAttribute('aria-labelledby',label.id);
+        const cards = build('div',undefined,'achievement-cards');
+        for (const a of groupItems(key)) {
+            const current = Math.min(a.target,achievementStat(a.value));
+            const card = build('article',undefined,'achievement-card');
+            card.dataset.achievementId = a.id;
+            card.dataset.earned = String(a.done);
+            const icon = build('span',a.icon,'achievement-icon');
+            icon.setAttribute('aria-hidden','true');
+            const copy = build('div',undefined,'achievement-card-copy');
+            const title = build('h5',a.name);
+            copy.append(title,build('p',a.desc));
+            const meter = build('progress');
+            meter.max = a.target;
+            meter.value = current;
+            meter.setAttribute('aria-label',a.name+' · '+progressLabel);
+            const format = v => a.format ? number.format(v/3600)+' '+achievementWords(['sa','h','Std.','h']) : number.format(v);
+            const note = build('div',undefined,'achievement-card-progress');
+            note.append(build('span',format(current)+' / '+format(a.target)));
+            if (a.done) note.append(build('strong','✓ '+doneLabel));
+            copy.append(meter,note);
+            card.append(icon,copy);
+            cards.append(card);
+        }
+        group.append(label,cards);
+        return group;
+    }));
 }
 
 function renderAchievementsModal() {
@@ -3326,7 +3458,11 @@ function renderAchievementsModal() {
     const achievements = getAchievementDefinitions();
     const unlocked = achievements.filter(a => a.done).length;
     const progressEl = document.getElementById('achievement-progress');
-    if (progressEl) progressEl.textContent = getGameLanguage() === 'en' ? `${unlocked} / ${achievements.length} completed` : `${unlocked} / ${achievements.length} tamamlandı`;
+    if (progressEl) progressEl.textContent = unlocked + ' / ' + achievements.length + ' ' + achievementWords(['tamamlandı','complete','abgeschlossen','completados']);
+    const close = document.querySelector('#achievements-modal [data-achievements-close]');
+    if (close) close.setAttribute('aria-label',achievementWords(['Başarımları kapat','Close achievements','Erfolge schließen','Cerrar logros']));
+    const profileSummary = document.querySelector('#achievements-modal .achievement-profile summary');
+    if (profileSummary) profileSummary.textContent = achievementWords(['Komutan profili ve istatistikler','Commander profile and statistics','Kommandantenprofil und Statistik','Perfil y estadísticas del comandante']);
     const badgeEl = document.getElementById('profile-badge');
     if (badgeEl) {
         badgeEl.className = `inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-bold ${badge.className}`;
@@ -3358,25 +3494,7 @@ function renderAchievementsModal() {
         'profile-stat-gold': formatNumber(game.gold || 0)
     };
     Object.entries(values).forEach(([id, value]) => setElText(id, value));
-    const list = document.getElementById('achievements-list');
-    if (list) list.innerHTML = achievements.map(a => {
-        const current = Math.max(0, Number(a.value) || 0);
-        const ratio = Math.max(0, Math.min(100, current / Math.max(1, a.target) * 100));
-        const currentText = a.format ? a.format(current) : formatNumber(current);
-        const targetText = a.format ? a.format(a.target) : formatNumber(a.target);
-        return `<div class="rounded-xl border ${a.done ? 'border-emerald-400/35 bg-emerald-500/5' : 'border-white/10 bg-slate-950/60'} p-3">
-            <div class="flex items-start gap-2.5">
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${a.done ? 'bg-emerald-500/15' : 'bg-slate-800'} text-xl">${a.icon}</div>
-                <div class="min-w-0 flex-1">
-                    <div class="flex items-center justify-between gap-2"><div class="text-xs font-bold text-white">${a.name}</div><span class="text-[9px] font-bold ${a.done ? 'text-emerald-300' : 'text-slate-500'}">${a.done ? 'TAMAMLANDI ✓' : 'KİLİTLİ'}</span></div>
-                    <p class="mt-0.5 text-[10px] text-slate-400">${a.desc}</p>
-                    ${a.done ? `<div class="mt-1.5 inline-flex items-center gap-1 rounded-md border border-amber-400/25 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-bold text-amber-200" title="Kazanılan kozmetik başarı rozeti">${a.icon} ROZET AÇILDI</div>` : ''}
-                    <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800"><div class="h-full rounded-full ${a.done ? 'bg-emerald-400' : 'bg-cyan-500'}" style="width:${ratio}%"></div></div>
-                    <div class="mt-1 text-right text-[9px] text-slate-500">${currentText} / ${targetText}</div>
-                </div>
-            </div>
-        </div>`;
-    }).join('');
+    renderAchievementCollection(achievements);
 }
 
 

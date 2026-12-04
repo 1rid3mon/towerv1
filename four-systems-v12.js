@@ -59,7 +59,7 @@ function init(){
  root.addEventListener('click',e=>{if(e.target===root)close();const b=e.target.closest('[data-v12-tab]');if(b)open(b.dataset.v12Tab);});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.open)close();});
  const launch=document.createElement('button');launch.type='button';launch.id='v12-console-launch';launch.textContent=tr('◈ KOMUTA','◈ COMMAND');launch.setAttribute('aria-label',tr('V12 komuta panelini aç','Open V12 command console'));launch.addEventListener('click',()=>open('combat'));
- const menu=document.querySelector('.mode-menu-tools');if(menu){launch.className='mode-menu-tool';menu.appendChild(launch);}else{launch.className='v12-floating-launch';document.body.appendChild(launch);}
+ const menu=(document.querySelector('.mode-menu-secondary-links')||document.querySelector('.mode-menu-tools'));if(menu){launch.className='mode-menu-tool';menu.appendChild(launch);}else{launch.className='v12-floating-launch';document.body.appendChild(launch);}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 

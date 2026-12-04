@@ -439,3 +439,40 @@ body:has(#mode-main-menu:not(.menu-hidden)) :is(#mobilePanelToggleBtn,#battle-sf
   #mode-main-menu .mode-menu-card-title { font-size:21px !important; }
   #mode-main-menu .mode-menu-tools { padding-top:6px; }
 }
+
+/* Keep primary actions visible and put the less-used station rooms in one fold. */
+#mode-main-menu #mode-menu-more {
+  margin-top:7px;
+  border:1px solid var(--deck-edge);
+  border-radius:4px;
+  background:#1b2225;
+  color:var(--deck-paper);
+}
+#mode-main-menu #mode-menu-more > summary {
+  display:flex;
+  gap:7px;
+  align-items:center;
+  justify-content:space-between;
+  min-height:44px;
+  padding:6px 12px;
+  font:600 12px/1.25 Inter,system-ui,sans-serif;
+  cursor:pointer;
+  list-style:none;
+}
+#mode-main-menu #mode-menu-more > summary::-webkit-details-marker {display:none}
+#mode-main-menu #mode-menu-more > summary::after {content:'+'; color:var(--deck-amber)}
+#mode-main-menu #mode-menu-more[open] > summary::after {content:'−'}
+#mode-main-menu #mode-menu-more > summary:focus-visible {outline:2px solid var(--deck-paper);outline-offset:-2px}
+#mode-main-menu .mode-menu-secondary-links {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  padding:7px;
+  border-top:1px solid var(--deck-edge);
+}
+#mode-main-menu .mode-menu-secondary-links .mode-menu-tool {text-transform:none;}
+#mode-main-menu .mode-menu-tools {
+  display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));
+}
+#mode-main-menu .mode-menu-tools > button {justify-content:center;text-align:center;white-space:normal;}
