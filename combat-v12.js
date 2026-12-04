@@ -26,10 +26,8 @@
     add(x,y,critical?'critical':'impact',color,boss?1.7:critical?1.25:.7);
   }
   function death(x,y,color,boss) {
-    if (boss) {
-      add(x,y,'boss',color,2.2);
-      add(x,y,'boss', '#e5b36b',1.2);
-    } else add(x,y,'death',color,.85);
+    // Boss takedown is painted once by Fx, not layered over it.
+    if (!boss) add(x,y,'death',color,.85);
   }
   function incoming(x,y,color) {add(x,y,'tower',color,1.15);}
   function render(ctx,dt) {
@@ -37,18 +35,17 @@
     if (!canDraw()) {effects.length=0;return;}
     const step=Math.min(.08,Math.max(0,dt));
     for(let i=effects.length-1;i>=0;i--) {
-      const e=effects[i];e.life-=step*(e.type==='death'?1/.22:e.type==='boss'?1.2:2.6);
+      const e=effects[i];e.life-=step*(e.type==='death'?1/.22:2.6);
       if(e.life<=0){effects.splice(i,1);continue;}
       // Stage 1.6: bounded hardware signal ripples; retain the existing timing and
       // CAP so effects cannot bury attack telegraphs in a 400+ wave battle.
       if(root.Fx && !root.Fx.takeBudget()) continue;
       const progress=1-e.life;
-      const radius=Math.min(e.type==='boss'?74:24,
-        ((e.type==='boss'?15:4)+progress*(e.type==='boss'?42:14)*e.scale));
+      const radius=Math.min(24,4+progress*14*e.scale);
       ctx.save();
       ctx.globalAlpha=Math.min(.68,e.life*.68);
       ctx.strokeStyle=e.color;
-      ctx.lineWidth=(e.type==='boss'?2.35:1.55)*e.life+.4;
+      ctx.lineWidth=1.55*e.life+.4;
       ctx.beginPath();
       if(e.type==='muzzle'){
         ctx.moveTo(e.x-radius*.48,e.y-radius*.48);

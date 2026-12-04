@@ -491,10 +491,9 @@ function spawnEnemy(isBoss = false) {
     if (isBoss && window.TowerFourSystemsV12) window.TowerFourSystemsV12.bossCue({type:'boss',subType});
     if (isBoss) {
         // A short, original arrival burst gives each boss a physical entrance without changing combat stats.
-        rings.push({ x, y, radius: Math.max(18, radius * 0.62), color: pal.color, life: 0.95 });
-        rings.push({ x, y, radius: Math.max(30, radius * 1.12), color: pal.secColor || '#f8fafc', life: 0.62 });
-        createParticles(x, y, pal.color, 16, 105);
-        createParticles(x, y, pal.secColor || '#f8fafc', 7, 68);
+        rings.push({ x, y, radius: Math.max(18, radius * .82), color: '#cbb187', life: .82, bossArrival: true });
+        createParticles(x, y, '#978670', 16, 61, true);
+        createParticles(x, y, '#b8aa91', 7, 48, true);
     }
 }
 
@@ -520,14 +519,14 @@ function applyFrostToTower(freezeDur = 0, slowDur = 3.0, normalEnemy = false) {
     createParticles(tower.x, tower.y, '#38bdf8', 8, 65);
 }
 
-function createParticles(x, y, color, count = 8, speed = 70) {
+function createParticles(x, y, color, count = 8, speed = 70, matte = false) {
     if (particles.length > 120) count = Math.min(count, 3);
     if (particles.length > 180) return;
 
     for (let i = 0; i < count; i++) {
         const ang = Math.random() * Math.PI * 2;
         const spd = (0.3 + Math.random() * 0.7) * speed;
-        particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, radius: 1.5 + Math.random() * 2.5, color, alpha: 1, life: 0.35 + Math.random() * 0.25 });
+        particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, radius: 1.5 + Math.random() * 2.5, color, matte, alpha: 1, life: 0.35 + Math.random() * 0.25 });
     }
 }
 
@@ -1235,15 +1234,13 @@ function killEnemy(enemy) {
     }
 
     window.Fx?.emit('enemyKill', { x: enemy.x, y: enemy.y, gold: goldEarned, crystals: visualCrystals, boss: enemy.type === 'boss', receiptOnly:sectorBossLoot });
-    createParticles(enemy.x, enemy.y, sectorBossLoot ? '#929188' : enemy.color, sectorBossLoot ? 6 : enemy.type === 'boss' ? 24 : 10, sectorBossLoot ? 42 : 85);
-    if (!sectorBossLoot) rings.push({ x: enemy.x, y: enemy.y, radius: enemy.radius * 0.5, color: enemy.color, life: 1.0, isBossDeath: enemy.type === 'boss' });
-    if (enemy.type === 'boss' && !sectorBossLoot) {
-        // V2.6 cinematic boss defeat: mark only the existing cosmetic rings for enhanced rendering.
-        // The same ring timing, reward path, and combat outcome are preserved.
-        rings.push({ x: enemy.x, y: enemy.y, radius: enemy.radius * 0.9, color: enemy.secColor || '#f8fafc', life: 0.9, isBossDeath: true });
-        rings.push({ x: enemy.x, y: enemy.y, radius: enemy.radius * 1.45, color: enemy.color, life: 0.66, isBossDeath: true });
-        createParticles(enemy.x, enemy.y, enemy.secColor || '#f8fafc', 12, 120);
-    }
+    const bossDefeat = enemy.type === 'boss';
+    // The Fx director owns the single boss ring. Preserve RNG use, but keep
+    // classic death sparks in a subdued material family and close to the wreck.
+    createParticles(enemy.x, enemy.y, bossDefeat ? '#92816b' : enemy.color,
+        sectorBossLoot ? 6 : bossDefeat ? 24 : 10, sectorBossLoot ? 42 : bossDefeat ? 48 : 85, bossDefeat);
+    if (!bossDefeat) rings.push({ x: enemy.x, y: enemy.y, radius: enemy.radius * 0.5, color: enemy.color, life: 1.0 });
+    if (bossDefeat && !sectorBossLoot) createParticles(enemy.x, enemy.y, '#b8aa91', 12, 59, true);
     if (enemy.isElite) {
         // Elite defeat gets a brief gold shockwave and extra sparks, using existing effects.
         createParticles(enemy.x, enemy.y, '#fbbf24', 12, 125);

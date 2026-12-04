@@ -20,10 +20,8 @@ context.game.settings.quality='high';
 w.TowerCombatV12.shot(NaN,2,'#fff',false);
 assert.equal(w.TowerCombatV12.diagnostics().count,0,'reject invalid coords');
 w.TowerCombatV12.death(20,20,'#aabbcc',true);
-assert.equal(w.TowerCombatV12.diagnostics().count,2);
-w.TowerCombatV12.render(ctx,.08);
-assert.equal(w.TowerCombatV12.diagnostics().count,2);
-console.log('PASS V12 cosmetic feedback: capped effects, render, cleanup, reduced motion, low quality, invalid coords, boss double pulse');
+assert.equal(w.TowerCombatV12.diagnostics().count,0,'Fx owns the boss accent, no second pulse here');
+console.log('PASS V12 cosmetic feedback: cap, cleanup, reduced motion, low quality and no duplicated boss pulse');
 // Normal death has a 60ms compressed core then a short fragment burst.
 for(let i=0;i<20;i++)w.TowerCombatV12.render(ctx,.08);
 let scales=0,fills=0;

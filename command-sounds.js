@@ -8,7 +8,7 @@
  'use strict';
  // [frequency, start, duration, gain, waveform]. Taps/rewards sit well under combat.
  const cues={
-  tap:{gap:130,notes:[[460,0,.032,.006,'sine']]},
+  tap:{gap:130,foley:'ui'},
   collect:{gap:360,battle:true,foley:'collect'},
   crystal:{gap:420,battle:true,foley:'crystal'},
   confirm:{gap:170,priority:1,notes:[[392,0,.07,.014,'sine'],[588,.065,.10,.015,'triangle']]},
@@ -22,8 +22,8 @@
  // spring/clack, grit and chassis modes, rather than pitched sequences. Heavy
  // cues intentionally keep midrange content for small phone loudspeakers.
  const foley={
-  shot:[['grit',0,.025,.135,1750],['metal',.002,.044,.076,510,58],['body',0,.035,.047,133,.62]],
-  impact:[['body',0,.066,.102,181,.58],['grit',.002,.031,.112,770],['metal',.008,.032,.021,330,78]],
+  shot:[['grit',0,.023,.103,1380],['metal',.002,.044,.065,462,65],['body',0,.035,.051,133,.62]],
+  impact:[['body',0,.066,.102,181,.58],['grit',.002,.031,.09,710],['metal',.008,.032,.021,330,78]],
   critical:[['body',0,.11,.123,159,.56],['grit',0,.067,.19,1140],['metal',.003,.103,.105,503,45],['grit',.035,.024,.055,1930]],
   towerHit:[['body',0,.16,.156,148,.51],['grit',0,.112,.129,490],['metal',.016,.14,.076,283,30]],
   wave:[['grit',0,.033,.049,1220],['metal',.006,.09,.053,393,44],['metal',.075,.109,.034,471,48]],
@@ -33,7 +33,7 @@
   boss:[['body',0,.44,.22,121,.46],['grit',.017,.28,.139,360],['metal',.04,.31,.089,241,12],['grit',.22,.16,.081,810]],
   bossKill:[['body',0,.30,.207,148,.39],['grit',0,.213,.167,746],['grit',.102,.142,.089,1200],['metal',.155,.22,.07,352,16]],
   upgrade:[['grit',0,.032,.069,1180],['metal',.007,.078,.079,382,47],['metal',.075,.126,.072,545,39]],
-  ui:[['grit',0,.023,.036,1720],['metal',.001,.042,.027,414,50]],
+  ui:[['grit',0,.021,.03,1140],['metal',.001,.033,.023,318,72]],
   collect:[['metal',0,.058,.044,741,64],['grit',0,.019,.023,1490]],
   crystal:[['metal',0,.118,.059,673,38],['grit',.002,.028,.044,1890]],
   crate:[['grit',0,.038,.181,1050],['metal',.001,.078,.111,297,53],['grit',.069,.16,.121,830],['body',.10,.20,.128,136,.63],['metal',.183,.23,.118,469,23]],
@@ -108,7 +108,7 @@
     source.playbackRate.value=[1,.973,1.018,.989][(variation??Math.floor(ctx.currentTime*997))%4];
    }
    source.connect(destination);
-   const voice={source,battle,priority};
+   const voice={source,battle,priority,ctx};
    source.onended=()=>{foleyVoices.delete(voice);try{source.disconnect();}catch{}};
    source.start();
    foleyVoices.add(voice);
@@ -148,7 +148,10 @@
   }
   function setEnabled(value){
    enabled=Boolean(value);
-   if(!enabled)stopIf(voice=>!voice.battle);
+   if(!enabled){
+    stopIf(voice=>!voice.battle);
+    for(const voice of foleyVoices)if(voice.ctx===ctx&&!voice.battle)evict(voice);
+   }
    return enabled;
   }
   function nextCollectStep(time){

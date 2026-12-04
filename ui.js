@@ -12,6 +12,7 @@ let battleAudioResumePending = false;
 let battleMasterGain = null;
 let battleCompressor = null;
 let battleCueLastAt = Object.create(null);
+let battleTextureQuietUntil = -Infinity;
 let battleMomentHideTimer = null;
 let battleMomentBossTimer = null;
 let battleMomentClearTimer = null;
@@ -54,10 +55,11 @@ document.addEventListener('pointerdown', unlockBattleAudio, { once: true, passiv
 document.addEventListener('keydown', unlockBattleAudio, { once: true });
 
 const BATTLE_FOLEY_GAPS = Object.freeze({
-    shot: .09, impact: .072, critical: .155, criticalWave: .72, ui: .11,
+    shot: .14, impact: .104, critical: .20, criticalWave: .72, ui: .11,
     towerHit: .21, wave: .34, clear: .36, reward: .39, boss: .85,
     bossKill: .55, upgrade: .16, lootbox: .56
 });
+const BATTLE_TEXTURE_HEADROOM = Object.freeze({critical:.10,towerHit:.14,boss:.33,bossKill:.26,criticalWave:.18});
 function playBattleCue(kind) {
     if (!battleSfxEnabled || !battleAudioUnlocked || !battleAudioContext || !battleMasterGain || document.hidden) return;
     if (!Object.hasOwn(BATTLE_FOLEY_GAPS, kind)) return;
@@ -68,7 +70,14 @@ function playBattleCue(kind) {
     }
     const now = audio.currentTime;
     if (now - (battleCueLastAt[kind] ?? -Infinity) < BATTLE_FOLEY_GAPS[kind]) return;
-    if (window.TowerCommandSounds?.playFoley?.(audio, battleMasterGain, kind, true)) battleCueLastAt[kind] = now;
+    // A hit or boss cue should cut through clustered volleys rather than pile on top.
+    if ((kind === 'shot' || kind === 'impact') && now < battleTextureQuietUntil) return;
+    if (kind === 'shot' && now - (battleCueLastAt.impact ?? -Infinity) < .075) return;
+    if (window.TowerCommandSounds?.playFoley?.(audio, battleMasterGain, kind, true)) {
+        battleCueLastAt[kind] = now;
+        if (Object.hasOwn(BATTLE_TEXTURE_HEADROOM, kind))
+            battleTextureQuietUntil = Math.max(battleTextureQuietUntil, now + BATTLE_TEXTURE_HEADROOM[kind]);
+    }
 }
 function toggleBattleSfx() {
     battleSfxEnabled = !battleSfxEnabled;

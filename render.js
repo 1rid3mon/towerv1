@@ -1999,27 +1999,17 @@ function renderGame() {
     }
 
     for (const r of rings) {
+        if (r.bossArrival && frameFx?.reduced) continue;
         ctx.save();
         const life = Math.max(0, Math.min(1, r.life));
         ctx.beginPath();
-        ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+        ctx.arc(r.x, r.y, r.radius, r.bossArrival ? .24 : 0, Math.PI * (r.bossArrival ? 1.75 : 2));
         ctx.strokeStyle = r.color;
-        ctx.globalAlpha = r.isBossDeath ? life * 0.9 : life;
-        ctx.lineWidth = r.isBossDeath ? 1.5 + life * 4.5 : 1 + life * 3;
+        ctx.globalAlpha = life * (r.bossArrival ? .78 : 1);
+        ctx.lineWidth = 1 + life * (r.bossArrival ? 1 : 3);
         ctx.shadowColor = r.color;
-        ctx.shadowBlur = decorativeGlow ? (r.isBossDeath ? 16 : 10) : 0;
+        ctx.shadowBlur = decorativeGlow && !r.bossArrival ? 10 : 0;
         ctx.stroke();
-
-        // Boss takedown rings get a second, broken arc for a more cinematic implosion/explosion.
-        if (r.isBossDeath) {
-            ctx.globalAlpha = life * 0.62;
-            ctx.lineWidth = 1.2 + life * 2;
-            ctx.setLineDash([7, 9]);
-            ctx.beginPath();
-            ctx.arc(r.x, r.y, Math.max(2, r.radius - 5), -0.9, Math.PI * 1.55);
-            ctx.stroke();
-            ctx.setLineDash([]);
-        }
         ctx.restore();
     }
 
@@ -2399,7 +2389,7 @@ function renderGame() {
     window.Fx?.drawHalos(ctx);
     window.Fx?.drawChain(ctx, tower);
     if (window.TowerCombatV12) window.TowerCombatV12.render(ctx, Math.min(0.05, Math.max(0, (typeof dt !== 'undefined' ? dt : 1 / 60))));
-    for (const pt of particles) { if (window.Fx && !window.Fx.takeBudget()) break; ctx.save(); ctx.globalAlpha = pt.alpha; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2); ctx.fillStyle = pt.color; ctx.fill(); ctx.restore(); }
+    for (const pt of particles) { if (window.Fx && !window.Fx.takeBudget()) break; ctx.save(); ctx.globalAlpha = pt.alpha * (pt.matte ? .56 : 1); ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2); ctx.fillStyle = pt.color; ctx.fill(); ctx.restore(); }
     for (const ft of floatingTexts) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, ft.alpha);

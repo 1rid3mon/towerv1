@@ -49,3 +49,9 @@ Kontrol: 390×780, 844×390 ve geniş ekranda menü girişi; savaşta normal/aza
 - Sandık tek bir mat teslimat fişi: çıkan eşya ve donatma karşılaştırması önde, harcanan kristal ve kopya fişte. Yatay dar ekranda fiş ve karşılaştırma yan yana, dikeyde kısa modal ortada. Öne çıkan tek eylem gerçekten uygulanabilir donatma; atlama ve Arşiv'e gitme davranışı korunur. Süs ışığı yerine kısa oturma animasyonu, azaltılmış harekette anında sonuç.
 - Teneke Siper, Yarım Ay Vizörü ve Çelik Örs özgün, tekrar üretilebilir mat raster çizimler kullanan pilot örneklerdir. 57 mevcut eşya görseli korunur. Dosya açılamazsa önceki siluet kullanılır. 60 eşya kimliği, olasılık, fiyat, istatistik ve eski kayıtlar aynı.
 - Chromium ve WebKit'te gerçek açılış, kopya, karşılaştırma, takma, birleştirme ve yeniden yükleme; 320–1180 px arası düzen, en az 44 px düğmeler ve tüm 60 çizimde 32 px siluet kontrolü.
+
+## Gece 06.00: ses ve hareket
+
+- Konsol dokunuşu tiz sinüs yerine 34 ms'lik hafif mekanik tık. Normal atış daha kısa/kuru algılanacak biçimde yumuşatıldı; atış ve isabet tekrarı kümelenince ve boss/kritik uyarısı çalarken arka planda kalır. Boss, zafer ve sandık tınıları aynı; radyo ve savaş ses anahtarları ayrı çalışır.
+- Boss girişi iki parlak halka yerine tek mat kısa işaret; zaferde üst üste yığılmış eski halkalar yok, tek mevcut Fx vurgusu var. Ödül parçaları daha az, küçük ve mat; kamera hareketi hafif. Hareket azaltmada süs kapanır, tehlike işaretleri ve gerçek kristal/altın hesabı korunur. Eski kıvılcımların rastgele sayı kullanım sırası ve oynanış süreleri değiştirilmez.
+- 48 kHz ham atış tepe seviyesi −19,82'den −22,28 dBFS'e düştü; boss (−14,99) ve sandık (−18,80) korunuyor. Bu ham örnek ölçümü, cihaz hoparlörünün veya tüm miksin ses seviyesi değildir. Tarayıcı testi gerçek dokunma, Web Audio tetikleme, yoğun cue dizisi, boss ve sandık açma, ses anahtarı, azaltılmış hareket; ayrı test oyun içi kaya/nişan/buz uyarılarını kontrol eder.
