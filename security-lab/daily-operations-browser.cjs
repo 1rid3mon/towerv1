@@ -32,7 +32,17 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'text/javascript','.sv
                 const entry = page.locator('#mode-menu-daily-missions');
                 const board = page.locator('#daily-missions-modal');
                 await entry.tap();
-                assert.equal(await board.locator('.daily-ops-card').count(),4);
+                assert.equal(await board.locator('[data-mission]').count(),4);
+                assert.equal(await board.locator('[data-ops-mission]').count(),3);
+                assert.equal(await board.locator('[data-mission="daily-boss"] .daily-ops-amount').innerText(),'0 / 1');
+                assert.equal(await board.locator('[data-mission="daily-boss"] button').innerText(),'Git');
+                await board.locator('[data-daily-period="weekly"]').tap();
+                assert.equal(await board.locator('[data-ops-mission]').count(),1);
+                assert.match(await board.locator('[data-ops-mission] .daily-ops-payout').innerText(),/120/);
+                assert.equal(await board.locator('[data-ops-mission] .daily-ops-amount').innerText(),'0 / 20');
+                await board.locator('[data-daily-period="career"]').tap();
+                assert.equal(await board.locator('[data-ops-mission] .daily-ops-amount').innerText(),'0 / 3');
+                await board.locator('[data-daily-period="daily"]').tap();
                 assert.equal(await board.evaluate(el=>el.open),true);
                 await page.keyboard.press('Escape');
                 assert.equal(await board.isVisible(),false);
@@ -68,8 +78,28 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'text/javascript','.sv
                 await page.waitForFunction(()=>typeof qaBack === 'function' && typeof game !== 'undefined');
                 assert.deepEqual(await page.evaluate(()=>[game.gold,game.crystals]),[before[0]+250,before[1]+4]);
 
+                await page.evaluate(()=>{
+                    for(let i=1;i<=20;i++) EndlessOperations.record(i);
+                });
+                const xpBefore=await page.evaluate(()=>MetaRuntime.getState().season.xp);
+                await entry.tap();
+                await board.locator('[data-daily-period="weekly"]').tap();
+                if (evidence) await page.screenshot({path:path.join(evidence,`${width}x${height}-weekly.png`)});
+                await board.locator('[data-ops-claim="weekly:waves"]').tap();
+                assert.equal(await board.locator('[data-ops-mission="weekly:waves"]').getAttribute('data-state'),'claimed');
+                assert.equal(await page.evaluate(()=>MetaRuntime.getState().season.xp),xpBefore+120);
+                assert.equal(await page.evaluate(()=>EndlessOperations.claimTask('weekly','waves').ok),false);
+                await board.locator('#daily-missions-close-action').tap();
+                await page.reload();
+                await entry.tap();
+                await board.locator('[data-daily-period="weekly"]').tap();
+                assert.equal(await board.locator('[data-ops-mission="weekly:waves"]').getAttribute('data-state'),'claimed');
+                assert.equal(await page.evaluate(()=>MetaRuntime.getState().season.xp),xpBefore+120);
+                await board.locator('[data-daily-period="daily"]').tap();
+                await board.locator('[data-mission="daily-boss"] .daily-ops-go').tap();
+                assert.equal(await board.isVisible(),false);
                 const menu = page.locator('#mode-main-menu');
-                await menu.locator('button[onclick="enterGameMode(\'endless\')"]').tap();
+                assert.equal(await menu.evaluate(m=>m.classList.contains('menu-hidden')),true);
                 await page.waitForFunction(()=>MetaRuntime.getState().streak.lastClaimDay===MetaModel.localDay());
                 const actual = await page.evaluate(()=>MetaRuntime.getState().currencies);
                 assert.equal(await page.locator('#meta-center[open]').count(),0,'no modal forced on joining battle');
