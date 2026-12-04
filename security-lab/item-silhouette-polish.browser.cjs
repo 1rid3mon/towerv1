@@ -1,4 +1,4 @@
-// Offline Archive acceptance: exercise the actual UI, then sample the SVG at tiny display sizes.
+// Offline Archive acceptance: exercise the actual UI, then sample the same SVG or raster used by the grid at tiny display sizes.
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium,webkit}=require('playwright');
@@ -25,7 +25,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
     await page.evaluate(()=>MetaUI.open('archive'));
     const archive=page.locator('#meta-center[open] .meta-archive');
     await archive.waitFor();
-    assert.equal(await archive.locator('.meta-item[data-item-id^="weapon_"] svg').count(),60);
+    assert.equal(await archive.locator('.meta-item[data-item-id^="weapon_"] .meta-painted-item [data-station-art]').count(),60);
     const measured=await archive.evaluate(async el=>{
      const drawSize=32, canvas=document.createElement('canvas');
      canvas.width=drawSize;canvas.height=drawSize;
@@ -33,11 +33,12 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
      const renderer=new XMLSerializer(), masks=[], lightFaces=[], colors=[], sizes=[];
      for(let i=0;i<60;i++){
       const card=el.querySelector('[data-item-id="weapon_'+i+'"]');
-      const svg=card.querySelector('svg'), icon=svg.parentElement.getBoundingClientRect();
+      const art=card.querySelector('[data-station-art="weapon_'+i+'"]'), icon=art.parentElement.getBoundingClientRect();
       sizes.push({width:icon.width,height:icon.height,wide:card.getBoundingClientRect().width});
-      // Inline the same live DOM SVG rather than a blob URL. WebKit's
-      // appassets request interceptor can block separately decoded blobs.
-      const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(renderer.serializeToString(svg));
+      // Inline live SVG rather than a blob URL for WebKit's offline interceptor.
+      // Raster artwork is decoded from its real staged URL.
+      const url=art instanceof HTMLImageElement?(art.currentSrc||art.src):
+       'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(renderer.serializeToString(art));
       const img=await new Promise((resolve,reject)=>{
        const el=new Image();
        el.onload=()=>resolve(el);
@@ -86,7 +87,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
        for(let i=0;i<60;i++){
         const item=el.querySelector('[data-item-id="weapon_'+i+'"]');
         const card=document.createElement('div'),label=document.createElement('span');
-        const art=item.querySelector('svg').cloneNode(true);
+        const art=item.querySelector('[data-station-art]').cloneNode(true);
         art.style.cssText='display:block;margin:auto;width:58px;height:58px';
         label.textContent=item.querySelector('.meta-item-name').textContent;
         label.style.fontSize='10px';
@@ -98,11 +99,22 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
       await page.locator('#qa-item-lineup').evaluate(el=>el.remove());
      }
     }
-    await page.evaluate(()=>{Math.random=()=>0;});
+    await page.evaluate(()=>{
+     const pool=MetaConfig.equipment.filter(item=>item.rarity===0);
+     const pick=(pool.findIndex(item=>item.id==='weapon_33')+.5)/pool.length;
+     // Seed only the real click transaction; the intervening Canvas ticks keep normal randomness.
+     document.querySelector('#meta-center .meta-footer button').addEventListener('click',()=>{
+      const original=Math.random;let n=0;
+      Math.random=()=>++n%2?.001:pick;
+      setTimeout(()=>{Math.random=original;},0);
+     },{capture:true,once:true});
+    });
     await page.getByRole('button',{name:'Sandık aç · 100',exact:true}).tap();
     const overlay=page.locator('#meta-overlay[open] .meta-result .meta-painted-item');
     await overlay.waitFor();
-    assert.equal(await overlay.locator('svg').getAttribute('data-station-art'),'weapon_0');
+    const crateArt=overlay.locator('img[data-station-art="weapon_33"]');
+    await crateArt.evaluate(img=>img.decode());
+    assert.equal(await crateArt.evaluate(img=>img.naturalWidth),192);
     assert.ok(await overlay.evaluate(e=>e.getBoundingClientRect().width>=32));
     if(preview){
      await overlay.evaluate(el=>Promise.allSettled(el.closest('.meta-result').getAnimations().map(a=>a.finished)));

@@ -30,7 +30,15 @@ function stationSprite(name,cls,fallback){
  img.src='assets/station/workshop-visuals/'+name+'.webp';art.append(img);
  return art;
 }
-function glyph(item,kind){const art=itemArt(item?.id||'part',colors[item?.rarity||0],'meta-glyph meta-painted-item');art.style.setProperty('--rarity',colors[item?.rarity||0]);return art;}
+function glyph(item,kind){
+ const id=item?.id||'part',color=colors[item?.rarity||0],art=itemArt(id,color,'meta-glyph meta-painted-item');
+ art.style.setProperty('--rarity',color);
+ if(id.startsWith('weapon_')){
+  const img=art.querySelector('img.station-sprite');
+  img?.addEventListener('error',()=>{art.innerHTML=window.StationArt.svg(id,{color});},{once:true});
+ }
+ return art;
+}
 function motionReduced(){const reduced=window.Fx?.settings().reduced||matchMedia('(prefers-reduced-motion: reduce)').matches;document.documentElement.dataset.metaReduced=String(!!reduced);return reduced;}
 function badge(label){const b=el('small',null,'meta-badge');b.title=label;b.setAttribute('aria-label',label);return b;}
 function navIcon(key){const e=outlineGlyph({id:key,rarity:5},key==='skills'?'skills':'equipment');e.classList.add('meta-nav-icon');return e;}
@@ -124,11 +132,11 @@ function showResults(results,kind,priorOwned,cost){
  const catalog=C()[group]||[],known=new Map(priorOwned||[]),received=state().archive?.[group]||{};
  const locale=typeof getGameLanguage==='function'?getGameLanguage():'tr';
  const copy=({
-  tr:['TESLİMAT AÇILDI','Yeni','Kopya','Birleştirmeye hazır','Arşivde incele','Takmak için Arşivde incele','Yeterli kopya olduğunda Arşivde birleştir','Harcanan'],
-  en:['DELIVERY OPENED','New','Duplicate','Ready to fuse','Inspect in Archive','Inspect in Archive to equip','Fuse in Archive when you have enough copies','Spent'],
-  de:['LIEFERUNG GEÖFFNET','Neu','Kopie','Bereit zum Kombinieren','Im Archiv ansehen','Zum Ausrüsten im Archiv ansehen','Mit genug Kopien im Archiv kombinieren','Ausgegeben'],
-  es:['ENVÍO ABIERTO','Nuevo','Copia','Listo para fusionar','Ver en el archivo','Ve al archivo para equipar','Fusiona en el archivo cuando tengas suficientes copias','Gastado']
- })[locale]||['DELIVERY OPENED','New','Duplicate','Ready to fuse','Inspect in Archive','Inspect in Archive to equip','Fuse in Archive when you have enough copies','Spent'];
+  tr:['Teslimat açıldı','Yeni','Kopya','Birleştirmeye hazır','Arşivde incele','Takmak için Arşivde incele','Yeterli kopya olduğunda Arşivde birleştir','Harcanan'],
+  en:['Delivery opened','New','Duplicate','Ready to fuse','Inspect in Archive','Inspect in Archive to equip','Fuse in Archive when you have enough copies','Spent'],
+  de:['Lieferung geöffnet','Neu','Kopie','Bereit zum Kombinieren','Im Archiv ansehen','Zum Ausrüsten im Archiv ansehen','Mit genug Kopien im Archiv kombinieren','Ausgegeben'],
+  es:['Envío abierto','Nuevo','Copia','Listo para fusionar','Ver en el archivo','Ve al archivo para equipar','Fusiona en el archivo cuando tengas suficientes copias','Gastado']
+ })[locale]||['Delivery opened','New','Duplicate','Ready to fuse','Inspect in Archive','Inspect in Archive to equip','Fuse in Archive when you have enough copies','Spent'];
  const content=el('section',null,'meta-crate'),grid=el('div',null,'meta-result-grid');
  const rendered=[];
  for(const result of results){
@@ -159,7 +167,6 @@ function showResults(results,kind,priorOwned,cost){
  const newly=rendered.filter(r=>r.isNew).length;
  const duplicates=rendered.filter(r=>!r.isNew).length;
  const rarity=Math.max(0,...rendered.map(r=>r.item.rarity));
- content.style.setProperty('--crate-signal',colors[rarity]||colors[0]);
  const ledger=el('div',null,'meta-crate-ledger'),
   tally=el('p',[newly+' '+copy[1],duplicates+' '+copy[2]].join(' · '),'meta-crate-tally');
  ledger.append(stationSprite('acik-sandik','meta-crate-emblem',()=>itemArt('crate','#e5a561')),tally);
@@ -176,7 +183,7 @@ function showResults(results,kind,priorOwned,cost){
   const rec=received[found.item.id];
   const maxed=!found.isNew&&!fuse&&rec?.level>=C().fusion?.maxLevel;
   const stat=!found.isNew&&!maxed?' · '+(rec?.copies||0)+'/'+found.item.fuseCopies:'';
-  const step=el('p',found.item.name+stat+' · '+(maxed?copy[4]:hint),'meta-crate-next');
+  const step=el('p',(rendered.length===1&&!stat?'':found.item.name+stat+' · ')+(maxed?copy[4]:hint),'meta-crate-next');
   content.append(step);
  }
  if(preview)content.append(weaponPreview(preview,locale,true));
@@ -188,7 +195,7 @@ function showResults(results,kind,priorOwned,cost){
  if(found)actions.push(button(copy[4],()=>{
   closeOverlay();view='archive';type=group;selected=found.item.id;if(group==='equipment')archiveFilter='all';
   refresh();body.querySelector('.meta-archive-intro h3')?.focus({preventScroll:true});
- },'meta-primary'));
+ },preview?.delta>1e-10?'meta-crate-archive-link':'meta-primary meta-crate-archive-link'));
  if(preview?.delta>1e-10){
   actions.push(button(loadoutWords(locale)[4]+' · '+preview.name,()=>{
    const result=action('equip',{type:'equipment',id:preview.id});

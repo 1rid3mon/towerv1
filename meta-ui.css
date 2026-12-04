@@ -448,21 +448,6 @@ html[data-meta-reduced=true] .meta-radio-card{animation:none!important}
 }
 #meta-center .meta-detail-actions button:disabled{opacity:.64;cursor:default}
 
-/* A short station-light sweep celebrates the delivery, never gates its controls. */
-#meta-overlay .meta-crate-ledger{position:relative;isolation:isolate}
-#meta-overlay .meta-crate-ledger::after{
-    content:'';position:absolute;inset:0;pointer-events:none;opacity:0;z-index:-1;
-    background:linear-gradient(100deg,transparent 16%,var(--crate-signal,#e6b378) 50%,transparent 84%);
-    animation:crate-readout-sweep 520ms ease-out both;
-}
-@keyframes crate-readout-sweep{
-    0%{opacity:0;transform:translateX(-65%)}
-    32%{opacity:.22}
-    100%{opacity:0;transform:translateX(65%)}
-}
-#meta-overlay .meta-crate.meta-skip .meta-crate-ledger::after,
-html[data-meta-reduced=true] #meta-overlay .meta-crate-ledger::after{animation:none}
-@media(prefers-reduced-motion:reduce){#meta-overlay .meta-crate-ledger::after{animation:none}}
 /* AFK is a leave-and-return supply screen, not a second running battle. */
 #meta-center .meta-afk-camp{display:grid;align-content:start;gap:8px;text-align:left}
 .afk-camp-transmission{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;overflow:hidden;isolation:isolate;border:1px solid #83bbb376;border-radius:10px;padding:10px 13px;background:linear-gradient(90deg,#101e29 12%,#11232ee6 47%,#172a3455),url('assets/station/relay-keyart.webp') 66% 46%/cover}
@@ -738,4 +723,118 @@ html[data-meta-reduced=true] #meta-overlay .meta-crate-ledger::after{animation:n
 #meta-center .meta-equipment-archive .archive-earn-help{background:#292c24;border-color:#585b4c;color:#e4ddcb}
 @media (max-width:540px){
  #meta-center:has(.meta-equipment-archive) .meta-header .meta-close{margin-left:auto}
+}
+
+/* Dispatch slip: one result, then the mount decision; rarity belongs to a tag, not light. */
+#meta-overlay:has(.meta-crate){
+  --meta-line:#5e5b4d;--meta-amber:#dfbf89;
+  height:fit-content;margin:auto;color:#f4eddf;background:#262820;border-color:#736b57;box-shadow:0 15px 42px #0009;
+}
+#meta-overlay:has(.meta-crate) .meta-overlay-footer{background:#252820;border-color:var(--meta-line)}
+/* command-deck.css applies its global header finish with !important. */
+#meta-overlay:has(.meta-crate) > .meta-header{
+  background:#252820!important;border:0!important;border-bottom:1px solid var(--meta-line)!important;
+  border-radius:0!important;box-shadow:none!important;
+}
+#meta-overlay:has(.meta-crate) h2{letter-spacing:.025em;text-transform:none;color:#f3ebda}
+#meta-overlay:has(.meta-crate) button:not(.meta-primary){
+  background:#30332a;border-color:#666453;color:#eee6d3;
+}
+#meta-overlay:has(.meta-crate) button:not(.meta-primary):hover{background:#393d32;border-color:#a69b7a}
+#meta-overlay:has(.meta-crate) button.meta-primary{
+  background:#d5b687;color:#272218;border-color:#e5cea2;box-shadow:none;
+}
+#meta-overlay:has(.meta-crate) button.meta-primary:hover{background:#e2c797}
+#meta-overlay .meta-crate{background:#292b23;gap:8px;padding:10px 12px}
+#meta-overlay .meta-crate-ledger{
+  grid-template-columns:31px minmax(0,1fr) auto;gap:0 8px;
+  padding:0 0 5px;border:0;border-bottom:1px solid #5b5949;border-radius:0;background:none;
+}
+#meta-overlay .meta-crate-emblem{grid-row:1;width:29px;height:29px;opacity:.83}
+#meta-overlay .meta-crate-emblem :is(img,svg){width:100%;height:100%;object-fit:contain}
+#meta-overlay .meta-crate-ledger .meta-crate-tally{font-size:13px;color:#e5dac2}
+#meta-overlay .meta-crate-spend{color:#c8bfab;text-align:right;max-width:150px}
+#meta-overlay .meta-crate .meta-result-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr))}
+#meta-overlay .meta-crate .meta-result-grid:has(.meta-result:only-child){grid-template-columns:minmax(0,1fr)}
+#meta-overlay .meta-crate .meta-result{
+  display:grid;grid-template-columns:52px minmax(0,1fr);grid-auto-rows:min-content;
+  align-content:center;align-items:center;justify-items:start;gap:2px 8px;
+  background:#383a2e;border:1px solid #6b6552;border-left:3px solid var(--rarity);
+  border-radius:5px;min-height:88px;padding:6px 8px;text-align:left;box-shadow:none;
+  animation-name:meta-dispatch-seat;
+}
+#meta-overlay .meta-crate .meta-result[data-result=new]{border-bottom-color:#6b6552;box-shadow:none}
+#meta-overlay .meta-crate .meta-result .meta-painted-item{
+  grid-column:1;grid-row:1/5;align-self:center;width:52px;height:52px;
+}
+#meta-overlay .meta-crate .meta-result :is(.meta-crate-state,strong,p,.meta-crate-copy-count){grid-column:2}
+#meta-overlay .meta-crate .meta-result strong{color:#f5eddc;font-size:14px}
+#meta-overlay .meta-crate .meta-result p,#meta-overlay .meta-crate-copy-count{color:#d0c5ae}
+#meta-overlay .meta-crate .meta-crate-state{padding:0;color:#decb9c;background:none}
+#meta-overlay .meta-crate [data-result=new] .meta-crate-state{color:#d6e1b7;background:none}
+#meta-overlay .meta-crate .meta-crate-next{
+  order:1;padding:0 2px;border:0;background:none;color:#dad0ba;
+}
+#meta-overlay .meta-crate .loadout-compare{
+  padding:6px 1px 0;border:0;border-top:1px solid #5b5949;border-radius:0;background:none;
+}
+#meta-overlay .meta-crate .loadout-compare h4{color:#f1e6d2}
+#meta-overlay .meta-crate .loadout-value{
+  border:0;border-radius:4px;background:#22241d;color:#d9d0bd;
+}
+#meta-overlay .meta-crate .loadout-value strong{color:#f5eddb}
+#meta-overlay .meta-crate [data-delta=gain] .loadout-value:last-child{background:#363d2c;color:#d6e3b5}
+#meta-overlay .meta-crate [data-delta=loss] .loadout-value:last-child{background:#402f27;color:#f6d4be}
+#meta-overlay .meta-crate :is(.loadout-note,.loadout-value .loadout-attachment){color:#d6ccb6;border-color:#65604d}
+#meta-center .meta-equipment-archive .meta-item[data-item-id^="weapon_"]{
+  background:#303229;border:1px solid #5d5b4d;border-left:2px solid var(--rarity);
+}
+#meta-center .meta-equipment-archive .meta-item[data-item-id^="weapon_"][data-owned=false]{background:#262922}
+#meta-center .meta-equipment-archive .meta-item[data-item-id^="weapon_"][aria-pressed=true]{
+  background:#403d30;outline-color:#c7ad80;
+}
+#meta-center .meta-equipment-archive .meta-item[data-item-id^="weapon_"]:focus-visible{outline:3px solid #e2c393}
+@keyframes meta-dispatch-seat{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (orientation:landscape) and (max-height:400px){
+  #meta-overlay .meta-crate{gap:5px;padding:6px 9px}
+  #meta-overlay .meta-crate .meta-result-grid:has(.meta-result:only-child){align-self:start}
+  #meta-overlay .meta-crate:has(.meta-result:only-child):has(.loadout-compare){
+    grid-template-columns:minmax(150px,1fr) minmax(0,1.3fr);column-gap:12px;
+  }
+  #meta-overlay .meta-crate-ledger,#meta-overlay .meta-crate .meta-crate-next{grid-column:1/-1}
+  #meta-overlay .meta-crate:has(.meta-result:only-child) .loadout-compare{border-top:0;padding-top:0}
+  #meta-overlay .meta-crate .meta-result{min-height:77px}
+  #meta-overlay .meta-crate-spend{max-width:none}
+  #meta-overlay .meta-crate:has(.meta-result:only-child):has(.loadout-compare) .meta-result-grid{grid-area:2/1/3/2}
+  #meta-overlay .meta-crate:has(.meta-result:only-child):has(.loadout-compare) .loadout-compare{grid-area:2/2/4/3}
+  #meta-overlay .meta-crate:has(.meta-result:only-child):has(.loadout-compare) .meta-crate-next{grid-area:3/1/4/2}
+}
+#meta-center:has(.meta-equipment-archive) > .meta-header{
+  background:#252821!important;border:0!important;border-bottom:1px solid #55564a!important;
+  border-radius:0!important;box-shadow:none!important;
+}
+#meta-center:has(.meta-equipment-archive) .meta-footer button.meta-primary{
+  background:#d5b687;color:#272218;border-color:#e5cea2;box-shadow:none;
+}
+#meta-center:has(.meta-equipment-archive) .meta-footer button.meta-primary:hover{background:#e2c797}
+@media (orientation:portrait) and (max-width:480px){
+  #meta-center [data-foundry-detail] .meta-archive-treatment{
+    grid-template-columns:minmax(64px,32%) minmax(0,1fr);align-items:stretch;
+  }
+  #meta-center [data-foundry-detail] .meta-archive-treatment>.meta-painted-item{
+    height:auto;min-height:76px;border-bottom:0;border-right:1px solid #514f43;
+  }
+  #meta-center [data-foundry-detail] .meta-archive-treatment>.meta-painted-item :is(img,svg){
+    width:64px;height:64px;max-width:94%;
+  }
+  #meta-center [data-foundry-detail] .meta-archive-intro{padding:7px 8px}
+  #meta-center [data-foundry-detail] .meta-archive-intro h3{font-size:20px;line-height:1.1}
+}
+@media (orientation:portrait) and (min-width:375px) and (max-width:480px){
+  #meta-center .meta-equipment-archive .meta-archive-filters{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  #meta-center .meta-equipment-archive .meta-archive-filters button{
+    min-width:44px;padding-inline:4px;overflow-wrap:anywhere;
+  }
 }

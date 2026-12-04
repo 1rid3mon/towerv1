@@ -42,3 +42,10 @@ Kontrol: 390×780, 844×390 ve geniş ekranda menü girişi; savaşta normal/aza
 
 - Canlı 11/101/35. dalgalarda tarayıcı kare aralığı, güncelleme ve çizim ayrı ölçüldü. Yoğun Çöl arka planını önbelleğe alma denemesi P95'i tutarlı iyileştirmedi; oyun çiziminde, FPS hedefinde veya savaşta değişiklik yapılmadı.
 - Tekrar kullanılabilir ölçüm ve sonuçlar: `security-lab/LIVE_FRAME_PACING_TR.md`. Bunlar gerçek telefon FPS'i değil. Ana menü, ikmal, Arşiv kartı ve Kryos görünümü yeniden açıldı; Çöl kaktüslerinin yeşil çizgileri sonraki görsel kontrol notu.
+
+## Gece 05.00: Arşiv ve sandık fişi
+
+- Arşiv'de dar telefonda eşya adı ve görsel aynı sırada; seçim, bonus ve donatma öne gelir, filtrelere daha erken ulaşılır. Nadirlik kartın ince kenarında kalır.
+- Sandık tek bir mat teslimat fişi: çıkan eşya ve donatma karşılaştırması önde, harcanan kristal ve kopya fişte. Yatay dar ekranda fiş ve karşılaştırma yan yana, dikeyde kısa modal ortada. Öne çıkan tek eylem gerçekten uygulanabilir donatma; atlama ve Arşiv'e gitme davranışı korunur. Süs ışığı yerine kısa oturma animasyonu, azaltılmış harekette anında sonuç.
+- Teneke Siper, Yarım Ay Vizörü ve Çelik Örs özgün, tekrar üretilebilir mat raster çizimler kullanan pilot örneklerdir. 57 mevcut eşya görseli korunur. Dosya açılamazsa önceki siluet kullanılır. 60 eşya kimliği, olasılık, fiyat, istatistik ve eski kayıtlar aynı.
+- Chromium ve WebKit'te gerçek açılış, kopya, karşılaştırma, takma, birleştirme ve yeniden yükleme; 320–1180 px arası düzen, en az 44 px düğmeler ve tüm 60 çizimde 32 px siluet kontrolü.
