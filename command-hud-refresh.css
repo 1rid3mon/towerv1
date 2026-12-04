@@ -387,3 +387,12 @@ body[data-game-mode="endless"]:has(#boss-cinema-v15[data-active="true"]:is([data
 @media(orientation:portrait) {
     #boss-cinema-v15 {top:max(160px,calc(env(safe-area-inset-top) + 148px))}
 }
+
+/* The portrait wave counter belongs to the same printed instrument panel. */
+@media (orientation:portrait) {
+ body[data-game-mode="endless"] #hud-wave-card{border-top-color:#8e9282!important}
+ body[data-game-mode="endless"] #ui-wave-badge{
+   color:#ece7d8;background:#373b33;border-color:#686c5d;text-shadow:none
+ }
+ body[data-game-mode="endless"] #ui-wave-progress-text{font-size:11px;color:#e0ded3;font-variant-numeric:tabular-nums}
+}

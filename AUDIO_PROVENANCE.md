@@ -23,3 +23,12 @@ Edited to mono, high/low-pass filtered, faded and resampled to 16 kHz.
 The clips are companded and embedded locally to avoid extra requests or a
 first-play network/decode delay. Timing, playback rate, and level differ by
 cue. The unedited source archive is not redistributed with the game.
+
+## Season ambient
+
+The optional Northern Lights ambient is an original, hand-specified Web Audio
+patch (three defined tones and one slow amplitude modulator), not a model output.
+No external soundtrack is downloaded or redistributed. Music is independent of
+battle, radio and console cues. Tab hide, page departure and AFK screen standby
+stop and release its audio context; playback only restarts on an explicit click.
+A short fade softens the start. The 22 recorded cue mixes above were retained.

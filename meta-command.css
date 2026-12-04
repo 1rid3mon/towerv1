@@ -419,7 +419,7 @@ body.meta-command-active #meta-command-upgrades:not([hidden]) {
 /* Sector checkpoints and the current wave are separate readings. */
 #signal-wave-meter {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center;margin-top:1px;min-width:0}
 .signal-wave-track {display:block;height:4px;border-radius:3px;background:#314a58;overflow:hidden}
-.signal-wave-track > i {display:block;width:var(--wave-fill,0%);height:100%;background:#75e1c9;border-radius:inherit;transition:width .12s ease-out}
+.signal-wave-track > i {display:block;width:var(--wave-fill,0%);height:100%;background:#a4b9a3;border-radius:inherit;transition:width .12s ease-out}
 #signal-wave-meter small {font:750 11px/1.05 Inter,system-ui,sans-serif;color:#e5ece1;font-variant-numeric:tabular-nums}
 .signal-sector[data-boss=true] .signal-wave-track > i {background:#ffd393}
 @media(prefers-reduced-motion:reduce){.signal-wave-track > i {transition:none}}
