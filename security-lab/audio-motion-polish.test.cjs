@@ -154,3 +154,28 @@ test('console and radio cues are short quiet material buffers, not pitched seque
   assert.ok(peak>.015&&peak<.10,key+' '+peak);
  }
 });
+
+test('the recorded foley pack has bounded finite peaks and clean ends at device sample rates',()=>{
+ const cues=['shot','impact','critical','towerHit','wave','criticalWave','clear','reward','boss','bossKill','upgrade','ui',
+  'collect','crystal','consoleConfirm','consoleWarning','radioTap','radioDiscover','radioBoss','radioClear','crate','crateRare'];
+ for(const rate of [44100,48000]){
+  const starts=new Set();
+  for(const name of cues){
+   const pcm=makeMaterial(name,rate);
+   assert.ok(pcm.length<=Math.ceil(.54*rate),name);
+   let peak=0,rms=0;
+   for(const x of pcm){peak=Math.max(peak,Math.abs(x));rms+=x*x;}
+   assert.ok(peak>=.035&&peak<=.25&&rms>0,name);
+   assert.equal(Math.abs(pcm[0]),0,name);
+   assert.equal(Math.abs(pcm.at(-1)),0,name);
+   if(name!=='crateRare')starts.add(pcm.slice(0,2048).map(v=>Math.round(v*32767)).join(','));
+  }
+  assert.equal(starts.size,cues.length-1,'unrelated cues use distinct onsets');
+  const shape=key=>{
+   const start=makeMaterial(key,rate).slice(0,1200);
+   const max=Math.max(...start.map(Math.abs));
+   return start.map(x=>Math.round(x*1000/max));
+  };
+  assert.deepEqual(shape('crate'),shape('crateRare'),'rare and regular crates share the same physical first latch');
+ }
+});
