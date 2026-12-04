@@ -1586,11 +1586,16 @@
             <header class="daily-ops-hero">
                 <div>
                     <span id="daily-missions-kicker" class="daily-ops-kicker">İSTASYON EMİRLERİ</span>
-                    <h2 id="daily-missions-title">Günlük Görevler</h2>
+                    <h2 id="daily-missions-title">Görevler</h2>
                     <p id="daily-missions-date">Yerel gün değiştiğinde yenilenir</p>
                 </div>
                 <button id="daily-missions-close-icon" type="button" autofocus onclick="closeDailyMissionsModal()" aria-label="Günlük görevleri kapat">×</button>
             </header>
+            <div class="daily-ops-periods" role="group" aria-label="Görev dönemleri">
+                <button type="button" data-daily-period="daily" aria-pressed="true" aria-controls="daily-missions-list" onclick="switchDailyMissionPeriod('daily')">Günlük</button>
+                <button type="button" data-daily-period="weekly" aria-pressed="false" aria-controls="daily-missions-list" onclick="switchDailyMissionPeriod('weekly')">Haftalık</button>
+                <button type="button" data-daily-period="career" aria-pressed="false" aria-controls="daily-missions-list" onclick="switchDailyMissionPeriod('career')">Gelişim</button>
+            </div>
             <div class="daily-ops-meter">
                 <span id="daily-missions-progress">0 / 4 ödül alındı</span>
                 <progress id="daily-missions-count" value="0" max="4" aria-labelledby="daily-missions-progress"></progress>

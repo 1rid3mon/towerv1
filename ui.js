@@ -3544,11 +3544,13 @@ function getDailyMissionDefinitions(state = readDailyMissionState()) {
 }
 
 let dailyMissionsTrigger = null;
+let dailyMissionPeriod = 'daily';
 
 function openDailyMissionsModal() {
     const modal = document.getElementById('daily-missions-modal');
     if (!modal || !modal.classList.contains('hidden')) return;
     dailyMissionsTrigger = document.activeElement;
+    dailyMissionPeriod = 'daily';
     renderDailyMissions();
     const action = document.getElementById('daily-missions-close-action');
     const receipt = document.getElementById('daily-missions-receipt');
@@ -3594,44 +3596,95 @@ const DAILY_BOARD_COPY = {
 function dailyMissionWords() {
     return DAILY_BOARD_COPY[getGameLanguage()] || DAILY_BOARD_COPY.tr;
 }
+const MISSION_PERIOD_COPY = {
+    tr:{tabs:['Günlük','Haftalık','Gelişim'],title:'Görevler',go:'Git',claim:'Al',claimed:'Alındı',locked:'Alınamıyor',
+        battle:'Savaş görevleri',ops:'Sezon görevleri',daily:'Savaş görevleri 00.00’da, sezon görevleri 04.00’te yenilenir.',weekly:'Pazartesi 04.00’te yenilenir.',career:'İlerlemen sıfırlanmaz.',xp:'Sezon XP',labels:['3 dalga tamamla','1 boss yen','1 sektör tamamla','20 dalga tamamla','3 farklı sektör tamamla']},
+    en:{tabs:['Daily','Weekly','Career'],title:'Missions',go:'Go',claim:'Claim',claimed:'Claimed',locked:'Unavailable',
+        battle:'Battle missions',ops:'Season missions',daily:'Battle missions reset at midnight; season missions at 04:00.',weekly:'Resets Monday at 04:00.',career:'Progress does not reset.',xp:'Season XP',labels:['Clear 3 waves','Defeat 1 boss','Clear 1 sector','Clear 20 waves','Clear 3 different sectors']},
+    de:{tabs:['Täglich','Wöchentlich','Karriere'],title:'Missionen',go:'Los',claim:'Abholen',claimed:'Erhalten',locked:'Nicht verfügbar',
+        battle:'Kampfmissionen',ops:'Saisonmissionen',daily:'Kampfmissionen: 00:00. Saisonmissionen: 04:00.',weekly:'Reset Montag um 04:00 Uhr.',career:'Der Fortschritt bleibt erhalten.',xp:'Saison-EP',labels:['3 Wellen schaffen','1 Boss besiegen','1 Sektor abschließen','20 Wellen schaffen','3 verschiedene Sektoren abschließen']},
+    es:{tabs:['Diarias','Semanales','Progreso'],title:'Misiones',go:'Ir',claim:'Recoger',claimed:'Recibida',locked:'No disponible',
+        battle:'Misiones de combate',ops:'Misiones de temporada',daily:'Combate: 00:00. Temporada: 04:00.',weekly:'Se renueva el lunes a las 04:00.',career:'El progreso se conserva.',xp:'EXP de temporada',labels:['Supera 3 oleadas','Derrota a 1 jefe','Completa 1 sector','Supera 20 oleadas','Completa 3 sectores distintos']}
+};
+
+function switchDailyMissionPeriod(period) {
+    if (!['daily','weekly','career'].includes(period)) return;
+    dailyMissionPeriod = period;
+    renderDailyMissions();
+    const list = document.getElementById('daily-missions-list');
+    if (list) list.scrollTop = 0;
+    setElText('daily-missions-receipt','');
+}
+
+function goToMissionBattle() {
+    const fromMenu = dailyMissionsOpenedFromMainMenu || !document.getElementById('mode-main-menu')?.classList.contains('menu-hidden');
+    closeDailyMissionsModal();
+    if (fromMenu && !window.GameModeRuntime?.isStoryActive()) enterGameMode('endless');
+}
+
+function claimMissionBoardOperation(period, stat) {
+    const result = window.EndlessOperations?.claimTask(period,stat);
+    renderDailyMissions();
+    const words = MISSION_PERIOD_COPY[getGameLanguage()] || MISSION_PERIOD_COPY.tr;
+    if (result?.ok) setElText('daily-missions-receipt','+ '+result.xp+' '+words.xp);
+    else setElText('daily-missions-receipt',words.locked);
+    document.querySelector('#daily-missions-modal [data-daily-period][aria-pressed="true"]')?.focus({preventScroll:true});
+}
+
 function renderDailyMissions() {
     if (typeof game === 'undefined') return;
     const state = readDailyMissionState();
-    const missions = getDailyMissionDefinitions(state);
-    const [kicker, heading, reset, count, collected, claim, ongoing, , , gold, crystal, labels] = dailyMissionWords();
-    const claimedCount = missions.filter(m => state.claimed.includes(m.id)).length;
-    setElText('daily-missions-kicker', kicker);
-    setElText('daily-missions-title', heading);
-    setElText('daily-missions-date', reset);
-    setElText('daily-missions-progress', count + ' · ' + claimedCount + ' / ' + missions.length);
+    const missions = dailyMissionPeriod === 'daily' ? getDailyMissionDefinitions(state) : [];
+    const words = MISSION_PERIOD_COPY[getGameLanguage()] || MISSION_PERIOD_COPY.tr;
+    const [, , , , , , , , , gold, crystal, labels] = dailyMissionWords();
+    const operations = (window.EndlessOperations?.taskRows() || []).map((row,index) => ({...row,title:words.labels[index]}))
+        .filter(row => row.period === dailyMissionPeriod);
+    const claimedCount = missions.filter(m => state.claimed.includes(m.id)).length + operations.filter(m => m.status==='claimed').length;
+    const total = missions.length+operations.length;
+    setElText('daily-missions-kicker', '');
+    setElText('daily-missions-title', words.title);
+    const resetHour = String(window.MetaConfig?.daily.resetHour ?? 4).padStart(2,'0');
+    setElText('daily-missions-date', words[dailyMissionPeriod].replace(/04(?=[.:]00)/g,resetHour));
+    setElText('daily-missions-progress', claimedCount+' / '+total+' · '+words.claimed);
+    document.querySelectorAll('#daily-missions-modal [data-daily-period]').forEach((b,i) => {
+        b.textContent = words.tabs[i];
+        b.setAttribute('aria-pressed', String(b.dataset.dailyPeriod === dailyMissionPeriod));
+    });
     const meter = document.getElementById('daily-missions-count');
-    if (meter) { meter.max = missions.length; meter.value = claimedCount; }
+    if (meter) { meter.max = total || 1; meter.value = claimedCount; }
     const list = document.getElementById('daily-missions-list');
     if (!list) return;
     const icons = ['range','damage','signal','shield'];
-    list.innerHTML = missions.map((m, index) => {
-        const value = Math.max(0, Number(m.progress) || 0);
-        const done = value >= m.target;
-        const claimed = state.claimed.includes(m.id);
+    function taskRow({id,icon,title,note,value,target,amount,reward,status,claim,operation=false}) {
+        const personal = operation ? 'data-ops-mission' : 'data-mission';
+        const action = status==='claimed' ? `<span class="daily-ops-state">${words.claimed}</span>` :
+            status==='locked' ? `<span class="daily-ops-state">${words.locked}</span>` :
+            status==='ready' ? claim :
+            `<button class="daily-ops-go" type="button" aria-label="${words.go}: ${title}" onclick="goToMissionBattle()">${words.go}</button>`;
+        return `<article class="daily-ops-card" ${personal}="${id}" data-state="${status}">
+            <span class="daily-ops-icon" aria-hidden="true">${window.StationArt?.svg(icon)||''}</span>
+            <div class="daily-ops-objective"><h3>${title}</h3>${note?`<p>${note}</p>`:''}</div>
+            <span class="daily-ops-amount">${amount}</span>
+            <progress class="daily-ops-track" value="${value}" max="${target}" aria-label="${title}"></progress>
+            <div class="daily-ops-payout">${reward}</div>
+            <div class="daily-ops-step">${action}</div>
+        </article>`;
+    }
+    const battle = missions.map((m,index) => {
+        const value = Math.max(0,Number(m.progress)||0);
         const current = m.format ? m.format(value) : formatNumber(value);
         const target = m.format ? m.format(m.target) : formatNumber(m.target);
-        const title = labels[index * 2];
-        const button = claimed
-            ? `<span class="daily-ops-state">✓ ${collected}</span>`
-            : done
-                ? `<button type="button" data-daily-claim="${m.id}" onclick="claimDailyMission('${m.id}')">${claim}</button>`
-                : `<span class="daily-ops-state">${ongoing}</span>`;
-        return `<article class="daily-ops-card" data-mission="${m.id}" data-state="${claimed ? 'claimed' : done ? 'ready' : 'open'}">
-            <span class="daily-ops-icon" aria-hidden="true">${window.StationArt?.svg(icons[index]) || m.icon}</span>
-            <div class="daily-ops-objective">
-                <h3>${title}</h3><p>${labels[index * 2 + 1]}</p>
-            </div>
-            <progress class="daily-ops-track" value="${Math.min(value,m.target)}" max="${m.target}" aria-label="${title}"></progress>
-            <span class="daily-ops-amount">${current} / ${target}</span>
-            <div class="daily-ops-payout"><span>+${formatNumber(m.rewardGold)} ${gold}</span><span>+${m.rewardCrystals} ${crystal}</span></div>
-            ${button}
-        </article>`;
-    }).join('');
+        const status = state.claimed.includes(m.id) ? 'claimed' : value >= m.target ? 'ready' : 'open';
+        return {status,html:taskRow({id:m.id,icon:icons[index],title:labels[index*2+1],note:'',value,target:m.target,amount:current+' / '+target,
+            reward:`<span>+${formatNumber(m.rewardGold)} ${gold}</span><span>+${m.rewardCrystals} ${crystal}</span>`,status,
+            claim:`<button type="button" data-daily-claim="${m.id}" onclick="claimDailyMission('${m.id}')">${words.claim}</button>`})};
+    }).sort((a,b)=>Number(b.status==='ready')-Number(a.status==='ready')).map(row=>row.html);
+    const xp = operations.slice().sort((a,b)=>Number(b.status==='ready')-Number(a.status==='ready')).map(m => taskRow({id:m.period+':'+m.stat,operation:true,icon:m.stat==='bosses'?'damage':m.stat==='sectors'?'signal':'range',
+        title:m.title,note:'',value:m.count,target:m.target,amount:m.count+' / '+m.target,reward:`<span>+${m.xp} ${words.xp}</span>`,status:m.status,
+        claim:`<button type="button" data-ops-claim="${m.period}:${m.stat}" onclick="claimMissionBoardOperation('${m.period}','${m.stat}')">${words.claim}</button>`}));
+    const group = (title,items) => items.length?`<section class="daily-ops-group"><h3>${title}</h3>${items.join('')}</section>`:'';
+    list.innerHTML = group(words.battle,battle)+group(words.ops,xp);
+
 }
 
 function claimDailyMission(missionId) {
