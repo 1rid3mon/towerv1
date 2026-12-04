@@ -21,7 +21,24 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
     assert.equal(await page.evaluate(()=>isPaused),false);
     const portrait=height>width, archive=page.locator(portrait?'#inventory-open-archive':'#meta-command-rail [data-view=archive]');
     async function openInventory(){await page.locator('#mobilePanelToggleBtn').tap();await page.locator('#tab-btn-items').tap();}
-    if(portrait)await openInventory();
+    const firstPurchase=await page.evaluate(()=>{
+      const info=getBulkUpgradeInfo('damage');
+      return {gold:game.gold,level:game.upgrades.damage,cost:info.totalCost,affordable:info.canAfford,wave:game.wave};
+    });
+    assert.ok(firstPurchase.affordable && firstPurchase.level===1 && firstPurchase.wave===1,'fresh values, no seeded currency');
+    if(portrait) {
+     await page.locator('#mobilePanelToggleBtn').tap();
+     await page.locator('#tab-btn-attack').tap();
+    }
+    const upgrade=page.locator(portrait?'#upg-btn-damage':'#meta-command-shelf [data-upgrade="damage"]');
+    await upgrade.tap();
+    await page.locator('#battle-upgrade-receipt').waitFor({state:'visible'});
+    const afterUpgrade=await page.evaluate(()=>({gold:game.gold,level:game.upgrades.damage,wave:game.wave}));
+    assert.equal(afterUpgrade.level,firstPurchase.level+1);
+    assert.equal(afterUpgrade.wave,1);
+    assert.equal(afterUpgrade.gold,firstPurchase.gold-firstPurchase.cost);
+    if(evidence)await page.screenshot({path:path.join(evidence,'first-upgrade-'+width+'x'+height+'.png'),animations:'disabled'});
+    if(portrait)await page.locator('#tab-btn-items').tap();
     const hint=archive.locator('[data-first-crate]');
     await hint.waitFor();assert.match(await hint.textContent(),/Sandık|sandığını/);
     assert.ok(await hint.evaluate(e=>{const r=e.getBoundingClientRect(),b=e.closest('button').getBoundingClientRect();return r.left>=b.left-1&&r.right<=b.right+1&&r.top>=b.top-1&&r.bottom<=b.bottom+1;}));
@@ -56,7 +73,8 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
     const bought=await page.evaluate(()=>MetaRuntime.getState());assert.equal(bought.currencies.kristal,50);
     assert.equal(bought.archive.equippedWeapon,null);
     await button.tap();await result.waitFor({state:'hidden'});
-    assert.ok(await page.evaluate(()=>MetaRuntime.getState().archive.equippedWeapon));
+    const fitted=await page.evaluate(()=>MetaRuntime.getState().archive.equippedWeapon);
+    assert.ok(fitted,'explicit tap fits the revealed item');
     await panel.locator('.meta-close').tap();await panel.waitFor({state:'hidden'});
     if(portrait)await openInventory();
     await hint.waitFor({state:'hidden'});
@@ -65,8 +83,10 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
     if(portrait)await openInventory();
     await archive.waitFor();assert.equal(await hint.isVisible(),false,'first crate hint stays gone after reload');
     assert.equal(await page.evaluate(()=>MetaRuntime.getState().currencies.kristal),50,'no extra day payout');
+    assert.equal(await page.evaluate(()=>MetaRuntime.getState().archive.equippedWeapon),fitted,'same gear persists after reload');
+    assert.equal(await page.evaluate(()=>game.upgrades.damage),afterUpgrade.level,'first upgraded level persists after reload');
     assert.deepEqual(errors,[]);
-    console.log('PASS fresh first crate discoverability/equip/reload',wk?'WebKit':'Chromium',width,height,'automated navigation to reveal (ms):',resultTime);
+    console.log('PASS fresh guest upgrade and crate/equip/reload',wk?'WebKit':'Chromium',width,height,'automated navigation to reveal (ms):',resultTime);
    }finally{await context.close();}
   }
  }finally{await browser.close();}
