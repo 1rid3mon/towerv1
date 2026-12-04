@@ -357,3 +357,33 @@ body[data-game-mode=endless] #meta-radio.meta-radio-card[hidden]{display:none}
 body[data-game-mode=story] #inventory-open-archive{display:none}
 
 #toast-msg[data-parked]{visibility:hidden;transition:none}
+
+/* One central boss alert at a time; the live status card stays on the rail. */
+#boss-cinema-v15 {
+    position:fixed;
+    z-index:95;
+    left:50%;
+    top:max(58px,calc(env(safe-area-inset-top) + 52px));
+    width:max-content;
+    max-width:min(400px,calc(100vw - 24px));
+    box-sizing:border-box;
+    transform:translateX(-50%);
+    padding:7px 11px;
+    border:1px solid #8a7561;
+    border-inline-start:3px solid #c2a786;
+    border-radius:6px;
+    background:#282521;
+    color:#f1e4d2;
+    text-align:center;
+    font:700 12px/1.32 system-ui,sans-serif;
+    overflow-wrap:anywhere;
+    pointer-events:none;
+    opacity:0;
+}
+#boss-cinema-v15[data-phase="3"] {border-inline-start-color:#d69d79}
+body[data-game-mode="endless"]:has(#boss-cinema-v15[data-active="true"]:is([data-phase="2"],[data-phase="3"])) #battle-moment[data-kind="boss"][data-duel-opening="true"] {
+    visibility:hidden;
+}
+@media(orientation:portrait) {
+    #boss-cinema-v15 {top:max(160px,calc(env(safe-area-inset-top) + 148px))}
+}
