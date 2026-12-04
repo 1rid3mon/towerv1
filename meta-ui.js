@@ -14,6 +14,13 @@ function backToArchive(){
 }
 const colors=['#9aa7ad','#4fbf8a','#4a9be8','#a66bf0','#f0a23a','#5fe6d4','#e5544d','#f5d36b'];
 const S=()=>window.MetaStrings||{},C=()=>window.MetaConfig||{},R=()=>window.MetaRuntime,t=k=>S()[k]||k;
+const gearGalleryCopy={
+ tr:{title:'Eşyalar',count:(have,total)=>have+' / '+total+' sende',locked:'Sende yok',showAll:'Tüm eşyalara bak',noItems:'İlk sandığından çıkan eşyalar burada birikir.'},
+ en:{title:'Equipment',count:(have,total)=>have+' / '+total+' owned',locked:'Not owned yet',showAll:'Browse all items',noItems:'Items from your first crate will appear here.'},
+ de:{title:'Ausrüstung',count:(have,total)=>have+' / '+total+' im Besitz',locked:'Noch nicht im Besitz',showAll:'Alle Teile ansehen',noItems:'Teile aus deiner ersten Kiste erscheinen hier.'},
+ es:{title:'Equipo',count:(have,total)=>have+' / '+total+' en propiedad',locked:'Todavía no lo tienes',showAll:'Ver todos los objetos',noItems:'Aquí aparecerá el equipo de tu primera caja.'}
+};
+const gearGallery=()=>gearGalleryCopy[typeof getGameLanguage==='function'?getGameLanguage():'tr']||gearGalleryCopy.en;
 const n=v=>typeof formatNumber==='function'?formatNumber(v??0):String(v??0);
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=text;if(cls)e.className=cls;return e;}
 function button(text,fn,cls){const b=el('button',text,cls);b.type='button';b.onclick=e=>{lastActionRect=b.getBoundingClientRect();fn(e);};return b;}
@@ -228,8 +235,8 @@ function showResults(results,kind,priorOwned,cost){
  popup(copy[0],content,actions);
  window.TowerCommandSounds?.play('crate',{rare:rarity>=4});
 }
-function footerAction(label,fn,primary=false){footer.append(button(label,fn,primary?'meta-primary':''));}
-function refresh(){motionReduced();if(!dialog?.open)return;dialog.classList.toggle('meta-daily-supply',view==='streak'||view==='field'||view==='camp');const m=state(),curr=m.currencies||{};wallet.replaceChildren(...['kredi','kristal','parca'].map(k=>el('span',n(curr[k])+' '+t(k))));title.textContent=view==='camp'?campCopy().title:view==='field'&&window.FieldSurvey?FieldSurvey.labels(getGameLanguage()).name:t(view);nav.replaceChildren();body.replaceChildren();footer.replaceChildren();body.className='meta-body';body.onclick=null;footer.hidden=false;const entries=view==='archive'?['menu','equipment','skills','companion','relic','trait']:['menu','archive','supply','season','return','event','notice'];entries.forEach(key=>{const companionLabel={tr:'Yoldaşlar',en:'Companions',de:'Begleiter',es:'Compañeros'};const b=button(key==='companion'?companionLabel[getGameLanguage()]||companionLabel.tr:t(key),()=>{if(key==='companion'){R().route('companions');return;}if(['relic','trait'].includes(key)){notify(t('noSignal'));return;}if(view==='archive'&&['equipment','skills'].includes(key)){type=key;selected=null;resetArchivePane();refresh();}else open(key);});b.dataset.route=key;b.setAttribute('aria-pressed',String(view==='archive'?type===key:view===key));b.prepend(navIcon(key));nav.append(b);});if(view==='archive')renderArchive(m);else if(view==='supply')renderSupply(m);else if(view==='camp')renderAfkCamp(m);else if(view==='streak')renderStreak(m);else if(view==='field')renderField();else if(view==='season')renderSeason(m);else if(view==='return')renderReturn(m);else if(view==='notice')renderNotices();else if(view==='event')renderEvent();else renderMenu();if(!footer.childElementCount)footer.hidden=true;}
+function footerAction(label,fn,primary=false){const control=button(label,fn,primary?'meta-primary':'');footer.append(control);return control;}
+function refresh(){motionReduced();if(!dialog?.open)return;dialog.classList.toggle('meta-daily-supply',view==='streak'||view==='field'||view==='camp');const m=state(),curr=m.currencies||{};wallet.replaceChildren(...['kredi','kristal','parca'].map(k=>el('span',n(curr[k])+' '+t(k))));title.textContent=view==='camp'?campCopy().title:view==='field'&&window.FieldSurvey?FieldSurvey.labels(getGameLanguage()).name:view==='archive'&&type==='equipment'?gearGallery().title:t(view);nav.replaceChildren();body.replaceChildren();footer.replaceChildren();body.className='meta-body';body.onclick=null;footer.hidden=false;const entries=view==='archive'?(type==='equipment'?['equipment','skills','companion','menu','relic','trait']:['menu','equipment','skills','companion','relic','trait']):['menu','archive','supply','season','return','event','notice'];entries.forEach(key=>{const companionLabel={tr:'Yoldaşlar',en:'Companions',de:'Begleiter',es:'Compañeros'};const b=button(key==='companion'?companionLabel[getGameLanguage()]||companionLabel.tr:key==='equipment'?gearGallery().title:t(key),()=>{if(key==='companion'){R().route('companions');return;}if(['relic','trait'].includes(key)){notify(t('noSignal'));return;}if(view==='archive'&&['equipment','skills'].includes(key)){type=key;selected=null;resetArchivePane();refresh();}else open(key);});b.dataset.route=key;b.setAttribute('aria-pressed',String(view==='archive'?type===key:view===key));b.prepend(navIcon(key));nav.append(b);});if(view==='archive')renderArchive(m);else if(view==='supply')renderSupply(m);else if(view==='camp')renderAfkCamp(m);else if(view==='streak')renderStreak(m);else if(view==='field')renderField();else if(view==='season')renderSeason(m);else if(view==='return')renderReturn(m);else if(view==='notice')renderNotices();else if(view==='event')renderEvent();else renderMenu();if(!footer.childElementCount)footer.hidden=true;}
 function acquisitionWords(){
  const lang=typeof getGameLanguage==='function'?getGameLanguage():'tr';
  const [title,stock,price,earn,daily,waves,duels,note,supply,returnLabel]=({
@@ -331,7 +338,8 @@ function renderArchive(m){
  const a=m.archive||{},catalog=C()[type]||[],owned=a[type]||{},skillMode=type==='skills';
  const language=typeof getGameLanguage==='function'?getGameLanguage():'tr';
  const copy=archiveCopy[language]||archiveCopy.tr;
- const percent=value=>new Intl.NumberFormat(language,{style:'percent',maximumFractionDigits:2}).format(value);
+ const percentFormat=new Intl.NumberFormat(language,{style:'percent',maximumFractionDigits:2});
+ const percent=value=>percentFormat.format(value);
  const sec=value=>n(value)+' s';
  const multiplier=value=>new Intl.NumberFormat(language,{maximumFractionDigits:2}).format(value);
  const role=item=>skillMode?(copy.roles[item.id]||[item.name,'']):[item.attachment?attachmentName(item.attachment.stat,language):copy.damage,''];
@@ -344,7 +352,13 @@ function renderArchive(m){
  const earn=el('section',null,'archive-earn');
  earn.setAttribute('aria-label',source.title);
  const tally=el('div',null,'archive-earn-summary');tally.append(stationSprite('kapali-sandik','archive-earn-crate',()=>itemArt('crate','#e5a561')));
- const amounts=el('div');amounts.append(el('strong',source.title),el('p',source.stock+' '+n(walletBalance)+' · '+source.price+' '+n(cost)));tally.append(amounts);
+ const amounts=el('div');
+ if(skillMode)amounts.append(el('strong',source.title),el('p',source.stock+' '+n(walletBalance)+' · '+source.price+' '+n(cost)));
+ else {
+  amounts.append(el('strong',n(walletBalance)+' '+source.title));
+  earn.classList.add('archive-gear-wallet');
+ }
+ tally.append(amounts);
  earn.append(tally,button(source.earn,showCrystalSources,'archive-earn-help'));
  collection.append(earn);
  const starter=skillMode?starterProtocolPicker(m,language):null;
@@ -357,6 +371,8 @@ function renderArchive(m){
  if(!skillMode){
   const filters=el('div',null,'meta-archive-filters');filters.setAttribute('role','group');filters.setAttribute('aria-label',filterLabel);
   const count=catalog.filter(i=>owned[i.id]?.level>0).length;
+  const summary=el('p',gearGallery().count(count,catalog.length),'meta-gear-count');
+  collection.insertBefore(summary,earn);
   const options=[['all',allFilter+' · '+catalog.length],['owned',ownedFilter+' · '+count],
    ['damage',copy.damage],...['range','speed','hp'].map(stat=>[stat,attachmentName(stat,language)])];
   for(const [key,label] of options){
@@ -367,8 +383,14 @@ function renderArchive(m){
    control.dataset.archiveFilter=key;control.setAttribute('aria-pressed',String(archiveFilter===key));filters.append(control);
   }
   collection.append(filters);
-  if(!filtered.length)collection.append(el('p',emptyOwned,'meta-archive-description'));
+  if(!filtered.length){
+   const empty=el('div',null,'meta-gear-empty');
+   empty.append(el('h3',emptyOwned),el('p',gearGallery().noItems));
+   const allButton=button(gearGallery().showAll,()=>filters.querySelector('[data-archive-filter="all"]')?.click());
+   empty.append(allButton);collection.append(empty);
+  }
  }
+ const isNarrowEquipment=!skillMode&&narrowArchive();
  const selectedItem=filtered.find(i=>i.id===selected)||filtered[0];selected=selectedItem?.id;
  for(const rarity of C().rarities||[]){
   const items=filtered.filter(i=>i.rarity===rarity.id);if(!items.length)continue;
@@ -377,10 +399,10 @@ function renderArchive(m){
   const grid=el('div',null,'meta-grid');
   for(const item of items){
    const rec=owned[item.id],has=rec?.level>0,equipped=skillMode?a.skillSlots?.includes(item.id):a.equippedWeapon===item.id;
-   const name=role(item)[0],status=has?t('level')+' '+rec.level:t('locked');
+   const name=role(item)[0],status=has?t('level')+' '+rec.level:skillMode?t('locked'):gearGallery().locked;
    const b=button('',()=>{
     const position=collection.scrollTop;
-    if(!skillMode&&narrowArchive()){archiveListTop=body.scrollTop;archiveInspect=true;}
+    if(isNarrowEquipment){archiveListTop=body.scrollTop;archiveInspect=true;}
     selected=item.id;if(has&&!rec.seen)action('seen',{type,id:item.id});else refresh();
     if(matchMedia('(max-width: 540px)').matches){
      body.scrollTop=0;focusArchiveDetail();
@@ -390,17 +412,22 @@ function renderArchive(m){
     }
    },'meta-item');
    b.dataset.owned=String(has);b.dataset.equipped=String(!!equipped);b.dataset.itemId=item.id;
-   b.setAttribute('aria-pressed',String(selected===item.id));b.style.setProperty('--rarity',colors[item.rarity]);
+   b.setAttribute('aria-pressed',String(selected===item.id&&(!isNarrowEquipment||archiveInspect||archiveListTop!==null)));b.style.setProperty('--rarity',colors[item.rarity]);
    b.setAttribute('aria-label',item.name+' · '+name+' · '+status);b.title=item.name+' · '+status;
    const appearance=glyph(item,type);
    const heading=el('span',item.name,'meta-item-name');
    const identity=el('span',null,'meta-item-identity');identity.append(heading,el('span',name,'meta-item-role'));
    if(skillMode)identity.append(el('strong',quickValue(item,has?rec.level:1),'meta-item-effect'));
+   else{
+    const value=quickValue(item,has?rec.level:1);
+    identity.querySelector('.meta-item-role').prepend(el('strong',value+' ','meta-gear-quick-value'));
+    b.setAttribute('aria-label',item.name+' · '+value+' '+name+' · '+status+(equipped?' · '+t('equipped'):''));
+   }
    const record=el('span',null,'meta-item-record');record.append(el('span',status,'meta-item-level'));
    if(skillMode)record.append(el('small',(rec?.copies||0)+'/'+item.fuseCopies,'meta-item-count'));
    b.append(appearance,identity,record);
    if(skillMode)progress(b,rec?.copies||0,item.fuseCopies,item.name);
-   if(equipped&&!skillMode){record.firstElementChild.textContent=t('equipped');b.setAttribute('aria-label',item.name+' · '+name+' · '+status+' · '+t('equipped'));}else if(equipped)b.append(badge(t('equipped')));else if(has&&!rec.seen)b.append(badge(t('newRecord')));else if(has&&rec.copies>=item.fuseCopies)b.append(badge(t('ready')));
+   if(equipped&&!skillMode){record.firstElementChild.textContent=t('equipped');}else if(equipped)b.append(badge(t('equipped')));else if(has&&!rec.seen)b.append(badge(t('newRecord')));else if(has&&rec.copies>=item.fuseCopies)b.append(badge(t('ready')));
    grid.append(b);
   }
   collection.append(heading,grid);
@@ -416,7 +443,10 @@ function renderArchive(m){
   }
   intro.append(el('span',role(item)[0],'meta-archive-role'),heading);
   if(skillMode)intro.append(el('p',(rarity?.name||'')+' '+ '◆'.repeat((item.rarity||0)+1)));
-  else intro.append(el('p',[rarity?.name,has?t('level')+' '+rec.level:t('locked')].filter(Boolean).join(' · ')));
+  else {
+   intro.append(el('p',[rarity?.name,has?t('level')+' '+rec.level:gearGallery().locked].filter(Boolean).join(' · ')));
+   if(has)intro.append(el('span',quickValue(item,rec.level)+' '+role(item)[0],'meta-gear-worn-effect'));
+  }
   treatment.append(glyph(item,type),intro);detail.append(treatment);
   const values=el('dl',null,'meta-archive-values');
   const row=(label,value)=>{const group=el('div');group.append(el('dt',label),el('dd',value));values.append(group);};
@@ -472,7 +502,9 @@ function renderArchive(m){
   de:['Kiste öffnen','10 Kisten öffnen'],es:['Abrir caja','Abrir 10 cajas']})[language]||['Open crate','Open 10 crates'];
  footerAction((skillMode?t('summonOne'):crateOne)+' · '+n(prices.one),()=>action('summon',{type,count:1}),true);
  footerAction((skillMode?t('summonTen'):crateTen)+' · '+n(prices.ten),()=>action('summon',{type,count:10}));
- footerAction(t('fuseAll'),()=>action('fuse',{type,id:null}));footerAction(t('probability'),probabilities);
+ const fuseAll=footerAction(t('fuseAll'),()=>action('fuse',{type,id:null}));
+ if(!skillMode)fuseAll.disabled=!catalog.some(item=>{const rec=owned[item.id];return rec?.level>0&&rec.level<C().fusion.maxLevel&&rec.copies>=item.fuseCopies;});
+ footerAction(t('probability'),probabilities);
 }
 const afkLabels={
  tr:{title:'AFK Kampı',name:'Çevrimdışı ikmal',resume:'Savaşa dön',menu:'Ana menüye dön',

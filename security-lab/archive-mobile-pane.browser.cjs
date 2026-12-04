@@ -40,9 +40,15 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
     const frame=el.getBoundingClientRect();
     return [...el.querySelectorAll('.meta-item')].filter(e=>{const r=e.getBoundingClientRect();return r.height&&r.top>=frame.top&&r.bottom<=frame.bottom;}).length;
    });
-   if(portrait)assert.ok(count>=4,'at least four complete cards in mobile list, got '+count);
-   assert.equal(await detail.isVisible(),!portrait);
    if(preview)await p.screenshot({path:path.join(preview,'catalog-'+width+'.png')});
+   if(portrait)assert.ok(count>=4,'at least four complete cards in mobile list, got '+count);
+   if(width===844)assert.ok(count>=2,'two complete compact landscape cards, got '+count);
+   assert.match(await panel.locator('.meta-gear-count').textContent(),/1 \/ 60 sende/);
+   assert.ok(await panel.getByRole('button',{name:'Hepsini birleştir',exact:true}).isDisabled());
+   const nav=panel.locator('.meta-nav [data-route="equipment"]');
+   assert.equal(await nav.getAttribute('aria-pressed'),'true');
+   assert.match(await card(0).locator('.meta-item-role').textContent(),/\+%4,5 Hasar/);
+   assert.equal(await detail.isVisible(),!portrait);
    const look=card(50);
    await look.scrollIntoViewIfNeeded();
    const scroll=await body.evaluate(e=>e.scrollTop);
