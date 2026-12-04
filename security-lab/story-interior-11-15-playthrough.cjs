@@ -34,7 +34,31 @@ async function play(){
   await page.locator('#map-close').tap();
   await page.locator('#modal').waitFor({state:'hidden'});
   const teleportVisit=async(name)=>page.evaluate(label=>{const q=__qa,n=q.stations.find(s=>s.name===label);if(!n)throw Error('Station missing '+label);q.player.x=n.x;q.player.y=n.y;q.interact()},name);
-  const walkAxis=async(axis,target)=>{const current=await page.evaluate(axis=>__qa.player[axis],axis);if(Math.abs(current-target)<5)return;const sign=target>current?1:-1,key=axis==='x'?(sign>0?'ArrowRight':'ArrowLeft'):(sign>0?'ArrowDown':'ArrowUp');if(axis==='y'){const pad=await page.locator('#pad').boundingBox();await page.mouse.move(pad.x+pad.width/2,pad.y+pad.height/2+sign*11);await page.mouse.down()}else await page.keyboard.down(key);try{await page.waitForFunction(({axis,target,sign})=>(__qa.player[axis]-target)*sign>=-4,{axis,target,sign},{timeout:6500})}catch(error){const state=await page.evaluate(()=>({player:{...__qa.player},keys:[...__qa.keys],dialog:__qa.dialog,phase:__qa.phase,joy:{...__qa.joy},gates:__qa.gates,focused:document.activeElement?.id,visibility:document.visibilityState}));await page.screenshot({path:path.join(evidence,'movement-failure-'+mission+'.png')});throw new Error(JSON.stringify({mission,axis,target,current,state,pageErrors:errors})+' '+error.message)}finally{if(axis==='y')await page.mouse.up();else await page.keyboard.up(key)}};
+  const walkAxis=async(axis,target)=>{
+   // WebKit can execute several movement frames before a host keyboard-up
+   // reaches the page. Recenter before changing axes so a fast crossing of
+   // x=254 cannot put the pilot back against the Annex wall at x=223.
+   for(let attempt=0;attempt<4;attempt++){
+    const current=await page.evaluate(axis=>__qa.player[axis],axis);
+    if(Math.abs(current-target)<=(attempt===0?5:10))return;
+    const sign=target>current?1:-1,key=axis==='x'?(sign>0?'ArrowRight':'ArrowLeft'):(sign>0?'ArrowDown':'ArrowUp');
+    const analog=axis==='y'||attempt>0;
+    if(analog){
+     const pad=await page.locator('#pad').boundingBox(),nudge=sign*(attempt===0?11:6);
+     await page.mouse.move(pad.x+pad.width/2+(axis==='x'?nudge:0),pad.y+pad.height/2+(axis==='y'?nudge:0));
+     await page.mouse.down();
+    }else await page.keyboard.down(key);
+    try{
+     await page.waitForFunction(({axis,target,sign})=>(__qa.player[axis]-target)*sign>=-4,{axis,target,sign},{timeout:6500});
+    }catch(error){
+     const state=await page.evaluate(()=>({player:{...__qa.player},keys:[...__qa.keys],dialog:__qa.dialog,phase:__qa.phase,joy:{...__qa.joy},gates:__qa.gates,focused:document.activeElement?.id,visibility:document.visibilityState}));
+     await page.screenshot({path:path.join(evidence,'movement-failure-'+mission+'.png')});
+     throw new Error(JSON.stringify({mission,axis,target,current,state,pageErrors:errors})+' '+error.message);
+    }finally{if(analog)await page.mouse.up();else await page.keyboard.up(key)}
+   }
+   const settled=await page.evaluate(axis=>__qa.player[axis],axis);
+   assert.ok(Math.abs(settled-target)<=10,`Mission ${mission} did not settle around ${axis}=${target}; reached ${settled}`);
+  };
   const visit=async(name)=>{if(mission!==11&&mission!==12)return teleportVisit(name);const target=await page.evaluate(label=>{const n=__qa.stations.find(s=>s.name===label);return{x:n.x,y:n.y}},name);await walkAxis('y',298);await walkAxis('x',target.x);await walkAxis('y',target.y);await page.locator('#act').tap()};
   const solveCircuit=async(path)=>{const direction=(a,b)=>b===a+1?2:b===a-1?8:b===a+4?4:1;for(let i=0;i<path.length;i++){const cell=path[i],wanted=(i?direction(cell,path[i-1]):8)|(i===path.length-1?2:direction(cell,path[i+1]));const tile=page.locator('[data-cell="'+cell+'"]');for(let turns=0;Number(await tile.getAttribute('data-ports'))!==wanted;turns++){assert(turns<4,'Circuit tile cannot reach required orientation');await tile.tap()}}};
   const close=()=>page.locator('#modal.open #continue').click({timeout:4000});
