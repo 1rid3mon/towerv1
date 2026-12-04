@@ -116,6 +116,10 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
     await crateArt.evaluate(img=>img.decode());
     assert.equal(await crateArt.evaluate(img=>img.naturalWidth),192);
     assert.ok(await overlay.evaluate(e=>e.getBoundingClientRect().width>=32));
+    const equal=page.locator('#meta-overlay[open] .loadout-compare[data-delta=same]');
+    const forecast=await page.evaluate(()=>MetaRuntime.compareWeapon('weapon_33'));
+    assert.ok(forecast.delta>0 && forecast.currentDamage===forecast.nextDamage,'starter equipment bonus does not necessarily round up to another hit point');
+    assert.match(await equal.locator('.loadout-rounding-note').textContent(),/vuruş hasarı değişmez/,'UI explains why the actual hit count stays fixed');
     if(preview){
      await overlay.evaluate(el=>Promise.allSettled(el.closest('.meta-result').getAnimations().map(a=>a.finished)));
      await page.screenshot({path:path.join(preview,'crate-'+width+'x'+height+'.png')});

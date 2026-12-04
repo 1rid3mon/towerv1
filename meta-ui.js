@@ -99,7 +99,8 @@ function weaponPreview(comp,locale,compact=false){
  const count=value=>new Intl.NumberFormat(locale,{maximumFractionDigits:0}).format(value);
  const pct=value=>new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:2}).format(value);
  const compare=el('section',null,'loadout-compare'+(compact?' is-compact':''));
- compare.dataset.delta=comp.delta>1e-10?'gain':comp.delta< -1e-10?'loss':'same';
+ // Color describes the actual hit value shown above, not the raw bonus.
+ compare.dataset.delta=comp.nextDamage>comp.currentDamage?'gain':comp.nextDamage<comp.currentDamage?'loss':'same';
  compare.setAttribute('aria-label',heading);
  compare.append(el('h4',heading));
  const endpoints=el('div',null,'loadout-endpoints');
@@ -110,6 +111,11 @@ function weaponPreview(comp,locale,compact=false){
   endpoints.append(endpoint);
  }
  compare.append(endpoints);
+ if(compare.dataset.delta==='same'&&Math.abs(comp.delta)>1e-10){
+  const same=({tr:'Bu seviyede vuruş hasarı değişmez.',en:'Hit damage stays the same at this level.',
+   de:'Der Trefferschaden bleibt auf dieser Stufe gleich.',es:'El daño por golpe no cambia en este nivel.'})[locale]||'Hit damage stays the same at this level.';
+  compare.append(el('p',same,'loadout-note loadout-rounding-note'));
+ }
  if(comp.attachmentStats?.length){
   const stats=el('dl',null,'loadout-stat-ledger');
   for(const {stat,before,after} of comp.attachmentStats){
