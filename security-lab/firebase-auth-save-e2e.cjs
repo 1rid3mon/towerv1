@@ -48,7 +48,7 @@ test("test-only Auth session owns separate Story and Endless saves across client
     // checks are exercised separately by the client regression suite.
     const endless = { username: name, saveData: JSON.stringify({ wave: 4, highestWave: 4, gold: 55 }), highestWave: 4, updatedAt: now };
     const story = {
-      introSeen: true, chapter: 1, voiceChoice: "human", pulseTutorialComplete: true,
+      introSeen: true, chapter: 1, voiceChoice: "human", trustChoice: "piko", pulseTutorialComplete: true,
       companionForm: "basic", repairChoiceCount: 0, routeChoice: null, powerChoice: null,
       callSignChoice: null, stabilityChoice: null, updatedAt: now
     };

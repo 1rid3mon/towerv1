@@ -286,12 +286,33 @@ test('legacy production rules preserve both the old cloud save and new local fin
     if ('mission27Complete' in payload) throw { code:'permission-denied' };
   } }) }) };
   assert.equal(await run('pushStoryProgressToCloud()'), true);
-  assert.equal(writes.length, 2);
-  assert.equal(writes[1].companionForm, 'cyan');
-  assert.equal('mission27Complete' in writes[1], false);
+  assert.equal(writes.length, 3);
+  assert.equal(writes[2].companionForm, 'cyan');
+  assert.equal('mission27Complete' in writes[2], false);
   assert.equal(run('getStoryProgress().mission27Complete'), true);
   assert.equal(run('getStoryProgress().companionForm'), 'tower');
   assert.equal(sandbox.storyCloudExpansionPending, true);
+});
+
+test('pre-choice cloud rules keep finale progress and preserve the local mission 13 choice', async () => {
+  const { sandbox, run, storage } = runtime(27,'a');
+  sandbox.currentUser = { uid:'a', isCloud:true }; sandbox.isFirebaseReady = true;
+  storage.set('towerDefenseStoryProgressOwnerV1', 'a');
+  run("saveStoryProgress({mission13Complete:true,trustChoice:'piko',mission27Complete:true,companionForm:'tower',stabilityChoice:'recover'})");
+  const writes = [];
+  sandbox.fbDb = { collection: () => ({ doc: () => ({ set: async payload => {
+    writes.push(payload);
+    if ('trustChoice' in payload) throw { code:'permission-denied' };
+  } }) }) };
+  assert.equal(await run('pushStoryProgressToCloud()'), true);
+  assert.equal(writes.length, 2);
+  assert.equal(writes[0].trustChoice, 'piko');
+  assert.equal('trustChoice' in writes[1], false);
+  assert.equal(writes[1].mission27Complete, true);
+  assert.equal(writes[1].companionForm, 'tower');
+  assert.equal(run('getStoryProgress().trustChoice'), 'piko');
+  run("globalThis.remoteChoice={trustChoice:null}; preserveLocalFinaleProgress(remoteChoice, {trustChoice:'piko'}, {})");
+  assert.equal(run('remoteChoice.trustChoice'), 'piko');
 });
 
 test('legacy remote records cannot erase account-owned local finale flags', () => {

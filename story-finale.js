@@ -162,11 +162,13 @@ function legacyStoryCloudPayload(payload) {
   const copy = { ...payload };
   for (let n=22; n<=27; n++) delete copy['mission'+n+'Complete'];
   delete copy.stabilityChoice;
+  delete copy.trustChoice;
   if (['purple','tower'].includes(copy.companionForm)) copy.companionForm = 'cyan';
   return copy;
 }
 function preserveLocalFinaleProgress(remote, local, raw) {
   if (!local) return;
+  if (!('trustChoice' in raw) && ['human', 'piko'].includes(local.trustChoice)) remote.trustChoice = local.trustChoice;
   for (let n=22; n<=27; n++) {
     const key = 'mission'+n+'Complete';
     if (!(key in raw)) remote[key] = local[key] === true;
