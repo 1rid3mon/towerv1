@@ -1734,8 +1734,8 @@ function renderGame() {
 
         const sunX = canvas.width * 0.85, sunY = canvas.height * 0.18;
         const sunGrad = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 75);
-        sunGrad.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
-        sunGrad.addColorStop(0.4, 'rgba(245, 158, 11, 0.22)');
+        sunGrad.addColorStop(0, 'rgba(223, 184, 123, 0.37)');
+        sunGrad.addColorStop(0.4, 'rgba(207, 146, 82, 0.15)');
         sunGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
         ctx.fillStyle = sunGrad; ctx.beginPath(); ctx.arc(sunX, sunY, 75, 0, Math.PI * 2); ctx.fill();
 
@@ -1758,14 +1758,22 @@ function renderGame() {
             ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc);
             ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
             ctx.beginPath(); ctx.ellipse(0, 22, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#15803d'; ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 1.5;
-            ctx.beginPath(); ctx.roundRect(-6, -24, 12, 46, 6); ctx.fill(); ctx.stroke();
-            ctx.beginPath(); ctx.roundRect(-18, -8, 14, 7, 3.5); ctx.fill(); ctx.stroke();
-            ctx.beginPath(); ctx.roundRect(-18, -20, 7, 16, 3.5); ctx.fill(); ctx.stroke();
-            ctx.beginPath(); ctx.roundRect(4, -2, 14, 7, 3.5); ctx.fill(); ctx.stroke();
-            ctx.beginPath(); ctx.roundRect(11, -15, 7, 17, 3.5); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#f43f5e';
-            ctx.beginPath(); ctx.arc(0, -25, 3.5, 0, Math.PI * 2); ctx.fill();
+            // Dry, asymmetrical plants sit behind the enemy silhouettes.
+            ctx.fillStyle = '#55583a';
+            ctx.beginPath();ctx.moveTo(-5,21);ctx.lineTo(-8,4);
+            ctx.quadraticCurveTo(-22,3,-20,-14);ctx.quadraticCurveTo(-18,-20,-14,-15);
+            ctx.quadraticCurveTo(-15,-2,-8,-3);ctx.lineTo(-8,-18);
+            ctx.quadraticCurveTo(-7,-29,1,-27);ctx.quadraticCurveTo(8,-26,7,-17);
+            ctx.lineTo(6,4);ctx.quadraticCurveTo(14,2,13,-8);
+            ctx.quadraticCurveTo(15,-15,19,-10);ctx.quadraticCurveTo(22,8,5,11);
+            ctx.lineTo(5,21);ctx.quadraticCurveTo(0,24,-5,21);ctx.fill();
+            ctx.fillStyle='#3d452f';
+            ctx.beginPath();ctx.moveTo(1,-24);ctx.quadraticCurveTo(7,-22,5,-11);
+            ctx.lineTo(3,21);ctx.lineTo(-1,22);ctx.quadraticCurveTo(1,5,1,-24);ctx.fill();
+            ctx.strokeStyle='#858061';ctx.lineWidth=.9;ctx.lineCap='round';
+            ctx.beginPath();ctx.moveTo(-4,-19);ctx.lineTo(-3,15);
+            ctx.moveTo(-17,-12);ctx.quadraticCurveTo(-18,-3,-12,-1);
+            ctx.moveTo(16,-7);ctx.quadraticCurveTo(17,1,11,5);ctx.stroke();
             ctx.restore();
         }
 
@@ -1777,14 +1785,14 @@ function renderGame() {
 
     } else if (theme === 'space') {
         const grad = ctx.createRadialGradient(tx, ty, 20, tx, ty, maxDim * 0.85);
-        grad.addColorStop(0, '#1e1038'); grad.addColorStop(0.5, '#0f0822'); grad.addColorStop(1, '#05020c');
+        grad.addColorStop(0, '#292636'); grad.addColorStop(0.5, '#1d1b2a'); grad.addColorStop(1, '#100e17');
         ctx.fillStyle = grad; ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         const nebulaSpots = [
-            [canvas.width * 0.25, canvas.height * 0.30, 220, 'rgba(168, 85, 247, 0.18)'],
-            [canvas.width * 0.75, canvas.height * 0.68, 250, 'rgba(236, 72, 153, 0.16)'],
-            [canvas.width * 0.68, canvas.height * 0.25, 190, 'rgba(6, 182, 212, 0.15)'],
-            [tx, ty, 180, 'rgba(99, 102, 241, 0.16)']
+            [canvas.width * 0.25, canvas.height * 0.30, 220, 'rgba(122, 107, 152, .14)'],
+            [canvas.width * 0.75, canvas.height * 0.68, 250, 'rgba(151, 105, 123, .12)'],
+            [canvas.width * 0.68, canvas.height * 0.25, 190, 'rgba(83, 117, 128, .12)'],
+            [tx, ty, 180, 'rgba(103, 100, 135, .11)']
         ];
         for (const [nx, ny, nr, col] of nebulaSpots) {
             const nGrad = ctx.createRadialGradient(nx, ny, 10, nx, ny, nr);
@@ -1794,42 +1802,30 @@ function renderGame() {
             ctx.beginPath(); ctx.arc(nx, ny, nr, 0, Math.PI * 2); ctx.fill();
         }
 
-        ctx.save(); ctx.translate(tx, ty); ctx.rotate(nowThemeTime * 0.0003);
-        ctx.strokeStyle = 'rgba(192, 132, 252, 0.14)'; ctx.lineWidth = 2;
-        for (let arm = 0; arm < 3; arm++) {
-            ctx.rotate((Math.PI * 2) / 3);
-            ctx.beginPath();
-            for (let r = 35; r < 230; r += 8) {
-                const a = r * 0.025;
-                const px = Math.cos(a) * r, py = Math.sin(a) * r;
-                if (r === 35) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-            }
-            ctx.stroke();
-        }
-        ctx.restore();
-
-        const px = canvas.width * 0.15, py = canvas.height * 0.22;
-        ctx.save(); ctx.translate(px, py); ctx.rotate(-0.35);
-        const pGrad = ctx.createRadialGradient(-8, -8, 4, 0, 0, 28);
-        pGrad.addColorStop(0, '#f472b6'); pGrad.addColorStop(0.6, '#7e22ce'); pGrad.addColorStop(1, '#1e1b4b');
-        ctx.fillStyle = pGrad; ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.ellipse(0, 0, 52, 13, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = 'rgba(244, 114, 182, 0.4)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(0, 0, 60, 16, 0, 0, Math.PI * 2); ctx.stroke();
+        const px = canvas.width * .15, py = canvas.height * .22;
+        ctx.save(); ctx.translate(px, py); ctx.rotate(-.35);
+        // Draw the far side before the planet so it reads as an orbit, not a UI marker.
+        ctx.strokeStyle='rgba(156, 144, 137, .42)';ctx.lineWidth=2.7;
+        ctx.beginPath();ctx.ellipse(0,0,54,13,0,Math.PI,Math.PI*2);ctx.stroke();
+        const pGrad=ctx.createRadialGradient(-10,-9,4,0,0,28);
+        pGrad.addColorStop(0,'#a2928c');pGrad.addColorStop(.6,'#62596a');pGrad.addColorStop(1,'#302839');
+        ctx.fillStyle=pGrad;ctx.beginPath();ctx.arc(0,0,28,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle='rgba(189, 172, 145, .57)';
+        ctx.beginPath();ctx.ellipse(0,0,54,13,0,0,Math.PI);ctx.stroke();
         ctx.restore();
 
         for (let i = 0; i < bgStars.length; i++) {
             const st = bgStars[i];
             const sx = st.x % canvas.width, sy = st.y % canvas.height;
+            if ((sx-px)**2 + (sy-py)**2 < 32**2) continue;
             const twinkle = 0.5 + 0.5 * Math.sin(nowThemeTime * 0.003 + i);
-            ctx.fillStyle = i % 3 === 0 ? '#f0abfc' : (i % 3 === 1 ? '#bae6fd' : '#ffffff');
-            ctx.globalAlpha = st.alpha * twinkle;
+            ctx.fillStyle = i % 3 === 0 ? '#b2a0b8' : (i % 3 === 1 ? '#aac0bc' : '#d0c7b8');
+            ctx.globalAlpha = st.alpha * twinkle * .78;
             ctx.beginPath(); ctx.arc(sx, sy, st.size * 1.2, 0, Math.PI * 2); ctx.fill();
             if (i % 9 === 0) {
                 ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1;
-                ctx.beginPath(); ctx.moveTo(sx - 6, sy); ctx.lineTo(sx + 6, sy);
-                ctx.moveTo(sx, sy - 6); ctx.lineTo(sx, sy + 6); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(sx - 3, sy); ctx.lineTo(sx + 3, sy);
+                ctx.moveTo(sx, sy - 3); ctx.lineTo(sx, sy + 3); ctx.stroke();
             }
         }
         ctx.globalAlpha = 1;
