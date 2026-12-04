@@ -938,19 +938,44 @@ function renderSeason(m){
 function renderReturn(m){const r=m.returnEvent||{};if(!r.startedAt){body.append(el('h3',t('returnTitle')),el('p',t('returnInactive')));return;}if(Date.now()>=r.endsAt){body.append(el('h3',t('expired')));return;}body.classList.add('meta-return');const days=el('nav',null,'meta-days');days.setAttribute('aria-label',t('day'));for(let d=1;d<=7;d++){const b=button(t('day')+' '+d,()=>{returnDay=d;refresh();});b.setAttribute('aria-pressed',String(d===returnDay));days.append(b);}const content=el('div',null,'meta-return-content');content.append(el('h3',t('returnTitle')),el('p',t('returnNote')+' '+t('expires')+' '+remaining(r.endsAt)));const list=el('div',null,'meta-cards');for(const task of C().returnEvent?.tasks||[]){const key=returnDay+':'+task.id,claimed=!!r.tasks?.[key],count=Math.max(0,(m.progress?.[task.id==='login'?'logins':task.id]||0)-(r.baseline?.[task.id==='login'?'logins':task.id]||0)),target=task.target*returnDay,c=card(list,t(task.id),(task.reward||0)+' '+t('parca'));progress(c,Math.min(target,count),target,t(task.id));c.append(el('p',Math.min(target,count)+' / '+target),button(claimed?t('claimed'):t('claim'),()=>action('returnClaim',{day:returnDay,task:task.id})),button(t('go'),()=>{const target={login:'supply',waves:'battle',bosses:'boss',summons:'archive',fusions:'archive'}[task.id];if(R()?.route)R().route(target);else open(target);}));}content.append(list);body.append(days,content);}
 function renderNotices(){body.classList.add('meta-cards','meta-notices');for(const notice of radioNotices()){const c=card(body,notice.title,notice.body);const kind=notice.type||'yenilik';c.dataset.category=kind;c.prepend(itemArt(({sezon:'part',odul:'crate',guncelleme:'overload',etkinlik:'ark',yenilik:'signal'})[kind]||'signal',({sezon:'#e6b578',odul:'#83d6b3',guncelleme:'#90b8eb',etkinlik:'#d59bed'})[kind]||'#70d9d5','meta-notice-art'));c.dataset.read=String(state().seenNotices?.[notice.id]===true);if(notice.detail)c.append(button(t('noticeDetails'),()=>{R().action('noticeSeen',{id:notice.id});popup(notice.title,el('p',notice.detail));}));if(notice.action?.route)c.append(button(t('go'),()=>R().route(notice.action.route)));}footerAction(t('done'),close,true);}
 function renderEvent(){
- title.textContent = 'Günlük Boss Akını';
+ const locale=document.documentElement.lang||'tr';
+ const words=({
+  tr:['Günün akını','Bugünün rakibi','Akın sürüyor','Bugünkü akın bitti','Sonraki akın','Yeni rakip','Akına gir','Ana menüye dön','Savaşa dön'],
+  en:['Daily Boss Raid','Open today','Raid in progress','Today’s raid is over','Next raid','Resets','Start raid','Return to menu','Return to battle'],
+  de:['Täglicher Bossangriff','Heute offen','Angriff läuft','Heutiger Angriff beendet','Nächster Angriff','Wechsel','Angriff starten','Zum Menü','Zum Kampf'],
+  es:['Incursión diaria','Disponible hoy','Incursión en curso','Incursión de hoy terminada','Próxima incursión','Se renueva','Iniciar incursión','Volver al menú','Volver al combate']
+ })[locale]||['Daily Boss Raid','Open today','Raid in progress','Today’s raid is over','Next raid','Resets','Start raid','Return to menu','Return to battle'];
+ title.textContent = words[0];
  const event=R().eventBriefing(),challenge=window.EndlessBossRush.challenge(event.day),art=el('div',null,'meta-event-art'),portrait=el('div',null,'meta-boss-portrait');
+ body.dataset.eventDay=String(event.day);
+ const phase=event.result?'closed':event.fight?'fighting':'open';
+ const sheet=el('section',null,'meta-event-sheet');
+ sheet.dataset.phase=phase;
+ const reset=new Date(event.endsAt);
+ const time=el('time',new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit'}).format(reset));
+ time.dateTime=reset.toISOString();
+ const schedule=el('p',null,'meta-event-schedule');
+ schedule.append(document.createTextNode((event.result?words[4]:words[5])+' · '),time);
  const bossId=({0:'tank_boss',6:'ranged_boss',12:'frost_boss',18:'leviathan'})[challenge.item]||'tank_boss';
  portrait.setAttribute('role','img');portrait.setAttribute('aria-label',event.boss);portrait.dataset.boss=bossId;
- if(bossId==='tank_boss'){const img=el('img');img.src='assets/enemies/v17/tank_boss/body.webp';img.alt='';portrait.append(img);}
- else{const slot={ranged_boss:0,frost_boss:2,leviathan:3}[bossId];portrait.style.backgroundImage='url("assets/enemies/v17/atlas/bosses.webp")';portrait.style.backgroundSize='400% 100%';portrait.style.backgroundPosition=(slot/3*100)+'% 0';}
- art.append(el('span',t('bossTitle'),'meta-event-kicker'),portrait,el('p',t('expires')+' · '+remaining(event.endsAt)));
- body.classList.add('meta-event');body.append(art);
- const briefing=card(body,event.boss,event.fight&&!event.result?'':t('bossNote'));briefing.classList.add('meta-boss-briefing');
- const reward=el('div',null,'meta-boss-reward');reward.append(itemArt('part','#e6b578'),el('p',t('eventReward')+' · '+event.reward));briefing.append(reward);
+ const img=el('img');
+ const fieldStudy=bossId==='leviathan'&&phase!=='fighting';
+ if(fieldStudy)art.dataset.fieldStudy='';
+ img.src=fieldStudy?'assets/operations/leviathan-field-study.svg':bossId==='tank_boss'?'assets/enemies/v17/tank_boss/body.webp':'assets/enemies/v17/studio/'+bossId+'.webp';
+ img.alt='';portrait.append(img);
+ art.append(portrait);
+ body.classList.add('meta-event');body.append(sheet);sheet.append(art);
+ const intro=({tr:bossId==='leviathan'?'Röle sustu. Leviathan’ı tuz düzlüğünde gördüler.':'Düşmanın hamlesine göre kalkan kur ya da ateş et.',en:'Read the boss: raise your shield or fire.',de:'Lies den Angriff: Schild heben oder feuern.',es:'Lee el ataque: levanta el escudo o dispara.'})[locale]||t('bossNote');
+ const briefing=card(sheet,event.boss,phase==='open'?intro:'');briefing.classList.add('meta-boss-briefing');
+ briefing.prepend(el('small',event.result?words[3]:event.fight?words[2]:words[1],'meta-event-status'));
+ const reward=el('div',null,'meta-boss-reward');
+ const rewardLine=el('p',(locale==='tr'?'Kazanırsan: ':t('eventReward')+' · ')+event.reward);
+ const rewardMark=itemArt('part','#d5b684');rewardMark.classList.add('meta-event-reward-mark');reward.append(rewardMark,rewardLine);
+ if (!event.result) briefing.append(reward);
+ if (phase!=='fighting') briefing.append(schedule);
  if (event.result) {
-  briefing.append(el('p', t(event.result==='won'?'eventWon':'eventLost')));
-  footerAction('Savaşa dön', close, true);
+  briefing.querySelector('.meta-event-schedule').before(el('p',t(event.result==='won'?'eventWon':'eventLost')));
+  footerAction(R().inEndlessBattle()?words[8]:words[7], close, true);
  } else if (event.fight) {
   const {hp, step, feedback} = event.fight;
   const cue = el('div', null, 'meta-raid-cue');
@@ -974,7 +999,7 @@ function renderEvent(){
    footer.append(action);
   }
  } else {
-  footerAction('Akına gir', () => R().startEvent(event.day), true);
+  footerAction(words[6], () => R().startEvent(event.day), true);
  }
 }
 function renderMenu(){body.classList.add('meta-cards');
@@ -1030,6 +1055,7 @@ function radioTick(){
  }
  const meta=state();
  if(window.MetaModel.needsSeasonSync(meta,now))R().action('seasonSync');
+ if(dialog?.open&&view==='event'&&body.dataset.eventDay!==String(MetaModel.localDay(now)))refresh();
  const dates=body?.querySelector('[data-pass-calendar]'),pass=passInfo(state(),now);
  if(dialog?.open&&view==='season'&&dates&&(dates.dataset.days!==String(pass.summary.daysLeft)||dates.dataset.phase!==pass.summary.phase))refresh();
  if(pass.summary.ready||pass.summary.skins.length){

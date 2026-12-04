@@ -5479,6 +5479,8 @@ function applyGameLanguage(language) {
     document.title = {tr:'Kule Savunma: Sonsuz Döngü',en:'Tower Defense: Endless Loop',es:'Defensa de torres: Bucle infinito',de:'Turmverteidigung: Endlosschleife'}[selected];
     if (gameLanguageObserver) gameLanguageObserver.disconnect();
     translateGameNode(document.body, selected);
+    const eventsLabel = document.querySelector('#mode-menu-events .mode-menu-tool-label');
+    if (eventsLabel) eventsLabel.textContent = {tr:'Etkinlikler',en:'Events',de:'Events',es:'Eventos'}[selected];
     const selector = document.getElementById('language-select');
     if (selector) selector.value = selected;
     if (gameLanguageObserver) gameLanguageObserver.disconnect();

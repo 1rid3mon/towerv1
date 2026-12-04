@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420">
+ <title>Tuz Düzlüğü, Lost Signal akın sahnesi</title>
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#65706a"/><stop offset="1" stop-color="#c79b77"/></linearGradient>
+  <linearGradient id="salt" x2=".38" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#d7ab79"/><stop offset="1" stop-color="#823e32"/></linearGradient>
+  <pattern id="ink" width="123" height="83" patternUnits="userSpaceOnUse">
+   <path d="M2 4h1m11 20h3m-3 17h.8m9-34h2m-6 58h3m5-23h.8m7-17h2m5 37h1m3-48h.8m3 14h1m8 11h3m-2 35h1m6-47h.8m6-14h2m3 40h2m9-19h1m4 34h1m3-55h3m12 20h1m6 23h2m7-35h1m7 49h3" fill="none" stroke="#3a302e" opacity=".37" stroke-width=".8"/>
+  </pattern>
+ </defs>
+ <rect width="760" height="420" fill="url(#sky)"/>
+ <!-- Dusk: a low moon and thin salt clouds, muted like printed ink. -->
+ <circle cx="569" cy="106" r="59" fill="#ddbd8c"/>
+ <path fill="#ae9177" d="M0 144q68-8 130-2t128 6q123 1 207 12l-155 9-131-8L0 168zm514 6q122-19 246-9v14l-149 9-99-5z" opacity=".72"/>
+ <path fill="#d8af86" d="M28 104l109-3 78 5-91 3-96-1zm271 17 55-7 109 2-73 6zm303-46 67-3 48 4-107 4z" opacity=".49"/>
+ <path fill="#98736a" d="m0 201 45-27 49-5 51 17 37-10 65 34 57-7 51 19 68-40 44-4 67 20 50-6 34 13 47-43 29-8 22 11 45 23v75H0z"/>
+ <path fill="#725456" d="M0 184l31-10 51 4 34 24 34-2 36 10 32 32 65 12 53-19 43 1 31 13 53-28 37 10 30-5 41 14 62-37 46-11 41-25 40 2v124H0z"/>
+ <path fill="#8c6560" d="M0 216l64-6 28 12 20 18 67 3 54 21 86 5 41-10 46 8 92-11 48 13 42-8 51-23 54-3 67-8v103H0z"/>
+ <!-- Salt ground and long, offset quarry shadows. -->
+ <path d="M0 288q101-32 201-24t192 7q66-16 185-10l182-3v162H0z" fill="url(#salt)"/>
+ <path fill="#9c624e" d="M0 327q73-32 139-20t143 2q45-10 91-13l136 5q95-13 160 2l91-21v138H0z"/>
+ <path fill="#bc845f" d="M0 353q119-41 216-18l100-15 121 5 74-10 79 2 170-13v48l-240 15-123-9-77 17-152-5L0 393z"/>
+ <path fill="#d4a276" d="m0 378 75-16 87-4 86 6 59 13 93-19 148 16 212-23v23l-151 15-197-7-90 22-111-18L0 404z" opacity=".82"/>
+ <path fill="#6a3c3c" d="m0 374 70-10 28 4-35 15-63 10zm0 35 106-26 39 3-28 16-40 18H0zm536 2 66-27 52 7 42-10 64-2v41H511z"/>
+ <path fill="#e6b586" d="m0 417 83-13-12 11-21 5H0zm348-30 28-8 48-1 28 5-49 1-30 5zm241-20 40-4 69-5-48 9z"/>
+ <path d="M2 327q54-19 135-11m8 22 68 1 36 6m41 8 35 3 43-8m140-14 59 4 35-6m-254 62 42-8 52 2m197-87 91-9m-36 26 63-9" fill="none" stroke="#e3ac7c" stroke-opacity=".58" stroke-linecap="round" stroke-width="2"/>
+ <!-- The abandoned relay, with welded legs and backlit braces. -->
+ <path d="m63 316 200-10 127 18-93 12-144-8-91 4-46-8z" fill="#633d39" opacity=".73"/>
+ <path d="m92 308 19-13 78 1 44 10-12 10-134 2z" fill="#69423b"/>
+ <path d="m94 304 14-10 77-3 42 10-14 8-85 5-35-4z" fill="#bd906b"/>
+ <g stroke-linejoin="round" stroke-linecap="round">
+  <path d="m124 299 23-113 15-12 21 122m-35-58 23 19-31 20 37 14" fill="none" stroke="#342f31" stroke-width="9"/>
+  <path d="m128 297 22-106 13-16 19 119m-32-55 19 17-26 20 32 15" fill="none" stroke="#99776a" stroke-width="3"/>
+  <path d="M156 191v-42m-13 22 32-8m-25-17 13-5" stroke="#302c2e" stroke-width="5"/>
+  <path d="M155 118c19 27 46 39 72 22-5 19-26 32-49 23-13-5-24-22-23-45z" fill="#54454a" stroke="#342e32" stroke-width="4"/>
+  <path d="M155 119c14 25 46 39 72 21-21 5-42-5-52-20-7-6-14-5-20-1z" fill="#b69482"/>
+  <path d="m187 139 19-22 8 3m-59 1 10 16" fill="none" stroke="#d2ad87" stroke-width="2"/>
+  <path d="m97 295-2-20 14-10 23 1 5 24-16 7z" fill="#68514b" stroke="#3e3333" stroke-width="3"/>
+  <path d="m100 276 16 1 13-7m-13 8 1 14" fill="none" stroke="#c4a082" stroke-width="2"/>
+  <path d="m103 282 9-1v5l-9 1z" fill="#a4ad90"/>
+ </g>
+ <!-- Field markers and rough foreground rocks. -->
+ <path d="m31 351 18-16 42-3 10 13-35 13z" fill="#754c45"/><path d="m32 349 18-14 28-2-10 8-30 10zm61 22 12-7 20 3-8 5-20 2z" fill="#c0936c"/>
+ <path d="m219 349 15-10 29 1-8 9-23 4zm-10 34 13-6 16 2-6 5zm321 20 23-11 45 1-9 13-38 4z" fill="#875448"/>
+ <path d="m684 395 18-24 26-8 32 9v48h-87z" fill="#51383c"/>
+ <path d="m684 395 18-23 27-9 19 6-15 3-11 15-31 10z" fill="#9f6657"/>
+ <path d="m663 403 10-7 21 3-8 8-21 2zm-548 5 19-7 20 6-11 6zm412-48 11-3 9 3-8 3z" fill="#704443"/>
+ <path d="m655 314-7-47 7-8 4 53m0-36 11 9 11-4m-21 5 13 8" fill="none" stroke="#59413d" stroke-width="3" stroke-linecap="round"/>
+ <path d="m644 268 12-9 11 4-7 9-12 2z" fill="#b78d67"/>
+ <path d="m88 377 45-10m150 20 29 7m268-73 41-3m-218 92 74-17" fill="none" stroke="#efc498" stroke-opacity=".35" stroke-linecap="round" stroke-width="2"/>
+ <rect width="760" height="420" fill="url(#ink)" opacity=".58"/>
+</svg>
