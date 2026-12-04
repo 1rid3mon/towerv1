@@ -7,15 +7,20 @@
     const api = factory(root.LostSignalFxConfig);
     let initial;
     try { initial = JSON.parse(root.localStorage.getItem('lostSignal:fx')); } catch {}
+    const syncStationMotion = value => {
+        if (root.document?.documentElement) root.document.documentElement.dataset.stationMotionReduced = String(value?.reducedMotion === true);
+    };
     const media = root.matchMedia?.('(prefers-reduced-motion: reduce)');
     root.Fx = api.createDirector({
         initial,
         systemReduced: () => media?.matches === true,
         save: value => {
+            syncStationMotion(value);
             try { root.localStorage.setItem('lostSignal:fx', JSON.stringify(value)); } catch {}
         },
         onDowngrade: () => root.MetaUI?.notify(root.MetaStrings.fxAutoLow)
     });
+    syncStationMotion(root.Fx.settings());
     root.document?.addEventListener('pointerdown', () => root.Fx.unlockHaptics(), { once: true });
     root.document?.addEventListener('keydown', () => root.Fx.unlockHaptics(), { once: true });
     root.document?.addEventListener('pointermove', event => {
