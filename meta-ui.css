@@ -1012,3 +1012,55 @@ body:has(#meta-overlay.meta-afk-dim[open]) *::after{animation-play-state:paused!
  #meta-center .meta-equipment-archive .meta-item .meta-item-identity{grid-area:1 / 2}
  #meta-center .meta-equipment-archive .meta-item .meta-item-record{grid-area:2 / 2}
 }
+
+/* Rarity is a printed grade, never a glow or a color-only signal. */
+:is(#meta-center,#meta-overlay) .meta-tier-tag{
+ display:inline-flex;align-items:baseline;gap:4px;max-width:100%;padding:1px 4px;
+ color:var(--tier-ink);border:1px solid color-mix(in srgb,var(--tier-ink) 36%,#34312a);
+ background:#24211c;border-radius:3px;font:600 10px/1.2 system-ui;
+ text-align:start;overflow-wrap:anywhere;
+}
+:is(#meta-center,#meta-overlay) .meta-tier-rank{
+ font-variant-numeric:tabular-nums;white-space:nowrap;opacity:.82;
+}
+#meta-center .meta-equipment-archive .meta-item .meta-item-record{
+ display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;
+}
+#meta-center .meta-archive-intro .meta-tier-tag,#meta-overlay .meta-result .meta-tier-tag{font-size:11px}
+#meta-center .meta-archive-intro .meta-tier-odds{margin:4px 0 0;font-size:11px;color:#c1b9aa}
+#meta-overlay .meta-result:has(.meta-tier-tag){
+ border-color:#6b6250;background:#2d2922;
+}
+#meta-overlay .meta-result .meta-tier-tag{justify-self:center;align-self:start;margin:0 auto}
+#meta-center .meta-gear-control-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#meta-center .meta-gear-control-row .meta-gear-count{margin:0;text-align:start;flex-shrink:0}
+#meta-center .meta-gear-control-row select{
+ min-width:0;max-width:min(72%,175px);min-height:44px;padding:3px 6px;
+ color:var(--gear-paper);background:#2b2821;border:1px solid #645a48;border-radius:4px;
+ font:inherit;font-size:12px;color-scheme:dark;
+}
+#meta-center .meta-gear-control-row select:focus-visible{outline:2px solid #e1c79a;outline-offset:1px}
+#meta-center .meta-gear-compare-base{margin:0 0 6px;color:#c8bead;font-size:11px}
+#meta-center .meta-gear-control-row{flex-wrap:wrap}
+#meta-center .meta-equipment-archive .meta-gear-control-row .archive-gear-wallet{flex:1 0 100%;margin-bottom:0}
+#meta-center .meta-equipment-archive .meta-item-level,
+#meta-center .meta-archive-intro .meta-tier-odds,#meta-center .meta-gear-compare-base,
+:is(#meta-center,#meta-overlay) .meta-tier-tag,
+#meta-center .meta-archive-intro .meta-tier-tag,#meta-overlay .meta-result .meta-tier-tag{font-size:12px}
+@media(orientation:landscape) and (min-width:720px) and (max-height:470px){
+ #meta-center .meta-gear-control-row{flex-wrap:nowrap;justify-content:flex-start}
+ #meta-center .meta-equipment-archive .meta-gear-control-row .archive-gear-wallet{
+  flex:1 1 auto;min-width:0;gap:2px;margin:0;border-bottom:0;padding:0;
+ }
+ #meta-center .meta-gear-control-row .archive-earn-summary{gap:3px}
+ #meta-center .meta-gear-control-row .archive-earn-crate{display:none}
+}
+#meta-overlay .meta-crate .meta-result:has(.meta-tier-tag){
+ background:#2d2922;border-left-color:#6b6250;
+}
+#meta-overlay .meta-crate .meta-result .meta-tier-tag{
+ grid-column:2;justify-self:start;margin:0;
+}
+@media (orientation:landscape) and (max-height:350px){
+ #meta-overlay .meta-crate .meta-result:has(.meta-tier-tag){min-height:68px;padding-block:3px}
+}

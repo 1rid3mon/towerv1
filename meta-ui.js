@@ -2,7 +2,7 @@
 (function(){'use strict';
 let dialog,overlay,body,footer,nav,wallet,title,view='menu',type='equipment',selected=null,slot=0,returnDay=1,oldOverflow='',toastTimer,seasonPreviewTimer,suppressPop=0,historySerial=0;
 let lastActionRect, celebratedDailyDay,lastCampClaim=0;
-let archiveFilter='all', archiveInspect=false, archiveListTop=null;
+let archiveFilter='all', archiveTier='all', archiveInspect=false, archiveListTop=null;
 const narrowArchive=()=>matchMedia('(orientation: portrait) and (max-width: 540px)').matches;
 function resetArchivePane(){archiveInspect=false;archiveListTop=null;}
 function focusArchiveDetail(){body.querySelector('.meta-archive-intro h3')?.focus({preventScroll:true});}
@@ -21,6 +21,28 @@ const gearGalleryCopy={
  es:{title:'Equipo',count:(have,total)=>have+' / '+total+' en propiedad',locked:'Todavía no lo tienes',showAll:'Ver todos los objetos',noItems:'Aquí aparecerá el equipo de tu primera caja.'}
 };
 const gearGallery=()=>gearGalleryCopy[typeof getGameLanguage==='function'?getGameLanguage():'tr']||gearGalleryCopy.en;
+// Catalogue labels are grounded in the same tier IDs as the draw table.
+const tierCopy={
+ tr:{label:'Nadirlik',odds:'Sandıkta bu sınıfın toplam şansı'},
+ en:{label:'Rarity',odds:'Total crate chance for this tier',names:['Static','Carrier','Stable','Resonance','Core','Nova','Anomaly','Lost Signal']},
+ de:{label:'Seltenheit',odds:'Gesamtchance für diese Stufe',names:['Rauschen','Träger','Stabil','Resonanz','Kern','Nova','Anomalie','Verlorenes Signal']},
+ es:{label:'Rareza',odds:'Probabilidad total de esta categoría',names:['Estática','Portadora','Estable','Resonancia','Núcleo','Nova','Anomalía','Señal perdida']}
+};
+const tierInk=['#c6c1b5','#b7c7a4','#a9c2cd','#c4b0ca','#ddbf91','#99c4b4','#dfa99f','#ead39d'];
+function tierInfo(id){
+ const locale=typeof getGameLanguage==='function'?getGameLanguage():'tr',words=tierCopy[locale]||tierCopy.en;
+ const tier=C().rarities?.[id],name=words.names?.[id]||tier?.name||'';
+ return {label:words.label,odds:words.odds,name,ink:tierInk[id]||tierInk[0],
+  rank:(id+1)+'/'+(C().rarities?.length||8),
+  rate:Number.isFinite(tier?.probability)?new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:1}).format(tier.probability/100):''};
+}
+function tierTag(id){
+ const tier=tierInfo(id),tag=el('span',null,'meta-tier-tag');
+ tag.style.setProperty('--tier-ink',tier.ink);
+ tag.setAttribute('aria-label',tier.label+': '+tier.name+' · '+tier.rank);
+ tag.append(el('span',tier.rank,'meta-tier-rank'),el('span',tier.name));
+ return tag;
+}
 const n=v=>typeof formatNumber==='function'?formatNumber(v??0):String(v??0);
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=text;if(cls)e.className=cls;return e;}
 function button(text,fn,cls){const b=el('button',text,cls);b.type='button';b.onclick=e=>{lastActionRect=b.getBoundingClientRect();fn(e);};return b;}
@@ -103,7 +125,7 @@ function closeForRoute(callback){
 }
 function closeOverlay(){if(!overlay?.open)return;clearTimeout(seasonPreviewTimer);overlay.classList.remove('meta-season-preview');overlay.close();restoreCampDim();unwind('overlay');}
 function popup(heading,content,buttons){motionReduced();const already=overlay.open;clearTimeout(seasonPreviewTimer);overlay.classList.remove('meta-season-preview');if(already)overlay.close();overlay.replaceChildren();const h=el('header',null,'meta-header'),name=el('h2',heading);name.id='meta-overlay-title';const x=button('×',closeOverlay,'meta-close');x.setAttribute('aria-label',t('close'));h.append(name,x);const c=el('div',null,'meta-overlay-content');c.append(content);const f=el('footer',null,'meta-overlay-footer');(buttons||[button(t('done'),closeOverlay)]).forEach(b=>f.append(b));overlay.append(h,c,f);overlay.showModal();if(!already)push('overlay');}
-function probabilities(){const wrap=el('div');wrap.append(el('p',t('probabilityNote')));const table=el('table'),catalog=C()[type]||[],rates=new Map();for(const r of C().rarities||[]){let rarity=r.id;if(type==='skills')while(rarity>0&&!catalog.some(i=>i.rarity===rarity))rarity--;rates.set(rarity,(rates.get(rarity)||0)+r.probability);}for(const [id,rate]of rates){if(!rate)continue;const tr=el('tr');tr.append(el('th',C().rarities[id]?.name),el('td',rate.toLocaleString('tr-TR')+'%'));table.append(tr);}wrap.append(table);popup(t('probability'),wrap);}
+function probabilities(){const wrap=el('div');wrap.append(el('p',t('probabilityNote')));const table=el('table'),catalog=C()[type]||[],rates=new Map();for(const r of C().rarities||[]){let rarity=r.id;if(type==='skills')while(rarity>0&&!catalog.some(i=>i.rarity===rarity))rarity--;rates.set(rarity,(rates.get(rarity)||0)+r.probability);}for(const [id,rate]of rates){if(!rate)continue;const tr=el('tr');tr.append(el('th',tierInfo(id).name),el('td',rate.toLocaleString(typeof getGameLanguage==='function'?getGameLanguage():'tr')+'%'));table.append(tr);}wrap.append(table);popup(t('probability'),wrap);}
 function loadoutWords(locale){
  return ({
   tr:['Kule hasarı · vuruş başına','Takılı','Bunu takarsan','Takılı eşya yok','Tak','Takılı eşya','Eşyayı takmak sadece etkin bonusu değiştirir.'],
@@ -179,7 +201,7 @@ function showResults(results,kind,priorOwned,cost){
   c.style.setProperty('--rarity',colors[item.rarity]||colors[0]);
   c.style.setProperty('--reveal-delay',(rendered.length*32+75)+'ms');
   c.append(el('span',isNew?copy[1]:'+1 '+copy[2],'meta-crate-state'),glyph(item,kind),el('strong',item.name),
-    el('p',C().rarities?.[item.rarity]?.name||''));
+    tierTag(item.rarity));
   if(!isNew){
    const emit=({
     tr:['Kopya stoku','Birleştirmek için'],en:['Copy stock','Required to fuse'],
@@ -222,13 +244,13 @@ function showResults(results,kind,priorOwned,cost){
   const next=event.currentTarget.nextElementSibling;event.currentTarget.hidden=true;next?.focus();
  }));
  if(found)actions.push(button(copy[4],()=>{
-  closeOverlay();view='archive';type=group;selected=found.item.id;if(group==='equipment'){archiveFilter='all';archiveInspect=narrowArchive();archiveListTop=null;}
+  closeOverlay();view='archive';type=group;selected=found.item.id;if(group==='equipment'){archiveFilter='all';archiveTier='all';archiveInspect=narrowArchive();archiveListTop=null;}
   refresh();focusArchiveDetail();
  },preview?.delta>1e-10?'meta-crate-archive-link':'meta-primary meta-crate-archive-link'));
  if(preview?.delta>1e-10){
   actions.push(button(loadoutWords(locale)[4]+' · '+preview.name,()=>{
    const result=action('equip',{type:'equipment',id:preview.id});
-   if(result?.ok){closeOverlay();view='archive';type='equipment';selected=preview.id;archiveFilter='all';archiveInspect=narrowArchive();archiveListTop=null;refresh();focusArchiveDetail();}
+   if(result?.ok){closeOverlay();view='archive';type='equipment';selected=preview.id;archiveFilter='all';archiveTier='all';archiveInspect=narrowArchive();archiveListTop=null;refresh();focusArchiveDetail();}
   },'meta-primary meta-apply-loot'));
  }
  actions.push(button(t('done'),closeOverlay,found?'':'meta-primary'));
@@ -307,10 +329,14 @@ function foundryWords(locale){
  };
  return all[locale]||all.en;
 }
-function foundryDecision(comp,mainStat,locale,equipped){
+function foundryDecision(comp,mainStat,locale,equipped,currentName){
  if(!comp)return null;
  const w=foundryWords(locale),view=el('section',null,'meta-gear-decision');
  view.append(el('h4',equipped?w[1]:w[0]));
+ if(!equipped){
+  const noGear=({tr:'Eşya takılı değil',en:'No item equipped',de:'Kein Teil ausgerüstet',es:'Sin equipo'})[locale]||'No item equipped';
+  view.append(el('p',currentName?w[1]+': '+currentName:noGear,'meta-gear-compare-base'));
+ }
  const damage={id:'damage',label:w[4],before:comp.currentDamage,after:comp.nextDamage};
  const values=[damage,...(comp.attachmentStats||[]).map(r=>({
   id:r.stat,label:attachmentName(r.stat,locale),before:r.before,after:r.after
@@ -367,12 +393,20 @@ function renderArchive(m){
   tr:['Tümü','Bende','Henüz Arşiv eşyan yok.','Eşya filtresi'],en:['All','Owned','No Archive equipment owned yet.','Equipment filter'],
   de:['Alle','Im Besitz','Noch keine Archivausrüstung.','Ausrüstungsfilter'],es:['Todo','En propiedad','Aún no tienes equipo de Archivo.','Filtro de equipo']
  })[language]||['All','Owned','No Archive equipment owned yet.','Equipment filter'];
- const filtered=skillMode||archiveFilter==='all'?catalog:catalog.filter(i=>archiveFilter==='owned'?owned[i.id]?.level>0:(i.attachment?.stat||'damage')===archiveFilter);
+ const roleMatches=skillMode||archiveFilter==='all'?catalog:catalog.filter(i=>archiveFilter==='owned'?owned[i.id]?.level>0:(i.attachment?.stat||'damage')===archiveFilter);
+ const filtered=skillMode||archiveTier==='all'?roleMatches:roleMatches.filter(i=>String(i.rarity)===archiveTier);
  if(!skillMode){
   const filters=el('div',null,'meta-archive-filters');filters.setAttribute('role','group');filters.setAttribute('aria-label',filterLabel);
   const count=catalog.filter(i=>owned[i.id]?.level>0).length;
   const summary=el('p',gearGallery().count(count,catalog.length),'meta-gear-count');
-  collection.insertBefore(summary,earn);
+  const controls=el('div',null,'meta-gear-control-row'),tier=tierInfo(0);
+  const select=el('select');select.dataset.archiveTier='';select.setAttribute('aria-label',tier.label);
+  for(const [value,label] of [['all',tier.label+': '+allFilter],...(C().rarities||[]).map(r=>[String(r.id),tierInfo(r.id).rank+' · '+tierInfo(r.id).name])]){
+   const option=el('option',label);option.value=value;select.append(option);
+  }
+  select.value=archiveTier;
+  select.onchange=()=>{archiveTier=select.value;resetArchivePane();refresh();body.querySelector('[data-archive-tier]')?.focus({preventScroll:true});};
+  controls.append(summary,select);collection.insertBefore(controls,earn);controls.append(earn);
   const options=[['all',allFilter+' · '+catalog.length],['owned',ownedFilter+' · '+count],
    ['damage',copy.damage],...['range','speed','hp'].map(stat=>[stat,attachmentName(stat,language)])];
   for(const [key,label] of options){
@@ -385,8 +419,10 @@ function renderArchive(m){
   collection.append(filters);
   if(!filtered.length){
    const empty=el('div',null,'meta-gear-empty');
-   empty.append(el('h3',emptyOwned),el('p',gearGallery().noItems));
-   const allButton=button(gearGallery().showAll,()=>filters.querySelector('[data-archive-filter="all"]')?.click());
+   const noMatch=({tr:'Bu filtreye uyan eşya yok.',en:'No items match these filters.',de:'Keine Teile passen zu diesen Filtern.',es:'Ningún objeto coincide con los filtros.'})[language]||'No items match these filters.';
+   if(archiveTier!=='all')empty.append(el('h3',noMatch));
+   else empty.append(el('h3',emptyOwned),el('p',gearGallery().noItems));
+   const allButton=button(gearGallery().showAll,()=>{archiveTier='all';filters.querySelector('[data-archive-filter="all"]')?.click();});
    empty.append(allButton);collection.append(empty);
   }
  }
@@ -394,7 +430,7 @@ function renderArchive(m){
  const selectedItem=filtered.find(i=>i.id===selected)||filtered[0];selected=selectedItem?.id;
  for(const rarity of C().rarities||[]){
   const items=filtered.filter(i=>i.rarity===rarity.id);if(!items.length)continue;
-  const heading=el('h3',t('class')+' '+(rarity.id+1)+' · '+rarity.name+(skillMode?' '+ '◆'.repeat(rarity.id+1):''),'meta-rarity-heading');
+  const heading=el('h3',skillMode?t('class')+' '+(rarity.id+1)+' · '+rarity.name+' '+ '◆'.repeat(rarity.id+1):tierInfo(rarity.id).label+' · '+tierInfo(rarity.id).name,'meta-rarity-heading');
   heading.style.setProperty('--rarity',colors[rarity.id]);
   const grid=el('div',null,'meta-grid');
   for(const item of items){
@@ -421,13 +457,15 @@ function renderArchive(m){
    else{
     const value=quickValue(item,has?rec.level:1);
     identity.querySelector('.meta-item-role').prepend(el('strong',value+' ','meta-gear-quick-value'));
-    b.setAttribute('aria-label',item.name+' · '+value+' '+name+' · '+status+(equipped?' · '+t('equipped'):''));
+    const tier=tierInfo(item.rarity);
+    b.setAttribute('aria-label',item.name+' · '+tier.label+': '+tier.name+' · '+value+' '+name+' · '+status+(equipped?' · '+t('equipped'):''));
    }
    const record=el('span',null,'meta-item-record');record.append(el('span',status,'meta-item-level'));
    if(skillMode)record.append(el('small',(rec?.copies||0)+'/'+item.fuseCopies,'meta-item-count'));
+   else record.prepend(tierTag(item.rarity));
    b.append(appearance,identity,record);
    if(skillMode)progress(b,rec?.copies||0,item.fuseCopies,item.name);
-   if(equipped&&!skillMode){record.firstElementChild.textContent=t('equipped');}else if(equipped)b.append(badge(t('equipped')));else if(has&&!rec.seen)b.append(badge(t('newRecord')));else if(has&&rec.copies>=item.fuseCopies)b.append(badge(t('ready')));
+   if(equipped&&!skillMode){record.querySelector('.meta-item-level').textContent=t('equipped');}else if(equipped)b.append(badge(t('equipped')));else if(has&&!rec.seen)b.append(badge(t('newRecord')));else if(has&&rec.copies>=item.fuseCopies)b.append(badge(t('ready')));
    grid.append(b);
   }
   collection.append(heading,grid);
@@ -444,7 +482,10 @@ function renderArchive(m){
   intro.append(el('span',role(item)[0],'meta-archive-role'),heading);
   if(skillMode)intro.append(el('p',(rarity?.name||'')+' '+ '◆'.repeat((item.rarity||0)+1)));
   else {
-   intro.append(el('p',[rarity?.name,has?t('level')+' '+rec.level:gearGallery().locked].filter(Boolean).join(' · ')));
+   const tier=tierInfo(item.rarity);
+   intro.append(tierTag(item.rarity));
+   if(tier.rate)intro.append(el('p',tier.odds+': '+tier.rate,'meta-tier-odds'));
+   intro.append(el('p',has?t('level')+' '+rec.level:gearGallery().locked));
    if(has)intro.append(el('span',quickValue(item,rec.level)+' '+role(item)[0],'meta-gear-worn-effect'));
   }
   treatment.append(glyph(item,type),intro);detail.append(treatment);
@@ -460,7 +501,7 @@ function renderArchive(m){
    const w=foundryWords(language),level=has?rec.level:1,stat=item.attachment?.stat||'damage';
    const equippedDamage=window.MetaModel.equippedItemDamage(item,level);
    const attachment=window.MetaModel.weaponAttachment(m,item.id,level);
-   const forecast=has?foundryDecision(R().compareWeapon?.(item.id),stat,language,equipped):null;
+   const forecast=has?foundryDecision(R().compareWeapon?.(item.id),stat,language,equipped,catalog.find(gear=>gear.id===a.equippedWeapon)?.name):null;
    if(forecast)detail.append(forecast);
    else if(!has){
     const preview=el('section',null,'meta-gear-decision meta-gear-preview');

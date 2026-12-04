@@ -14,6 +14,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
     const page=await context.newPage(),errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('**/*',r=>{const u=new URL(r.request().url()),p=path.resolve(root,'.'+u.pathname);return u.origin===origin&&p.startsWith(root+path.sep)&&fs.existsSync(p)&&fs.statSync(p).isFile()?r.fulfill({path:p,contentType:types[path.extname(p)]||'application/octet-stream'}):r.abort();});
+    const startMs=Date.now();
     await page.goto(origin+'/index.html');await page.locator('#mode-main-menu button[onclick*=endless]').tap();
     await page.waitForFunction(()=>MetaRuntime.getState().currencies.kristal===150);
     assert.equal(await page.locator('dialog[open]').count(),0,'no welcome pop-up');
@@ -30,6 +31,8 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
     const result=page.locator('#meta-overlay[open]');
     const button=result.locator('.meta-apply-loot');
     await button.waitFor();
+    const resultTime=Date.now()-startMs;
+    assert.match(await result.locator('.meta-tier-tag').textContent(),/[1-8]\/8/);
     if(evidence)await page.screenshot({path:path.join(evidence,'crate-'+width+'x'+height+'.png'),animations:'disabled'});
     if(process.env.DISPATCH_LAYOUT==='1'){
      const layout=await result.evaluate(dialog=>{
@@ -63,7 +66,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
     await archive.waitFor();assert.equal(await hint.isVisible(),false,'first crate hint stays gone after reload');
     assert.equal(await page.evaluate(()=>MetaRuntime.getState().currencies.kristal),50,'no extra day payout');
     assert.deepEqual(errors,[]);
-    console.log('PASS fresh first crate discoverability/equip/reload',wk?'WebKit':'Chromium',width,height);
+    console.log('PASS fresh first crate discoverability/equip/reload',wk?'WebKit':'Chromium',width,height,'automated navigation to reveal (ms):',resultTime);
    }finally{await context.close();}
   }
  }finally{await browser.close();}

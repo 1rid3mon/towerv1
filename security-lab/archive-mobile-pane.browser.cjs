@@ -48,6 +48,18 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
    const nav=panel.locator('.meta-nav [data-route="equipment"]');
    assert.equal(await nav.getAttribute('aria-pressed'),'true');
    assert.match(await card(0).locator('.meta-item-role').textContent(),/\+%4,5 Hasar/);
+   assert.equal(await panel.locator('.meta-item .meta-tier-tag').count(),60);
+   assert.match(await card(0).locator('.meta-tier-tag').textContent(),/1\/8Statik/);
+   const tier=panel.locator('[data-archive-tier]');
+   await tier.selectOption('7');
+   const tierIds=await p.evaluate(()=>MetaConfig.equipment.filter(x=>x.rarity===7).map(x=>x.id));
+   assert.deepEqual(await panel.locator('.meta-item').evaluateAll(els=>els.map(e=>e.dataset.itemId)),tierIds);
+   await panel.locator('[data-archive-filter="owned"]').tap();
+   assert.match(await panel.locator('.meta-gear-empty').textContent(),/Bu filtreye uyan eşya yok/);
+   await panel.getByRole('button',{name:'Tüm eşyalara bak',exact:true}).tap();
+   assert.equal(await tier.inputValue(),'all');
+   assert.equal(await panel.locator('.meta-item').count(),60);
+
    assert.equal(await detail.isVisible(),!portrait);
    const look=card(50);
    await look.scrollIntoViewIfNeeded();
@@ -57,6 +69,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
    assert.equal(await detail.isVisible(),true);
    const heading=detail.locator('h3');
    assert.match(await heading.textContent(),/Kurşun Göz/);
+   assert.match(await detail.locator('.meta-tier-tag').textContent(),/5\/8Çekirdek/);
+   assert.match(await detail.locator('.meta-tier-odds').textContent(),/toplam şansı: %5/);
    assert.equal(await detail.locator('img[data-station-art=weapon_50]').evaluate(async img=>{await img.decode();return img.naturalWidth;}),192);
    if(preview)await p.screenshot({path:path.join(preview,'equipment-'+width+'.png')});
    if(portrait){
