@@ -2053,23 +2053,42 @@ function clearBattleNotices(){
     toast?.classList.add('opacity-0');toast?.removeAttribute('data-parked');
     document.getElementById('battle-moment')?.classList.remove('is-visible');
     const cue=document.getElementById('cargo-live');if(cue)cue.textContent='';
+    syncCargoAction(null,false);
     battleIntroWaveShown=null;
 }
 const CARGO_CUE={
-    tr:{gold:'Altın',crystal:'Kristal',overdrive:'Takviye',first:'DOKUN',again:'TEKRAR DOKUN!',base:'TOPLA',bonus:'+%50',miss:'Bonus süresi doldu. Drona dokunarak normal ganimeti alabilirsin.'},
-    en:{gold:'Gold',crystal:'Crystals',overdrive:'Overdrive',first:'TAP',again:'TAP AGAIN!',base:'COLLECT',bonus:'+50%',miss:'Bonus expired. Tap to collect the regular cargo.'},
-    de:{gold:'Gold',crystal:'Kristalle',overdrive:'Boost',first:'TIPPEN',again:'NOCH MAL!',base:'SAMMELN',bonus:'+50 %',miss:'Bonus abgelaufen. Tippe für die normale Fracht.'},
-    es:{gold:'Oro',crystal:'Cristales',overdrive:'Impulso',first:'TOCA',again:'¡TOCA OTRA VEZ!',base:'RECOGE',bonus:'+50 %',miss:'El bono venció. Toca para recoger la carga normal.'}
+    tr:['Altın','Kristal','Takviye','Kargoyu al','Bonus için tekrar dokun','Normal ödül ayrıldı'],
+    en:['Gold','Crystals','Overdrive','Claim cargo','Tap again for a bonus','Base reward secured'],
+    de:['Gold','Kristalle','Boost','Fracht holen','Noch mal für einen Bonus','Grundbelohnung gesichert'],
+    es:['Oro','Cristales','Impulso','Recoge la carga','Toca otra vez para un bono','Recompensa base reservada']
 };
-function cargoCue(d){
-    const w=CARGO_CUE[getGameLanguage()]||CARGO_CUE.tr;
-    return {name:w[d.rewardType],hint:d.qteActive?w.again:d.qteAttempted?w.base:w.first,bonus:w.bonus,miss:w.miss};
+function cargoCue(d,language=getGameLanguage()){
+    const w=CARGO_CUE[language]||CARGO_CUE.tr;
+    return {name:w[d.rewardType==='crystal'?1:d.rewardType==='overdrive'?2:0],hint:w[d.qteActive?4:3],secured:w[5]};
 }
-function announceCargo(d,state){
+let cargoActionNode, cargoActionStamp='';
+function syncCargoAction(d, ready){
+    cargoActionNode ||= document.getElementById('cargo-reflex-action');
+    if(!cargoActionNode)return;
+    const show=!!(d&&ready&&(d.qteAttempted||(d.x>=0&&d.x<=canvas.width&&d.y>=0&&d.y<=canvas.height)));
+    if(cargoActionNode.hidden===show)cargoActionNode.hidden=!show;
+    if(!show)return;
+    const lang=document.documentElement.lang||'tr';
+    const stamp=lang+':'+d.rewardType+':'+d.qteActive;
+    if(stamp!==cargoActionStamp){
+        const cue=cargoCue(d,lang);
+        cargoActionNode.textContent=cue.hint;
+        cargoActionNode.setAttribute('aria-label',cue.name+' · '+cue.hint);
+        cargoActionNode.dataset.phase=d.qteActive?'bonus':'claim';
+        cargoActionStamp=stamp;
+    }
+}
+function announceCargo(d){
     const el=document.getElementById('cargo-live');if(!el)return;
+    syncCargoAction(d,!!d&&cargoReflexReady());
     if(!d){el.textContent='';return;}
     const cue=cargoCue(d);
-    el.textContent=state==='expired'?cue.miss:cue.name+' · '+cue.hint+(d.qteActive?' · '+cue.bonus:'');
+    el.textContent=cue.name+' · '+cue.hint+(d.qteActive?' · '+cue.secured:'');
 }
 
 // =======================================================
@@ -4755,6 +4774,7 @@ function openDailyMissionsFromMainMenu() {
 }
 
 function returnToMainMenu() {
+    if (typeof settleAcceptedCargo === 'function') settleAcceptedCargo();
     clearBattleNotices();
     if (typeof clearBattleUpgradeReceipt === 'function') clearBattleUpgradeReceipt();
     if (GameModeRuntime.isStoryActive() && typeof exitStoryBattle === 'function') { exitStoryBattle(true); return; }
