@@ -476,3 +476,11 @@ body:has(#mode-main-menu:not(.menu-hidden)) :is(#mobilePanelToggleBtn,#battle-sf
   grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));
 }
 #mode-main-menu .mode-menu-tools > button {justify-content:center;text-align:center;white-space:normal;}
+
+/* Events is one secondary shortcut; keep Endless above the tool row. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #mode-main-menu .mode-menu-tools:has(#mode-menu-events) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%,76px),1fr));
+  }
+  #mode-main-menu .mode-menu-tools:has(#mode-menu-events) > button { padding-inline: 4px !important; }
+}
