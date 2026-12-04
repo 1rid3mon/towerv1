@@ -754,8 +754,12 @@
     <link rel="stylesheet" href="field-survey.css">
     <link rel="stylesheet" href="meta-command.css">
     <link rel="stylesheet" href="workshop-instruments.css">
+    <link rel="stylesheet" href="station-paper.css">
     <link rel="stylesheet" href="battle-themes.css">
+    <link rel="stylesheet" href="station-materials.css">
     <link rel="stylesheet" href="signal-settings.css">
+    <link rel="stylesheet" href="station-world-palette.css">
+    <link rel="stylesheet" href="station-transitions.css">
 </head>
 <body class="h-screen w-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden device-pc color-pastel" id="main-body">
 
@@ -787,8 +791,11 @@
             <button type="button" class="mode-menu-tool" onclick="openAchievementsModal()">
                 <i class="fa-solid fa-medal text-amber-300"></i><span class="mode-menu-tool-label">Başarımlar</span>
             </button>
-            <button type="button" class="mode-menu-tool" onclick="openSettingsModal()">
+            <button type="button" class="mode-menu-tool" onclick="openSettingsModal(this)">
                 <i class="fa-solid fa-gear text-slate-300"></i><span class="mode-menu-tool-label">Ayarlar</span>
+            </button>
+            <button type="button" id="mode-menu-events" class="mode-menu-tool" aria-haspopup="dialog" aria-controls="meta-center" onclick="MetaRuntime.route('event')">
+                <i class="fa-solid fa-calendar-day" aria-hidden="true"></i><span class="mode-menu-tool-label">Etkinlikler</span>
             </button>
             <button type="button" id="mode-menu-season-pass" class="mode-menu-tool" aria-haspopup="dialog" onclick="MetaRuntime.route('season')">
                 <i class="fa-solid fa-ticket text-amber-300" aria-hidden="true"></i><span class="mode-menu-tool-label">Sezon Geçidi</span>
@@ -935,42 +942,42 @@
 </div>
 
     <header id="battle-legacy-header" class="bg-slate-900/95 backdrop-blur-xl border-b border-slate-800 p-2 sm:p-3 flex items-center justify-between z-20 shadow-lg shrink-0">
-        <div class="flex items-center gap-2 sm:gap-4">
-            <button onclick="toggleUpgradeDrawer()" class="p-2 sm:p-2.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-400 transition flex items-center justify-center">
+        <div class="battle-toolbar-left flex items-center gap-2 sm:gap-4">
+            <button type="button" onclick="toggleUpgradeDrawer()" aria-label="Atölye" title="Atölye" class="p-2 sm:p-2.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-400 transition flex items-center justify-center">
                 <i class="fa-solid fa-bars text-sm sm:text-base"></i>
             </button>
-            <div class="flex flex-col">
-                <div class="hidden sm:flex items-center gap-2">
+            <div class="battle-toolbar-info flex flex-col">
+                <div class="battle-toolbar-title hidden sm:flex items-center gap-2">
                     <h1 class="font-tech font-bold text-sm sm:text-xl text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400 tracking-wider">KULE SAVUNMA</h1>
                     <button type="button" onclick="openUpdateNotesModal()" aria-label="LOST SIGNAL V17 sürüm ve yeniliklerini göster" class="rounded-md border border-cyan-400/40 bg-cyan-500/10 px-1.5 py-0.5 font-tech text-[10px] font-bold tracking-wide text-cyan-300 hover:bg-cyan-500/20 transition">LOST SIGNAL · V17</button>
                 </div>
-                <div class="flex items-center space-x-3 sm:space-x-4 mt-0.5">
+                <div class="battle-wallet flex items-center space-x-3 sm:space-x-4 mt-0.5">
                     <div class="flex items-center gap-1.5" title="Altın">
-                        <i class="fa-solid fa-coins text-[10px] sm:text-sm text-amber-400 neon-text-gold"></i>
+                        <i class="material-mark material-mark--gold" aria-hidden="true"></i>
                         <div id="ui-gold" class="font-tech font-bold text-xs sm:text-base text-amber-400 neon-text-gold leading-tight">0</div>
                     </div>
                     <div class="flex items-center gap-1.5" title="Kristal">
-                        <i class="fa-solid fa-gem text-[10px] sm:text-sm text-cyan-400 neon-text-cyan"></i>
+                        <i class="material-mark material-mark--crystal" aria-hidden="true"></i>
                         <div id="ui-crystals" class="font-tech font-bold text-xs sm:text-base text-cyan-400 neon-text-cyan leading-tight">0</div>
                     </div>
                     <div class="flex items-center gap-1.5" title="Ruh Taşı">
-                        <i class="fa-solid fa-fire text-[10px] sm:text-sm text-purple-400 neon-text-purple"></i>
+                        <i class="material-mark material-mark--soul" aria-hidden="true"></i>
                         <div id="ui-souls" class="font-tech font-bold text-xs sm:text-base text-purple-400 neon-text-purple leading-tight">0</div>
                     </div>
-                    <button type="button" onclick="openUpdateNotesModal()" aria-label="LOST SIGNAL V17 sürüm ve yeniliklerini göster" class="sm:hidden rounded-md border border-cyan-400/40 bg-cyan-500/10 px-1.5 py-0.5 font-tech text-[9px] font-bold tracking-wide text-cyan-300">LOST SIGNAL · V17</button>
+                    <button type="button" onclick="openUpdateNotesModal()" aria-label="LOST SIGNAL V17 sürüm ve yeniliklerini göster" class="battle-version sm:hidden rounded-md border border-cyan-400/40 bg-cyan-500/10 px-1.5 py-0.5 font-tech text-[9px] font-bold tracking-wide text-cyan-300">LOST SIGNAL · V17</button>
                 </div>
             </div>
         </div>
 
-        <div class="flex items-center space-x-1 sm:space-x-2">
+        <div class="battle-toolbar-actions flex items-center space-x-1 sm:space-x-2">
             <button id="battle-main-menu" type="button" onclick="returnToMainMenu()" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-slate-200 font-tech font-bold text-xs transition flex items-center gap-1" title="Ana Menü" aria-label="Ana Menü">
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg><span class="hidden sm:inline">Ana Menü</span>
             </button>
-            <button id="battle-theme-button" type="button" onclick="openThemeModal(this)" class="px-2 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-tech font-bold text-xs transition flex items-center gap-1" aria-haspopup="dialog" aria-controls="theme-modal">
+            <button id="battle-theme-button" type="button" onclick="openThemeModal(this)" class="px-2 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-tech font-bold text-xs transition flex items-center gap-1" aria-label="Tema seç" title="Tema seç" aria-haspopup="dialog" aria-controls="theme-modal">
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 1.8 1.8 0 0 1 1.4-3h2.9a2.2 2.2 0 0 0 2.2-2.2C21 7.2 17 3 12 3z M7 11h.01 M10 7.5h.01 M14.5 7.5h.01 M17.5 10.5h.01"/></svg>
                 <span>Tema seç</span>
             </button>
-            <button id="btn-portrait-settings" type="button" onclick="openSettingsModal()" aria-label="Ayarlar" title="Ayarlar" class="rounded-lg border flex items-center justify-center">
+            <button id="btn-portrait-settings" type="button" onclick="openSettingsModal(this)" aria-label="Ayarlar" title="Ayarlar" class="rounded-lg border flex items-center justify-center">
                 <i class="fa-solid fa-gear" aria-hidden="true"></i>
             </button>
             <button id="btn-speed" aria-label="Oyun hızı 1x" onclick="toggleGameSpeed()" class="px-2 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-300 font-tech font-bold text-xs transition flex items-center gap-1">
@@ -987,6 +994,10 @@
     <main class="flex-1 flex overflow-hidden relative">
         <div id="canvas-container" class="absolute inset-0 bg-slate-950 overflow-hidden select-none">
             <canvas id="gameCanvas" class="block w-full h-full"></canvas>
+            <button id="field-scout-visitor" type="button" aria-haspopup="dialog" aria-describedby="field-scout-visitor-hint" aria-label="Kum Feneri" hidden>
+                <img alt="" draggable="false" src="assets/operations/kum-feneri.webp" width="35" height="35">
+            </button>
+            <span id="field-scout-visitor-hint" class="sr-only"></span>
 
             <!-- Üst Can ve Dalga Kartları -->
             <div id="hud-top-bar" class="absolute top-2 left-2 flex flex-row items-stretch justify-start gap-1.5 sm:gap-2.5 pointer-events-none z-10">
@@ -1586,11 +1597,16 @@
             <header class="daily-ops-hero">
                 <div>
                     <span id="daily-missions-kicker" class="daily-ops-kicker">İSTASYON EMİRLERİ</span>
-                    <h2 id="daily-missions-title">Günlük Görevler</h2>
+                    <h2 id="daily-missions-title">Görevler</h2>
                     <p id="daily-missions-date">Yerel gün değiştiğinde yenilenir</p>
                 </div>
                 <button id="daily-missions-close-icon" type="button" autofocus onclick="closeDailyMissionsModal()" aria-label="Günlük görevleri kapat">×</button>
             </header>
+            <div class="daily-ops-periods" role="group" aria-label="Görev dönemleri">
+                <button type="button" data-daily-period="daily" aria-pressed="true" aria-controls="daily-missions-list" onclick="switchDailyMissionPeriod('daily')">Günlük</button>
+                <button type="button" data-daily-period="weekly" aria-pressed="false" aria-controls="daily-missions-list" onclick="switchDailyMissionPeriod('weekly')">Haftalık</button>
+                <button type="button" data-daily-period="career" aria-pressed="false" aria-controls="daily-missions-list" onclick="switchDailyMissionPeriod('career')">Gelişim</button>
+            </div>
             <div class="daily-ops-meter">
                 <span id="daily-missions-progress">0 / 4 ödül alındı</span>
                 <progress id="daily-missions-count" value="0" max="4" aria-labelledby="daily-missions-progress"></progress>
@@ -1720,7 +1736,9 @@
     <!-- Interactive cosmetic companion; draggable and independent from the game simulation. -->
     <div id="game-mascot-bubble" role="status" aria-live="polite"></div>
     <button id="game-mascot" type="button" aria-label="Piko — konuşmak için dokun" title="Piko · Astral mekanik yoldaş">
-        <img id="game-mascot-scout" src="assets/operations/kum-feneri.webp" alt="" width="64" height="64">
+        <svg id="game-mascot-scout" aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="16" cy="16" r="10"/><path d="M16 3v7m0 12v7M3 16h7m12 0h7m-13 0 6-6"/><circle cx="16" cy="16" r="2"/>
+        </svg>
         <svg id="game-mascot-face" viewBox="0 0 96 96" role="img" aria-label="Piko, sevimli astral mekanik uzay yoldaşı" xmlns="http://www.w3.org/2000/svg">
             <defs>
                 <linearGradient id="piko-shell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1f5f9"/><stop offset=".42" stop-color="#94a3b8"/><stop offset="1" stop-color="#334155"/></linearGradient>
@@ -1777,7 +1795,7 @@
 
     <!-- V2.3: battle moments are presentation-only and do not affect rewards or simulation. -->
     <p id="battle-first-upgrade" role="status" hidden></p>
-    <button id="field-fog" type="button" aria-haspopup="dialog" onclick="MetaUI.open('field')" hidden><span aria-hidden="true" class="field-fog-mark">≋</span><span data-field-fog-label></span></button>
+    <button id="field-fog" type="button" aria-haspopup="dialog" onclick="MetaUI.open('field')" hidden><img alt="" class="field-fog-mark" src="assets/operations/kum-feneri.webp" width="22" height="22"><span data-field-fog-label></span></button>
     <section id="battle-moment" data-kind="wave" aria-live="polite" aria-atomic="true">
         <div class="battle-frame">
             <div id="battle-kicker" class="battle-kicker">SAVUNMA HATTI</div>

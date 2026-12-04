@@ -613,7 +613,7 @@ function buildCompanionsUI() {
     const list = document.getElementById('companions-list');
     if (!list || typeof COMPANION_DEFS === 'undefined') return;
     const labels = {
-        tr:['Savaş Yoldaşları','Açtığın yoldaşlar kuleye otomatik destek verir. Görünümler güç vermez.','Savaş kristali','Aktif','Kilitli','Şu an','Sonraki yıldız','Aç','Yükselt','En yüksek seviye','Eksik','Tek hedef','Yavaşlatma','Alan hasarı','Onarım','Zincir hasarı','kule hasarı','yavaşlatma','patlama yarıçapı','can ve varsa kalkan','hedef','düşmanın azami canı','sn','Yalnızca görünüm'],
+        tr:['Savaş yoldaşları','Yoldaşlar kuleye kendiliğinden destek olur. Görünüm gücü değiştirmez.','Savaş kristali','Aktif','Kilitli','Şu an','Sonraki yıldız','Aç','Yükselt','En yüksek seviye','Eksik','Tek hedef','Yavaşlatma','Alan hasarı','Onarım','Zincir hasarı','kule hasarı','yavaşlatma','patlama yarıçapı','can ve varsa kalkan','hedef','düşmanın azami canı','sn','Yalnızca görünüm'],
         en:['Battle Companions','Unlocked companions aid the tower automatically. Skins do not add power.','Battle crystal','Active','Locked','Current','Next star','Unlock','Upgrade','Max rank','Needed','Single target','Slow','Area damage','Repair','Chain damage','tower damage','slow','blast radius','health and shield if unlocked','targets','enemy max health','s','Appearance only'],
         de:['Kampfbegleiter','Freigeschaltete Begleiter helfen automatisch. Designs geben keine Stärke.','Kampfkristall','Aktiv','Gesperrt','Aktuell','Nächster Stern','Freischalten','Verbessern','Maximaler Rang','Fehlen','Einzelziel','Verlangsamen','Flächenschaden','Reparatur','Kettenschaden','Turmschaden','Verlangsamung','Explosionsradius','Leben und vorhandener Schild','Ziele','max. Gegnerleben','s','Nur Aussehen'],
         es:['Compañeros de combate','Los compañeros desbloqueados ayudan automáticamente. Los aspectos no dan poder.','Cristal de combate','Activo','Bloqueado','Actual','Siguiente estrella','Desbloquear','Mejorar','Nivel máximo','Faltan','Un objetivo','Ralentización','Daño en área','Reparación','Daño en cadena','daño de torre','ralentización','radio de explosión','vida y escudo si está desbloqueado','objetivos','vida máxima del enemigo','s','Solo apariencia']
@@ -639,7 +639,7 @@ function buildCompanionsUI() {
     intro.append(make('h3',l[0]),make('p',l[1]),make('strong',num.format(wallet)+' ◆ '+l[2],'companion-console-wallet'));
     const recruitmentOpen = isCompanionRecruitmentOpen();
     const recruitCopy = ({
-        tr:['Yeni yoldaş alımı 35. dalga boss’undan sonra açılır. Açılmış yoldaşların kalır.','35. dalgadan sonra'],
+        tr:['Yeni yoldaşlar 35. dalganın boss’unu yenince açılır. Eskiler sende kalır.','35. dalgadan sonra'],
         en:['Recruiting companions unlocks after the wave 35 boss. Already unlocked companions stay.','After wave 35'],
         de:['Neue Begleiter gibt es nach dem Boss in Welle 35. Freigeschaltete Begleiter bleiben.','Nach Welle 35'],
         es:['Recluta compañeros tras vencer al jefe de la oleada 35. Conservas los ya desbloqueados.','Tras la oleada 35']
@@ -648,7 +648,7 @@ function buildCompanionsUI() {
     const cards = [intro];
     const roleKeys = ['laserDrone','frostOrb','missileBot','repairDrone','plasmaSatellite'];
     const artKeys = ['critChance','slow','overload','hpRegen','bounce'];
-    const hues = ['#f7bd86','#85dff4','#f6a769','#7be7b1','#d0b1ff'];
+    const hues = ['#d6ae88','#9fb9bf','#d5a383','#a8b79b','#b9adc4'];
     // Values come from the same definitions as the combat engine.
     const pct = value => num.format(value) + ' %';
     function effect(key, def, star) {
@@ -1384,6 +1384,8 @@ function renderInventoryCosmetic(skin, owned, active, companion) {
         de: ['Ausgerüstet', 'Verfügbar', 'Gesperrt'], es: ['Equipado', 'Disponible', 'Bloqueado']
     })[language] || ['Equipped', 'Available', 'Locked'];
     const lock = !owned && skin.passOnly ? seasonSkinLock(skin) : '';
+    const notes = escapeHtml(localizeGameContent(skin.desc));
+    const detailLabel = ({ tr: 'Görünüm notu', en: 'Appearance notes', de: 'Designnotiz', es: 'Nota de aspecto' })[language] || 'Appearance notes';
     const interaction = owned ? ` type="button" aria-pressed="${active}" onclick="${control}('${skin.id}')"` : '';
     return `<${tag} id="${prefix}-card-${skin.id}"${interaction} class="cosmetic-inventory-card" data-cosmetic-state="${state}">
         <canvas id="${prefix}-preview-${skin.id}" width="52" height="52" class="cosmetic-thumbnail" aria-hidden="true"></canvas>
@@ -1391,8 +1393,9 @@ function renderInventoryCosmetic(skin, owned, active, companion) {
             <strong>${escapeHtml(cosmeticName(skin))}</strong>
             <span class="cosmetic-card-meta"><span>${getRarityBadge(skin.rarity).text}</span><span>${active ? labels[0] : owned ? labels[1] : labels[2]}</span></span>
             ${lock ? `<small class="cosmetic-lock-source">${lock}</small>` : ''}
-            <small>${escapeHtml(localizeGameContent(skin.desc))}</small>
+            ${owned ? `<small>${notes}</small>` : ''}
         </span>
+        ${!owned && notes ? `<details class="cosmetic-card-details"><summary>${detailLabel}</summary><p>${notes}</p></details>` : ''}
     </${tag}>`;
 }
 
@@ -1742,7 +1745,7 @@ function refreshFogCue(){
     if(badge.dataset.stamp!==stamp){
         badge.dataset.stamp=stamp;badge.dataset.state=forecast.state;
         badge.querySelector('[data-field-fog-label]').textContent=forecast.label+' · '+forecast.effect;
-        badge.setAttribute('aria-label',forecast.label+' · '+forecast.effect);
+        badge.setAttribute('aria-label',FieldSurvey.labels(lang).name+' · '+forecast.label+' · '+forecast.effect);
     }
 }
 function updateHUD() {
@@ -1985,8 +1988,8 @@ function selectTheme(id) {
     openThemeModal();
 }
 
-function openSettingsModal() {
-    if (window.SignalSettings) { window.SignalSettings.open(); return; }
+function openSettingsModal(opener) {
+    if (window.SignalSettings) { window.SignalSettings.open(opener); return; }
     setElText('stat-total-kills', formatNumber(game.stats.totalKills));
     setElText('stat-boss-kills', formatNumber(game.stats.bossKills));
     setElText('stat-max-wave', game.highestWave);
@@ -3544,11 +3547,13 @@ function getDailyMissionDefinitions(state = readDailyMissionState()) {
 }
 
 let dailyMissionsTrigger = null;
+let dailyMissionPeriod = 'daily';
 
 function openDailyMissionsModal() {
     const modal = document.getElementById('daily-missions-modal');
     if (!modal || !modal.classList.contains('hidden')) return;
     dailyMissionsTrigger = document.activeElement;
+    dailyMissionPeriod = 'daily';
     renderDailyMissions();
     const action = document.getElementById('daily-missions-close-action');
     const receipt = document.getElementById('daily-missions-receipt');
@@ -3594,44 +3599,95 @@ const DAILY_BOARD_COPY = {
 function dailyMissionWords() {
     return DAILY_BOARD_COPY[getGameLanguage()] || DAILY_BOARD_COPY.tr;
 }
+const MISSION_PERIOD_COPY = {
+    tr:{tabs:['Günlük','Haftalık','Gelişim'],title:'Görevler',go:'Git',claim:'Al',claimed:'Alındı',locked:'Alınamıyor',
+        battle:'Savaş görevleri',ops:'Sezon görevleri',daily:'Savaş görevleri 00.00’da, sezon görevleri 04.00’te yenilenir.',weekly:'Pazartesi 04.00’te yenilenir.',career:'İlerlemen sıfırlanmaz.',xp:'Sezon XP',labels:['3 dalga tamamla','1 boss yen','1 sektör tamamla','20 dalga tamamla','3 farklı sektör tamamla']},
+    en:{tabs:['Daily','Weekly','Career'],title:'Missions',go:'Go',claim:'Claim',claimed:'Claimed',locked:'Unavailable',
+        battle:'Battle missions',ops:'Season missions',daily:'Battle missions reset at midnight; season missions at 04:00.',weekly:'Resets Monday at 04:00.',career:'Progress does not reset.',xp:'Season XP',labels:['Clear 3 waves','Defeat 1 boss','Clear 1 sector','Clear 20 waves','Clear 3 different sectors']},
+    de:{tabs:['Täglich','Wöchentlich','Karriere'],title:'Missionen',go:'Los',claim:'Abholen',claimed:'Erhalten',locked:'Nicht verfügbar',
+        battle:'Kampfmissionen',ops:'Saisonmissionen',daily:'Kampfmissionen: 00:00. Saisonmissionen: 04:00.',weekly:'Reset Montag um 04:00 Uhr.',career:'Der Fortschritt bleibt erhalten.',xp:'Saison-EP',labels:['3 Wellen schaffen','1 Boss besiegen','1 Sektor abschließen','20 Wellen schaffen','3 verschiedene Sektoren abschließen']},
+    es:{tabs:['Diarias','Semanales','Progreso'],title:'Misiones',go:'Ir',claim:'Recoger',claimed:'Recibida',locked:'No disponible',
+        battle:'Misiones de combate',ops:'Misiones de temporada',daily:'Combate: 00:00. Temporada: 04:00.',weekly:'Se renueva el lunes a las 04:00.',career:'El progreso se conserva.',xp:'EXP de temporada',labels:['Supera 3 oleadas','Derrota a 1 jefe','Completa 1 sector','Supera 20 oleadas','Completa 3 sectores distintos']}
+};
+
+function switchDailyMissionPeriod(period) {
+    if (!['daily','weekly','career'].includes(period)) return;
+    dailyMissionPeriod = period;
+    renderDailyMissions();
+    const list = document.getElementById('daily-missions-list');
+    if (list) list.scrollTop = 0;
+    setElText('daily-missions-receipt','');
+}
+
+function goToMissionBattle() {
+    const fromMenu = dailyMissionsOpenedFromMainMenu || !document.getElementById('mode-main-menu')?.classList.contains('menu-hidden');
+    closeDailyMissionsModal();
+    if (fromMenu && !window.GameModeRuntime?.isStoryActive()) enterGameMode('endless');
+}
+
+function claimMissionBoardOperation(period, stat) {
+    const result = window.EndlessOperations?.claimTask(period,stat);
+    renderDailyMissions();
+    const words = MISSION_PERIOD_COPY[getGameLanguage()] || MISSION_PERIOD_COPY.tr;
+    if (result?.ok) setElText('daily-missions-receipt','+ '+result.xp+' '+words.xp);
+    else setElText('daily-missions-receipt',words.locked);
+    document.querySelector('#daily-missions-modal [data-daily-period][aria-pressed="true"]')?.focus({preventScroll:true});
+}
+
 function renderDailyMissions() {
     if (typeof game === 'undefined') return;
     const state = readDailyMissionState();
-    const missions = getDailyMissionDefinitions(state);
-    const [kicker, heading, reset, count, collected, claim, ongoing, , , gold, crystal, labels] = dailyMissionWords();
-    const claimedCount = missions.filter(m => state.claimed.includes(m.id)).length;
-    setElText('daily-missions-kicker', kicker);
-    setElText('daily-missions-title', heading);
-    setElText('daily-missions-date', reset);
-    setElText('daily-missions-progress', count + ' · ' + claimedCount + ' / ' + missions.length);
+    const missions = dailyMissionPeriod === 'daily' ? getDailyMissionDefinitions(state) : [];
+    const words = MISSION_PERIOD_COPY[getGameLanguage()] || MISSION_PERIOD_COPY.tr;
+    const [, , , , , , , , , gold, crystal, labels] = dailyMissionWords();
+    const operations = (window.EndlessOperations?.taskRows() || []).map((row,index) => ({...row,title:words.labels[index]}))
+        .filter(row => row.period === dailyMissionPeriod);
+    const claimedCount = missions.filter(m => state.claimed.includes(m.id)).length + operations.filter(m => m.status==='claimed').length;
+    const total = missions.length+operations.length;
+    setElText('daily-missions-kicker', '');
+    setElText('daily-missions-title', words.title);
+    const resetHour = String(window.MetaConfig?.daily.resetHour ?? 4).padStart(2,'0');
+    setElText('daily-missions-date', words[dailyMissionPeriod].replace(/04(?=[.:]00)/g,resetHour));
+    setElText('daily-missions-progress', claimedCount+' / '+total+' · '+words.claimed);
+    document.querySelectorAll('#daily-missions-modal [data-daily-period]').forEach((b,i) => {
+        b.textContent = words.tabs[i];
+        b.setAttribute('aria-pressed', String(b.dataset.dailyPeriod === dailyMissionPeriod));
+    });
     const meter = document.getElementById('daily-missions-count');
-    if (meter) { meter.max = missions.length; meter.value = claimedCount; }
+    if (meter) { meter.max = total || 1; meter.value = claimedCount; }
     const list = document.getElementById('daily-missions-list');
     if (!list) return;
     const icons = ['range','damage','signal','shield'];
-    list.innerHTML = missions.map((m, index) => {
-        const value = Math.max(0, Number(m.progress) || 0);
-        const done = value >= m.target;
-        const claimed = state.claimed.includes(m.id);
+    function taskRow({id,icon,title,note,value,target,amount,reward,status,claim,operation=false}) {
+        const personal = operation ? 'data-ops-mission' : 'data-mission';
+        const action = status==='claimed' ? `<span class="daily-ops-state">${words.claimed}</span>` :
+            status==='locked' ? `<span class="daily-ops-state">${words.locked}</span>` :
+            status==='ready' ? claim :
+            `<button class="daily-ops-go" type="button" aria-label="${words.go}: ${title}" onclick="goToMissionBattle()">${words.go}</button>`;
+        return `<article class="daily-ops-card" ${personal}="${id}" data-state="${status}">
+            <span class="daily-ops-icon" aria-hidden="true">${window.StationArt?.svg(icon)||''}</span>
+            <div class="daily-ops-objective"><h3>${title}</h3>${note?`<p>${note}</p>`:''}</div>
+            <span class="daily-ops-amount">${amount}</span>
+            <progress class="daily-ops-track" value="${value}" max="${target}" aria-label="${title}"></progress>
+            <div class="daily-ops-payout">${reward}</div>
+            <div class="daily-ops-step">${action}</div>
+        </article>`;
+    }
+    const battle = missions.map((m,index) => {
+        const value = Math.max(0,Number(m.progress)||0);
         const current = m.format ? m.format(value) : formatNumber(value);
         const target = m.format ? m.format(m.target) : formatNumber(m.target);
-        const title = labels[index * 2];
-        const button = claimed
-            ? `<span class="daily-ops-state">✓ ${collected}</span>`
-            : done
-                ? `<button type="button" data-daily-claim="${m.id}" onclick="claimDailyMission('${m.id}')">${claim}</button>`
-                : `<span class="daily-ops-state">${ongoing}</span>`;
-        return `<article class="daily-ops-card" data-mission="${m.id}" data-state="${claimed ? 'claimed' : done ? 'ready' : 'open'}">
-            <span class="daily-ops-icon" aria-hidden="true">${window.StationArt?.svg(icons[index]) || m.icon}</span>
-            <div class="daily-ops-objective">
-                <h3>${title}</h3><p>${labels[index * 2 + 1]}</p>
-            </div>
-            <progress class="daily-ops-track" value="${Math.min(value,m.target)}" max="${m.target}" aria-label="${title}"></progress>
-            <span class="daily-ops-amount">${current} / ${target}</span>
-            <div class="daily-ops-payout"><span>+${formatNumber(m.rewardGold)} ${gold}</span><span>+${m.rewardCrystals} ${crystal}</span></div>
-            ${button}
-        </article>`;
-    }).join('');
+        const status = state.claimed.includes(m.id) ? 'claimed' : value >= m.target ? 'ready' : 'open';
+        return {status,html:taskRow({id:m.id,icon:icons[index],title:labels[index*2+1],note:'',value,target:m.target,amount:current+' / '+target,
+            reward:`<span>+${formatNumber(m.rewardGold)} ${gold}</span><span>+${m.rewardCrystals} ${crystal}</span>`,status,
+            claim:`<button type="button" data-daily-claim="${m.id}" onclick="claimDailyMission('${m.id}')">${words.claim}</button>`})};
+    }).sort((a,b)=>Number(b.status==='ready')-Number(a.status==='ready')).map(row=>row.html);
+    const xp = operations.slice().sort((a,b)=>Number(b.status==='ready')-Number(a.status==='ready')).map(m => taskRow({id:m.period+':'+m.stat,operation:true,icon:m.stat==='bosses'?'damage':m.stat==='sectors'?'signal':'range',
+        title:m.title,note:'',value:m.count,target:m.target,amount:m.count+' / '+m.target,reward:`<span>+${m.xp} ${words.xp}</span>`,status:m.status,
+        claim:`<button type="button" data-ops-claim="${m.period}:${m.stat}" onclick="claimMissionBoardOperation('${m.period}','${m.stat}')">${words.claim}</button>`}));
+    const group = (title,items) => items.length?`<section class="daily-ops-group"><h3>${title}</h3>${items.join('')}</section>`:'';
+    list.innerHTML = group(words.battle,battle)+group(words.ops,xp);
+
 }
 
 function claimDailyMission(missionId) {
@@ -4152,7 +4208,7 @@ document.addEventListener('DOMContentLoaded', () => {
             settingsBtn.addEventListener('touchend', (ev) => {
                 ev.preventDefault();
                 ev.stopPropagation();
-                openSettingsModal();
+                openSettingsModal(ev.currentTarget);
             }, { passive: false });
         }
 
@@ -5479,6 +5535,8 @@ function applyGameLanguage(language) {
     document.title = {tr:'Kule Savunma: Sonsuz Döngü',en:'Tower Defense: Endless Loop',es:'Defensa de torres: Bucle infinito',de:'Turmverteidigung: Endlosschleife'}[selected];
     if (gameLanguageObserver) gameLanguageObserver.disconnect();
     translateGameNode(document.body, selected);
+    const eventsLabel = document.querySelector('#mode-menu-events .mode-menu-tool-label');
+    if (eventsLabel) eventsLabel.textContent = {tr:'Etkinlikler',en:'Events',de:'Events',es:'Eventos'}[selected];
     const selector = document.getElementById('language-select');
     if (selector) selector.value = selected;
     if (gameLanguageObserver) gameLanguageObserver.disconnect();

@@ -13,9 +13,6 @@ const iconPaths={
  theme:'M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 1.8 1.8 0 0 1 1.4-3h2.9a2.2 2.2 0 0 0 2.2-2.2C21 7.2 17 3 12 3z M7 11h.01 M10 7.5h.01 M14.5 7.5h.01 M17.5 10.5h.01',
  home:'M3 11 12 3l9 8 M5 10v10h14V10 M9 20v-6h6v6',
  settings:'M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1z M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
- gold:'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18 M12 7l4 5-4 5-4-5z',
- credit:'M4 7h16v10H4z M7 10h10 M7 14h4 M16 14h1',
- crystal:'m12 2 7 7-7 13L5 9z M5 9h14 M12 2 9 9l3 13 3-13z',
  power:'M14 2 5 13h6l-1 9 9-12h-6z',
  health:'M12 20S3 14 3 8a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 12-9 12z M7 11h3l1-3 2 6 1-3h3',
  damage:'M5 18 9 14 M3 21l4-1-3-3z M9 14l8-10 4-1-1 4-10 8 M7 11l6 6',
@@ -32,7 +29,7 @@ const iconPaths={
  auto:'M7 4a9 9 0 1 1-4 8 M3 3v5h5 M12 7v5l3 2',
  pause:'M8 5v14 M16 5v14',play:'M8 4l12 8-12 8z',plus:'M12 6v12 M6 12h12',check:'m5 12 4 4L19 6'
 };
-function icon(name){if(name==='camp')return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 20h18L12 5 3 20Zm9-8 4 8m-4-8-4 8M5 7h3M6.5 5.5v3M18 7h3M19.5 5.5v3"/></svg>';return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+(iconPaths[name]||iconPaths.pulse)+'"/></svg>';}
+function icon(name){if(['gold','credit','crystal'].includes(name))return '<i class="material-mark material-mark--'+name+'" aria-hidden="true"></i>';if(name==='camp')return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 20h18L12 5 3 20Zm9-8 4 8m-4-8-4 8M5 7h3M6.5 5.5v3M18 7h3M19.5 5.5v3"/></svg>';return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+(iconPaths[name]||iconPaths.pulse)+'"/></svg>';}
 function upgradeMarkup(button,key,info){
  const label=UPGRADE_DEFS[key].name,price=info.maxed?'MAKS':fmt(info.totalCost),onShelf=button.closest('#meta-command-shelf');
  const stamp=key+':'+price+':'+!!onShelf+':'+!!info.maxed+':'+!!info.lockedReason;
@@ -159,7 +156,7 @@ function mount(){
  status.innerHTML='<div class="signal-sector"><span class="command-sector-caption">'+t('sector')+'</span><strong id="signal-sector-label"></strong><span class="signal-stage-dots">'+Array.from({length:10},()=>'<i></i>').join('')+'</span><span id="signal-wave-meter" role="progressbar" aria-label="Dalga ilerlemesi" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><span class="signal-wave-track"><i></i></span><small data-wave-count aria-hidden="true">0/1</small></span></div><div class="signal-health"><span class="command-health-icon">'+icon('health')+'</span><span id="signal-health-label"></span><i id="signal-health-fill"></i></div>'+['gold','credit','crystal','power'].map((key,i)=>'<div class="signal-pill" data-currency="'+key+'"><span aria-hidden="true">'+icon(key)+'</span><b id="signal-'+key+'"></b></div>').join('');
  const speed=btn('1×',()=>{toggleGameSpeed();refresh(true);});speed.setAttribute('aria-label',t('speed'));
  const pause=btn('Ⅱ',()=>{togglePause();refresh(true);});
- const settings=btn('',()=>openSettingsModal());settings.innerHTML=icon('settings');settings.setAttribute('aria-label',t('settings'));
+ const settings=btn('',event=>openSettingsModal(event.currentTarget));settings.innerHTML=icon('settings');settings.setAttribute('aria-label',t('settings'));
  const home = btn('', () => R().route('main'));
  home.className = 'command-main-menu';
  home.innerHTML = icon('home') + '<span>Ana Menü</span>';

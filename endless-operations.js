@@ -164,6 +164,31 @@
         if (state.season !== season) Object.assign(state,{season,xp:0,claimed:0});
         return day;
     }
+    function taskRows() {
+        if (!active()) return [];
+        const state = load();
+        periods(state);
+        const paused = !!state.meta && window.MetaModel?.seasonCalendar()?.phase === 'between';
+        return tasks.map(([period,stat,target,xp,label]) => {
+            const bucket = state[period], count = Math.min(target, bucket[stat] || 0);
+            const status = bucket['claimed_'+stat] ? 'claimed' : blocked || paused ? 'locked' : count >= target ? 'ready' : 'open';
+            return {period,stat,target,xp,label,count,status};
+        });
+    }
+
+    // Both task screens settle the same reward in the existing Operations save.
+    function claimTask(period, stat) {
+        if (!active() || (typeof isDuplicateTab !== 'undefined' && isDuplicateTab)) return {ok:false};
+        const row = taskRows().find(task => task.period === period && task.stat === stat);
+        if (!row || row.status !== 'ready') return {ok:false};
+        const state = load();
+        if (state.meta && !window.MetaModel.addSeasonXp(state.meta,row.xp)) return {ok:false};
+        state[period]['claimed_'+stat] = true;
+        state.xp += row.xp;
+        if (!persist()) return {ok:false};
+        return {ok:true, xp:row.xp};
+    }
+
     function grant(state, item) {
         if (state.owned[item.id]) state.parts += 8;
         else state.owned[item.id] = 1;
@@ -319,12 +344,19 @@
             card('Günlük Boss Akını', 'Saldırı işaretini oku ve doğru hamleyi seç.', 'boss');
             renderBoss(state, day, line, button, target);
         } else if (tab==='tasks') {
-            for(const [period,stat,target,xp,label] of tasks) {
-                const bucket=state[period], count=Math.min(target,bucket[stat]||0), claim='claimed_'+stat;
-                card(label, ({daily:'Günlük',weekly:'Haftalık',career:'Gelişim'})[period]+' · '+count+'/'+target, 'task');
+            for (const {period,stat,target,xp,label,count,status} of taskRows()) {
+                card(label, ({daily:'Günlük',weekly:'Haftalık',career:'Gelişim'})[period]+' · '+count+'/'+target+' · '+xp+' Sezon XP', 'task');
                 const progress=document.createElement('progress');progress.max=target;progress.value=count;progress.setAttribute('aria-label',label);content.lastElementChild.append(progress);
-                const paused=!!state.meta&&window.MetaModel?.seasonCalendar()?.phase==='between';
-                button(bucket[claim]?'Alındı':paused?'Sezon kapalı':xp+' sezon XP al',()=>{if(bucket[claim]||(bucket[stat]||0)<target)return;if(state.meta&&!window.MetaModel.addSeasonXp(state.meta,xp))return;bucket[claim]=true;state.xp+=xp;},count<target||!!bucket[claim]||paused);
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.textContent = status==='claimed'?'Alındı':status==='locked'?'Alınamıyor':status==='ready'?'Al':'Devam ediyor';
+                b.disabled = status!=='ready';
+                b.onclick = () => {
+                    if (!active() || ownerKey()!==cachedKey) { panel.close(); return; }
+                    if (!claimTask(period,stat).ok) window.MetaUI?.notify('Görev ödülü alınamadı.');
+                    render();
+                };
+                content.lastElementChild.append(b);
             }
             const back=document.createElement('button');back.type='button';back.textContent='Savaşa dön';
             back.onclick=()=>panel.close();content.append(back);
@@ -417,7 +449,7 @@
         window.setInterval(heartbeat,60000);
         window.addEventListener('pagehide',heartbeat);
     }
-    window.EndlessOperations=Object.freeze({record,bonus,firstSectorMilestone,eventBriefing,raidMove,open:openTab,read:()=>load(),transactMeta});
+    window.EndlessOperations=Object.freeze({record,bonus,firstSectorMilestone,eventBriefing,raidMove,open:openTab,read:()=>load(),transactMeta,taskRows,claimTask});
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mount,{once:true});
     else mount();
 })();

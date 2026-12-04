@@ -2109,6 +2109,14 @@ function renderGame() {
         ctx.restore();
     }
 
+    const scout = window.FieldSurvey;
+    if (scout) {
+        const visit = scout.visitKind(game.wave) && !storyRenderSession?.active && !isDefeated &&
+            document.body.dataset.gameMode === 'endless' &&
+            document.getElementById('mode-main-menu')?.classList.contains('menu-hidden');
+        scout.syncVisit(game.wave, game.stats?.playTimeSeconds, !!visit, !isPaused && !document.hidden, visit ? document.documentElement.lang : '');
+    }
+
     for (const [key, st] of Object.entries(game.companions)) {
         if (!st.unlocked || !st.x) continue;
         const star = Math.min(5, Math.max(1, st.level || 1));

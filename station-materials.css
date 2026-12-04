@@ -1,0 +1,22 @@
+/* Matte pocket objects. Shape carries the distinction even without color. */
+.material-mark {
+    display:inline-block;
+    width:var(--material-size,16px);
+    height:var(--material-size,16px);
+    flex:none;
+    vertical-align:middle;
+    background:var(--material-art) center / contain no-repeat;
+}
+.material-mark--gold { --material-art:url("assets/station/materials/gold.svg"); }
+.material-mark--crystal { --material-art:url("assets/station/materials/crystal.svg"); }
+.material-mark--soul { --material-art:url("assets/station/materials/soul.svg"); }
+.material-mark--credit { --material-art:url("assets/station/materials/credit.svg"); }
+.material-mark--part { --material-art:url("assets/station/materials/part.svg"); }
+#battle-legacy-header .material-mark { --material-size:15px; }
+#battle-legacy-header :is(#ui-gold,#ui-crystals,#ui-souls) { text-shadow:none; }
+#meta-command-status .signal-pill .material-mark { --material-size:18px; }
+.command-upgrade-price .material-mark { --material-size:14px; }
+#meta-center .meta-wallet .material-mark { --material-size:15px; margin-inline-end:4px; }
+@media (forced-colors:active) {
+    .material-mark { forced-color-adjust:none; }
+}

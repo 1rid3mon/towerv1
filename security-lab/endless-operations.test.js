@@ -79,3 +79,20 @@ test('a normal repeat on a boss-numbered wave cannot grant boss or sector credit
  assert.equal(after.career.bosses,2,'the player really killed a boss each time');
  assert.equal(after.career.sectors,1,'the sector reward is still first-clear only');
 });
+
+test('daily and weekly task rows settle an existing XP reward once and keep their own periods', () => {
+ const {storage,ops}=setup();
+ assert.equal(ops.taskRows().find(t=>t.period==='weekly').status,'open');
+ assert.equal(ops.claimTask('weekly','waves').ok,false);
+ for(let i=1;i<=20;i++)ops.record(i);
+ const row=ops.taskRows().find(t=>t.period==='weekly');
+ assert.equal(row.count,20);
+ assert.equal(row.status,'ready');
+ assert.equal(ops.claimTask('weekly','waves').xp,120);
+ assert.equal(ops.claimTask('weekly','waves').ok,false);
+ assert.equal(ops.claimTask('daily','waves').xp,20);
+ const resumed=setup(storage,86400000*101).ops;
+ assert.equal(resumed.taskRows().find(t=>t.period==='daily'&&t.stat==='waves').count,0);
+ assert.equal(resumed.taskRows().find(t=>t.period==='weekly').status,'claimed');
+ assert.equal(resumed.claimTask('weekly','waves').ok,false);
+});

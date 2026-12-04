@@ -1,0 +1,22 @@
+/* Move the paper, not the backdrop or the game. Closing is immediate so the
+ * native dialog can release focus and the next surface receives taps at once. */
+#mode-main-menu .mode-menu-inner {
+    box-shadow:0 3px 8px #0004, 0 14px 32px #0003 !important;
+}
+#daily-missions-modal .daily-ops-panel {
+    box-shadow:0 3px 8px #0005, 0 17px 34px #0004;
+}
+
+@keyframes station-paper-in {
+    from { opacity:.78; transform:translateY(-3px); }
+    to { opacity:1; transform:translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-station-motion-reduced="true"]) #mode-main-menu:not(.menu-hidden) .mode-menu-inner {
+        animation:station-paper-in 155ms cubic-bezier(.2,.75,.3,1);
+    }
+    html:not([data-station-motion-reduced="true"]) #daily-missions-modal[open] .daily-ops-panel {
+        animation:station-paper-in 140ms cubic-bezier(.2,.75,.3,1);
+    }
+}

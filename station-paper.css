@@ -1,0 +1,253 @@
+/* Field notes: shared materials, quiet boundaries, one highlighted action. */
+#settings-modal.signal-settings,
+#upgrade-drawer:has(#tab-companions:not(.hidden)),
+#tab-items :is(#inv-panel-skins,#inv-panel-compskins) {
+    --paper-bg:#232720;
+    --paper-surface:#2c2e25;
+    --paper-edge:#565346;
+    --paper-main:#f0e7d3;
+    --paper-muted:#c5bcaa;
+    --paper-accent:#e5bc86;
+    --paper-action:#57422d;
+}
+
+#settings-modal.signal-settings .signal-settings-shell {
+    width:min(100vw,350px); color:var(--paper-main);
+    background:var(--paper-bg)!important; border:0!important; border-inline-start:1px solid var(--paper-edge)!important;
+    border-radius:0!important; box-shadow:-4px 0 12px #0003,-13px 0 30px #0004!important;
+}
+#settings-modal .signal-settings-header {
+    padding-inline:16px 8px; background:var(--paper-bg)!important;border-radius:0!important;
+    border:0!important;border-bottom:1px solid var(--paper-edge)!important;box-shadow:none!important;
+}
+#settings-modal .signal-settings-header h2 {
+    color:var(--paper-main); font:650 21px/1.15 Inter,system-ui,sans-serif; letter-spacing:0;
+}
+#settings-modal .signal-settings-scroll {
+    padding:3px 15px max(16px,env(safe-area-inset-bottom)); scrollbar-color:#766951 transparent;
+}
+#settings-modal .signal-settings-section { padding:2px 0 5px; border-color:var(--paper-edge); }
+#settings-modal .signal-settings-section summary {
+    color:var(--paper-main); font:650 14px/1.25 Inter,system-ui,sans-serif; letter-spacing:0;
+}
+#settings-modal .signal-settings-section summary::after { color:var(--paper-accent); }
+#settings-modal .signal-settings-row { color:var(--paper-muted); gap:8px; border:none; }
+#settings-modal .signal-settings-row > span { font-size:13px; }
+#settings-modal :is(select,.signal-existing-toggle,.signal-switch) {
+    color:var(--paper-main)!important; background:var(--paper-surface)!important;
+    border-color:var(--paper-edge)!important; box-shadow:none!important;
+}
+#settings-modal .signal-switch::after { background:#b2a697; box-shadow:none; }
+#settings-modal .signal-switch[aria-checked="true"] { background:#3b4432!important; border-color:#767f61!important; }
+#settings-modal .signal-switch[aria-checked="true"]::after { background:#c3d2a1; }
+#settings-modal .signal-settings-header button { color:var(--paper-muted); }
+#settings-modal .signal-settings-camp {
+    margin:12px 0 4px!important; min-height:58px;
+    display:grid; grid-template-columns:1fr auto; align-content:center; align-items:center;
+    column-gap:8px; background:var(--paper-action); color:var(--paper-main);
+    border-color:#967858; border-radius:6px; box-shadow:none;
+    padding:7px 10px; text-align:start;
+}
+#settings-modal .signal-settings-camp[hidden] {display:none;}
+.signal-settings-camp strong,.signal-settings-camp small {grid-column:1;}
+.signal-settings-camp strong {font-weight:690;}
+.signal-settings-camp small {color:#eadbc0; font:500 12px/1.3 Inter,system-ui,sans-serif;}
+.signal-settings-camp::after {grid-area:1/2/span 2;content:"›";color:#efc791; font-size:21px;}
+#settings-modal .signal-settings-version {color:#aea592; border-color:var(--paper-edge);}
+
+#upgrade-drawer:has(#tab-companions:not(.hidden)) {
+    background:var(--paper-bg)!important; color:var(--paper-main);
+}
+#upgrade-drawer:has(#tab-companions:not(.hidden)) :is(.legacy-workshop-heading,.legacy-workshop-stats,nav,#tab-content-area) {
+    background:var(--paper-bg)!important; border-color:var(--paper-edge);
+}
+#upgrade-drawer:has(#tab-companions:not(.hidden)) :is(.legacy-workshop-heading,nav) :is(button,i) {color:var(--paper-muted);}
+#upgrade-drawer:has(#tab-companions:not(.hidden)) nav .tab-active {
+    background:var(--paper-action)!important; color:var(--paper-main);
+}
+#tab-companions .premium-card {
+    border:0!important; border-bottom:1px solid var(--paper-edge)!important; border-radius:0!important;
+    color:var(--paper-muted); background:none!important; box-shadow:none!important;
+}
+#tab-companions .premium-card i,#tab-companions #comp-tab-active-skin {color:var(--paper-main);}
+#tab-companions .premium-card button {
+    margin-inline-start:7px; color:var(--paper-main); border-color:var(--paper-edge);
+    background:var(--paper-surface); min-width:44px;
+}
+#companions-list :is(.companion-console-intro,.companion-console-unit) {
+    background:var(--paper-surface)!important; color:var(--paper-main); border:0!important; border-radius:6px!important;
+    box-shadow:0 2px 5px #0003!important;
+}
+#companions-list .companion-console-unit {border-block-start:1px solid var(--paper-edge)!important;}
+#companions-list :is(.companion-console-intro h3,.companion-console-head h4) {
+    color:var(--paper-main); font:650 18px/1.2 Inter,system-ui,sans-serif;
+}
+#companions-list .companion-console-head {align-items:center;background:none!important;border:none!important;border-radius:0!important;box-shadow:none!important;}
+#companions-list :is(.companion-console-intro p,.companion-console-head small,.companion-console-compare dt) {
+    color:var(--paper-muted);
+}
+#companions-list .companion-console-art {background:none;border-radius:0;}
+#companions-list .companion-console-role {color:var(--unit-ink);}
+#companions-list .companion-console-compare {
+    background:transparent; border-top:1px solid var(--paper-edge); border-radius:0;
+    margin:6px 0 2px; padding:7px 0 4px;
+}
+#companions-list .companion-console-compare dd {color:var(--paper-main);}
+#companions-list .companion-console-action {color:var(--paper-muted); flex-wrap:wrap;}
+#companions-list .companion-console-action button {margin-inline-start:auto; min-height:44px;}
+#companions-list .companion-console-action button:disabled {
+    background:transparent; border-color:transparent; color:var(--paper-muted);
+}
+#companions-list .companion-console-action button:focus-visible {outline-color:var(--paper-accent);}
+
+#tab-items :is(#inv-panel-skins,#inv-panel-compskins) .cosmetic-inventory-list {
+    align-items:start; grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr)); gap:7px;
+}
+#tab-items :is(#inv-panel-skins,#inv-panel-compskins) .cosmetic-inventory-card {
+    display:grid; grid-template-columns:46px minmax(0,1fr); min-height:56px; align-items:center; gap:6px;
+    background:var(--paper-surface); border:1px solid transparent; border-block-start-color:var(--paper-edge);
+    border-radius:5px; box-shadow:none; color:var(--paper-main);
+}
+#tab-items :is(#inv-panel-skins,#inv-panel-compskins) .cosmetic-inventory-card[data-cosmetic-state="active"] {
+    background:#3b3629; border-color:#927557;
+}
+#tab-items :is(#inv-panel-skins,#inv-panel-compskins) .cosmetic-thumbnail {
+    background:none;border:0;
+}
+#tab-items :is(#inv-panel-skins,#inv-panel-compskins) .cosmetic-card-meta {
+    color:var(--paper-muted); font-weight:550;
+}
+#tab-items .cosmetic-card-details {grid-column:1/-1;margin-top:1px;border-top:1px solid var(--paper-edge);}
+#tab-items .cosmetic-card-details summary {
+    cursor:pointer; padding:0 5px; align-content:center; min-height:44px;
+    color:var(--paper-muted); font:550 12px/1.25 Inter,system-ui,sans-serif;
+}
+#tab-items .cosmetic-card-details p {margin:0 5px 5px; color:var(--paper-main); font:500 12px/1.4 Inter,system-ui,sans-serif;}
+#tab-items .cosmetic-card-details summary:focus-visible {outline:2px solid var(--paper-accent);outline-offset:-2px;}
+
+/* A sheet from the field notebook: honeyed paper, walnut ink, copper tab. */
+#upgrade-drawer:has(#tab-companions:not(.hidden)) {
+    --paper-bg:#c1ae8c;
+    --paper-surface:#d4c3a6;
+    --paper-edge:#9b8564;
+    --paper-main:#302419;
+    --paper-muted:#4e3a29;
+    --paper-accent:#513521;
+    --paper-action:#6a4b35;
+    --paper-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='103' height='73' viewBox='0 0 103 73'%3E%3Cpath fill='none' stroke='%23543d21' opacity='.07' stroke-width='.6' d='m3 3 9 1m35 3 2-.4m22 3 7-.5m16 13 4 .4m-79 8 6-.4m33-2 3 .7m-23 11 5 1m31-3 5-1m18 13 5 .7m-95 7 4 .3m21 8 3-.5m16-1 3 .5m29-1 9-1'/%3E%3C/svg%3E");
+    background:var(--paper-bg)!important;
+    border-color:#806b51!important;
+    color:var(--paper-main);
+}
+#upgrade-drawer:has(#tab-companions:not(.hidden)) :is(.legacy-workshop-heading,.legacy-workshop-stats,nav,#tab-content-area) {
+    background:var(--paper-grain),linear-gradient(170deg,#ccba9a,#b9a481)!important;
+    border-color:var(--paper-edge)!important;
+}
+#upgrade-drawer:has(#tab-companions:not(.hidden)) .legacy-workshop-heading,
+#upgrade-drawer:has(#tab-companions:not(.hidden)) .legacy-workshop-heading :is(h2,span,i) {
+    color:var(--paper-main);
+}
+#upgrade-drawer:has(#tab-companions:not(.hidden)) .legacy-workshop-heading [data-workshop-close] {
+    color:#4b3322;
+    border:1px solid #9f8a69;
+    background:#cebc9b;
+}
+#upgrade-drawer:has(#tab-companions:not(.hidden)) .legacy-workshop-stats > div {
+    background:#d8c7aa;
+    box-shadow:none;
+}
+#upgrade-drawer:has(#tab-companions:not(.hidden)) .legacy-workshop-stats > div :is(span,b) {color:var(--paper-main);}
+#upgrade-drawer:has(#tab-companions:not(.hidden)) nav button.tab-active,
+#upgrade-drawer:has(#tab-companions:not(.hidden)) nav button.tab-active i {color:#f3e6cc;}
+#upgrade-drawer:has(#tab-companions:not(.hidden)) nav button:focus-visible {outline:2px solid #513521;outline-offset:-3px;}
+#tab-companions .premium-card :is(.leading-tight,button) {color:var(--paper-muted);}
+#tab-companions .premium-card button {border-color:var(--paper-edge);background:#d9c7a6;}
+#tab-companions .premium-card button:hover {background:#e4d2b2;}
+#tab-companions #companions-list :is(.companion-console-intro,.companion-console-unit) {
+    background:var(--paper-grain),linear-gradient(170deg,#dac9ab,#cebb99)!important;
+    box-shadow:0 1px 1px #46301c44,0 3px 8px #71461e22!important;
+}
+#tab-companions #companions-list .companion-console-gate {
+    background:#bfa985; border-color:#86684b; color:#3b291b;
+}
+#tab-companions .companion-console-art {
+    border-radius:4px; background:#baa481;
+}
+#tab-companions :is(.companion-console-role,.companion-console-wallet) {color:var(--paper-accent);}
+#tab-companions .companion-console-action button:not(:disabled) {
+    background:var(--paper-action); color:#fff2d9; border-color:#583b26;
+}
+#tab-companions .companion-console-action button:focus-visible {outline-color:var(--paper-accent);}
+#upgrade-drawer:has(#tab-companions:not(.hidden)) .legacy-upgrade-multipliers {
+    /* A companion upgrade is one star per action; the tower's bulk control doesn't apply here. */
+    display:none;
+}
+#upgrade-drawer:has(#tab-companions:not(.hidden)) .legacy-workshop-stats > div span,
+#upgrade-drawer:has(#tab-companions:not(.hidden)) nav button:not(.tab-active) span,
+#tab-companions .premium-card .leading-tight {color:#463525!important;}
+#upgrade-drawer:has(#tab-companions:not(.hidden)) nav button.tab-active span {color:#f3e6cc!important;}
+@media (orientation:landscape) and (max-height:420px) {
+    #main-body #upgrade-drawer:has(#tab-companions:not(.hidden)) {padding-bottom:4px!important;}
+    #upgrade-drawer:has(#tab-companions:not(.hidden)) .legacy-workshop-stats {display:none;}
+    #upgrade-drawer:has(#tab-companions:not(.hidden)) #tab-content-area {padding:7px;}
+    #tab-companions:not(.hidden) #companions-list {padding-bottom:5px!important;}
+}
+
+/* Worn field paper: pigment gathers in irregular patches, mostly near edges.
+   The center stays lighter so text reads as ink, not faded print. */
+#upgrade-drawer:has(#tab-companions:not(.hidden)) {
+    --paper-grain:url("assets/station/materials/paper-fibers.svg");
+    --paper-wear:
+        radial-gradient(ellipse at 0 11%,#6f482b3e 0,transparent 34%),
+        radial-gradient(ellipse at 100% 58%,#7956322c 0,transparent 43%),
+        radial-gradient(ellipse at 3% 100%,#8d5c3235 0,transparent 40%),
+        radial-gradient(ellipse at 38% 60%,#f6e6c03d 0,transparent 62%);
+    border-color:#82684a!important;
+    box-shadow:inset 2px 0 #9c7a504f,0 8px 25px #0005!important;
+}
+#upgrade-drawer:has(#tab-companions:not(.hidden)) :is(.legacy-workshop-heading,.legacy-workshop-stats,nav,#tab-content-area) {
+    background:var(--paper-grain),var(--paper-wear),linear-gradient(155deg,#ccba9a,#b29a75)!important;
+}
+#tab-companions #companions-list :is(.companion-console-intro,.companion-console-unit) {
+    background:var(--paper-grain),
+        radial-gradient(ellipse at 0 100%,#8a5b3526,transparent 45%),
+        radial-gradient(ellipse at 98% 1%,#a0714533,transparent 37%),
+        linear-gradient(160deg,#dccbad,#cbb795)!important;
+    box-shadow:inset 0 1px #f3e3bf65,inset 1px 0 #98764c43,0 2px 5px #5e3e2030!important;
+}
+
+/* Ochre sand, not a brighter sheet: keep the center matte and put the strongest wear at the margins. */
+#upgrade-drawer:has(#tab-companions:not(.hidden)) {
+    --paper-bg:#b6a06a;
+    --paper-surface:#ceb779;
+    --paper-edge:#927747;
+    --paper-main:#2d2215;
+    --paper-muted:#44321e;
+    --paper-accent:#4a2d19;
+    --paper-action:#6c4528;
+    --paper-scuffs:url("assets/station/materials/paper-scuffs.svg");
+    --paper-wear:radial-gradient(ellipse at 0 0,#73471c75 0,transparent 45%),
+        radial-gradient(ellipse at 100% 78%,#8b5c2554 0,transparent 43%),
+        radial-gradient(ellipse at 58% 41%,#e4c78b50,transparent 68%);
+    background:var(--paper-grain),var(--paper-wear),#b5a06d!important;
+    border-color:#775831!important;
+}
+#upgrade-drawer:has(#tab-companions:not(.hidden)) :is(.legacy-workshop-heading,.legacy-workshop-stats,nav,#tab-content-area) {
+    background:var(--paper-grain),var(--paper-wear),linear-gradient(155deg,#c7ad71,#ae9359)!important;
+}
+#upgrade-drawer:has(#tab-companions:not(.hidden)) .legacy-workshop-heading {
+    background:var(--paper-scuffs) left top / 194px 98px no-repeat,
+        var(--paper-grain),var(--paper-wear),linear-gradient(155deg,#c7ad71,#ae9359)!important;
+}
+#upgrade-drawer:has(#tab-companions:not(.hidden)) .legacy-workshop-stats > div {background:#d4bd87;}
+#tab-companions #companions-list :is(.companion-console-intro,.companion-console-unit) {
+    background:var(--paper-scuffs) left top / 124px 63px no-repeat,
+        var(--paper-grain),radial-gradient(ellipse at 98% 100%,#86542251,transparent 53%),
+        radial-gradient(ellipse at 3% 0,#a8723d36,transparent 53%),
+        linear-gradient(160deg,#d5be86,#c5ad73)!important;
+    box-shadow:inset 0 0 0 1px #78562c66,inset 0 2px 10px #9d693b39,0 2px 4px #61402146!important;
+}
+#tab-companions #companions-list .companion-console-gate {background:#bca16a;color:#302213;}
+#tab-companions .companion-console-art {background:#bea168;}
+#tab-companions .premium-card button {background:#ceb77f;}
+#tab-companions .premium-card button:hover {background:#dac28b;}
