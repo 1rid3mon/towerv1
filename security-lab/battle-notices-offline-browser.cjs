@@ -34,10 +34,10 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
    await card.waitFor();
    assert.match(await card.innerText(),/DALGA 01 TEMİZLENDİ/);
    assert.equal(await page.locator('#toast-msg').evaluate(el=>el.getAttribute('data-parked')!==null&&getComputedStyle(el).visibility==='hidden'),true);
-   assert.match(await page.locator('#cargo-live').textContent(),/Kristal · DOKUN/);
+   assert.match(await page.locator('#cargo-live').textContent(),/Kristal · Kargoyu al/);
    await page.touchscreen.tap(point.x,point.y);
    assert.equal(await page.evaluate(()=>cargoDrones[0]?.qteActive),true);
-   assert.match(await page.locator('#cargo-live').textContent(),/TEKRAR DOKUN!.*50/);
+   assert.match(await page.locator('#cargo-live').textContent(),/Bonus için tekrar dokun.*Normal ödül ayrıldı/);
    await page.touchscreen.tap(point.x,point.y);
    assert.equal(await page.evaluate(()=>cargoDrones.length),0,'actual second touch claims the delivery');
    assert.ok(await page.evaluate(n=>game.crystals>=n+6,point.crystals),'reflex reward remains credited');

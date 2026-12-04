@@ -174,49 +174,72 @@ function spawnCargoDrone() {
     if (typeof announceCargo==='function')announceCargo(cargoDrones[0]);
 }
 
-function collectCargoDrone(index, reflexBonus = false) {
+function collectCargoDrone(index, reflexBonus = false, quiet = false) {
     const d = cargoDrones[index];
-    if (!d) return;
+    if (!d) return false;
+    // Remove the delivery before paying or updating UI. Both input paths share this gate.
     cargoDrones.splice(index, 1);
-    if(typeof announceCargo==='function')announceCargo(null);
+    if (typeof announceCargo === 'function') announceCargo(null);
 
-    createParticles(d.x, d.y, d.color, 20, 110);
-    createParticles(d.x, d.y, '#ffffff', 10, 75);
-    rings.push({ x: d.x, y: d.y, radius: 14, color: d.color, life: 0.95 });
+    const w = game.wave || 1, factor = reflexBonus ? 1.5 : 1;
+    const duration = reflexBonus ? 15 : 10;
+    const amount = d.rewardType === 'crystal'
+        ? Math.max(3, Math.round((4 + Math.floor(w * 0.35)) * getCrystalDropMult() * factor))
+        : Math.max(d.rewardType === 'overdrive' ? 10 : 25,
+            Math.round(getWaveBaseGold(w) * getGoldMultiplier() * (d.rewardType === 'overdrive' ? 5 : 12) * factor));
+    if (d.rewardType === 'crystal') creditGameplayCrystals(amount);
+    else game.gold += amount;
+    if (d.rewardType === 'overdrive') tower.overdriveTimer = Math.max(tower.overdriveTimer || 0, duration);
+    if (quiet) return true;
 
-    const w = game.wave || 1;
-    if (d.rewardType === 'overdrive') {
-        tower.overdriveTimer = reflexBonus ? 15.0 : 10.0;
-        const bonusGold = Math.max(10, Math.round(getWaveBaseGold(w) * getGoldMultiplier() * 5 * (reflexBonus ? 1.5 : 1)));
-        game.gold += bonusGold;
-        addFloatingText(d.x, d.y - 10, `⚡ 2X HIZ (${reflexBonus ? 15 : 10}sn)!`, '#f97316', 14);
-        addFloatingText(d.x, d.y + 8, `+${formatNumber(bonusGold)} 🪙`, '#fbbf24', 12);
-        rings.push({ x: tower.x, y: tower.y, radius: 16, color: '#f97316', life: 0.85 });
-        if (typeof showToast === 'function') {
-            showToast(`⚡ Overdrive Aktif! ${reflexBonus ? '15' : '10'} sn 2x Atış Hızı + ${formatNumber(bonusGold)} Altın!${reflexBonus ? ' REFLEKS BONUSU!' : ''}`);
-        }
-    } else if (d.rewardType === 'crystal') {
-        const cAmt = Math.max(3, Math.round((4 + Math.floor(w * 0.35)) * getCrystalDropMult() * (reflexBonus ? 1.5 : 1)));
-        creditGameplayCrystals(cAmt);
-        addFloatingText(d.x, d.y - 8, `+${formatNumber(cAmt)} 💎`, '#22d3ee', 15);
-        if (typeof showToast === 'function') {
-            showToast(`💎 Kargo İmha Edildi! +${formatNumber(cAmt)} Kristal Kazandın!${reflexBonus ? ' REFLEKS BONUSU!' : ''}`);
-        }
-    } else {
-        const goldAmt = Math.max(25, Math.round(getWaveBaseGold(w) * getGoldMultiplier() * 12 * (reflexBonus ? 1.5 : 1)));
-        game.gold += goldAmt;
-        addFloatingText(d.x, d.y - 8, `+${formatNumber(goldAmt)} 🪙`, '#fbbf24', 15);
-        if (typeof showToast === 'function') {
-            showToast(`🪙 Altın Kargosu Toplandı! +${formatNumber(goldAmt)} Altın!${reflexBonus ? ' REFLEKS BONUSU!' : ''}`);
-        }
+    const reduced = window.Fx?.settings?.().reduced === true;
+    if (!reduced) {
+        createParticles(d.x, d.y, d.color, 12, 85);
+        rings.push({ x: d.x, y: d.y, radius: 14, color: d.color, life: 0.65 });
     }
-
+    const text = d.rewardType === 'crystal' ? `💎 +${formatNumber(amount)} Kristal Kazandın`
+        : d.rewardType === 'overdrive' ? `2× Atış Hızı · ${duration} sn + ${formatNumber(amount)} Altın`
+        : `+${formatNumber(amount)} Altın`;
+    if (!reduced) addFloatingText(d.x, d.y - 10, text, d.color, 13);
+    if (typeof showToast === 'function') showToast(text + (reflexBonus ? ' · Refleks bonusu' : ' · Kargo teslim'));
     updateHUD();
     refreshUpgradeButtonsState();
+    return true;
+}
+
+function cargoReflexReady() {
+    return !isPaused && !isDefeated && !document.hidden && !GameModeRuntime.isStoryActive() &&
+        !GameModeRuntime.isIsolatedStoryRuntime?.() &&
+        document.getElementById('mode-main-menu')?.classList.contains('menu-hidden') &&
+        !document.querySelector('dialog[open], #settings-modal:not(.hidden), #upgrade-drawer:not(.-translate-x-full), #meta-command-upgrades:not([hidden])') &&
+        cargoDrones.length > 0 && !isEndlessBossDuel();
+}
+
+function tryCargoReflex(i = 0) {
+    if (!cargoReflexReady()) return false;
+    const d = cargoDrones[i];
+    if (!d || (!d.qteAttempted && (d.x < 0 || d.x > canvas.width || d.y < 0 || d.y > canvas.height))) return false;
+    if (d.qteActive && d.qteTimer > 0) return collectCargoDrone(i, true);
+    if (d.qteAttempted) return collectCargoDrone(i, false);
+    d.qteAttempted = true;
+    d.qteActive = true;
+    d.qteTimer = 1.25;
+    if (!window.Fx?.settings?.().reduced)
+        rings.push({ x: d.x, y: d.y, radius: d.radius + 8, color: '#cbbc92', life: 0.32 });
+    if (window.TowerCommandSounds?.isEnabled()) window.TowerCommandSounds.play('confirm');
+    if (typeof announceCargo === 'function') announceCargo(d);
+    return true;
+}
+
+function settleAcceptedCargo() {
+    if (GameModeRuntime.isStoryActive()) return;
+    for (let i = cargoDrones.length - 1; i >= 0; i--) {
+        if (cargoDrones[i].qteAttempted) collectCargoDrone(i, false, true);
+    }
 }
 
 function handleCanvasPointerDown(e) {
-    if (isPaused || isDefeated || cargoDrones.length === 0 || isEndlessBossDuel()) return;
+    if (!cargoReflexReady()) return;
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
 
@@ -231,20 +254,7 @@ function handleCanvasPointerDown(e) {
     for (let i = cargoDrones.length - 1; i >= 0; i--) {
         const d = cargoDrones[i];
         if (Math.hypot(d.x - clickX, d.y - clickY) <= d.radius + (e.pointerType === 'touch' ? 30 : 20)) {
-            if (e.cancelable) e.preventDefault();
-            if (!d.qteAttempted) {
-                d.qteAttempted = true;
-                d.qteActive = true;
-                d.qteTimer = 1.25;
-                // Immediate confirmation ring makes the first tap unambiguous on touch screens.
-                rings.push({ x: d.x, y: d.y, radius: d.radius + 8, color: '#a3e635', life: 0.4 });
-                if (window.TowerCommandSounds?.isEnabled()) window.TowerCommandSounds.play('confirm');
-                if(typeof announceCargo==='function')announceCargo(d);
-            } else if (d.qteActive && d.qteTimer > 0) {
-                collectCargoDrone(i, true);
-            } else {
-                collectCargoDrone(i, false);
-            }
+            if (tryCargoReflex(i) && e.cancelable) e.preventDefault();
             break;
         }
     }
@@ -631,7 +641,8 @@ function updateGame(dt) {
     }
 
     // Neutral cargo is suspended, not discarded, while the arena belongs to the boss.
-    if (!bossDuel) {
+    if (!bossDuel && !GameModeRuntime.isStoryActive() && !GameModeRuntime.isIsolatedStoryRuntime?.() &&
+            !document.querySelector('#settings-modal:not(.hidden), #upgrade-drawer:not(.-translate-x-full), #meta-command-upgrades:not([hidden])')) {
         cargoSpawnTimer -= dt;
         if (cargoSpawnTimer <= 0) {
             cargoSpawnTimer = 45 + Math.random() * 15;
@@ -648,8 +659,8 @@ function updateGame(dt) {
             if (d.qteActive) {
                 d.qteTimer = Math.max(0, d.qteTimer - dt);
                 if (d.qteTimer <= 0) {
-                    d.qteActive = false;
-                    if(typeof announceCargo==='function')announceCargo(d,'expired');
+                    collectCargoDrone(i, false);
+                    continue;
                 }
             }
             d.trailTick = (d.trailTick || 0) + dt;
@@ -668,8 +679,11 @@ function updateGame(dt) {
             }
             const outOfBounds = d.x < -80 || d.x > canvas.width + 80 || d.y < -80 || d.y > canvas.height + 80;
             if (d.life <= 0 || outOfBounds) {
-                cargoDrones.splice(i, 1);
-                if(typeof announceCargo==='function')announceCargo(null);
+                if (d.qteAttempted) collectCargoDrone(i, false);
+                else {
+                    cargoDrones.splice(i, 1);
+                    if (typeof announceCargo === 'function') announceCargo(null);
+                }
             }
         }
     }

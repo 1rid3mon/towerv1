@@ -387,3 +387,15 @@ body[data-game-mode="endless"]:has(#boss-cinema-v15[data-active="true"]:is([data
 @media(orientation:portrait) {
     #boss-cinema-v15 {top:max(160px,calc(env(safe-area-inset-top) + 148px))}
 }
+
+/* Stable, keyboard-accessible alternative to the moving cargo target. */
+#cargo-reflex-action{
+ position:fixed;z-index:15;right:max(10px,env(safe-area-inset-right));top:44%;
+ min-height:44px;max-width:min(152px,34vw);padding:5px 8px;
+ border:1px solid #817353;border-radius:5px;background:#25251e;color:#eee4cb;
+ text-align:center;font:600 12px/1.2 system-ui;touch-action:manipulation;
+}
+#cargo-reflex-action[data-phase=bonus]{background:#423928;border-color:#bca579}
+#cargo-reflex-action:focus-visible{outline:2px solid #e4cea1;outline-offset:2px}
+#cargo-reflex-action[hidden],body[data-game-mode=story] #cargo-reflex-action,
+body:has(#mode-main-menu:not(.menu-hidden), dialog[open], #settings-modal:not(.hidden), #upgrade-drawer:not(.-translate-x-full), #meta-command-upgrades:not([hidden]), #defeat-overlay:not(.hidden)) #cargo-reflex-action{display:none}

@@ -1437,7 +1437,8 @@ function drawCargoDrone(c, d, nowTime) {
     c.save();
     c.translate(d.x, d.y);
 
-    const pulse = Math.sin(d.pulsePhase || nowTime * 0.006) * 3;
+    const reduced = window.Fx?.settings?.().reduced === true;
+    const pulse = reduced ? 0 : Math.sin(d.pulsePhase || nowTime * 0.006) * 3;
 
     c.beginPath();
     c.arc(0, 0, d.radius + 7 + pulse, 0, Math.PI * 2);
@@ -1447,19 +1448,15 @@ function drawCargoDrone(c, d, nowTime) {
     c.stroke();
     c.setLineDash([]);
 
-    const glow = c.createRadialGradient(0, 0, 4, 0, 0, d.radius + 10);
-    glow.addColorStop(0, d.secColor || '#ffffff');
-    glow.addColorStop(0.5, d.color);
-    glow.addColorStop(1, 'rgba(0,0,0,0)');
-    c.globalAlpha = 0.35;
-    c.fillStyle = glow;
-    c.beginPath();
-    c.arc(0, 0, d.radius + 10, 0, Math.PI * 2);
-    c.fill();
-    c.globalAlpha = 1;
+    if (!reduced) {
+        c.globalAlpha = 0.28;
+        c.fillStyle = '#b79c6d';
+        c.beginPath();c.arc(0,0,d.radius+6,0,Math.PI*2);c.fill();
+        c.globalAlpha = 1;
+    }
 
     c.save();
-    c.rotate(d.rot || 0);
+    c.rotate(reduced ? 0 : d.rot || 0);
 
     c.fillStyle = '#1e293b';
     c.strokeStyle = d.secColor || '#ffffff';
@@ -1497,8 +1494,8 @@ function drawCargoDrone(c, d, nowTime) {
     const iconTxt = d.rewardType === 'overdrive' ? '⚡' : (d.rewardType === 'crystal' ? '💎' : '🪙');
     c.fillText(iconTxt, 0, 0);
 
-    const cue=typeof cargoCue==='function'?cargoCue(d):{name:'',hint:d.qteActive?'TEKRAR DOKUN!':d.qteAttempted?'TOPLA':'DOKUN',bonus:'+%50'};
-    const cueText=d.qteActive?cue.hint+' · '+cue.bonus:cue.name+' · '+cue.hint;
+    const cue=typeof cargoCue==='function'?cargoCue(d,document.documentElement.lang||'tr'):{name:'',hint:d.qteActive?'Bonus':'Kargoyu al'};
+    const cueText=d.qteActive?cue.hint:cue.name+' · '+cue.hint;
     c.font = "600 11px 'Inter', sans-serif";
     const width=Math.ceil(c.measureText(cueText).width)+12;
     const lift=d.radius+33;
@@ -1506,21 +1503,21 @@ function drawCargoDrone(c, d, nowTime) {
     const labelX=Math.min(Math.max(d.x,width/2+4),Math.max(width/2+4,c.canvas.width-width/2-4))-d.x;
     c.fillStyle='rgba(12,24,36,.94)';
     c.fillRect(labelX-width/2,labelY,width,17);
-    c.strokeStyle=d.qteActive?'#9cd25b':d.color;
+    c.strokeStyle=d.qteActive?'#cbbc92':d.color;
     c.lineWidth=1;c.strokeRect(labelX-width/2,labelY,width,17);
-    c.fillStyle=d.qteActive?'#e6f8c9':'#e6edf4';
+    c.fillStyle=d.qteActive?'#f4e4bf':'#e6edf4';
     c.fillText(cueText,labelX,labelY+8.5);
 
-    if (d.qteActive && d.qteTimer > 0) {
+    if (d.qteActive && d.qteTimer > 0 && !reduced) {
         const progress = Math.max(0, Math.min(1, d.qteTimer / 1.25));
         c.beginPath();
         c.arc(0, 0, d.radius + 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
-        c.strokeStyle = '#a3e635';
+        c.strokeStyle = '#cbbc92';
         c.lineWidth = 3;
         c.setLineDash([]);
         c.stroke();
         c.font = "bold 10px 'Rajdhani', sans-serif";
-        c.fillStyle = '#d9f99d';
+        c.fillStyle = '#f4e4bf';
         c.fillText(d.qteTimer.toFixed(1) + 's', 0, labelY>0 ? -d.radius - 15 : d.radius + 20);
     }
 
@@ -2214,7 +2211,9 @@ function renderGame() {
     }
     ctx.restore();
 
-    if (typeof cargoDrones !== 'undefined' && cargoDrones.length > 0 &&
+    const cargo = typeof cargoDrones !== 'undefined' ? cargoDrones[0] : null;
+    if(typeof syncCargoAction === 'function')syncCargoAction(cargo,!!cargo && cargoReflexReady());
+    if (cargo && !storyRenderSession?.active && !GameModeRuntime.isIsolatedStoryRuntime?.() &&
         !(typeof isEndlessBossDuel === 'function' && isEndlessBossDuel())) {
         for (const d of cargoDrones) {
             drawCargoDrone(ctx, d, nowCompTime);

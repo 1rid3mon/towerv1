@@ -11,19 +11,20 @@ test('cargo drone QTE state is initialized and requires a second tap within the 
   assert.match(engine, /qteActive:\s*false/);
   assert.match(engine, /qteTimer:\s*0/);
   assert.match(engine, /d\.qteTimer = 1\.25/);
-  assert.match(engine, /d\.qteActive && d\.qteTimer > 0/);
+  assert.match(engine, /if \(d\.qteActive && d\.qteTimer > 0\) return collectCargoDrone\(i, true\)/);
   assert.match(engine, /d\.qteTimer = Math\.max\(0, d\.qteTimer - dt\)/);
 });
 
-test('missed QTE still lets the player collect the normal reward', () => {
-  assert.match(engine, /announceCargo\(d,'expired'\)/);
+test('missed or outgoing accepted QTE pays the normal reward without another tap', () => {
+  assert.match(engine, /if \(d\.qteTimer <= 0\) \{\s*collectCargoDrone\(i, false\);/);
+  assert.match(engine, /if \(d\.qteAttempted\) collectCargoDrone\(i, false\);/);
   assert.match(engine, /collectCargoDrone\(i, false\)/);
-  assert.match(engine, /function collectCargoDrone\(index, reflexBonus = false\)/);
+  assert.match(engine, /function collectCargoDrone\(index, reflexBonus = false, quiet = false\)/);
 });
 
 test('successful QTE bonus is bounded to 1.5x rewards and 15 seconds of overdrive', () => {
   assert.match(engine, /reflexBonus \? 1\.5 : 1/);
-  assert.match(engine, /tower\.overdriveTimer = reflexBonus \? 15\.0 : 10\.0/);
+  assert.match(engine, /duration = reflexBonus \? 15 : 10/);
 });
 
 test('cargo drone renderer shows a countdown ring and clear mobile-readable prompt', () => {
@@ -31,8 +32,8 @@ test('cargo drone renderer shows a countdown ring and clear mobile-readable prom
   const end = render.indexOf('\nfunction renderGame', start);
   assert.ok(start >= 0 && end > start, 'cargo drone renderer must exist');
   const draw = render.slice(start, end);
-  assert.match(draw, /TEKRAR DOKUN!/);
-  assert.match(draw, /TOPLA/);
+  assert.match(draw, /cargoCue\(d,document\.documentElement\.lang/);
+  assert.match(draw, /d\.qteTimer > 0 && !reduced/);
   assert.match(draw, /d\.qteTimer \/ 1\.25/);
   assert.match(draw, /c\.arc\(0, 0, d\.radius \+ 13/);
 });
