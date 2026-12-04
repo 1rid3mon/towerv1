@@ -107,8 +107,8 @@ body[data-game-mode=endless].meta-command-active #meta-command-rail{
 /* The field manual carries the same ochre from the catalogue into station readouts. */
 #meta-center [data-foundry-detail] .meta-archive-intro .meta-gear-worn-effect{color:#46301c;}
 #meta-center:not(.meta-notice-panel) > .meta-header,
-#meta-center:not(.meta-notice-panel) > .meta-footer,
-#meta-center:not(.meta-notice-panel) > .meta-nav{
+#meta-center:not(.meta-notice-panel) .meta-footer,
+#meta-center:not(.meta-notice-panel) .meta-nav{
  background:#222520;border-color:#6b5d46;
 }
 #meta-center:not(.meta-notice-panel) .meta-nav button[aria-pressed=true]{
@@ -118,6 +118,7 @@ body[data-game-mode=endless].meta-command-active #meta-command-rail{
 #meta-center:not(.meta-notice-panel) :is(.meta-footer button,.meta-close):focus-visible{
  outline-color:#dbc18c;
 }
+#meta-toast{background:#292a22;border-color:#9d8057;color:#efe0c5;}
 #meta-center .streak-transmission{
  background:linear-gradient(115deg,#29271f,#222623);
  border-color:#937650;
@@ -129,8 +130,8 @@ body[data-game-mode=endless].meta-command-active #meta-command-rail{
 #meta-center .streak-schedule-header{color:var(--world-quiet);}
 #meta-center .streak-day{background:#292922;border-color:#605642;}
 #meta-center .streak-day[data-state=current]{background:#4a3b29;border-color:#ad8c58;}
+#meta-center .meta-afk-camp{grid-auto-rows:max-content;}
 #meta-center .afk-camp-transmission{
- min-block-size:min-content;
  background:linear-gradient(90deg,#242620 8%,#242620ee 48%,#28251f69),
   url("assets/station/relay-keyart.webp") 66% 46%/cover;
  border-color:#8c704b;
