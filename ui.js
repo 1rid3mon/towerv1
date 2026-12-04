@@ -1742,7 +1742,7 @@ function refreshFogCue(){
     if(badge.dataset.stamp!==stamp){
         badge.dataset.stamp=stamp;badge.dataset.state=forecast.state;
         badge.querySelector('[data-field-fog-label]').textContent=forecast.label+' · '+forecast.effect;
-        badge.setAttribute('aria-label',forecast.label+' · '+forecast.effect);
+        badge.setAttribute('aria-label',FieldSurvey.labels(lang).name+' · '+forecast.label+' · '+forecast.effect);
     }
 }
 function updateHUD() {

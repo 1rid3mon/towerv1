@@ -128,7 +128,18 @@ function progress(input,lang){
  }
  return {rank,rankName:words.ranks[rank-1],next,boss};
 }
-const api=Object.freeze({ labels, assess, fogBrief, progress, asset:'assets/operations/kum-feneri.webp' });
+const asset='assets/operations/kum-feneri.webp';
+let assistArt;
+function drawAssist(context,x,y){
+ if(!context||!Number.isFinite(x)||!Number.isFinite(y)||typeof root.Image!=='function')return false;
+ if(!assistArt){assistArt=new root.Image();assistArt.src=asset;}
+ if(!assistArt.complete||!assistArt.naturalWidth)return false;
+ const size=36;
+ // Park below the tower's silhouette. No moving beam, no hitbox, no companion slot.
+ context.drawImage(assistArt,Math.round(x-size/2),Math.round(y),size,size);
+ return true;
+}
+const api=Object.freeze({ labels, assess, fogBrief, progress, drawAssist, asset });
 if(typeof module!=='undefined')module.exports=api;
 root.FieldSurvey=api;
 })(typeof window==='undefined'?globalThis:window);

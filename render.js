@@ -2109,6 +2109,12 @@ function renderGame() {
         ctx.restore();
     }
 
+    if (!storyRenderSession?.active && (game.wave === 6 || game.wave === 7) &&
+        !isPaused && !isDefeated && document.body.dataset.gameMode === 'endless' &&
+        document.getElementById('mode-main-menu')?.classList.contains('menu-hidden')) {
+        window.FieldSurvey?.drawAssist(ctx, tx + 39, ty + 25);
+    }
+
     for (const [key, st] of Object.entries(game.companions)) {
         if (!st.unlocked || !st.x) continue;
         const star = Math.min(5, Math.max(1, st.level || 1));
