@@ -122,6 +122,8 @@ async function verifyCrateResults(page){
   if(!r.ok)throw new Error(r.message);
   MetaUI.refresh();
  });
+ const backToList=carousel.locator(".meta-archive-back");
+ if(await backToList.isVisible())await backToList.tap();
  await carousel.locator('.meta-collection [data-item-id="weapon_18"]').tap();
  const swap=await page.evaluate(()=>MetaRuntime.compareWeapon('weapon_18'));
  const previewRows=carousel.locator('.meta-detail [data-gear-metric="range"], .meta-detail [data-gear-metric="speed"]');

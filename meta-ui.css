@@ -883,3 +883,34 @@ html[data-meta-reduced=true] .meta-radio-card{animation:none!important}
 body:has(#meta-overlay.meta-afk-dim[open]) *,
 body:has(#meta-overlay.meta-afk-dim[open]) *::before,
 body:has(#meta-overlay.meta-afk-dim[open]) *::after{animation-play-state:paused!important}
+
+/* Equipment catalog: show the tray first on phones; open one part on demand. */
+#meta-center .meta-archive-back{display:none}
+#meta-center .meta-equipment-archive .meta-archive-filters button[aria-pressed=true]{box-shadow:inset 2px 0 #968c69}
+#meta-center .meta-equipment-archive .meta-rarity-heading{
+  display:flex;align-items:center;gap:7px;letter-spacing:.02em;font-weight:600
+}
+#meta-center .meta-equipment-archive .meta-rarity-heading::before{
+  content:"";display:block;flex:0 0 4px;height:12px;border-radius:1px;
+  background:color-mix(in srgb,var(--rarity) 55%,#a39d8e)
+}
+#meta-center .meta-equipment-archive .meta-item[data-item-id^="weapon_"]{
+  border-left-color:#52574e;
+}
+#meta-center .meta-equipment-archive .meta-item[data-equipped=true] .meta-item-level{
+  color:#e0ddb7;font-weight:700;
+}
+@media (orientation:portrait) and (max-width:540px){
+ #meta-center .meta-equipment-archive:not(.meta-archive-inspect) [data-foundry-detail],
+ #meta-center .meta-equipment-archive.meta-archive-inspect .meta-collection{display:none}
+ #meta-center .meta-equipment-archive{align-content:start;overscroll-behavior:contain}
+ #meta-center .meta-equipment-archive [data-foundry-detail]{border:0}
+ #meta-center .meta-equipment-archive .meta-archive-back{
+   display:block;min-height:44px;margin:0 0 7px;text-align:left;
+   background:#2d3028;border-color:#57594a;color:#e9e2d1;box-shadow:none
+ }
+ #meta-center .meta-equipment-archive .meta-item[data-item-id^="weapon_"]{min-height:76px}
+}
+#meta-center [data-foundry-detail] .meta-gear-fusion progress::-webkit-progress-bar{background:#161914}
+#meta-center [data-foundry-detail] .meta-gear-fusion progress::-webkit-progress-value{background:#baa782}
+#meta-center [data-foundry-detail] .meta-gear-fusion progress::-moz-progress-bar{background:#baa782}

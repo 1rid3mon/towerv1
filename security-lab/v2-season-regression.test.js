@@ -34,7 +34,7 @@ test('season music is original Web Audio synthesis, user-initiated, and switchab
   assert.match(ui, /async function toggleSeasonMusic\(\)/);
   assert.match(ui, /window\.AudioContext \|\| window\.webkitAudioContext/);
   assert.match(ui, /await audio\.resume\(\)/);
-  assert.match(ui, /if \(seasonMusicOn\)/);
+  assert.match(ui, /function stopSeasonMusic\(\)/);
   assert.match(index, /id="btn-season-music"/);
   assert.doesNotMatch(index, /\.mp3|\.ogg|\.wav/i);
 });

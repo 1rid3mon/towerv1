@@ -2,7 +2,16 @@
 (function(){'use strict';
 let dialog,overlay,body,footer,nav,wallet,title,view='menu',type='equipment',selected=null,slot=0,returnDay=1,oldOverflow='',toastTimer,seasonPreviewTimer,suppressPop=0,historySerial=0;
 let lastActionRect, celebratedDailyDay,lastCampClaim=0;
-let archiveFilter='all';
+let archiveFilter='all', archiveInspect=false, archiveListTop=null;
+const narrowArchive=()=>matchMedia('(orientation: portrait) and (max-width: 540px)').matches;
+function resetArchivePane(){archiveInspect=false;archiveListTop=null;}
+function focusArchiveDetail(){body.querySelector('.meta-archive-intro h3')?.focus({preventScroll:true});}
+function backToArchive(){
+ archiveInspect=false;refresh();if (archiveListTop!==null) body.scrollTop=archiveListTop;
+ const card=selected&&body.querySelector('[data-item-id="'+selected+'"]');
+ if (archiveListTop===null) card?.scrollIntoView({block:'nearest'});
+ (card||body.querySelector('[data-archive-filter][aria-pressed=true]'))?.focus({preventScroll:true});
+}
 const colors=['#9aa7ad','#4fbf8a','#4a9be8','#a66bf0','#f0a23a','#5fe6d4','#e5544d','#f5d36b'];
 const S=()=>window.MetaStrings||{},C=()=>window.MetaConfig||{},R=()=>window.MetaRuntime,t=k=>S()[k]||k;
 const n=v=>typeof formatNumber==='function'?formatNumber(v??0):String(v??0);
@@ -75,7 +84,7 @@ function open(next='menu'){mount();if(!dialog)return;if(next==='notice'&&!window
   lastCampClaim=0;
   if(document.body.dataset.gameMode==='endless'&&document.getElementById('mode-main-menu')?.classList.contains('menu-hidden')&&typeof saveGame==='function')saveGame(true);
  }
- dialog.classList.toggle('meta-notice-panel',next==='notice');view=next==='gear'?'archive':next==='offline'?'supply':next;if(next==='skills'){view='archive';type='skills';}else if(next==='archive'||next==='gear'){type='equipment';}selected=null;if(!dialog.open){oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';dialog.showModal();push('main');}refresh();}
+ dialog.classList.toggle('meta-notice-panel',next==='notice');view=next==='gear'?'archive':next==='offline'?'supply':next;if(next==='skills'){view='archive';type='skills';}else if(next==='archive'||next==='gear'){type='equipment';}selected=null;resetArchivePane();if(!dialog.open){oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';dialog.showModal();push('main');}refresh();}
 function close(){if(overlay?.open){closeOverlay();return;}if(!dialog?.open)return;dialog.close();unwind('main');}
 function closeForRoute(callback){
  // Consume both owned history entries before the next screen can push its own.
@@ -206,13 +215,13 @@ function showResults(results,kind,priorOwned,cost){
   const next=event.currentTarget.nextElementSibling;event.currentTarget.hidden=true;next?.focus();
  }));
  if(found)actions.push(button(copy[4],()=>{
-  closeOverlay();view='archive';type=group;selected=found.item.id;if(group==='equipment')archiveFilter='all';
-  refresh();body.querySelector('.meta-archive-intro h3')?.focus({preventScroll:true});
+  closeOverlay();view='archive';type=group;selected=found.item.id;if(group==='equipment'){archiveFilter='all';archiveInspect=narrowArchive();archiveListTop=null;}
+  refresh();focusArchiveDetail();
  },preview?.delta>1e-10?'meta-crate-archive-link':'meta-primary meta-crate-archive-link'));
  if(preview?.delta>1e-10){
   actions.push(button(loadoutWords(locale)[4]+' · '+preview.name,()=>{
    const result=action('equip',{type:'equipment',id:preview.id});
-   if(result?.ok){closeOverlay();view='archive';type='equipment';selected=preview.id;archiveFilter='all';refresh();}
+   if(result?.ok){closeOverlay();view='archive';type='equipment';selected=preview.id;archiveFilter='all';archiveInspect=narrowArchive();archiveListTop=null;refresh();focusArchiveDetail();}
   },'meta-primary meta-apply-loot'));
  }
  actions.push(button(t('done'),closeOverlay,found?'':'meta-primary'));
@@ -220,7 +229,7 @@ function showResults(results,kind,priorOwned,cost){
  window.TowerCommandSounds?.play('crate',{rare:rarity>=4});
 }
 function footerAction(label,fn,primary=false){footer.append(button(label,fn,primary?'meta-primary':''));}
-function refresh(){motionReduced();if(!dialog?.open)return;dialog.classList.toggle('meta-daily-supply',view==='streak'||view==='field'||view==='camp');const m=state(),curr=m.currencies||{};wallet.replaceChildren(...['kredi','kristal','parca'].map(k=>el('span',n(curr[k])+' '+t(k))));title.textContent=view==='camp'?campCopy().title:view==='field'&&window.FieldSurvey?FieldSurvey.labels(getGameLanguage()).name:t(view);nav.replaceChildren();body.replaceChildren();footer.replaceChildren();body.className='meta-body';body.onclick=null;footer.hidden=false;const entries=view==='archive'?['menu','equipment','skills','companion','relic','trait']:['menu','archive','supply','season','return','event','notice'];entries.forEach(key=>{const companionLabel={tr:'Yoldaşlar',en:'Companions',de:'Begleiter',es:'Compañeros'};const b=button(key==='companion'?companionLabel[getGameLanguage()]||companionLabel.tr:t(key),()=>{if(key==='companion'){R().route('companions');return;}if(['relic','trait'].includes(key)){notify(t('noSignal'));return;}if(view==='archive'&&['equipment','skills'].includes(key)){type=key;selected=null;refresh();}else open(key);});b.dataset.route=key;b.setAttribute('aria-pressed',String(view==='archive'?type===key:view===key));b.prepend(navIcon(key));nav.append(b);});if(view==='archive')renderArchive(m);else if(view==='supply')renderSupply(m);else if(view==='camp')renderAfkCamp(m);else if(view==='streak')renderStreak(m);else if(view==='field')renderField();else if(view==='season')renderSeason(m);else if(view==='return')renderReturn(m);else if(view==='notice')renderNotices();else if(view==='event')renderEvent();else renderMenu();if(!footer.childElementCount)footer.hidden=true;}
+function refresh(){motionReduced();if(!dialog?.open)return;dialog.classList.toggle('meta-daily-supply',view==='streak'||view==='field'||view==='camp');const m=state(),curr=m.currencies||{};wallet.replaceChildren(...['kredi','kristal','parca'].map(k=>el('span',n(curr[k])+' '+t(k))));title.textContent=view==='camp'?campCopy().title:view==='field'&&window.FieldSurvey?FieldSurvey.labels(getGameLanguage()).name:t(view);nav.replaceChildren();body.replaceChildren();footer.replaceChildren();body.className='meta-body';body.onclick=null;footer.hidden=false;const entries=view==='archive'?['menu','equipment','skills','companion','relic','trait']:['menu','archive','supply','season','return','event','notice'];entries.forEach(key=>{const companionLabel={tr:'Yoldaşlar',en:'Companions',de:'Begleiter',es:'Compañeros'};const b=button(key==='companion'?companionLabel[getGameLanguage()]||companionLabel.tr:t(key),()=>{if(key==='companion'){R().route('companions');return;}if(['relic','trait'].includes(key)){notify(t('noSignal'));return;}if(view==='archive'&&['equipment','skills'].includes(key)){type=key;selected=null;resetArchivePane();refresh();}else open(key);});b.dataset.route=key;b.setAttribute('aria-pressed',String(view==='archive'?type===key:view===key));b.prepend(navIcon(key));nav.append(b);});if(view==='archive')renderArchive(m);else if(view==='supply')renderSupply(m);else if(view==='camp')renderAfkCamp(m);else if(view==='streak')renderStreak(m);else if(view==='field')renderField();else if(view==='season')renderSeason(m);else if(view==='return')renderReturn(m);else if(view==='notice')renderNotices();else if(view==='event')renderEvent();else renderMenu();if(!footer.childElementCount)footer.hidden=true;}
 function acquisitionWords(){
  const lang=typeof getGameLanguage==='function'?getGameLanguage():'tr';
  const [title,stock,price,earn,daily,waves,duels,note,supply,returnLabel]=({
@@ -329,7 +338,7 @@ function renderArchive(m){
  const quickValue=(item,level)=>skillMode?(item.duration?sec(item.duration):(item.id==='ark'?'×'+multiplier(item.power*level):'+'+copy.roles.signal[0])):'+'+percent(window.MetaModel?.weaponAttachment(m,item.id,level)?.amount??window.MetaModel.equippedItemDamage(item,level));
  const detail=el('section',null,'meta-detail'),collection=el('section',null,'meta-collection');
  detail.setAttribute('aria-label',t('choose'));collection.setAttribute('aria-label',t(type));
- if(!skillMode){detail.dataset.foundryDetail='';body.classList.add('meta-equipment-archive');}
+ if(!skillMode){detail.dataset.foundryDetail='';body.classList.add('meta-equipment-archive');if(archiveInspect)body.classList.add('meta-archive-inspect');}
  const source=acquisitionWords(), walletBalance=m.currencies?.kristal||0;
  const cost=C().summon?.[skillMode?'skill':type]?.one||0;
  const earn=el('section',null,'archive-earn');
@@ -352,7 +361,7 @@ function renderArchive(m){
    ['damage',copy.damage],...['range','speed','hp'].map(stat=>[stat,attachmentName(stat,language)])];
   for(const [key,label] of options){
    const control=button(label,()=>{
-    archiveFilter=key;refresh();
+    archiveFilter=key;resetArchivePane();refresh();
     body.querySelector('[data-archive-filter="'+key+'"]')?.focus({preventScroll:true});
    });
    control.dataset.archiveFilter=key;control.setAttribute('aria-pressed',String(archiveFilter===key));filters.append(control);
@@ -363,16 +372,18 @@ function renderArchive(m){
  const selectedItem=filtered.find(i=>i.id===selected)||filtered[0];selected=selectedItem?.id;
  for(const rarity of C().rarities||[]){
   const items=filtered.filter(i=>i.rarity===rarity.id);if(!items.length)continue;
-  const heading=el('h3',t('class')+' '+(rarity.id+1)+' · '+rarity.name+' '+ '◆'.repeat(rarity.id+1),'meta-rarity-heading');
+  const heading=el('h3',t('class')+' '+(rarity.id+1)+' · '+rarity.name+(skillMode?' '+ '◆'.repeat(rarity.id+1):''),'meta-rarity-heading');
+  heading.style.setProperty('--rarity',colors[rarity.id]);
   const grid=el('div',null,'meta-grid');
   for(const item of items){
    const rec=owned[item.id],has=rec?.level>0,equipped=skillMode?a.skillSlots?.includes(item.id):a.equippedWeapon===item.id;
    const name=role(item)[0],status=has?t('level')+' '+rec.level:t('locked');
    const b=button('',()=>{
     const position=collection.scrollTop;
+    if(!skillMode&&narrowArchive()){archiveListTop=body.scrollTop;archiveInspect=true;}
     selected=item.id;if(has&&!rec.seen)action('seen',{type,id:item.id});else refresh();
     if(matchMedia('(max-width: 540px)').matches){
-     body.scrollTop=0;body.querySelector('.meta-archive-intro h3')?.focus({preventScroll:true});
+     body.scrollTop=0;focusArchiveDetail();
     }else{
      body.querySelector('.meta-collection').scrollTop=position;
      body.querySelector('[data-item-id="'+item.id+'"]')?.focus({preventScroll:true});
@@ -389,7 +400,7 @@ function renderArchive(m){
    if(skillMode)record.append(el('small',(rec?.copies||0)+'/'+item.fuseCopies,'meta-item-count'));
    b.append(appearance,identity,record);
    if(skillMode)progress(b,rec?.copies||0,item.fuseCopies,item.name);
-   if(equipped)b.append(badge(t('equipped')));else if(has&&!rec.seen)b.append(badge(t('newRecord')));else if(has&&rec.copies>=item.fuseCopies)b.append(badge(t('ready')));
+   if(equipped&&!skillMode){record.firstElementChild.textContent=t('equipped');b.setAttribute('aria-label',item.name+' · '+name+' · '+status+' · '+t('equipped'));}else if(equipped)b.append(badge(t('equipped')));else if(has&&!rec.seen)b.append(badge(t('newRecord')));else if(has&&rec.copies>=item.fuseCopies)b.append(badge(t('ready')));
    grid.append(b);
   }
   collection.append(heading,grid);
@@ -399,6 +410,10 @@ function renderArchive(m){
   const equipped=skillMode?a.skillSlots?.[slot]===item.id:a.equippedWeapon===item.id;
   const treatment=el('div',null,'meta-archive-treatment'),intro=el('div',null,'meta-archive-intro');
   const heading=el('h3',item.name);heading.tabIndex=-1;
+  if(!skillMode){
+   const back=({tr:'‹ Eşyalara dön',en:'‹ Back to equipment',de:'‹ Zur Ausrüstung',es:'‹ Volver al equipo'})[language]||'‹ Back to equipment';
+   detail.append(button(back,backToArchive,'meta-archive-back'));
+  }
   intro.append(el('span',role(item)[0],'meta-archive-role'),heading);
   if(skillMode)intro.append(el('p',(rarity?.name||'')+' '+ '◆'.repeat((item.rarity||0)+1)));
   else intro.append(el('p',[rarity?.name,has?t('level')+' '+rec.level:t('locked')].filter(Boolean).join(' · ')));

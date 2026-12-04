@@ -3659,31 +3659,59 @@ function claimDailyMission(missionId) {
         document.getElementById('daily-missions-close-action'))?.focus({preventScroll:true});
 }
 
+function stopSeasonMusic() {
+    // Detach first: another click (or a pending resume) must not restore this context.
+    const audio = seasonMusicContext;
+    seasonMusicContext = null;
+    seasonMusicOn = false;
+    seasonMusicNodes.forEach(node => { try { node.stop(); } catch (e) {} try { node.disconnect(); } catch (e) {} });
+    seasonMusicNodes = [];
+    updateSeasonMusicButton();
+    if (audio) {
+        try { audio.close()?.catch(() => {}); } catch (e) {}
+    }
+}
+
+function seasonMusicShouldBeSilent() {
+    return document.hidden || !!document.querySelector('#meta-overlay[open].meta-afk-dim');
+}
+
+function muteSeasonMusicInStandby() {
+    // Do not auto-play on return. The player can explicitly start it again.
+    if (seasonMusicContext && seasonMusicShouldBeSilent()) stopSeasonMusic();
+}
+if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+    document.addEventListener('visibilitychange', muteSeasonMusicInStandby);
+    document.addEventListener('meta-camp-standby-change', muteSeasonMusicInStandby);
+    window.addEventListener('pagehide', () => { if (seasonMusicContext) stopSeasonMusic(); });
+}
+
 async function toggleSeasonMusic() {
-    if (seasonMusicOn) {
-        seasonMusicNodes.forEach(node => { try { node.stop(); } catch (e) {} try { node.disconnect(); } catch (e) {} });
-        seasonMusicNodes = [];
-        if (seasonMusicContext) {
-            const oldContext = seasonMusicContext;
-            seasonMusicContext = null;
-            try { await oldContext.close(); } catch (e) {}
-        }
-        seasonMusicOn = false;
-        updateSeasonMusicButton();
+    if (seasonMusicContext) {
+        stopSeasonMusic();
         showToast('🎵 Sezon müziği kapatıldı.');
         return;
     }
+    if (seasonMusicShouldBeSilent()) return;
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) {
         showToast('Bu tarayıcıda Web Audio desteklenmiyor.');
         return;
     }
+    let audio;
     try {
-        const audio = new AudioContextClass();
-        if (audio.state === 'suspended') await audio.resume();
+        audio = new AudioContextClass();
+        seasonMusicContext = audio;
+        if (audio.state === 'suspended' || audio.state === 'interrupted') await audio.resume();
+        if (seasonMusicContext !== audio) return;
+        if (seasonMusicShouldBeSilent() || audio.state !== 'running') {
+            stopSeasonMusic();
+            return;
+        }
         const master = audio.createGain();
         const filter = audio.createBiquadFilter();
-        master.gain.value = 0.035;
+        master.gain.setValueAtTime(0, audio.currentTime);
+        master.gain.linearRampToValueAtTime(0.035, audio.currentTime + .4);
         filter.type = 'lowpass';
         filter.frequency.value = 720;
         filter.Q.value = 0.4;
@@ -3694,7 +3722,8 @@ async function toggleSeasonMusic() {
             { frequency: 164.81, type: 'sine', gain: 0.16 },
             { frequency: 220, type: 'triangle', gain: 0.08 }
         ];
-        const nodes = [];
+        const nodes = seasonMusicNodes;
+        nodes.push(filter, master);
         tones.forEach(tone => {
             const osc = audio.createOscillator();
             const gain = audio.createGain();
@@ -3703,23 +3732,24 @@ async function toggleSeasonMusic() {
             gain.gain.value = tone.gain;
             osc.connect(gain);
             gain.connect(filter);
-            osc.start();
             nodes.push(osc, gain);
+            osc.start();
         });
         const lfo = audio.createOscillator();
         const lfoGain = audio.createGain();
         lfo.frequency.value = 0.07;
-        lfoGain.gain.value = 0.012;
+        lfoGain.gain.setValueAtTime(0, audio.currentTime);
+        lfoGain.gain.linearRampToValueAtTime(0.012, audio.currentTime + .4);
         lfo.connect(lfoGain);
         lfoGain.connect(master.gain);
+        nodes.push(lfo, lfoGain);
         lfo.start();
-        nodes.push(lfo, lfoGain, filter, master);
-        seasonMusicNodes = nodes;
-        seasonMusicContext = audio;
         seasonMusicOn = true;
         updateSeasonMusicButton();
         showToast('🌌 Kuzey Işıkları ambient müziği açıldı.');
     } catch (err) {
+        if (audio && seasonMusicContext !== audio) return;
+        stopSeasonMusic();
         console.warn('[Season Music] Audio initialization failed:', err);
         showToast('Sezon müziği başlatılamadı; tarayıcı ses iznini kontrol et.');
     }
@@ -3728,6 +3758,7 @@ async function toggleSeasonMusic() {
 function updateSeasonMusicButton() {
     const button = document.getElementById('btn-season-music');
     if (!button) return;
+    button.setAttribute('aria-pressed', String(seasonMusicOn));
     button.className = seasonMusicOn
         ? 'px-2 py-1.5 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 border border-teal-400/40 text-teal-200 font-tech font-bold text-xs transition flex items-center gap-1'
         : 'px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-tech font-bold text-xs transition flex items-center gap-1';

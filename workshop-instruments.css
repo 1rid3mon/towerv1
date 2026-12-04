@@ -183,7 +183,7 @@ body[data-game-mode="endless"] #upgrade-drawer nav>.tab-active {background:#3935
 #main-body[data-game-mode="endless"] #meta-command-upgrades .workshop-header {background:#222620!important}
 #main-body[data-game-mode="endless"] :is(#ui-hp-bar,#ui-shield-bar,#ui-wave-bar) {background:#a9bb9d!important}
 #main-body[data-game-mode="endless"] #ui-shield-bar {background:#a0b4bb!important}
-#main-body[data-game-mode="endless"] #ui-wave-bar {background:#d2b782!important}
+#main-body[data-game-mode="endless"] #ui-wave-bar {background:#a4b9a3!important}
 #main-body[data-game-mode="endless"] .hud-critical #ui-hp-bar {background:#ee987f!important}
 
 /* Cosmetics share the Workshop's warm, matte materials. Lock the action, not the artwork. */

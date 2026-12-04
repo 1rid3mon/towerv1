@@ -22,3 +22,18 @@ Archive entrance when the first crate is actually affordable; it goes away
 once equipment is owned. The primary action names the crate, and the result
 describes the direct Equip button when it is available. There is no free
 extra crate, auto-purchase, tutorial overlay, or change to the combat curve.
+
+## Post-release polish (preview only)
+
+- The Archive still contains 60 parts: 8 fitted-damage, 17 range, 17 fire-rate
+  and 18 hull parts. Inspected all 60 in the running Archive and compared the
+  32 px grayscale silhouettes and surface contrast. Kurşun Göz and Halka
+  Dengeci were repainted as different worn-metal parts rather than two more
+  hollow rings. The small raster art ships with the game; neither adds an
+  external request. Names, IDs, rates, stats and existing saves are unchanged.
+- A narrow portrait phone opens the part list, not the first part's detail.
+  Tap a part to inspect it; **Back to equipment** restores the list position and
+  focus. Landscape and tablet keep the two-pane layout. A crate can still jump
+  directly to its exact result. Equipped status is a word, not a color alone.
+- The battle wave readout keeps its numerical progress and separate boss cue.
+  The ordinary progress meter uses the same muted pigment in both layouts.
