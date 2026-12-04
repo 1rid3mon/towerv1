@@ -122,6 +122,12 @@ async function verifyCrateResults(page){
   if(!r.ok)throw new Error(r.message);
   MetaUI.refresh();
  });
+ const narrow=await page.evaluate(()=>matchMedia('(orientation: portrait) and (max-width: 540px)').matches);
+ if(narrow){
+  const back=carousel.locator('.meta-archive-back');
+  await back.tap();
+  assert.equal(await carousel.locator('[data-foundry-detail]').isVisible(),false,'phone returns to the item list before choosing another part');
+ }
  await carousel.locator('.meta-collection [data-item-id="weapon_18"]').tap();
  const swap=await page.evaluate(()=>MetaRuntime.compareWeapon('weapon_18'));
  const previewRows=carousel.locator('.meta-detail [data-gear-metric="range"], .meta-detail [data-gear-metric="speed"]');

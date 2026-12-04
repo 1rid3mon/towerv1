@@ -153,3 +153,19 @@ body[data-game-mode=endless].meta-command-active #meta-command-rail{
  #meta-center .afk-camp-info h3{font-size:20px;}
  #meta-center .afk-camp-info p{margin-top:3px;}
 }
+
+/* Workshop finish matches the station casing; only the installed cosmetic gets a paper label. */
+#upgrade-drawer:has(#tab-items:not(.hidden) :is(#inv-panel-skins,#inv-panel-compskins):not(.hidden))
+ :is(nav,#tab-content-area){
+ background:#252620!important;border-color:#6c5b42!important;
+}
+#tab-items :is(#inv-panel-skins,#inv-panel-compskins) .cosmetic-current{
+ background:var(--world-scuffs) left top/135px 67px no-repeat,var(--world-paper);
+ border-color:#947647;
+}
+#tab-items :is(#inv-panel-skins,#inv-panel-compskins) :is(.cosmetic-kicker,.cosmetic-current-name){
+ color:var(--world-ink);
+}
+#meta-center:has(.meta-event-sheet) .meta-footer button.meta-primary{
+ background:var(--world-rust-dark);color:var(--world-light);border-color:#ad8358;
+}

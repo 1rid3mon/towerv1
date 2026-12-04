@@ -31,8 +31,8 @@ async function verifyAfkCamp(page){
  const settings=page.locator('#settings-modal');
  const openCamp=async(inBattle=false)=>{
   const landscape=await page.evaluate(()=>matchMedia('(orientation:landscape)').matches);
-  const selector=!inBattle?'#mode-main-menu button[onclick="openSettingsModal()"]':
-   landscape?'#meta-command-bar [aria-label="Ses ve ayarlar"]':'#btn-portrait-settings';
+  const selector=!inBattle?'#mode-menu-settings':
+   landscape?'#command-settings-button':'#btn-portrait-settings';
   const trigger=page.locator(selector);
   await trigger.tap();
   await settings.waitFor();

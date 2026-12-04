@@ -156,7 +156,7 @@ function mount(){
  status.innerHTML='<div class="signal-sector"><span class="command-sector-caption">'+t('sector')+'</span><strong id="signal-sector-label"></strong><span class="signal-stage-dots">'+Array.from({length:10},()=>'<i></i>').join('')+'</span><span id="signal-wave-meter" role="progressbar" aria-label="Dalga ilerlemesi" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><span class="signal-wave-track"><i></i></span><small data-wave-count aria-hidden="true">0/1</small></span></div><div class="signal-health"><span class="command-health-icon">'+icon('health')+'</span><span id="signal-health-label"></span><i id="signal-health-fill"></i></div>'+['gold','credit','crystal','power'].map((key,i)=>'<div class="signal-pill" data-currency="'+key+'"><span aria-hidden="true">'+icon(key)+'</span><b id="signal-'+key+'"></b></div>').join('');
  const speed=btn('1×',()=>{toggleGameSpeed();refresh(true);});speed.setAttribute('aria-label',t('speed'));
  const pause=btn('Ⅱ',()=>{togglePause();refresh(true);});
- const settings=btn('',event=>openSettingsModal(event.currentTarget));settings.innerHTML=icon('settings');settings.setAttribute('aria-label',t('settings'));
+ const settings=btn('',event=>openSettingsModal(event.currentTarget));settings.id='command-settings-button';settings.innerHTML=icon('settings');settings.setAttribute('aria-label',t('settings'));
  const home = btn('', () => R().route('main'));
  home.className = 'command-main-menu';
  home.innerHTML = icon('home') + '<span>Ana Menü</span>';
