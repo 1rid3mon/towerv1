@@ -154,8 +154,13 @@
 #main-body #mode-main-menu:has(#mode-menu-events) #mode-endless-button.mode-menu-card{
  background:#47614f!important;border:1px solid #9cbda5!important;
 }
-#main-body #mode-main-menu:has(#mode-menu-events) #mode-endless-button.mode-menu-card:is(:hover,:focus-visible){
- background:#52705b!important;border-color:#f0ce85!important;
+#main-body #mode-main-menu:has(#mode-menu-events) #mode-endless-button.mode-menu-card:focus-visible{
+ border-color:#f0ce85!important;
+}
+@media(hover:hover) and (pointer:fine){
+ #main-body #mode-main-menu:has(#mode-menu-events) #mode-endless-button.mode-menu-card:hover{
+  background:#52705b!important;border-color:#b1cbb6!important;
+ }
 }
 @media(max-width:650px) and (orientation:landscape){
  #main-body #mode-main-menu #mode-menu-more{margin-top:1px!important}
@@ -169,4 +174,30 @@
 #main-body #mode-main-menu #mode-menu-title{text-transform:none!important}
 #main-body #mode-main-menu #mode-endless-button :is(#mode-endless-action,#mode-endless-progress){
  color:#f1e5c9!important;
+}
+
+/* Immediate taps; quiet feedback local to a control, never over the scene. */
+#main-body #mode-main-menu :is(.mode-menu-tools>.mode-menu-tool,#mode-menu-more>summary):active{
+ background-color:#393a30!important;
+}
+#main-body #mode-main-menu:has(#mode-menu-events) #mode-endless-button.mode-menu-card:active{
+ background:#354b3d!important;border-color:#f0ce85!important;
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-station-motion-reduced="true"]) #main-body #mode-main-menu :is(.mode-menu-tool,#mode-menu-more>summary){
+  transition:background-color 110ms ease-out,border-color 110ms ease-out!important;
+ }
+}
+html[data-station-motion-reduced="true"] #main-body #mode-main-menu :is(button,summary){
+ animation:none!important;transition:none!important;
+}
+
+#main-body #mode-main-menu #mode-menu-title{
+ display:flex!important;align-items:center;gap:7px;
+}
+#main-body #mode-main-menu .mode-menu-insignia{
+ display:block;flex:0 0 auto;width:clamp(29px,5vw,43px);height:auto;
+}
+@media(max-width:345px) and (orientation:portrait){
+ #main-body #mode-main-menu #mode-menu-title{font-size:clamp(24px,8.8vw,30px)!important}
 }

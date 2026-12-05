@@ -20,6 +20,8 @@ for(const [width,height] of viewports){
  await page.goto(origin+'/index.html'); await p('#mode-menu-title').waitFor();
  assert.equal(await p('#mode-endless-action').innerText(),'Başla');
  assert.equal(await p('#mode-menu-title').innerText(),'LOST SIGNAL');
+ assert.deepEqual(await p('.mode-menu-insignia').evaluate(async e=>{await e.decode();return [e.naturalWidth,e.naturalHeight]}),[192,192]);
+ assert.ok(await p('#mode-menu-title').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
  assert.equal(await p('#mode-endless-action').evaluate(e=>getComputedStyle(e).color),'rgb(241, 229, 201)');
  await page.evaluate(async()=>{await document.fonts.ready;const a=new Image();a.src='/assets/station/menu/observation-station.webp';await a.decode()});
  assert.match(await p('#mode-main-menu').evaluate(e=>getComputedStyle(e).backgroundImage),/observation-station/);
