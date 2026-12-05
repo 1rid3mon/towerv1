@@ -762,23 +762,20 @@
     <link rel="stylesheet" href="dungeon-trial.css">
     <link rel="stylesheet" href="station-transitions.css">
     <link rel="stylesheet" href="station-menu-print.css">
+    <link rel="stylesheet" href="lost-signal-arrival.css">
 </head>
 <body class="h-screen w-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden device-pc color-pastel" id="main-body">
 
 <div id="mode-main-menu" role="dialog" aria-modal="true" aria-labelledby="mode-menu-title">
-    <div class="mode-menu-inner text-center">
-        <div class="mode-menu-eyebrow">ARES / KOMUTA ARAYÜZÜ</div>
-        <h1 id="mode-menu-title" class="mode-menu-title mt-4">LOST SIGNAL</h1>
-        <p id="mode-menu-subtitle" class="mode-menu-subtitle">Bir sinyal kayboldu. İstasyon hâlâ dinliyor. Komuta sende.</p>
-        <div class="ls-command-status" aria-label="İstasyon teması: bağlantı kayıp"><span class="ls-status-light" aria-hidden="true"></span><span>BAĞLANTI / SİNYAL KAYIP</span><span class="ls-status-detail">TOWER-01 · STANDBY</span></div>
+    <div class="mode-menu-inner">
+        <h1 id="mode-menu-title" data-no-i18n class="mode-menu-title"><img class="mode-menu-insignia" src="assets/station/menu/signal-insignia.webp" width="42" height="42" alt="" decoding="async">LOST SIGNAL</h1>
+        <p id="mode-menu-subtitle" data-no-i18n class="mode-menu-subtitle">Bir sinyal kayboldu. İstasyon hâlâ dinliyor.</p>
         <div class="mode-menu-grid">
-            <button type="button" class="mode-menu-card border-cyan-400/35 bg-gradient-to-br from-cyan-950/70 via-slate-900 to-slate-900" onclick="enterGameMode('endless')">
-                <span class="mode-menu-icon bg-cyan-500/15 border border-cyan-400/25 text-cyan-200 ls-menu-stamp stamp-shield" aria-hidden="true">∞</span>
+            <button type="button" class="mode-menu-card" id="mode-endless-button" onclick="enterGameMode('endless')">
                 <span class="mode-menu-card-title">Sonsuz Mod</span>
-                <span class="mode-menu-card-desc">Mevcut savunmana devam et. Dalga sınırı yok; rekorunu geliştir, giderek güçlenen düşmanlara dayan.</span>
-                <span class="mode-menu-card-action">Savunmaya başla <span aria-hidden="true">→</span></span>
+                <span class="mode-menu-card-action"><span id="mode-endless-action" data-no-i18n>Başla</span><small id="mode-endless-progress" data-no-i18n hidden></small></span>
             </button>
-            <button type="button" id="mode-story-button" class="mode-menu-card border-violet-400/30 bg-gradient-to-br from-violet-950/65 via-slate-900 to-slate-900" aria-haspopup="dialog" onclick="showStoryModeComingSoon()">
+            <button type="button" id="mode-story-button" class="mode-menu-card" aria-haspopup="dialog" onclick="showStoryModeComingSoon()">
                 <span class="mode-menu-icon bg-violet-500/15 border border-violet-400/25 text-violet-200 ls-menu-stamp stamp-map" aria-hidden="true">✦</span>
                 <span class="mode-menu-card-title">Hikâye Modu</span>
                 <span class="mode-menu-card-desc">Bilinmeyen sinyali araştır, ekibini kur ve istasyonun sırrını ortaya çıkar.</span>
@@ -786,13 +783,8 @@
             </button>
         </div>
         <nav class="mode-menu-tools" aria-label="Hesap ve oyun seçenekleri">
-            <button type="button" id="btn-header-account" class="mode-menu-tool mode-menu-tool-account" onclick="openAuthModal()" title="Hesap ve bulut kayıt">
-                <i id="ui-account-icon" class="fa-solid fa-user-astronaut text-emerald-300 ls-menu-stamp stamp-helmet" aria-hidden="true"></i>
-                <span id="ui-account-name" class="mode-menu-tool-label">Giriş Yap</span>
-            </button>
-            <button type="button" class="mode-menu-tool" onclick="openAchievementsModal()">
-                <i class="fa-solid fa-medal text-amber-300 ls-menu-stamp stamp-medal" aria-hidden="true"></i><span class="mode-menu-tool-label">Başarımlar</span>
-            </button>
+            <button type="button" id="mode-menu-dungeon" class="mode-menu-tool" aria-haspopup="dialog" onclick="DungeonTrial.open(this)"><i class="fa-solid fa-door-closed ls-menu-stamp stamp-shield" aria-hidden="true"></i><span data-no-i18n class="mode-menu-tool-label">Zindan</span></button>
+            <button type="button" id="mode-menu-archive" class="mode-menu-tool" aria-haspopup="dialog" aria-controls="meta-center" onclick="MetaRuntime.route('archive')"><i class="fa-solid fa-box-archive ls-menu-stamp stamp-map" aria-hidden="true"></i><span data-no-i18n class="mode-menu-tool-label">Arşiv</span></button>
             <button id="mode-menu-settings" type="button" class="mode-menu-tool" onclick="openSettingsModal(this)">
                 <i class="fa-solid fa-gear text-slate-300 ls-menu-stamp stamp-gear" aria-hidden="true"></i><span class="mode-menu-tool-label">Ayarlar</span>
             </button>
@@ -800,21 +792,26 @@
                 <i class="fa-solid fa-calendar-day ls-menu-stamp stamp-calendar" aria-hidden="true"></i><span class="mode-menu-tool-label">Etkinlikler</span>
             </button>
             <button type="button" id="mode-menu-season-pass" class="mode-menu-tool" aria-haspopup="dialog" onclick="MetaRuntime.route('season')">
-                <i class="fa-solid fa-ticket text-amber-300 ls-menu-stamp stamp-ticket" aria-hidden="true"></i><span class="mode-menu-tool-label">Sezon Geçidi</span>
+                <i class="fa-solid fa-ticket text-amber-300 ls-menu-stamp stamp-ticket" aria-hidden="true"></i><span data-no-i18n class="mode-menu-tool-label">Sezon Geçidi</span>
             </button>
             <button type="button" id="mode-menu-daily-missions" tabindex="0" class="mode-menu-tool" onclick="openDailyMissionsFromMainMenu()">
-                <i class="fa-solid fa-list-check text-teal-300 ls-menu-stamp stamp-tasks" aria-hidden="true"></i><span class="mode-menu-tool-label">Görevler</span>
+                <i class="fa-solid fa-list-check text-teal-300 ls-menu-stamp stamp-tasks" aria-hidden="true"></i><span data-no-i18n class="mode-menu-tool-label">Görevler</span>
             </button>
         </nav>
         <details id="mode-menu-more">
-            <summary>Diğer bölümler</summary>
+            <summary data-no-i18n>Diğer bölümler</summary>
             <div class="mode-menu-secondary-links" role="group" aria-label="Diğer bölümler">
-                <button type="button" id="mode-menu-dungeon" class="mode-menu-tool" aria-haspopup="dialog" onclick="DungeonTrial.open(this)"><span aria-hidden="true">▣</span><span>Zindan</span></button>
+            <button type="button" id="btn-header-account" class="mode-menu-tool mode-menu-tool-account" onclick="openAuthModal()" title="Hesap ve bulut kayıt">
+                <i id="ui-account-icon" class="fa-solid fa-user-astronaut text-emerald-300 ls-menu-stamp stamp-helmet" aria-hidden="true"></i>
+                <span id="ui-account-name" class="mode-menu-tool-label">Giriş Yap</span>
+            </button>
+            <button type="button" id="mode-menu-achievements" class="mode-menu-tool" onclick="openAchievementsModal()">
+                <i class="fa-solid fa-medal text-amber-300 ls-menu-stamp stamp-medal" aria-hidden="true"></i><span class="mode-menu-tool-label">Başarımlar</span>
+            </button>
             </div>
         </details>
         <div class="mode-menu-footer">KOMUTA PANELİ / STANDBY · KAYITLAR KORUNUR</div>
     </div>
-    <div class="ls-command-viewport-label" aria-hidden="true"><span>EXTERNAL OBSERVATION</span><strong>NO RETURN SIGNAL</strong><span>01 / LAST CONTACT UNKNOWN</span></div>
 </div>
 
 

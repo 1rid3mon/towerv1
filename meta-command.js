@@ -139,10 +139,27 @@ function inspectUpgrade(key){
  const purchase=row.querySelector('[data-upgrade]');
  if(purchase&&!purchase.disabled)purchase.focus({preventScroll:true});
 }
+const combatCopy = {
+ tr:{wave:'Dalga',hp:'Can',shield:'Kalkan',now:'Şimdi',next:'Sonra',cost:'Bedel'},
+ en:{wave:'Wave',hp:'Hull',shield:'Shield',now:'Now',next:'Next',cost:'Cost'},
+ de:{wave:'Welle',hp:'Hülle',shield:'Schild',now:'Jetzt',next:'Danach',cost:'Kosten'},
+ es:{wave:'Oleada',hp:'Casco',shield:'Escudo',now:'Ahora',next:'Después',cost:'Coste'}
+};
+function combatHudCopy(){
+ const language=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ return combatCopy[language]||combatCopy.tr;
+}
+function put(node, value){if(node.textContent!==value)node.textContent=value;}
 function refreshWorkshopRow(key,info){
  const row=workshopRows.get(key);if(!row)return;
  const def=UPGRADE_DEFS[key],level=game.upgrades[key],count=info.maxed?0:Math.max(1,info.count||1),target=Math.min(def.maxLevel,level+count);
+ const copy=combatHudCopy();
  row.querySelector('.workshop-level').textContent=t('level')+' '+fmt(level);
+ put(row.querySelector('[data-workshop-now]'),copy.now);
+ put(row.querySelector('[data-workshop-next]'),copy.next);
+ put(row.querySelector('[data-workshop-cost]'),copy.cost);
+ row.querySelector('[data-workshop-next]').parentElement.hidden=Boolean(info.maxed);
+ row.querySelector('[data-workshop-cost]').hidden=Boolean(info.maxed);
  row.querySelector('.workshop-current').textContent=def.getValueText(level);
  row.querySelector('.workshop-next').textContent=info.maxed?t('maxLevel'):def.getValueText(target);
  row.querySelector('.workshop-gain').textContent=info.maxed?t('maxLevel'):info.lockedReason||'+'+count+' '+t('level');
@@ -153,7 +170,7 @@ function mount(){
  if(!document.getElementById('canvas-container'))return;
  bar=document.createElement('div');bar.id='meta-command-bar';
  const status=document.createElement('div');status.id='meta-command-status';
- status.innerHTML='<div class="signal-sector"><span class="command-sector-caption">'+t('sector')+'</span><strong id="signal-sector-label"></strong><span class="signal-stage-dots">'+Array.from({length:10},()=>'<i></i>').join('')+'</span><span id="signal-wave-meter" role="progressbar" aria-label="Dalga ilerlemesi" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><span class="signal-wave-track"><i></i></span><small data-wave-count aria-hidden="true">0/1</small></span></div><div class="signal-health"><span class="command-health-icon">'+icon('health')+'</span><span id="signal-health-label"></span><i id="signal-health-fill"></i></div>'+['gold','credit','crystal','power'].map((key,i)=>'<div class="signal-pill" data-currency="'+key+'"><span aria-hidden="true">'+icon(key)+'</span><b id="signal-'+key+'"></b></div>').join('');
+ status.innerHTML='<div class="signal-sector"><strong id="signal-wave-title" data-no-i18n></strong><strong id="signal-sector-label"></strong><span class="signal-stage-dots">'+Array.from({length:10},()=>'<i></i>').join('')+'</span><span id="signal-wave-meter" role="progressbar" aria-label="Dalga ilerlemesi" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><span class="signal-wave-track"><i></i></span><small data-wave-count aria-hidden="true">0/1</small></span></div><div class="signal-health"><span class="command-health-icon">'+icon('health')+'</span><span class="signal-health-cluster" data-no-i18n><span id="signal-health-label"></span><span id="signal-shield-label" hidden></span></span><i id="signal-health-fill"></i><i id="signal-shield-fill" hidden></i></div>'+['gold','credit','crystal','power'].map((key,i)=>'<div class="signal-pill" data-currency="'+key+'"><span aria-hidden="true">'+icon(key)+'</span><b id="signal-'+key+'"></b></div>').join('');
  const speed=btn('1×',()=>{toggleGameSpeed();refresh(true);});speed.setAttribute('aria-label',t('speed'));
  const pause=btn('Ⅱ',()=>{togglePause();refresh(true);});
  const settings=btn('',event=>openSettingsModal(event.currentTarget));settings.id='command-settings-button';settings.innerHTML=icon('settings');settings.setAttribute('aria-label',t('settings'));
@@ -248,9 +265,9 @@ function mount(){
   const row=document.createElement('article');row.className='meta-upgrade-row workshop-card';row.dataset.category=def.category;row.dataset.upgradeRow=key;
   const art=document.createElement('div');art.className='workshop-art';art.setAttribute('aria-hidden','true');art.innerHTML=window.StationArt?.markup(key)||icon('upgrade');
   const copy=document.createElement('div');copy.className='workshop-copy';
-  copy.innerHTML='<div class="workshop-name-line"><h3></h3><span class="workshop-level"></span></div><p class="workshop-description"></p><div class="workshop-preview"><span class="workshop-current"></span><span class="workshop-value-arrow" aria-hidden="true">→</span><strong class="workshop-next"></strong></div>';
+  copy.innerHTML='<div class="workshop-name-line"><h3></h3><span class="workshop-level"></span></div><p class="workshop-description"></p><div class="workshop-preview"><span class="workshop-stat"><small data-workshop-now data-no-i18n></small><span class="workshop-current"></span></span><span class="workshop-value-arrow" aria-hidden="true">→</span><span class="workshop-stat"><small data-workshop-next data-no-i18n></small><strong class="workshop-next"></strong></span></div>';
   copy.querySelector('h3').textContent=def.name;copy.querySelector('p').textContent=def.desc;copy.querySelector('p').title=def.desc;
-  const action=document.createElement('div');action.className='workshop-purchase';const gain=document.createElement('span');gain.className='workshop-gain';action.append(upgradeButton(key),gain);
+  const action=document.createElement('div');action.className='workshop-purchase';const gain=document.createElement('span');gain.className='workshop-gain';const cost=document.createElement('small');cost.dataset.workshopCost='';cost.setAttribute('data-no-i18n','');action.append(cost,upgradeButton(key),gain);
   row.append(art,copy,action);rows.append(row);workshopRows.set(key,row);
  }
  prestigePane = document.createElement('section');
@@ -279,7 +296,8 @@ function refresh(force=false){
  const lang=typeof getGameLanguage==='function'?getGameLanguage():'tr';
  const regionName=EndlessSectors.label(descriptor,lang);
  const sectorLabel=document.getElementById('signal-sector-label');
- sectorLabel.textContent=regionName+' · '+step+'/10';sectorLabel.title=regionName+' · '+(bossActive?t('bossActive'):descriptor.bossName);
+ put(document.getElementById('signal-wave-title'),combatHudCopy().wave+' '+fmt(wave));
+ put(sectorLabel,regionName);sectorLabel.title=regionName+' · '+step+'/10 · '+(bossActive?t('bossActive'):descriptor.bossName);
  if(window.FieldSurvey){
   const scan=rail.querySelector('[data-view=field]'),labels=FieldSurvey.labels(lang);
   if(scan&&scan.dataset.language!==lang){scan.dataset.language=lang;scan.querySelector('[data-scan-label]').textContent=labels.button;scan.setAttribute('aria-label',labels.button+' · '+labels.name);}
@@ -330,7 +348,20 @@ function refresh(force=false){
  const raid = document.querySelector('.command-raid span');
  const result = window.EndlessOperations.read().rush;
  raid.textContent = result?.day === MetaModel.localDay(Date.now()) && result.result ? 'Akın Sonucu' : 'Günlük Akına Gir';
- const hp=Math.max(0,Math.min(1,tower.hp/Math.max(1,tower.maxHp)));document.body.dataset.healthLow=String(hp<.25&&!isDefeated);document.getElementById('signal-health-label').textContent=(hp<.25?'! ':'')+fmt(tower.hp);document.getElementById('signal-health-fill').style.width=hp*100+'%';document.querySelector('.signal-health').dataset.low=String(hp<.25);
+ const hp=Math.max(0,Math.min(1,tower.hp/Math.max(1,tower.maxHp)));
+ const hull=fmt(tower.hp)+'/'+fmt(tower.maxHp), healthBox=bar.querySelector('.signal-health');
+ const cues=combatHudCopy(), shieldMax=Number(tower.maxShield)||0, shield=Number(tower.shield)||0;
+ const shieldText=document.getElementById('signal-shield-label'), shieldFill=document.getElementById('signal-shield-fill');
+ const shieldShown=shieldMax>0, shieldRatio=shieldShown?Math.max(0,Math.min(1,shield/shieldMax)):0;
+ document.body.dataset.healthLow=String(hp<.25&&!isDefeated);
+ put(document.getElementById('signal-health-label'),(hp<.25?'! ':'')+hull);
+ document.getElementById('signal-health-fill').style.width=hp*100+'%';
+ shieldText.hidden=shieldFill.hidden=!shieldShown;
+ if(shieldShown){put(shieldText,fmt(shield)+'/'+fmt(shieldMax));shieldFill.style.width=shieldRatio*100+'%';}
+ healthBox.dataset.shield=String(shieldShown);
+ healthBox.dataset.low=String(hp<.25);
+ healthBox.setAttribute('aria-label',cues.hp+' '+hull+(shieldShown?', '+cues.shield+' '+fmt(shield)+'/'+fmt(shieldMax):''));
+ healthBox.title=healthBox.getAttribute('aria-label');
  for(const [key,value,label]of[['gold',window.Fx?.displayValue?.('gold',game.gold)??game.gold,t('battleGold')],['credit',m.currencies.kredi,t('kredi')],['crystal',m.currencies.kristal,t('kristal')],['power',getTowerDamage(),t('power')]]){const el=document.getElementById('signal-'+key),next=fmt(value);if(el.textContent!==next){el.textContent=next;if(!window.Fx?.settings().reduced)el.animate?.([{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:120});}el.parentElement.setAttribute('aria-label',label+' '+next);el.parentElement.title=label;}
  const xp=Math.min(100,m.season.xp/(MetaConfig.season.tiers*MetaConfig.season.xpPerTier)*100);const progress=document.getElementById('signal-season-progress');progress.style.setProperty('--season-progress',xp+'%');progress.setAttribute('aria-valuenow',String(Math.round(xp)));const seasonTier=Math.floor(m.season.xp/MetaConfig.season.xpPerTier);if(lastSeasonTier!==null&&seasonTier>lastSeasonTier){window.Fx?.haptic?.(20);window.TowerCommandSounds?.play('discover');if(!window.Fx?.settings().reduced)progress.animate?.([{filter:'brightness(2)'},{filter:'brightness(1)'}],{duration:400});}lastSeasonTier=seasonTier;
  bar.children[1].textContent=gameSpeed+'×';if(bar.children[2].dataset.paused!==String(isPaused)){bar.children[2].dataset.paused=String(isPaused);bar.children[2].innerHTML=icon(isPaused?'play':'pause');}bar.children[2].setAttribute('aria-label',isPaused?t('resume'):t('pause'));bar.children[2].setAttribute('aria-pressed',String(isPaused));

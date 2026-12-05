@@ -388,3 +388,49 @@ body[data-game-mode="endless"]:has(#boss-cinema-v15[data-active="true"]:is([data
 @media(orientation:portrait) {
     #boss-cinema-v15 {top:max(160px,calc(env(safe-area-inset-top) + 148px))}
 }
+
+/* Combat is the content: one stacked wave readout, two independent hull tracks. */
+body[data-game-mode=endless].meta-command-active #meta-command-status .signal-sector {
+ gap:1px;
+}
+body[data-game-mode=endless].meta-command-active #signal-wave-title {
+ color:#f4e9ce;
+ font:750 13px/1.1 "Relay Sans",system-ui,sans-serif;
+ font-variant-numeric:tabular-nums;
+}
+body[data-game-mode=endless].meta-command-active #signal-sector-label {
+ display:block;
+ overflow:hidden;
+ white-space:nowrap;
+ text-overflow:ellipsis;
+ font:550 11px/1.1 "Relay Sans",system-ui,sans-serif;
+ color:#d0c8b5;
+}
+body[data-game-mode=endless].meta-command-active .signal-stage-dots {display:none}
+body[data-game-mode=endless].meta-command-active #meta-command-bar .signal-health {
+ gap:4px;padding-inline:3px; min-width:0;
+}
+body[data-game-mode=endless].meta-command-active .signal-health-cluster {
+ display:grid;min-width:0;line-height:1.0;gap:2px;text-align:center;
+}
+body[data-game-mode=endless].meta-command-active #signal-health-label {
+ font:750 13px/1.02 "Relay Sans",system-ui,sans-serif;
+}
+body[data-game-mode=endless].meta-command-active #signal-shield-label {
+ z-index:2;color:#abd4df;font:700 10px/1 "Relay Sans",system-ui,sans-serif;
+}
+body[data-game-mode=endless].meta-command-active #signal-shield-fill {
+ inset:auto auto 5px 0;height:2px;background:#87bbc7;
+}
+body[data-game-mode=endless].meta-command-active .signal-health [hidden] {display:none!important}
+@media(max-width:660px){
+ body[data-game-mode=endless].meta-command-active #signal-health-label{font-size:12px}
+ body[data-game-mode=endless].meta-command-active .signal-health .command-health-icon svg {width:13px;height:13px}
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-game-mode=endless].meta-command-active #signal-shield-fill{transition:none}
+}
+html[data-meta-reduced=true] body[data-game-mode=endless].meta-command-active #signal-shield-fill{transition:none}
+@media(max-width:660px){
+ body[data-game-mode=endless].meta-command-active #meta-command-bar .signal-health .command-health-icon {display:none}
+}

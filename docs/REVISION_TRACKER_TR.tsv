@@ -1,0 +1,97 @@
+Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
+01	00:00	repo main/açık PR ve kayıt denetimi	Tamamlandı	30/30 kayıt testi; PROJECT_HANDOVER.md
+02	00:15	iki referans video, önemli kareler	Tamamlandı	İki referans video; REVISION_REFERENCE_AUDIT_TR.md
+03	00:30	27 mevcut ekran denetimi	Tamamlandı	27 satır; Chromium/WebKit, iki boyut; REVISION_SCREEN_AUDIT_TR.md
+04	00:45	sorunları önceliklendir	Tamamlandı	P0–P2 sırası; REVISION_SCREEN_AUDIT_TR.md
+05	01:00	palet, dünya ve nadirlik	Tamamlandı	ART_DIRECTION_TR.md; sanat standardı, ürün entegrasyonu değil
+06	01:15	eşya/düşman/relik çizim standardı	Tamamlandı	ART_DIRECTION_TR.md; sanat standardı, ürün entegrasyonu değil
+07	01:30	tipografi, bileşen, hareket	Tamamlandı	Bileşen/klavye/hareket azaltma standardı; docs/visual-preview
+08	01:45	örnek ekran ve kalite eşiği	Tamamlandı	Gerçek tarayıcı önce/sonra; docs/visual-preview; prova, ürün entegrasyonu değil
+09	02:00	ana menü yerleşimi	Tamamlandı	Gerçek düzen, rota ve kayıtlı dalga; docs/visual-preview/arrival
+10	02:15	özgün logo/arka plan	Tamamlandı	Özgün raster sahne ve anten arması; gerçek pakette decode ve marka başlığı
+11	02:30	buton ve geçişler	Tamamlandı	Odak, dokunma basış durumu, fare hover, 155/110ms ve azaltma; gerçek paket
+12	02:45	mobil test ve önce/sonra	Tamamlandı	568×320 önce/sonra, 4 boyut × 2 tarayıcı; fiziksel cihaz değil
+13	03:00	savaş HUD	Tamamlandı	Gerçek yatay HUD; can/kalkan ve asıl dalga, boss/rövanş doğru; docs/visual-preview/combat
+14	03:15	yükseltme mevcut/yeni/fiyat	Tamamlandı	Gerçek yatay/dikey teklif; x1/x10/MAX, gerçek altın ve stat; docs/visual-preview/combat
+15	03:30	özgün arena düzeni	Devam ediyor	Özgün raster saha adayı değerlendirildi; oyuna aktarım ve testler açık
+16	03:45	küçük yatay/dikey ve dokunma	Bekliyor	
+17	04:00	envanter yerleşimi	Bekliyor	
+18	04:15	eşya kartları	Bekliyor	
+19	04:30	detay ve karşılaştırma	Bekliyor	
+20	04:45	filtre/tak/çıkar testleri	Bekliyor	
+21	05:00	yoldaş ve kozmetik	Bekliyor	
+22	05:15	görev/başarımlar	Bekliyor	
+23	05:30	günlük/AFK	Bekliyor	
+24	05:45	tutarlılık kontrolü	Bekliyor	
+25	06:00	saldırı eşya çizimleri	Bekliyor	
+26	06:15	savunma eşya çizimleri	Bekliyor	
+27	06:30	hız/menzil çizimleri	Bekliyor	
+28	06:45	özel eşya ve 60'lık katalog kalite kontrolü	Bekliyor	
+29	07:00	eşya kopyaları ve migration	Bekliyor	
+30	07:15	nadirliğe göre manuel Fuse	Bekliyor	
+31	07:30	Fuse UI ve atlanabilir animasyon	Bekliyor	
+32	07:45	güvenlik/kayıt ve 12 vaka	Bekliyor	
+33	08:00	özgün sandık çizimleri	Bekliyor	
+34	08:15	kilit, kapak, nadirlik animasyonu	Bekliyor	
+35	08:30	tekli ve 10'lu sonuç	Bekliyor	
+36	08:45	ödül/ekonomi/kayıt testleri	Bekliyor	
+37	09:00	kalıcı relik modeli ve özgün etkiler	Bekliyor	
+38	09:15	relik çizimleri	Bekliyor	
+39	09:30	koleksiyon/geliştirme	Bekliyor	
+40	09:45	denge ve kayıt testleri	Bekliyor	
+41	10:00	eski zindan denetimi	Bekliyor	
+42	10:15	izole tam ekran mimari	Bekliyor	
+43	10:30	zindan seçimi/giriş	Bekliyor	
+44	10:45	zorluk/ödül modeli	Bekliyor	
+45	11:00	özgün ilk zindan ortamı	Bekliyor	
+46	11:15	düşman rolleri	Bekliyor	
+47	11:30	savaş etkileşimi	Bekliyor	
+48	11:45	boss karşılaşması	Bekliyor	
+49	12:00	tam ekran HUD	Bekliyor	
+50	12:15	özel saldırı ve animasyon	Bekliyor	
+51	12:30	zafer/yenilgi/ödül	Bekliyor	
+52	12:45	baştan sona tarayıcı testi	Bekliyor	
+53	13:00	ilk zindan eksiklerini kapat	Bekliyor	
+54	13:15	yalnız eşiği geçerse ikinci ortam	Bekliyor	
+55	13:30	yalnız eşiği geçerse ikinci mekanik	Bekliyor	
+56	13:45	ekonomi/ilerleme	Bekliyor	
+57	14:00	kule çizimleri	Bekliyor	
+58	14:15	düşman çizimleri	Bekliyor	
+59	14:30	hareket/saldırı animasyonu	Bekliyor	
+60	14:45	savaş okunurluğu	Bekliyor	
+61	15:00	boss çizimi	Bekliyor	
+62	15:15	boss saldırısı/uyarı	Bekliyor	
+63	15:30	boss animasyonu	Bekliyor	
+64	15:45	yenilgi ve rövanş	Bekliyor	
+65	16:00	yoldaş çizimleri	Bekliyor	
+66	16:15	yoldaş davranışı	Bekliyor	
+67	16:30	eşya/relik/yoldaş dengesi	Bekliyor	
+68	16:45	ana ilerleme senaryosu	Bekliyor	
+69	17:00	Sezon Geçidi UI	Bekliyor	
+70	17:15	ücretsiz ve premium	Bekliyor	
+71	17:30	30/60/100 kozmetikleri	Bekliyor	
+72	17:45	sezon ve ödül testleri	Bekliyor	
+73	18:00	mağaza tasarımı	Bekliyor	
+74	18:15	ürün/test altyapısı	Bekliyor	
+75	18:30	ödüllü reklam test altyapısı	Bekliyor	
+76	18:45	güvenlik ve yayın engelleri	Bekliyor	
+77	19:00	menü animasyonları	Bekliyor	
+78	19:15	savaş efektleri	Bekliyor	
+79	19:30	ödül animasyonları	Bekliyor	
+80	19:45	hareket performansı	Bekliyor	
+81	20:00	lisans doğrula	Bekliyor	
+82	20:15	savaş sesleri	Bekliyor	
+83	20:30	ödül/Fuse/UI sesleri	Bekliyor	
+84	20:45	miks ve görsel bütünlük	Bekliyor	
+85	21:00	FPS ölç	Bekliyor	
+86	21:15	yoğun düşman	Bekliyor	
+87	21:30	bellek/varlık optimizasyonu	Bekliyor	
+88	21:45	mobil/tablet	Bekliyor	
+89	22:00	eski kayıt uyumu	Bekliyor	
+90	22:15	yeni kayıt regresyonu	Bekliyor	
+91	22:30	Firebase/hesap test durumu	Bekliyor	
+92	22:45	çevrimdışı ve yeniden açılış	Bekliyor	
+93	23:00	yeni oyuncu	Bekliyor	
+94	23:15	ilerlemiş oyuncu	Bekliyor	
+95	23:30	son hata ve regresyonlar	Bekliyor	
+96	23:45	nihai rapor, video, teslim	Bekliyor	
