@@ -25,8 +25,24 @@ async function main(){await new Promise((resolve,reject)=>{server.once('error',r
  await page.screenshot({path:path.join(evidence,width+'x'+height+'-season-preview.png')});
  await page.locator('#meta-overlay').getByRole('button',{name:'Geçide git'}).click();
  }
- if(['season','event'].includes(view)) {
-  await page.waitForFunction(()=>[...document.querySelectorAll('#meta-center img.station-sprite')].some(img=>img.complete&&img.naturalWidth===192));
+ if(view==='season') {
+  const icons=page.locator('#meta-center .meta-season-page');
+  for (const [kind,name] of [['parts','season-parts-matte'],['crystals','season-crystal-matte']]) {
+   const art=icons.locator('[data-track="free"] [data-reward-kind="'+kind+'"] img[src$="/'+name+'.webp"]').first();
+   assert.equal(await art.evaluate(async img=>{await img.decode();return img.naturalWidth;}),144);
+  }
+ }
+ if(view==='event') {
+  const portrait=page.locator('#meta-center .meta-boss-portrait[data-boss] img');
+  const art=await portrait.evaluate(async img=>{
+   await img.decode();
+   return [img.closest('[data-boss]').dataset.boss,new URL(img.src).pathname,img.naturalWidth];
+  });
+  const [boss,src,width]=art;
+  const expected=boss==='leviathan'?'/assets/operations/leviathan-field-paint.webp':
+    boss==='tank_boss'?'/assets/enemies/v17/tank_boss/body.webp':'/assets/enemies/v17/studio/'+boss+'.webp';
+  assert.equal(src,expected);
+  assert.ok(width>=144,'raid portrait must decode at usable resolution');
  }
  await inspect(page,width+'x'+height+'-'+view);}
  await page.evaluate(()=>MetaRuntime.route('archive'));
