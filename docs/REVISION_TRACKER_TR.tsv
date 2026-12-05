@@ -7,8 +7,8 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 06	01:15	eşya/düşman/relik çizim standardı	Tamamlandı	ART_DIRECTION_TR.md; sanat standardı, ürün entegrasyonu değil
 07	01:30	tipografi, bileşen, hareket	Tamamlandı	Bileşen/klavye/hareket azaltma standardı; docs/visual-preview
 08	01:45	örnek ekran ve kalite eşiği	Tamamlandı	Gerçek tarayıcı önce/sonra; docs/visual-preview; prova, ürün entegrasyonu değil
-09	02:00	ana menü yerleşimi	Bekliyor	
-10	02:15	özgün logo/arka plan	Bekliyor	
+09	02:00	ana menü yerleşimi	Tamamlandı	Gerçek düzen, rota ve kayıtlı dalga; docs/visual-preview/arrival
+10	02:15	özgün logo/arka plan	Kısmen tamamlandı	Özgün raster istasyon oyunda; ayrı özgün logo çizimi açık
 11	02:30	buton ve geçişler	Bekliyor	
 12	02:45	mobil test ve önce/sonra	Bekliyor	
 13	03:00	savaş HUD	Bekliyor	

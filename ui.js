@@ -2223,6 +2223,7 @@ function applyParsedGameData(parsed) {
     // DOMContentLoaded can run before the saved progression is applied on window.load.
     // Refresh the gate for local loads and later account/cloud imports alike.
     if (typeof updateStoryUnlockUI === 'function') updateStoryUnlockUI();
+    if (typeof refreshEndlessMenu === 'function') refreshEndlessMenu();
 }
 
 // Legacy unowned saves remain at SAVE_KEY (guest). They are never silently
@@ -2367,6 +2368,7 @@ function refreshEndlessSaveView() {
     updateHoldWaveButton();
     updateHUD();
     if (typeof updateStoryUnlockUI === 'function') updateStoryUnlockUI();
+    if (typeof refreshEndlessMenu === 'function') refreshEndlessMenu();
 }
 
 function selectEndlessSaveUser(user, { discardPrevious = false } = {}) {
@@ -4798,6 +4800,33 @@ function getGameLanguage() {
     catch (_) { return 'tr'; }
 }
 
+function refreshEndlessMenu(language = getGameLanguage()) {
+    const action = document.getElementById('mode-endless-action');
+    const progress = document.getElementById('mode-endless-progress');
+    if (!action || !progress) return;
+    const copy = ({
+        tr: ['Başla', 'Devam et', 'Dalga', 'Zindan', 'Arşiv', 'Diğer bölümler', 'Sezon Geçidi', 'Görevler', 'Bir sinyal kayboldu. İstasyon hâlâ dinliyor.'],
+        en: ['Start', 'Continue', 'Wave', 'Dungeon', 'Archive', 'More sections', 'Season Pass', 'Missions', 'A signal vanished. The station is still listening.'],
+        de: ['Starten', 'Fortsetzen', 'Welle', 'Verlies', 'Archiv', 'Weitere Bereiche', 'Saisonpass', 'Aufgaben', 'Ein Signal ist verschwunden. Die Station hört weiter zu.'],
+        es: ['Empezar', 'Continuar', 'Oleada', 'Mazmorra', 'Archivo', 'Más secciones', 'Pase de temporada', 'Misiones', 'Una señal se perdió. La estación sigue a la escucha.']
+    })[language];
+    if (!copy) return;
+    const set = (node, text) => { if (node && node.textContent !== text) node.textContent = text; };
+    const state = typeof game !== 'undefined' && !GameModeRuntime.isStoryActive() ? game : null;
+    const wave = state?.wave;
+    const hasProgress = Number.isInteger(wave) && wave >= 1 &&
+        (wave > 1 || state.highestWave > 1 || state.waveKills > 0 || state.stats?.totalKills > 0);
+    set(action, copy[hasProgress ? 1 : 0]);
+    set(progress, hasProgress ? `${copy[2]} ${new Intl.NumberFormat(language).format(wave)}` : '');
+    progress.hidden = !hasProgress;
+    set(document.querySelector('#mode-menu-dungeon .mode-menu-tool-label'), copy[3]);
+    set(document.querySelector('#mode-menu-archive .mode-menu-tool-label'), copy[4]);
+    set(document.querySelector('#mode-menu-more summary'), copy[5]);
+    set(document.querySelector('#mode-menu-season-pass .mode-menu-tool-label'), copy[6]);
+    set(document.querySelector('#mode-menu-daily-missions .mode-menu-tool-label'), copy[7]);
+    set(document.getElementById('mode-menu-subtitle'), copy[8]);
+}
+
 function enterGameMode(mode) {
     if (mode !== 'endless') return;
     const menu = document.getElementById('mode-main-menu');
@@ -4827,6 +4856,7 @@ function returnToMainMenu() {
     if (GameModeRuntime.isStoryActive() && typeof exitStoryBattle === 'function') { exitStoryBattle(true); return; }
     if (typeof saveGame === 'function') saveGame(true);
     if (typeof updateStoryUnlockUI === 'function') updateStoryUnlockUI();
+    if (typeof refreshEndlessMenu === 'function') refreshEndlessMenu();
     if (typeof isPaused !== 'undefined') isPaused = true;
     dailyMissionsOpenedFromMainMenu = false;
     const menu = document.getElementById('mode-main-menu');
@@ -5548,6 +5578,7 @@ function applyGameLanguage(language) {
     translateGameNode(document.body, selected);
     const eventsLabel = document.querySelector('#mode-menu-events .mode-menu-tool-label');
     if (eventsLabel) eventsLabel.textContent = {tr:'Etkinlikler',en:'Events',de:'Events',es:'Eventos'}[selected];
+    refreshEndlessMenu(selected);
     const selector = document.getElementById('language-select');
     if (selector) selector.value = selected;
     if (gameLanguageObserver) gameLanguageObserver.disconnect();
