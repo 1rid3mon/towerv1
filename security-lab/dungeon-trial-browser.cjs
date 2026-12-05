@@ -27,18 +27,25 @@ try{if(proof)fs.mkdirSync(proof,{recursive:true});for(const [w,h] of [[568,320],
  const fit=await ui.evaluate(e=>{const b=e.getBoundingClientRect(),c=e.querySelector('canvas').getBoundingClientRect(),p=e.querySelector('[data-action=pulse]').getBoundingClientRect();return {fits:b.left>=-1&&b.right<=innerWidth+1&&b.top>=-1&&b.bottom<=innerHeight+1,canvas:c.height,pulse:p.height,visible:p.bottom<=b.bottom+1};});
  a.ok(fit.fits&&fit.canvas>=118&&fit.pulse>=44&&fit.visible,JSON.stringify(fit));
  a.equal(await ui.locator('[data-mode=hull]').textContent(),'Gövde 100');
+ a.equal(await ui.locator('[data-mode=relic]').textContent(),'Mercek: +%26 menzil');
  if(w===390){
   const button=ui.locator('[data-action=pulse]'),room=ui.locator('[data-mode=room]');
   await page.waitForTimeout(2100);await shot('combat');
-  let clicks=0,sawBoss=false;const deadline=Date.now()+42000;
+  let clicks=0,sawBoss=false;const signals=new Set();const deadline=Date.now()+42000;
   while(Date.now()<deadline&&await ui.getAttribute('data-phase')==='fight'){
    if(await button.getAttribute('data-ready')==='true'){
     const b=await button.boundingBox();if(b){await page.touchscreen.tap(b.x+b.width/2,b.y+b.height/2);clicks++;}
    }
    if(!sawBoss&&/^3\/3/.test(await room.textContent())){sawBoss=true;await shot('boss');}
+   const signal=await ui.locator('[data-copy=help]').getAttribute('data-signal');
+   const first=!signals.has(signal); signals.add(signal);
+   if(first&&signal==='charge')await shot('charge');
+   if(first&&signal==='bossNext')await shot('next');
+
    await page.waitForTimeout(90);
   }
   a.equal(await ui.getAttribute('data-phase'),'won');a.ok(clicks>=2&&sawBoss);
+  for(const signal of ['bossNext','pulse','charge'])a.ok(signals.has(signal),'missing '+signal);
   await shot('won');await ui.locator('[data-action=again]').tap();a.equal(await ui.getAttribute('data-phase'),'ready');
  } else { await page.waitForTimeout(900);await shot('combat'); }
  await page.evaluate(()=>qaBack());

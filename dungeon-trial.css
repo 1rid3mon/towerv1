@@ -34,3 +34,11 @@
 #dungeon-trial .dungeon-readout progress::-webkit-progress-bar {background:#221b20;}
 #dungeon-trial .dungeon-readout progress::-webkit-progress-value {background:#98aa75;}
 #dungeon-trial .dungeon-readout progress::-moz-progress-bar {background:#98aa75;}
+#dungeon-trial [data-mode=relic]{grid-column:1/-1;color:#dec7a2;font-size:12px;line-height:1.15}
+#dungeon-trial .dungeon-controls [data-copy=help]{font-size:12px;line-height:1.16}
+#dungeon-trial .dungeon-controls [data-signal=charge]{color:#ffe4b8;font-weight:750}
+#dungeon-trial .dungeon-readout{grid-template-columns:minmax(0,1fr) auto auto}
+#dungeon-trial .dungeon-readout [data-mode=room]{grid-area:1/1}
+#dungeon-trial .dungeon-readout [data-mode=relic]{grid-area:1/2}
+#dungeon-trial .dungeon-readout [data-mode=hull]{grid-area:1/3}
+#dungeon-trial .dungeon-readout progress{grid-row:2}

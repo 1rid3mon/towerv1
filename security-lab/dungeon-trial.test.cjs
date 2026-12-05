@@ -30,3 +30,17 @@ test('no empty-field pulse, no free cooldown resets, fresh runs do not leak stat
  a.equal(other.pulseDelay,0);a.equal(other.foes.length,0);a.equal(other.roomTime,0);
  one.phase='won';D.step(one,1);a.equal(D.pulse(one),false);
 });
+test('live feedback follows the fight, not a timer on its own',()=>{
+ const s=D.start('mercek');
+ a.deepEqual(D.fightStatus(s),{kind:'idle'});
+ s.foes=[{r:.4,hp:30},{r:.41,hp:30},{r:.8,hp:30}];
+ a.deepEqual(D.fightStatus(s),{kind:'ready'});
+ a.ok(D.pulse(s));a.deepEqual(D.fightStatus(s),{kind:'pulse',count:2});
+ a.equal(s.foes[2].hp,30);
+ s.foes=[];s.room=1;s.clearTime=.3;
+ a.equal(D.fightStatus(s).kind,'bossNext');
+ s.clearTime=0;s.room=2;s.foes=[{boss:true,r:.17,hp:50,charge:.35}];
+ a.deepEqual(D.fightStatus(s),{kind:'charge',ready:false});
+ s.pulseDelay=0;
+ a.deepEqual(D.fightStatus(s),{kind:'charge',ready:true});
+});

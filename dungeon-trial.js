@@ -15,13 +15,25 @@
   if(!relicIds.includes(id))return null;
   return {id,room:0,roomTime:0,remaining:rooms[0].quota,next:.35,clearTime:0,
    hp:100,shield:id==='siper'?18:0,range:id==='mercek'?.68:.54,
-   attackDelay:.24,pulseDelay:0,shootTime:0,pulseTime:0,targetAngle:0,foes:[],kills:0,phase:'fight',now:0};
+   attackDelay:.24,pulseDelay:0,shootTime:0,pulseTime:0,targetAngle:0,foes:[],kills:0,lastPulse:null,phase:'fight',now:0};
  };
  function pulse(s){
   if(s?.phase!=='fight'||s.pulseDelay>0||!s.foes.some(e=>e.r<=.74))return false;
   s.pulseDelay=6;s.pulseTime=.34;
-  for(const e of s.foes){if(e.r>.74)continue;e.hp-=24;e.r=Math.min(.9,e.r+.105);}
+  let count=0;
+  for(const e of s.foes){if(e.r>.74)continue;e.hp-=24;e.r=Math.min(.9,e.r+.105);count++;}
+  s.lastPulse={count,at:s.now};
   return true;
+ }
+ function fightStatus(s){
+  if(!s||s.phase!=='fight')return {kind:'idle'};
+  const boss=s.foes.find(e=>e.boss&&e.hp>0);
+  const ready=s.pulseDelay<=0&&s.foes.some(e=>e.r<=.74&&e.hp>0);
+  if(boss&&boss.r<=.17&&boss.charge!=null&&boss.charge<.9)return {kind:'charge',ready};
+  if(s.clearTime>0)return {kind:s.room===rooms.length-2?'bossNext':'clear'};
+  if(s.lastPulse&&s.now-s.lastPulse.at<1.25)return {kind:'pulse',count:s.lastPulse.count};
+  if(ready&&s.foes.filter(e=>e.hp>0&&e.r<.5).length>=(boss?1:2))return {kind:'ready'};
+  return {kind:'idle'};
  }
  function step(s,time){
   if(!s||s.phase!=='fight'||!Number.isFinite(time)||time<=0)return;
@@ -103,9 +115,20 @@
   const inRange=live.foes.filter(e=>e.r<=.74);
   btn.disabled=n>0||live.phase!=='fight'||!inRange.length;
   const hint=$('[data-copy=help]');
-  const txt=inRange.some(e=>e.boss&&e.r<.45)||inRange.filter(e=>e.r<.5).length>=2
-   ?loc('Şimdi itki kullan.','Use the pulse now.')
-   :loc('Kule otomatik ateş eder. Yaklaşınca itkiyi kullan.','Tower fires automatically. Push back nearby enemies.');
+  const status=fightStatus(live),relic=$('[data-mode=relic]');
+  const equipped=live.id==='siper'
+   ?loc('Siper: ','Shield: ')+(live.shield||loc('tükendi','spent'))
+   :loc('Mercek: +%26 menzil','Lens: +26% range');
+  if(relic.textContent!==equipped)relic.textContent=equipped;
+  const txt=({
+   charge:status.ready?loc('Boss vuracak. İtki hazır!','Boss about to strike. Pulse is ready!'):loc('Boss vurmak üzere!','Boss about to strike!'),
+   bossNext:loc('Oda tamam. Sırada: Kör Röle.','Room cleared. Next: Blind Relay.'),
+   clear:loc('Oda tamam. Diğer hat açılıyor.','Room cleared. The next line is opening.'),
+   pulse:loc(status.count+' düşman geri itildi.',status.count+(status.count===1?' enemy pushed back.':' enemies pushed back.')),
+   ready:loc('Şimdi itki kullan.','Use the pulse now.'),
+   idle:loc('Düşman yaklaşınca itkiyi kullan.','Push back nearby enemies.')
+  })[status.kind];
+  hint.dataset.signal=status.kind;
   if(hint.textContent!==txt)hint.textContent=txt;
   btn.dataset.ready=String(!btn.disabled&&inRange.filter(e=>e.r<.50).length>=(live.room===2?1:2));
   draw(live);
@@ -135,7 +158,7 @@
  function mount(){
   if(dialog)return;
   dialog=document.createElement('dialog');dialog.id='dungeon-trial';dialog.setAttribute('aria-labelledby','dungeon-trial-title');
-  dialog.innerHTML='<header><div><small>Lost Signal</small><h2 id="dungeon-trial-title"></h2></div><button type="button" data-action="close" aria-label="Close">×</button></header><section data-mode="setup"><p data-copy="desc"></p><div class="dungeon-relics" role="group" aria-label="Relics"><button type="button" data-relic="siper"><b></b><small></small></button><button type="button" data-relic="mercek"><b></b><small></small></button></div><button type="button" data-action="start"></button></section><section data-mode="battle" hidden><div class="dungeon-readout"><strong data-mode="room"></strong><span data-mode="hull"></span><progress data-mode="hullbar" max="100" value="100"></progress></div><canvas tabindex="0" aria-label="Dungeon arena"></canvas><div class="dungeon-controls"><span data-copy="help"></span><button type="button" data-action="pulse"></button></div></section><section data-mode="result" hidden><h3 data-mode="result-title"></h3><p data-mode="result-copy"></p><button type="button" data-action="again"></button></section>';
+  dialog.innerHTML='<header><div><small>Lost Signal</small><h2 id="dungeon-trial-title"></h2></div><button type="button" data-action="close" aria-label="Close">×</button></header><section data-mode="setup"><p data-copy="desc"></p><div class="dungeon-relics" role="group" aria-label="Relics"><button type="button" data-relic="siper"><b></b><small></small></button><button type="button" data-relic="mercek"><b></b><small></small></button></div><button type="button" data-action="start"></button></section><section data-mode="battle" hidden><div class="dungeon-readout"><strong data-mode="room"></strong><span data-mode="hull"></span><progress data-mode="hullbar" max="100" value="100"></progress><small data-mode="relic"></small></div><canvas tabindex="0" aria-label="Dungeon arena"></canvas><div class="dungeon-controls"><span data-copy="help" role="status" aria-atomic="true"></span><button type="button" data-action="pulse"></button></div></section><section data-mode="result" hidden><h3 data-mode="result-title"></h3><p data-mode="result-copy"></p><button type="button" data-action="again"></button></section>';
   document.body.appendChild(dialog);
   dialog.addEventListener('click',e=>{
    if(e.target===dialog){dialog.close();return;}
@@ -173,5 +196,5 @@
   $('[data-action=again]').textContent=loc('Ekipmanı seç','Choose gear');
   choose(chosen);show('ready');dialog.showModal();$('[data-action=start]').focus();return true;
  }
- return Object.freeze({rooms,relicIds,start,step,pulse,open});
+ return Object.freeze({rooms,relicIds,start,step,pulse,fightStatus,open});
 });
