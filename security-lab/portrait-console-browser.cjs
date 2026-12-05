@@ -36,6 +36,18 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
     assert.equal(await page.locator('#ui-hp-text').innerText(),'100 / 100');
     assert.match(await page.locator('#ui-wave-badge').innerText(),/SEKTÖR/);
     assert.equal(await page.locator('#battle-sfx-toggle').isVisible(),false);
+    const optics=await page.locator('#hud-bottom-controls button').evaluateAll(buttons=>buttons.map(b=>{
+     const r=b.getBoundingClientRect(), drawer=document.getElementById('mobilePanelToggleBtn').getBoundingClientRect();
+     return {touchable:b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
+      separated:r.bottom<=drawer.top,width:r.width,height:r.height,label:b.querySelector('span').getClientRects().length>0};
+    }));
+    assert.ok(optics.length===2&&optics.every(b=>b.touchable&&b.separated&&b.width>=44&&b.height>=44&&b.label),JSON.stringify(optics));
+    for(const [id,key] of [['#btn-toggle-range','showRange'],['#btn-toggle-dmgtxt','showDamageText']]){
+     const previous=await page.evaluate(k=>game.settings[k],key);
+     await page.locator(id).tap();
+     assert.equal(await page.evaluate(k=>game.settings[k],key),!previous);
+     await page.locator(id).tap();
+    }
     if(width===390){
      const receipt=page.locator('#meta-radio');
      await receipt.waitFor({state:'visible'});

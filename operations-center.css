@@ -356,6 +356,19 @@ body:has(#defeat-overlay:not(.hidden)) :is(#hud-top-bar, #hud-quick-stats, #hud-
     body#main-body[data-game-mode="endless"] #hud-wave-card :is(#btn-hold-wave,#operations-open):active { background: #393a31; }
     body#main-body[data-game-mode="endless"] #hud-wave-card :is(#btn-hold-wave,#operations-open):focus-visible { outline: 2px solid #dfbf7c; outline-offset: -3px; }
 
+    /* Keep the two display controls out of the fixed upgrade button's hit area. */
+    body#main-body[data-game-mode="endless"] #hud-bottom-controls {
+        bottom: max(55px, calc(env(safe-area-inset-bottom) + 54px));
+        right: max(8px, env(safe-area-inset-right));
+    }
+    body#main-body[data-game-mode="endless"] #hud-bottom-controls button {
+        padding-inline: 7px;
+        color: #ded9ca;
+        font: 650 11px/1.15 system-ui,sans-serif;
+    }
+    body#main-body[data-game-mode="endless"] #hud-bottom-controls button > i { display: none; }
+    body#main-body[data-game-mode="endless"] #hud-bottom-controls button > span { display: inline; }
+
     /* The receipt is transient; itemized details remain behind Gör. */
     body#main-body[data-game-mode="endless"] #meta-radio.meta-radio-card {
         bottom: max(126px, calc(env(safe-area-inset-bottom) + 116px));
