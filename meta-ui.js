@@ -329,6 +329,16 @@ function foundryWords(locale){
  };
  return all[locale]||all.en;
 }
+// Duplicate stock is local to one item. The first find unlocks level 1.
+function fusionWords(locale,missing){
+ const words={
+  tr:[n(missing)+' kopya daha gerek','Yükseltmeye hazır','Birleştirince bu eşya seviye atlar. Kristale dönüşmez.'],
+  en:[n(missing)+' more copies needed','Ready to upgrade','Fusing levels up this item. Copies do not become crystals.'],
+  de:[n(missing)+' Kopien fehlen','Aufwertung bereit','Kombinieren verbessert dieses Teil. Kopien werden nicht zu Kristallen.'],
+  es:[n(missing)+' copias más','Mejora disponible','Fusionar sube el nivel de este objeto. Las copias no se convierten en cristales.']
+ };
+ return words[locale]||words.en;
+}
 function foundryDecision(comp,mainStat,locale,equipped,currentName){
  if(!comp)return null;
  const w=foundryWords(locale),view=el('section',null,'meta-gear-decision');
@@ -518,8 +528,11 @@ function renderArchive(m){
    }
    if(has){
     const copies=el('div',null,'meta-gear-fusion'),line=el('p');
-    line.append(el('span',rec.level>=C().fusion.maxLevel?w[6]:w[3]),el('strong',(rec.copies||0)+' / '+item.fuseCopies));
-    copies.append(line);progress(copies,rec.copies||0,item.fuseCopies,item.name);
+    const missing=Math.max(0,item.fuseCopies-rec.copies),maxed=rec.level>=C().fusion.maxLevel;
+    const fuseCopy=fusionWords(language,missing);
+    line.append(el('span',maxed?w[6]:fuseCopy[missing>0?0:1]),el('strong',maxed?n(rec.copies):n(rec.copies)+' / '+n(item.fuseCopies)));
+    copies.append(line);
+    if(!maxed)progress(copies,rec.copies,item.fuseCopies,w[3]+' · '+item.name);
     detail.append(actions,copies);
     if(ownedOdds)detail.append(ownedOdds);
    }
@@ -529,7 +542,7 @@ function renderArchive(m){
    if(attachment)row(copy.equip+' · '+attachmentName(attachment.stat,language),'+'+percent(attachment.amount));
    row(copy.total,'+'+percent(catalog.reduce((sum,i)=>sum+i.bonus*(owned[i.id]?.level||0),0)));
    extra.append(el('summary',w[2]),values);
-   if(has)extra.append(el('p',item.fuseCopies+' '+t('fusionNote'),'meta-note'));
+   if(has)extra.append(el('p',fusionWords(language,0)[2],'meta-note'));
    detail.append(extra);
   }else{
    detail.append(el('p',role(item)[1],'meta-archive-description'));
