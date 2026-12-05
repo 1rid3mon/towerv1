@@ -196,6 +196,8 @@
         part: 'salvage',
         weapon_0: 'copper-echo-paint',
         weapon_1: 'dust-caster-paint',
+        weapon_16: 'folding-scope-paint',
+        weapon_17: 'riveted-hull-paint',
         weapon_33: 'tin-shield',
         weapon_38: 'crescent-visor',
         weapon_50: 'leadglass-sight',

@@ -60,7 +60,7 @@ test('60 equipment records have individually authored geometry and no neon glows
             assert.doesNotMatch(markup,/<filter|<radialGradient|#ff00ff|<image/i);
         }
     }
-    assert.deepEqual(raster,[0,1,33,38,50,54,56]);
+    assert.deepEqual(raster,[0,1,16,17,33,38,50,54,56]);
 });
 
 test('SVG gradient IDs never collide when icons are repeated in one page',()=>{
