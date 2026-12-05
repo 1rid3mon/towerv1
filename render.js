@@ -1971,9 +1971,9 @@ function renderGame() {
     if (game.settings.showRange) {
         const r = typeof effectiveCombatRange === 'function' ? effectiveCombatRange() : getTowerRange();
         ctx.beginPath(); ctx.arc(tx, ty, r, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(199, 210, 254, 0.25)';
-        ctx.lineWidth = 1.5; ctx.setLineDash([8, 6]); ctx.stroke(); ctx.setLineDash([]);
-        ctx.fillStyle = 'rgba(199, 210, 254, 0.025)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(219, 201, 160, 0.39)';
+        ctx.lineWidth = 1.25; ctx.setLineDash([5, 7]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(208, 187, 145, 0.018)'; ctx.fill();
     }
 
     const duelReduced = Boolean(frameFx?.reduced);

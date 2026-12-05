@@ -169,3 +169,109 @@ body[data-game-mode=endless].meta-command-active #meta-command-rail{
 #meta-center:has(.meta-event-sheet) .meta-footer button.meta-primary{
  background:var(--world-rust-dark);color:var(--world-light);border-color:#ad8358;
 }
+
+/* A worn radio receiver belongs in the station; no luminous mascot outline. */
+#game-mascot-face {filter:none!important}
+#game-mascot-face .piko-core {animation:none!important}
+#mode-main-menu:has(#mode-menu-events) .mode-menu-eyebrow {display:none}
+#mode-main-menu:has(#mode-menu-events) .mode-menu-title {
+ letter-spacing:.005em!important;margin-top:0!important;
+}
+#mode-main-menu:has(#mode-menu-events) .mode-menu-card .mode-menu-card-action {
+ text-transform:none!important;color:#e4c495!important;
+}
+#mode-main-menu:has(#mode-menu-events) #mode-story-button .mode-menu-card-action {color:#c7b99d!important}
+#mode-main-menu:has(#mode-menu-events) #mode-menu-more > summary {background:#272823!important}
+
+/* The archive is a parts bench: one tray plus a paper record, not floating badges. */
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment {
+ border-radius:5px;background:#343127;
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment>.meta-painted-item {
+ background:#39362c;border-color:#756347;
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment>.meta-painted-item :is(img,svg) {
+ filter:drop-shadow(2px 4px 2px #161710a6);
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-intro {
+ background:var(--world-fibers),#c5a772;
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-intro .meta-tier-tag {
+ padding:2px 4px;border:1px solid #7c603d;background:#31281c;
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-intro .meta-gear-preview {
+ color:#312216;border-color:#927346;border-width:1px 0 0;background:transparent;
+ border-radius:0;gap:3px 9px;padding:6px 0 0;
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-intro .meta-gear-preview :is(h4,strong) {color:inherit;}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-intro h3 {font-family:system-ui,sans-serif;font-weight:720;}
+#meta-center .meta-equipment-archive :is(.meta-collection,.meta-detail) .meta-item {
+ border-radius:4px;
+}
+
+/* Supplies are printed on one field receipt; reward meanings stay in text and marks. */
+#meta-center .streak-transmission {
+ background:#2d2a22;box-shadow:none;border-radius:5px;
+}
+#meta-center .streak-scene::before {display:none}
+#meta-center .streak-scene .streak-scout {display:none}
+#meta-center .streak-crate {filter:drop-shadow(1px 4px 2px #171711aa)}
+#meta-center .streak-loot {
+ gap:0;padding:4px;background:var(--world-fibers),#c8ad79;
+ border:1px solid #96784f;border-radius:4px;
+}
+#meta-center .streak-loot li {background:none;border:0;border-radius:0;padding:5px}
+#meta-center .streak-loot li+li {border-inline-start:1px solid #927447}
+#meta-center .streak-kicker {letter-spacing:.035em;text-transform:none}
+#meta-center .streak-hero h3 {font-family:system-ui,sans-serif;font-size:clamp(19px,3vw,30px);line-height:1.12}
+#meta-center .meta-season-page .meta-season-summary::before,
+#meta-overlay.meta-season-preview .meta-overlay-content::before {
+ background:var(--world-scuffs) right 0 top 0/166px 96px no-repeat;
+ opacity:.37;filter:none;
+}
+#meta-center .meta-season-page .meta-season-summary {
+ background:#383025;border-radius:4px;
+}
+#meta-center .meta-season-page .meta-season-next strong {letter-spacing:0;font-size:14px}
+#meta-center .meta-season-page .meta-reward-cell {
+ border-radius:4px;box-shadow:none;
+}
+#meta-center .afk-camp-transmission {
+ background:var(--world-scuffs) right top/132px 76px no-repeat,#2b2b24;
+ border-radius:5px;
+}
+#meta-center .afk-camp-beacon {filter:drop-shadow(1px 4px 2px #14151099)}
+
+/* Combat readouts should look stamped onto the HUD, not lit signs. */
+#main-body[data-game-mode=endless] #battle-moment[data-kind=boss][data-duel-opening=true] .battle-frame {
+ background:#292724!important;border-color:#72614f!important;border-inline-start-color:#c58c6f!important;
+ box-shadow:none!important;
+}
+#main-body[data-game-mode=endless] #battle-moment[data-kind=boss][data-duel-opening=true] .battle-title {
+ font-family:system-ui,sans-serif!important;letter-spacing:.005em!important;color:#f0e0c8!important;
+}
+#main-body[data-game-mode=endless] #battle-moment[data-kind=boss][data-duel-opening=true] .battle-kicker {
+ letter-spacing:.055em!important;color:#dbb78e!important;
+}
+
+/* Finish the small controls without introducing another button language. */
+#mode-main-menu:has(#mode-menu-events) .mode-menu-card-action [aria-hidden=true] {display:none}
+#meta-center:not(.meta-notice-panel) > .meta-header > .meta-close {margin-inline-start:auto}
+#meta-center:not(.meta-notice-panel) > .meta-header:has(.meta-wallet) > .meta-close {margin-inline-start:0}
+@media(max-width:550px) {
+ #meta-center:not(.meta-notice-panel) > .meta-header:has(.meta-wallet) > .meta-close {margin-inline-start:auto}
+}
+#meta-center:not(.meta-notice-panel) > .meta-header :is(h2,#meta-title) {
+ font-family:system-ui,sans-serif;letter-spacing:.012em;
+}
+#settings-modal #ls-sound-toggle {
+ letter-spacing:.02em!important;text-transform:none!important;font-size:13px;
+}
+#theme-modal .theme-swatch {
+ border:1px solid color-mix(in srgb,var(--swatch) 45%,#22231e);
+ background:var(--swatch-ground);border-radius:3px;
+}
+#theme-modal .theme-choice[aria-pressed=true] {
+ box-shadow:inset 3px 0 #c3a677;background:#3a3426;
+}
+#theme-modal .theme-choice:disabled .theme-choice-state {color:#cebea3}
