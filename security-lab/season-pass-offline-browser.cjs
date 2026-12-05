@@ -28,6 +28,28 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
    await page.evaluate(()=>{game.settings.activeTheme='pass_theme_ash';game.activeCompanionSkin='pass_companion_ash';});
    assert.deepEqual(await page.evaluate(()=>[activeOwnedTheme(),activeOwnedCompanionSkin()]),['cyber','default_tech']);
    await page.evaluate(()=>{game.settings.activeTheme='cyber';game.activeCompanionSkin='default_tech';});
+   await page.locator('#mode-menu-season-pass').tap();
+   const season = page.locator('#meta-center[open]');
+   const painted = season.locator('[data-track="free"] :is([data-reward-kind="parts"],[data-reward-kind="crystals"])').locator('img');
+   await painted.first().evaluate(img=>img.decode());
+   for(const kind of ['parts','crystals']){
+    const first = season.locator('[data-track="free"] [data-reward-kind="'+kind+'"]').first();
+    const art = await first.locator('img').evaluate(async img=>{
+     await img.decode();
+     const box=img.getBoundingClientRect(),card=img.closest('article').getBoundingClientRect();
+     return {name:img.getAttribute('src').split('/').at(-1),pixels:img.naturalWidth,width:box.width,height:box.height,inside:box.left>=card.left&&box.right<=card.right&&box.top>=card.top&&box.bottom<=card.bottom};
+    });
+    assert.equal(art.name,'season-'+(kind==='parts'?'parts':'crystal')+'-matte.webp');
+    assert.equal(art.pixels,144);
+    assert.ok(art.inside&&art.width>=28&&art.height>=28,JSON.stringify(art));
+    assert.match(await first.getAttribute('aria-label'),kind==='parts'?/parça/i:/kristal/i);
+   }
+   if(process.env.SEASON_SCREEN_DIR){
+    await page.evaluate(()=>document.fonts.ready);
+    await season.screenshot({path:path.join(process.env.SEASON_SCREEN_DIR,(web?'webkit':'chromium')+'-'+width+'x'+height+'.png'),animations:'disabled'});
+   }
+   await season.locator('.meta-close').tap();
+   console.log('PASS painted Season parts and crystals',web?'WebKit':'Chromium',width,height);
    await verifySeasonPass(page);
    await page.locator('#mode-menu-season-pass').tap();
    const pass=page.locator('#meta-center[open]');

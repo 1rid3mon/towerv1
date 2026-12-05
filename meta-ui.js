@@ -924,11 +924,15 @@ function passInfo(m,now=Date.now()){
  const number=value=>new Intl.NumberFormat(language).format(value||0);
  return {config,words,calendar:passCalendarWords[language]||passCalendarWords.tr,language,rw:passRewardWords[language]||passRewardWords.tr,sets:passSetWords[language]||passSetWords.tr,summary,s,tier,full,step,number};
 }
+function seasonRewardArt(key,color,cls='meta-item-art'){
+ const painted={part:'season-parts-matte',crystal:'season-crystal-matte'}[key];
+ return painted?stationSprite(painted,cls,()=>itemArt(key,color,'')):itemArt(key,color,cls);
+}
 function showSeasonPreview(){
  mount();if(overlay.open)return;
  const {words,sets,config,summary,number,calendar}=passInfo(state());
  const reward=el('article',null,'meta-season-feature');
- reward.append(itemArt('part','#e6b578','meta-season-emblem meta-painted-item'),el('h3',calendar.season+' '+number(summary.season.period)+' · '+number(config.tiers)));
+ reward.append(seasonRewardArt('part','#e6b578','meta-season-emblem meta-painted-item'),el('h3',calendar.season+' '+number(summary.season.period)+' · '+number(config.tiers)));
  const table=el('dl',null,'meta-pass-preview-facts'),free=Object.keys(config.legacyFreeParts).length+config.extraFreeTiers.length;
  for(const track of ['free','premium']){
   const cell=el('div'),rewards=summary.cosmetics.filter(c=>c.track===track&&(track==='free'||c.kind==='theme'));
@@ -954,7 +958,7 @@ function renderSeason(m){
  const remaining=el('small',full?number(config.tiers)+' / '+number(config.tiers):number(step)+' / '+number(config.xpPerTier)+' XP · '+number(config.xpPerTier-step)+' '+words.needed);
  remaining.dataset.passXp='';
  next.append(nextTier,remaining);
- header.append(itemArt('part','#e6b578'),copy);
+ header.append(seasonRewardArt('part','#e6b578'),copy);
  if(summary.valid){header.append(next);progress(header,step,config.xpPerTier,words.current);}
  body.append(header);
  for(const {track,claimed,unlocked} of (summary.valid?summary.tracks:[])){
@@ -984,7 +988,7 @@ function renderSeason(m){
    if(reward&&!set){
     const kind={parts:'part',crystals:'crystal',crate:'crate',boost:'overload'}[payout?.kind]||'shield';
     const rewardTint={crystals:'#9de9f7',crate:'#f1b884',boost:'#f7d67a'}[payout?.kind]||color;
-    cell.append(itemArt(kind,rewardTint),el('strong',rewardLabel));
+    cell.append(seasonRewardArt(kind,rewardTint),el('strong',rewardLabel));
     if(payout?.kind==='parts')cell.title=rw.partsHint;
    }
    if(set){
