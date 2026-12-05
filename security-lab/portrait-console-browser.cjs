@@ -36,10 +36,13 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
     assert.equal(await page.locator('#ui-hp-text').innerText(),'100 / 100');
     assert.match(await page.locator('#ui-wave-badge').innerText(),/SEKTÖR/);
     assert.equal(await page.locator('#battle-sfx-toggle').isVisible(),false);
+    await page.locator('#battle-first-upgrade').waitFor();
     const optics=await page.locator('#hud-bottom-controls button').evaluateAll(buttons=>buttons.map(b=>{
      const r=b.getBoundingClientRect(), drawer=document.getElementById('mobilePanelToggleBtn').getBoundingClientRect();
+     const guide=document.getElementById('battle-first-upgrade').getBoundingClientRect();
+     const separateGuide=r.left>=guide.right||r.right<=guide.left||r.bottom<=guide.top||r.top>=guide.bottom;
      return {touchable:b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
-      separated:r.bottom<=drawer.top,width:r.width,height:r.height,label:b.querySelector('span').getClientRects().length>0};
+      separated:r.bottom<=drawer.top&&separateGuide,width:r.width,height:r.height,label:b.querySelector('span').getClientRects().length>0};
     }));
     assert.ok(optics.length===2&&optics.every(b=>b.touchable&&b.separated&&b.width>=44&&b.height>=44&&b.label),JSON.stringify(optics));
     for(const [id,key] of [['#btn-toggle-range','showRange'],['#btn-toggle-dmgtxt','showDamageText']]){
