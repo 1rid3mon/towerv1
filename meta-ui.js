@@ -1094,7 +1094,7 @@ function renderEvent(){
  const img=el('img');
  const fieldStudy=bossId==='leviathan'&&phase!=='fighting';
  if(fieldStudy)art.dataset.fieldStudy='';
- img.src=fieldStudy?'assets/operations/leviathan-field-study.svg':bossId==='tank_boss'?'assets/enemies/v17/tank_boss/body.webp':'assets/enemies/v17/studio/'+bossId+'.webp';
+ img.src=fieldStudy?'assets/operations/leviathan-field-paint.webp':bossId==='tank_boss'?'assets/enemies/v17/tank_boss/body.webp':'assets/enemies/v17/studio/'+bossId+'.webp';
  img.alt='';portrait.append(img);
  art.append(portrait);
  body.classList.add('meta-event');body.append(sheet);sheet.append(art);

@@ -989,7 +989,7 @@ body:has(#meta-overlay.meta-afk-dim[open]) *::after{animation-play-state:paused!
   overflow:hidden;
   border:1px solid #756151;
   border-radius:7px;
-  background:#97775f url("assets/operations/salt-relay-raid.svg") center/cover no-repeat;
+  background:#97775f url("assets/operations/salt-relay-painted.webp") center/cover no-repeat;
   box-shadow:0 3px 0 #161613;
 }
 #meta-center .meta-event-sheet:not([data-phase="fighting"]) .meta-event-art::before {
@@ -1008,7 +1008,7 @@ body:has(#meta-overlay.meta-afk-dim[open]) *::after{animation-play-state:paused!
   left:64%; top:47%;
   transform:translate(-50%,-50%);
   width:52%; height:76%;
-  filter:drop-shadow(0 3px 1px #392b2a66);
+  filter:saturate(.76) drop-shadow(0 3px 1px #392b2a66);
 }
 #meta-center .meta-event-sheet:not([data-phase="fighting"]) .meta-boss-briefing { grid-column:2; }
 #meta-center .meta-event-sheet:not([data-phase="fighting"]) .meta-boss-reward {
