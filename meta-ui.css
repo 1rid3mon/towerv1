@@ -1228,3 +1228,10 @@ body:has(#meta-overlay.meta-afk-dim[open]) *::after{animation-play-state:paused!
 @media (orientation:landscape) and (max-height:350px){
  #meta-overlay .meta-crate .meta-result:has(.meta-tier-tag){min-height:68px;padding-block:3px}
 }
+
+/* Match the opened receipt emblem to the closed crate on its one real action. */
+#meta-center .meta-footer .archive-crate-open{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+#meta-center .archive-crate-open-icon{display:inline-block;flex:0 0 26px;width:26px;height:24px;line-height:0}
+#meta-center .archive-crate-open-icon :is(img,svg){width:100%;height:100%;object-fit:contain}
+#meta-overlay .meta-crate-ledger{grid-template-columns:34px minmax(0,1fr) auto;align-items:center}
+#meta-overlay .meta-crate-emblem{width:34px;height:34px;opacity:1}

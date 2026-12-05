@@ -220,7 +220,7 @@ function showResults(results,kind,priorOwned,cost){
  const rarity=Math.max(0,...rendered.map(r=>r.item.rarity));
  const ledger=el('div',null,'meta-crate-ledger'),
   tally=el('p',[newly+' '+copy[1],duplicates+' '+copy[2]].join(' · '),'meta-crate-tally');
- ledger.append(stationSprite('acik-sandik','meta-crate-emblem',()=>itemArt('crate','#e5a561')),tally);
+ ledger.append(stationSprite('arsiv-sandik-mat-acik','meta-crate-emblem',()=>itemArt('crate','#e5a561')),tally);
  if(Number.isSafeInteger(cost)&&cost>=0)ledger.append(el('p',copy[7]+': '+cost.toLocaleString(locale)+' '+t('kristal'),'meta-crate-spend'));
  content.append(ledger,grid);
  if(!rendered.length)grid.append(el('p',t('claimed')));
@@ -387,7 +387,7 @@ function renderArchive(m){
  const cost=C().summon?.[skillMode?'skill':type]?.one||0;
  const earn=el('section',null,'archive-earn');
  earn.setAttribute('aria-label',source.title);
- const tally=el('div',null,'archive-earn-summary');tally.append(stationSprite('kapali-sandik','archive-earn-crate',()=>itemArt('crate','#e5a561')));
+ const tally=el('div',null,'archive-earn-summary');tally.append(stationSprite('arsiv-sandik-mat-kapali','archive-earn-crate',()=>itemArt('crate','#e5a561')));
  const amounts=el('div');
  if(skillMode)amounts.append(el('strong',source.title),el('p',source.stock+' '+n(walletBalance)+' · '+source.price+' '+n(cost)));
  else {
@@ -563,7 +563,11 @@ function renderArchive(m){
  const prices=C().summon?.[skillMode?'skill':type]||{};
  const [crateOne,crateTen]=({tr:['Sandık aç','10 sandık aç'],en:['Open crate','Open 10 crates'],
   de:['Kiste öffnen','10 Kisten öffnen'],es:['Abrir caja','Abrir 10 cajas']})[language]||['Open crate','Open 10 crates'];
- footerAction((skillMode?t('summonOne'):crateOne)+' · '+n(prices.one),()=>action('summon',{type,count:1}),true);
+ const single=footerAction((skillMode?t('summonOne'):crateOne)+' · '+n(prices.one),()=>action('summon',{type,count:1}),true);
+ if(!skillMode){
+  single.classList.add('archive-crate-open');
+  single.prepend(stationSprite('arsiv-sandik-mat-kapali','archive-crate-open-icon',()=>itemArt('crate','#5e4a35')));
+ }
  footerAction((skillMode?t('summonTen'):crateTen)+' · '+n(prices.ten),()=>action('summon',{type,count:10}));
  const fuseAll=footerAction(t('fuseAll'),()=>action('fuse',{type,id:null}));
  if(!skillMode)fuseAll.disabled=!catalog.some(item=>{const rec=owned[item.id];return rec?.level>0&&rec.level<C().fusion.maxLevel&&rec.copies>=item.fuseCopies;});
