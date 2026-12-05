@@ -11,9 +11,9 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 10	02:15	özgün logo/arka plan	Tamamlandı	Özgün raster sahne ve anten arması; gerçek pakette decode ve marka başlığı
 11	02:30	buton ve geçişler	Tamamlandı	Odak, dokunma basış durumu, fare hover, 155/110ms ve azaltma; gerçek paket
 12	02:45	mobil test ve önce/sonra	Tamamlandı	568×320 önce/sonra, 4 boyut × 2 tarayıcı; fiziksel cihaz değil
-13	03:00	savaş HUD	Bekliyor	
-14	03:15	yükseltme mevcut/yeni/fiyat	Bekliyor	
-15	03:30	özgün arena düzeni	Bekliyor	
+13	03:00	savaş HUD	Tamamlandı	Gerçek yatay HUD; can/kalkan ve asıl dalga, boss/rövanş doğru; docs/visual-preview/combat
+14	03:15	yükseltme mevcut/yeni/fiyat	Tamamlandı	Gerçek yatay/dikey teklif; x1/x10/MAX, gerçek altın ve stat; docs/visual-preview/combat
+15	03:30	özgün arena düzeni	Devam ediyor	Özgün raster saha adayı değerlendirildi; oyuna aktarım ve testler açık
 16	03:45	küçük yatay/dikey ve dokunma	Bekliyor	
 17	04:00	envanter yerleşimi	Bekliyor	
 18	04:15	eşya kartları	Bekliyor	

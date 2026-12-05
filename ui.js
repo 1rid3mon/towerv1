@@ -467,6 +467,15 @@ function applyBodyClasses() {
     }
 }
 
+function legacyUpgradeQuote(def, level, offer) {
+    const [now, next, cost] = ({
+        tr: ['Şimdi', 'Sonra', 'Bedel'], en: ['Now', 'Next', 'Cost'],
+        de: ['Jetzt', 'Danach', 'Kosten'], es: ['Ahora', 'Después', 'Coste']
+    })[getGameLanguage()] || ['Now', 'Next', 'Cost'];
+    const target = Math.min(def.maxLevel, level + Math.max(1, offer.count || 1));
+    return { now, next, cost, value: offer.maxed || offer.lockedReason ? '' : def.getValueText(target) };
+}
+
 function buildUpgradesUI() {
     if (typeof UPGRADE_DEFS === 'undefined' || typeof game === 'undefined') return;
     const categories = { attack: 'attack-upgrades-list', defense: 'defense-upgrades-list', economy: 'economy-upgrades-list' };
@@ -478,6 +487,7 @@ function buildUpgradesUI() {
             if (def.category !== cat) continue;
             const lvl = game.upgrades[key] || 0;
             const info = getBulkUpgradeInfo(key);
+            const quote = legacyUpgradeQuote(def, lvl, info);
             let btnLabel = info.maxed ? 'MAKS' : (info.lockedReason ? info.lockedReason : `${formatNumber(info.totalCost)} 🪙`);
             let subLabel = (!info.maxed && !info.lockedReason && info.count > 1) ? `+${info.count} Sv` : '';
 
@@ -493,10 +503,11 @@ function buildUpgradesUI() {
                                 <span id="upg-lvl-${key}" class="text-[10px] font-tech px-1.5 py-0.2 rounded bg-slate-800 text-slate-300">Sv.${lvl}</span>
                             </div>
                             <div class="text-[10px] text-slate-400 leading-tight">${localizeGameContent(def.desc)}</div>
-                            <div id="upg-val-${key}" class="text-[11px] font-tech font-bold text-blue-300">${def.getValueText(lvl)}</div>
+                            <div class="legacy-upgrade-values"><span class="legacy-upgrade-stat"><small class="legacy-upgrade-tag" data-no-i18n>${quote.now}</small><span id="upg-val-${key}" class="text-[11px] font-tech font-bold text-blue-300">${def.getValueText(lvl)}</span></span><span id="upg-preview-${key}" class="legacy-upgrade-stat legacy-upgrade-next" ${quote.value ? '' : 'hidden'}><small data-no-i18n>${quote.next}</small><strong id="upg-next-${key}">${quote.value}</strong></span></div>
                         </div>
                     </div>
                     <button id="upg-btn-${key}" onclick="buyUpgrade('${key}')" ${(!info.canAfford || info.maxed || info.lockedReason) ? 'disabled' : ''} class="upgrade-btn px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-tech font-bold text-xs shrink-0 min-w-[82px] text-center">
+                        <small id="upg-cost-label-${key}" class="legacy-upgrade-cost" data-no-i18n ${info.maxed || info.lockedReason ? 'hidden' : ''}>${quote.cost}</small>
                         <div id="upg-cost-${key}">${btnLabel}</div>
                         <div id="upg-sub-${key}" class="text-[9px] text-blue-200">${subLabel}</div>
                     </button>
@@ -584,6 +595,15 @@ function refreshUpgradeButtonsState() {
               valEl = document.getElementById(`upg-val-${key}`),
               costEl = document.getElementById(`upg-cost-${key}`),
               subEl = document.getElementById(`upg-sub-${key}`);
+        const previewEl = document.getElementById(`upg-preview-${key}`);
+        if (previewEl) {
+            const quote = legacyUpgradeQuote(def, lvl, info);
+            previewEl.hidden = !quote.value;
+            const nextEl = document.getElementById(`upg-next-${key}`);
+            if (nextEl && nextEl.textContent !== quote.value) nextEl.textContent = quote.value;
+            const label = document.getElementById(`upg-cost-label-${key}`);
+            if (label) label.hidden = Boolean(info.maxed || info.lockedReason);
+        }
         if (lvlEl) lvlEl.textContent = `Sv.${lvl}`;
         if (valEl) valEl.textContent = def.getValueText(lvl);
         if (costEl) costEl.textContent = info.maxed ? 'MAKS' : (info.lockedReason ? info.lockedReason : `${formatNumber(info.totalCost)} 🪙`);

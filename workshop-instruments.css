@@ -452,3 +452,29 @@ body[data-game-mode="endless"] #upgrade-drawer nav>.tab-active {background:#3935
   #achievements-modal > div > div:first-child { padding-bottom: 5px; }
   #achievements-modal .achievement-summary { margin: 5px 0 4px; }
 }
+
+/* A quote reads left to right: before, next, then one explicit gold price. */
+body[data-game-mode=endless] #meta-command-upgrades .workshop-stat {
+ display:grid;line-height:1.14;gap:2px;max-width:100%;
+}
+body[data-game-mode=endless] #meta-command-upgrades :is([data-workshop-now],[data-workshop-next],[data-workshop-cost]) {
+ font:650 10px/1.04 "Relay Sans",system-ui,sans-serif;color:#d3cbb7;
+}
+body[data-game-mode=endless] #meta-command-upgrades [data-workshop-cost] {
+ align-self:start;padding-left:3px;
+}
+body[data-game-mode=endless] #meta-command-upgrades .workshop-stat[hidden] {display:none!important}
+body[data-game-mode=endless] #meta-command-upgrades [data-workshop-cost][hidden] {display:none!important}
+@media(orientation:landscape) and (max-height:360px){
+ body[data-game-mode=endless] #meta-command-upgrades .workshop-description {display:none}
+ body[data-game-mode=endless] #meta-command-upgrades .workshop-card {min-height:78px;padding-block:4px}
+ body[data-game-mode=endless] #meta-command-upgrades .workshop-purchase {gap:2px}
+}
+#upgrade-drawer .legacy-upgrade-values{display:flex;flex-wrap:wrap;align-items:flex-start;gap:5px 10px}
+#upgrade-drawer .legacy-upgrade-stat{display:grid;line-height:1.18;min-width:0}
+#upgrade-drawer :is(.legacy-upgrade-tag,.legacy-upgrade-next small,.legacy-upgrade-cost) {
+ font:650 10px/1.08 "Relay Sans",system-ui,sans-serif;color:#d3cbb7;
+}
+#upgrade-drawer .legacy-upgrade-next strong{color:#e9d4a9;font-size:11px}
+#upgrade-drawer .legacy-upgrade-stat[hidden],#upgrade-drawer .legacy-upgrade-cost[hidden],
+body[data-game-mode=story] #upgrade-drawer :is(.legacy-upgrade-tag,.legacy-upgrade-next,.legacy-upgrade-cost){display:none!important}
