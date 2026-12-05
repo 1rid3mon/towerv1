@@ -565,6 +565,6 @@ body[data-game-mode=endless].meta-command-active #meta-command-rail{
   max-width:none;flex-wrap:nowrap;gap:4px;
  }
  #meta-center:has(.meta-equipment-archive) > .meta-header .meta-wallet span {
-  font-size:11px;padding:4px 5px;
+  font-size:12px;padding:4px 5px;
  }
 }

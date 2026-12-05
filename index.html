@@ -759,6 +759,7 @@
     <link rel="stylesheet" href="station-materials.css">
     <link rel="stylesheet" href="signal-settings.css">
     <link rel="stylesheet" href="station-world-palette.css">
+    <link rel="stylesheet" href="dungeon-trial.css">
     <link rel="stylesheet" href="station-transitions.css">
 </head>
 <body class="h-screen w-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden device-pc color-pastel" id="main-body">
@@ -806,7 +807,9 @@
         </nav>
         <details id="mode-menu-more">
             <summary>Diğer bölümler</summary>
-            <div class="mode-menu-secondary-links" role="group" aria-label="Diğer bölümler"></div>
+            <div class="mode-menu-secondary-links" role="group" aria-label="Diğer bölümler">
+                <button type="button" id="mode-menu-dungeon" class="mode-menu-tool" aria-haspopup="dialog" onclick="DungeonTrial.open(this)"><span aria-hidden="true">▣</span><span>Zindan</span></button>
+            </div>
         </details>
         <div class="mode-menu-footer">KOMUTA PANELİ / STANDBY · KAYITLAR KORUNUR</div>
     </div>
@@ -1821,6 +1824,7 @@
 <script src="endless-operations.js"></script>
 <script src="engine.js"></script>
 <script src="meta-runtime.js"></script>
+<script src="dungeon-trial.js"></script>
 <script src="meta-ui.js"></script>
 <script src="meta-command.js"></script>
 <script src="lost-signal-art.js"></script>

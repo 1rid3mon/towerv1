@@ -1,0 +1,50 @@
+'use strict';
+const a=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),{chromium,webkit}=require('playwright');
+const root=path.resolve(process.argv[2]),proof=process.argv[3],origin='https://appassets.androidplatform.net';
+const vk=process.env.BROWSER_ENGINE==='webkit',engine=vk?'webkit':'chromium';
+const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'};
+(async()=>{const browser=await(vk?webkit:chromium).launch({headless:true,executablePath:vk?undefined:process.env.CHROMIUM_PATH});
+try{if(proof)fs.mkdirSync(proof,{recursive:true});for(const [w,h] of [[568,320],[390,780],[1180,820]]){
+ const page=await browser.newPage({viewport:{width:w,height:h},locale:'tr-TR',hasTouch:true,reducedMotion:'reduce'}), errors=[];
+ page.on('pageerror',e=>errors.push(e.message));page.on('crash',()=>errors.push('page crash'));
+ await page.route('**/*',r=>{const u=new URL(r.request().url()),f=path.resolve(root,'.'+u.pathname);
+  return u.origin===origin&&f.startsWith(root+path.sep)&&fs.existsSync(f)&&fs.statSync(f).isFile()
+   ?r.fulfill({path:f,contentType:mime[path.extname(f)]||'application/octet-stream'}):r.abort();});
+ await page.goto(origin+'/index.html');await page.waitForFunction(()=>typeof DungeonTrial?.open==='function'&&typeof qaBack==='function');
+ await page.evaluate(()=>saveGame(true));
+ const save=()=>page.evaluate(()=>{
+  const real=JSON.parse(localStorage.getItem(getEndlessStorageKey())||'null');
+  if(real){delete real.lastSaveTime;delete real._sig;}
+  return {wave:game.wave,highest:game.highestWave,gold:game.gold,crystals:game.crystals,activeSkin:game.activeSkin,real,story:getStoryProgress(),meta:MetaRuntime.getState().currencies};
+ });
+ const before=await save();
+ await page.locator('#mode-menu-more > summary').tap();const entry=page.locator('#mode-menu-dungeon');await entry.tap();
+ const ui=page.locator('#dungeon-trial[open]');
+ await ui.waitFor();const shot=async n=>{if(proof)await page.screenshot({path:path.join(proof,w+'-'+n+'.png')});};
+ await shot('setup');await ui.locator('[data-relic=mercek]').tap();
+ a.equal(await ui.locator('[data-relic=mercek]').getAttribute('aria-pressed'),'true');
+ await ui.locator('[data-action=start]').tap();
+ const fit=await ui.evaluate(e=>{const b=e.getBoundingClientRect(),c=e.querySelector('canvas').getBoundingClientRect(),p=e.querySelector('[data-action=pulse]').getBoundingClientRect();return {fits:b.left>=-1&&b.right<=innerWidth+1&&b.top>=-1&&b.bottom<=innerHeight+1,canvas:c.height,pulse:p.height,visible:p.bottom<=b.bottom+1};});
+ a.ok(fit.fits&&fit.canvas>=118&&fit.pulse>=44&&fit.visible,JSON.stringify(fit));
+ a.equal(await ui.locator('[data-mode=hull]').textContent(),'Gövde 100');
+ if(w===390){
+  const button=ui.locator('[data-action=pulse]'),room=ui.locator('[data-mode=room]');
+  await page.waitForTimeout(2100);await shot('combat');
+  let clicks=0,sawBoss=false;const deadline=Date.now()+42000;
+  while(Date.now()<deadline&&await ui.getAttribute('data-phase')==='fight'){
+   if(await button.getAttribute('data-ready')==='true'){
+    const b=await button.boundingBox();if(b){await page.touchscreen.tap(b.x+b.width/2,b.y+b.height/2);clicks++;}
+   }
+   if(!sawBoss&&/^3\/3/.test(await room.textContent())){sawBoss=true;await shot('boss');}
+   await page.waitForTimeout(90);
+  }
+  a.equal(await ui.getAttribute('data-phase'),'won');a.ok(clicks>=2&&sawBoss);
+  await shot('won');await ui.locator('[data-action=again]').tap();a.equal(await ui.getAttribute('data-phase'),'ready');
+ } else { await page.waitForTimeout(900);await shot('combat'); }
+ await page.evaluate(()=>qaBack());
+ await page.locator('#dungeon-trial').waitFor({state:'hidden'});
+ await page.waitForFunction(()=>document.activeElement?.id==='mode-menu-dungeon');
+ a.deepEqual(await save(),before,'dungeon never writes money, wave or campaign progress');a.deepEqual(errors,[]);
+ console.log('PASS',engine,w,h,'menu / native Back / unchanged save'+(w===390?' / real fight, final boss and win':''));
+ await page.close();
+}}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

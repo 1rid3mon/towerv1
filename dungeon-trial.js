@@ -1,0 +1,177 @@
+/* Isolated short-run tower defense preview. No Endless/Story loot or save writes. */
+(function(root,factory){
+ const api=factory();
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ if(root)root.DungeonTrial=api;
+})(typeof window!=='undefined'?window:null,function(){
+ 'use strict';
+ const rooms=Object.freeze([
+  Object.freeze({name:'Bakım Koridoru',quota:8,interval:.66,hp:27,gap:1.6,speed:.235,hit:10}),
+  Object.freeze({name:'Kum Haznesi',quota:10,interval:.42,hp:36,gap:1.7,speed:.32,hit:13}),
+  Object.freeze({name:'Kör Röle',quota:1,interval:.5,hp:345,gap:0,speed:.19,hit:27})
+ ]);
+ const relicIds=Object.freeze(['siper','mercek']);
+ const start=id=>{
+  if(!relicIds.includes(id))return null;
+  return {id,room:0,roomTime:0,remaining:rooms[0].quota,next:.35,clearTime:0,
+   hp:100,shield:id==='siper'?18:0,range:id==='mercek'?.68:.54,
+   attackDelay:.24,pulseDelay:0,shootTime:0,pulseTime:0,targetAngle:0,foes:[],kills:0,phase:'fight',now:0};
+ };
+ function pulse(s){
+  if(s?.phase!=='fight'||s.pulseDelay>0||!s.foes.some(e=>e.r<=.74))return false;
+  s.pulseDelay=6;s.pulseTime=.34;
+  for(const e of s.foes){if(e.r>.74)continue;e.hp-=24;e.r=Math.min(.9,e.r+.105);}
+  return true;
+ }
+ function step(s,time){
+  if(!s||s.phase!=='fight'||!Number.isFinite(time)||time<=0)return;
+  const dt=Math.min(.06,time),r=rooms[s.room];
+  s.now+=dt;s.roomTime+=dt;s.next-=dt;s.attackDelay-=dt;s.pulseDelay=Math.max(0,s.pulseDelay-dt);
+  s.shootTime=Math.max(0,s.shootTime-dt);s.pulseTime=Math.max(0,s.pulseTime-dt);
+  if(s.next<=0&&s.remaining>0){
+   const slot=r.quota-s.remaining; s.remaining--;s.next=r.interval;
+   const boss=s.room===rooms.length-1;
+   const angle=boss?-1.57:slot*2.39996+s.room*.85;
+   const flank=!boss&&slot%4===3;
+   s.foes.push({angle,r:1.03,hp:r.hp,maxHp:r.hp,hit:r.hit,speed:r.speed*(flank?1.18:1),boss,flank});
+  }
+  if(s.attackDelay<=0){
+   const target=s.foes.reduce((best,e)=>e.hp>0&&e.r<=s.range&&(!best||e.r<best.r)?e:best,null);
+   if(target){s.attackDelay=.28;s.shootTime=.105;s.targetAngle=target.angle;target.hp-=15;}
+  }
+  for(let i=s.foes.length-1;i>=0;i--){
+   const e=s.foes[i];
+   if(e.hp<=0){s.kills++;s.foes.splice(i,1);continue;}
+   e.r-=e.speed*dt;
+   if(e.r>.17)continue;
+   if(!e.boss){
+    const absorbed=Math.min(s.shield,e.hit);s.shield-=absorbed;s.hp=Math.max(0,s.hp-(e.hit-absorbed));s.foes.splice(i,1);
+   }else{
+    e.r=.17;
+    e.charge=(e.charge??1.7)-dt;
+    if(e.charge<=0){const absorbed=Math.min(s.shield,e.hit);s.shield-=absorbed;s.hp=Math.max(0,s.hp-(e.hit-absorbed));e.charge=1.9;}
+   }
+  }
+  if(s.hp<=0){s.phase='lost';s.foes=[];return;}
+  if(s.remaining===0&&!s.foes.length){
+   if(s.room===rooms.length-1){s.phase='won';return;}
+   s.clearTime+=dt;
+   if(s.clearTime>=r.gap){s.room++;s.roomTime=0;s.clearTime=0;s.next=.3;s.remaining=rooms[s.room].quota;}
+  }
+ }
+ const tr=()=>!/^en|^de|^es/.test(document.documentElement.lang);
+ let dialog=null,live=null,frame=0,opener=null,pausedHere=false,chosen='siper',last=0;
+ const $=s=>dialog.querySelector(s);
+ const loc=(a,b)=>tr()?a:b;
+ function draw(s){
+  const canvas=$('canvas'),rect=canvas.getBoundingClientRect(),w=rect.width,h=rect.height;
+  if(w<10||h<10)return;
+  const ratio=Math.min(2,window.devicePixelRatio||1);const W=Math.round(w*ratio),H=Math.round(h*ratio);
+  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
+  const c=canvas.getContext('2d');c.setTransform(ratio,0,0,ratio,0,0);
+  c.fillStyle='#272730';c.fillRect(0,0,w,h);
+  const x=w/2,y=h/2,scale=Math.min(w,h)*.45,rad=k=>scale*k;
+  c.lineWidth=1;c.strokeStyle='#7b675222';
+  for(let k=0;k<w;k+=23){c.beginPath();c.moveTo(k,0);c.lineTo(k,h);c.stroke();}
+  for(let k=0;k<h;k+=23){c.beginPath();c.moveTo(0,k);c.lineTo(w,k);c.stroke();}
+  c.beginPath();c.arc(x,y,rad(s.range),0,Math.PI*2);c.strokeStyle='#c7a67570';c.setLineDash([4,6]);c.stroke();c.setLineDash([]);
+  const point=(a,r)=>[x+Math.cos(a)*scale*r,y+Math.sin(a)*scale*r];
+  if(s.pulseTime>0&&!matchMedia('(prefers-reduced-motion: reduce)').matches){c.beginPath();c.arc(x,y,rad(.76*(1-s.pulseTime/.42)),0,Math.PI*2);c.strokeStyle='#e5c18d';c.lineWidth=2;c.stroke();}
+  if(s.shootTime>0){const toward=point(s.targetAngle,s.range);c.strokeStyle='#e9ab67bc';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.lineTo(...toward);c.stroke();}
+  c.save();c.translate(x,y);c.rotate(s.targetAngle);
+  c.lineWidth=2.2;c.strokeStyle='#232024';c.fillStyle='#aa825d';c.beginPath();c.roundRect(-13,-13,26,26,6);c.fill();c.stroke();
+  c.fillStyle='#cbc19b';c.beginPath();c.roundRect(-6,-7,24,14,3);c.fill();c.stroke();
+  c.fillStyle='#645548';c.fillRect(9,-5,7,10);c.restore();
+  for(const e of s.foes){
+   const [ex,ey]=point(e.angle,e.r);const size=e.boss?17:e.flank?8:9;
+   if(e.boss&&e.charge!=null&&e.charge<.9){c.strokeStyle='#e89474';c.lineWidth=2.5;c.beginPath();c.arc(x,y,23+(1-e.charge)*9,0,Math.PI*2);c.stroke();}
+   c.save();c.translate(ex,ey);c.rotate(e.angle);
+   c.lineWidth=1.9;c.strokeStyle='#201c21';c.fillStyle=e.boss?'#b0735a':e.flank?'#79937c':'#9b8295';
+   c.beginPath();c.moveTo(-size,-size*.55);c.lineTo(-size*.23,-size);c.lineTo(size,-size*.65);c.lineTo(size,size*.6);c.lineTo(-size*.25,size);c.lineTo(-size,size*.53);c.closePath();c.fill();c.stroke();
+   c.fillStyle='#e0c192';c.fillRect(-size/2,-2,size/2,4);c.restore();
+   if(e.boss||e.hp<e.maxHp){c.fillStyle='#342621';c.fillRect(ex-size,ey-size-7,size*2,3);c.fillStyle=e.boss?'#e3896e':'#d3a776';c.fillRect(ex-size,ey-size-7,size*2*e.hp/e.maxHp,3);}
+  }
+ }
+ function paint(){
+  if(!live)return;
+  const names=tr()?rooms.map(r=>r.name):['Service Hall','Sand Chamber','Blind Relay'];
+  $('[data-mode=room]').textContent=(live.room+1)+'/3 · '+names[live.room];
+  $('[data-mode=hull]').textContent=loc('Gövde ','Hull ')+live.hp+(live.shield?' + '+live.shield:'');
+  $('[data-mode=hullbar]').value=live.hp;
+  const btn=$('[data-action=pulse]'),n=Math.ceil(live.pulseDelay);
+  btn.textContent=loc('İtki dalgası','Push pulse')+(n>0?' · '+n+'s':'');
+  const inRange=live.foes.filter(e=>e.r<=.74);
+  btn.disabled=n>0||live.phase!=='fight'||!inRange.length;
+  const hint=$('[data-copy=help]');
+  const txt=inRange.some(e=>e.boss&&e.r<.45)||inRange.filter(e=>e.r<.5).length>=2
+   ?loc('Şimdi itki kullan.','Use the pulse now.')
+   :loc('Kule otomatik ateş eder. Yaklaşınca itkiyi kullan.','Tower fires automatically. Push back nearby enemies.');
+  if(hint.textContent!==txt)hint.textContent=txt;
+  btn.dataset.ready=String(!btn.disabled&&inRange.filter(e=>e.r<.50).length>=(live.room===2?1:2));
+  draw(live);
+ }
+ function loop(t){
+  if(!live||!dialog.open||live.phase!=='fight')return;
+  if(last&&!document.hidden)step(live,(t-last)/1000);
+  last=t;paint();
+  if(live.phase==='fight')frame=requestAnimationFrame(loop);
+  else show(live.phase);
+ }
+ function show(phase){
+  dialog.dataset.phase=phase;
+  const select=$('[data-mode=setup]'),battle=$('[data-mode=battle]'),result=$('[data-mode=result]');
+  select.hidden=phase!=='ready';battle.hidden=phase!=='fight';result.hidden=phase!=='won'&&phase!=='lost';
+  if(phase==='won'||phase==='lost'){
+   $('[data-mode=result-title]').textContent=phase==='won'?loc('Kör Röle sustu','Blind Relay secured'):loc('Kule devre dışı','Tower disabled');
+   $('[data-mode=result-copy]').textContent=phase==='won'?loc('Üç oda tamamlandı. Bu önizleme ana kayda veya kasana ödül yazmaz.','Three rooms cleared. This preview does not edit your save or grant currency.'):loc('Tekrar dene veya çık. Ana ilerlemen olduğu gibi duruyor.','Try again or leave. Your main progress is unchanged.');
+   $('[data-action=again]').focus();
+  }
+ }
+ function choose(id){
+  if(!relicIds.includes(id))return;
+  chosen=id;
+  for(const b of dialog.querySelectorAll('[data-relic]'))b.setAttribute('aria-pressed',String(b.dataset.relic===id));
+ }
+ function mount(){
+  if(dialog)return;
+  dialog=document.createElement('dialog');dialog.id='dungeon-trial';dialog.setAttribute('aria-labelledby','dungeon-trial-title');
+  dialog.innerHTML='<header><div><small>Lost Signal</small><h2 id="dungeon-trial-title"></h2></div><button type="button" data-action="close" aria-label="Close">×</button></header><section data-mode="setup"><p data-copy="desc"></p><div class="dungeon-relics" role="group" aria-label="Relics"><button type="button" data-relic="siper"><b></b><small></small></button><button type="button" data-relic="mercek"><b></b><small></small></button></div><button type="button" data-action="start"></button></section><section data-mode="battle" hidden><div class="dungeon-readout"><strong data-mode="room"></strong><span data-mode="hull"></span><progress data-mode="hullbar" max="100" value="100"></progress></div><canvas tabindex="0" aria-label="Dungeon arena"></canvas><div class="dungeon-controls"><span data-copy="help"></span><button type="button" data-action="pulse"></button></div></section><section data-mode="result" hidden><h3 data-mode="result-title"></h3><p data-mode="result-copy"></p><button type="button" data-action="again"></button></section>';
+  document.body.appendChild(dialog);
+  dialog.addEventListener('click',e=>{
+   if(e.target===dialog){dialog.close();return;}
+   const b=e.target.closest('button');
+   if(!b)return;
+   if(b.dataset.relic){choose(b.dataset.relic);return;}
+   if(b.dataset.action==='close'){dialog.close();return;}
+   if(b.dataset.action==='start'&&dialog.dataset.phase==='ready'){
+    live=start(chosen);last=0;show('fight');paint();frame=requestAnimationFrame(loop);$('canvas').focus({preventScroll:true});
+   }
+   if(b.dataset.action==='again'&&['won','lost'].includes(dialog.dataset.phase)){live=null;show('ready');$('[data-action=start]').focus();}
+   if(b.dataset.action==='pulse'&&pulse(live))paint();
+  });
+  dialog.addEventListener('close',()=>{
+   cancelAnimationFrame(frame);frame=0;last=0;live=null;
+   if(pausedHere&&typeof isPaused!=='undefined'&&isPaused&&document.getElementById('mode-main-menu')?.classList.contains('menu-hidden'))togglePause();
+   pausedHere=false;opener?.isConnected&&opener.focus({preventScroll:true});opener=null;
+  });
+ }
+ function open(button){
+  if(typeof document==='undefined')return false;
+  mount();if(dialog.open)return false;
+  opener=button||document.activeElement;
+  pausedHere=typeof isPaused!=='undefined'&&!isPaused&&document.getElementById('mode-main-menu')?.classList.contains('menu-hidden');
+  if(pausedHere)togglePause();
+  $('#dungeon-trial-title').textContent=loc('Kör Röle Zindanı','Blind Relay Dungeon');
+  $('[data-action=close]').setAttribute('aria-label',loc('Zindandan çık','Leave dungeon'));
+  $('[data-copy=desc]').textContent=loc('Üç odalık savunma denemesi. Bir kalıntı seç; etkisi sadece bu koşuda geçerli.','Three short defense rooms. Pick a relic; it only affects this run.');
+  $('[data-copy=help]').textContent=loc('Kule otomatik ateş eder. Yaklaşınca itkiyi kullan.','Tower fires automatically. Push back nearby enemies.');
+  $('[data-relic=siper] b').textContent=loc('Çatlak Siper','Cracked Shield');
+  $('[data-relic=siper] small').textContent=loc('İlk 18 hasarı karşılar','Absorbs the first 18 damage');
+  $('[data-relic=mercek] b').textContent=loc('Nöbetçi Merceği','Watch Lens');
+  $('[data-relic=mercek] small').textContent=loc('Atış menzilini yaklaşık %26 artırır','About 26% more range');
+  $('[data-action=start]').textContent=loc('Zindana gir','Enter dungeon');
+  $('[data-action=again]').textContent=loc('Ekipmanı seç','Choose gear');
+  choose(chosen);show('ready');dialog.showModal();$('[data-action=start]').focus();return true;
+ }
+ return Object.freeze({rooms,relicIds,start,step,pulse,open});
+});
