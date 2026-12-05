@@ -16,10 +16,13 @@ try{if(proof)fs.mkdirSync(proof,{recursive:true});for(const [w,h] of viewports){
  await page.addInitScript(()=>{
   const draw=CanvasRenderingContext2D.prototype.drawImage;
   window.dungeonSpritesDrawn=new Set();
+  window.dungeonSpriteTime=new Map();
   CanvasRenderingContext2D.prototype.drawImage=function(src,...args){
    const result=draw.call(this,src,...args);
    if(this.canvas.closest('#dungeon-trial')&&src instanceof HTMLImageElement&&src.naturalWidth>0){
-    window.dungeonSpritesDrawn.add(new URL(src.src).pathname);
+    const name=new URL(src.src).pathname;
+    window.dungeonSpritesDrawn.add(name);
+    window.dungeonSpriteTime.set(name,performance.now());
    }
    return result;
   };
@@ -59,11 +62,12 @@ try{if(proof)fs.mkdirSync(proof,{recursive:true});for(const [w,h] of viewports){
    const first=!signals.has(signal); signals.add(signal);
    if(first&&signal==='charge')await shot('charge');
    if(first&&signal==='bossNext')await shot('next');
+   if(proof&&!signals.has('twoSprites')&&await page.evaluate(()=>['rust-walker','sage-skimmer'].every(n=>performance.now()-window.dungeonSpriteTime.get('/assets/dungeon/'+n+'.webp')<40))){signals.add('twoSprites');await shot('both-enemies');}
 
    await page.waitForTimeout(90);
   }
   a.equal(await ui.getAttribute('data-phase'),'won');a.ok(clicks>=2&&sawBoss);
-  a.ok(await page.evaluate(()=>window.dungeonSpritesDrawn.has('/assets/dungeon/blind-relay.webp')));
+  a.ok(await page.evaluate(()=>['blind-relay','rust-walker','sage-skimmer'].every(n=>window.dungeonSpritesDrawn.has('/assets/dungeon/'+n+'.webp'))),'boss and both ordinary enemy sprites were drawn');
   for(const signal of ['bossNext','pulse','charge'])a.ok(signals.has(signal),'missing '+signal);
   await shot('won');await ui.locator('[data-action=again]').tap();a.equal(await ui.getAttribute('data-phase'),'ready');
  } else {

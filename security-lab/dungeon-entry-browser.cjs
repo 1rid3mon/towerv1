@@ -52,7 +52,7 @@ async function check(browser,offline,w,h){
   a.deepEqual(await getState(),baseline);
   a.equal(external.length,externalAfterBoot,'opening, running and closing dungeon makes no off-origin request');
   if(offline)a.deepEqual(external,[]);
-  a.deepEqual(art.sort(),['/assets/dungeon/blind-relay.webp','/assets/dungeon/sand-scout.webp']);
+  a.deepEqual(art.sort(),['/assets/dungeon/blind-relay.webp','/assets/dungeon/rust-walker.webp','/assets/dungeon/sage-skimmer.webp','/assets/dungeon/sand-scout.webp']);
   a.deepEqual(missing,[]);a.deepEqual(errors,[]);
   console.log('PASS',engine,offline?'offline shell':'web entry (local dependencies)',w,h,'keyboard enter, Escape, reopen, exit/focus, unchanged save');
  }finally{await p.close();}

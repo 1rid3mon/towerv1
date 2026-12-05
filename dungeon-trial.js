@@ -100,7 +100,7 @@
  const $=s=>dialog.querySelector(s);
  // Load on first dungeon entry, not on the main menu. Ship with the offline assets.
  const sprite=src=>{const image=new Image();image.src=src;return image;};
- let bossSprite=null,petSprite=null;
+ let bossSprite=null,petSprite=null,walkerSprite=null,skimmerSprite=null;
  const paintedSize=(image,w)=>w*image.naturalHeight/image.naturalWidth;
  const loc=(a,b)=>tr()?a:b;
  function draw(s){
@@ -128,20 +128,26 @@
    c.strokeStyle='#252824';c.lineWidth=2;c.stroke();
   }
   for(const e of s.foes){
-   const painted=e.boss&&bossSprite?.naturalWidth;
+   const art=e.boss?bossSprite:e.flank?skimmerSprite:walkerSprite;
+   const painted=Boolean(art?.naturalWidth);
    // Paint-only spacing keeps the two silhouettes apart at melee distance.
    // The combat model still reads the unmodified radius and timing.
-   const padding=painted?Math.max(0,38-e.r*scale)/scale:0;
+   const padding=painted&&e.boss?Math.max(0,38-e.r*scale)/scale:0;
    const [ex,ey]=point(e.angle,e.r+padding);const size=e.boss?17:e.flank?8:9;
    if(e.boss&&e.charge!=null&&e.charge<.9){c.strokeStyle='#e89474';c.lineWidth=2.5;c.beginPath();c.arc(x,y,23+(1-e.charge)*9,0,Math.PI*2);c.stroke();}
-   if(painted){const w=37,h=paintedSize(bossSprite,w);c.drawImage(bossSprite,ex-w/2,ey-h/2,w,h);}
+   let barTop=ey-size-7;
+   if(painted){
+    const w=e.boss?37:e.flank?27:23,h=paintedSize(art,w);
+    c.drawImage(art,ex-w/2,ey-h/2,w,h);
+    barTop=Math.min(barTop,ey-h/2-5);
+   }
    else{
     c.save();c.translate(ex,ey);c.rotate(e.angle);
     c.lineWidth=1.9;c.strokeStyle='#201c21';c.fillStyle=e.boss?'#b0735a':e.flank?'#79937c':'#9b8295';
     c.beginPath();c.moveTo(-size,-size*.55);c.lineTo(-size*.23,-size);c.lineTo(size,-size*.65);c.lineTo(size,size*.6);c.lineTo(-size*.25,size);c.lineTo(-size,size*.53);c.closePath();c.fill();c.stroke();
     c.fillStyle='#e0c192';c.fillRect(-size/2,-2,size/2,4);c.restore();
    }
-   if(e.boss||e.hp<e.maxHp){c.fillStyle='#342621';c.fillRect(ex-size,ey-size-7,size*2,3);c.fillStyle=e.boss?'#e3896e':'#d3a776';c.fillRect(ex-size,ey-size-7,size*2*e.hp/e.maxHp,3);}
+   if(e.boss||e.hp<e.maxHp){c.fillStyle='#342621';c.fillRect(ex-size,barTop,size*2,3);c.fillStyle=e.boss?'#e3896e':'#d3a776';c.fillRect(ex-size,barTop,size*2*e.hp/e.maxHp,3);}
   }
  }
  function paint(){
@@ -233,6 +239,8 @@
   mount();if(dialog.open)return false;
   bossSprite??=sprite('assets/dungeon/blind-relay.webp');
   petSprite??=sprite('assets/dungeon/sand-scout.webp');
+  walkerSprite??=sprite('assets/dungeon/rust-walker.webp');
+  skimmerSprite??=sprite('assets/dungeon/sage-skimmer.webp');
   opener=button||document.activeElement;
   pausedHere=typeof isPaused!=='undefined'&&!isPaused&&document.getElementById('mode-main-menu')?.classList.contains('menu-hidden');
   if(pausedHere)togglePause();
