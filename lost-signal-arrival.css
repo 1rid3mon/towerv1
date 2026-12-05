@@ -201,3 +201,10 @@ html[data-station-motion-reduced="true"] #main-body #mode-main-menu :is(button,s
 @media(max-width:345px) and (orientation:portrait){
  #main-body #mode-main-menu #mode-menu-title{font-size:clamp(24px,8.8vw,30px)!important}
 }
+
+/* Story's isolated combat iframe has a separate, deliberately hidden menu.
+ * Do not let the arrival scene override its startup display guard. */
+#main-body.isolated-story-runtime #mode-main-menu,
+#main-body[data-game-mode="story"] #mode-main-menu {
+ display:none!important;
+}
