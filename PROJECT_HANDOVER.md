@@ -43,3 +43,7 @@
 ### 6 Aralık 00.30 — ekran tabanı ve iş sırası
 - **03–04 tamamlandı (denetim, uygulama değil).** [27 ekran ve P0–P2 sırası](docs/REVISION_SCREEN_AUDIT_TR.md), [96 işin tek tek durumu](docs/REVISION_TRACKER_TR.tsv). Chromium ve WebKit’te 390×780 ve 844×390 dokunmatik boyutuyla dört tarayıcı turu geçti. Haftalık sekme gerçekten seçildi; Atölye, Arşiv, Sandık, Ayarlar, Olay, AFK/Sezon ve kozmetik akışları açıldı. Ayrı kalıcı relik ekranı, zindan zorluğu ve gerçek mağaza bulunmuyor.
 - Karar: önce Fuse/sandık veri güvenliği ve tam ekran tek zindanın oynanış dilimi; kalan ekranlar ve ticarileştirme bunları bekler. Ana menü ve savaş için sonraki çalışma: tutarlı sanat rehberi, sonra gerçek başla/devam hiyerarşisi. Kod, kayıt ve yayın değişmedi.
+
+### 6 Aralık 01.00 — sanat rehberi ve erken menü denemesi
+- **05–06 tamamlandı (tasarım standardı):** [sanat rehberi](docs/ART_DIRECTION_TR.md), renk/ışık, biyom, tipografi, sekiz mevcut nadirlik işareti, boyalı varlık silüetleri, hareket ve test eşikleri. Saf token kontrastı dört eşleşmede 5,43:1–12,11:1; gerçek UI doğrulamasının yerini tutmaz.
+- **07–08 devam ediyor:** [oyuna bağlı olmayan menü denemesi](docs/visual-preview/README.md). Özgün raster istasyon sahnesi ve gerçek mevcut menü üzerine tarayıcıda prova; ana eylem, dikey kesim ve küçük yatay ayar denendi. 568×320’de ikincil erişimler henüz aşağı kayıyor. Devam kaydı, yerelleştirme/klavye ve üretim entegrasyonu açık. Canlı oyun ve kayıt biçimi aynı.

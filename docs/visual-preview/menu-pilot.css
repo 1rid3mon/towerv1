@@ -1,0 +1,45 @@
+#mode-main-menu:not(.menu-hidden) {
+ display: flex !important; justify-content: flex-start !important; align-items: center !important; overflow:auto !important;
+ background: linear-gradient(90deg,rgba(18,25,29,.82),rgba(24,33,36,.5) 42%,transparent 70%), url("/docs/visual-preview/observation-station.webp") right center / cover no-repeat !important;
+ padding: max(14px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(28px,env(safe-area-inset-left)) !important;
+}
+#mode-main-menu::before,#mode-main-menu::after,#mode-main-menu .station-scenery{display:none!important}
+#mode-main-menu .mode-menu-inner{display:block!important;max-width:min(49vw,480px)!important;margin:0!important;padding:8px 4px!important;border:0!important;background:none!important;box-shadow:none!important}
+#mode-main-menu .mode-menu-grid{display:flex!important;flex-direction:column!important;gap:7px!important;background:transparent!important}
+#mode-main-menu .mode-menu-card{min-height:48px!important}
+#mode-main-menu .mode-menu-card:first-child{background:#47614f!important;border-color:#9cbda5!important;color:#f1e5c9!important;box-shadow:none!important}
+#mode-main-menu .mode-menu-card:first-child .mode-menu-card-action{color:#f1e5c9!important}
+#mode-main-menu .mode-menu-card:nth-child(2){background:rgba(32,39,43,.42)!important;border:0!important;padding:6px 9px!important;min-height:44px!important;opacity:.9}
+#mode-main-menu .mode-menu-card:nth-child(2) .mode-menu-card-desc{display:none!important}
+#mode-main-menu .mode-menu-card:nth-child(2) .mode-menu-icon{display:none!important}
+#mode-main-menu .mode-menu-card:nth-child(2) .mode-menu-card-title{font:650 15px "Relay Sans",sans-serif!important}
+#mode-main-menu .mode-menu-card:nth-child(2) .mode-menu-card-action{font-size:12px!important}
+#mode-main-menu .mode-menu-tools{background:none!important;margin:7px 0!important}
+#mode-main-menu .mode-menu-tool{min-height:44px!important}
+#mode-main-menu details summary{min-height:44px!important;padding:9px!important}
+@media(max-width:650px) and (orientation:landscape){
+ #mode-main-menu .mode-menu-inner{max-width:min(63vw,380px)!important;}
+ #mode-main-menu .mode-menu-title{font-size:37px!important}
+}
+@media(orientation:portrait){
+ #mode-main-menu:not(.menu-hidden){align-items:flex-end!important;background:linear-gradient(0deg,#20272b 8%,rgba(32,39,43,.88) 54%,transparent 80%),url("/docs/visual-preview/observation-station.webp") 83% top / auto 65% no-repeat #20272b!important}
+ #mode-main-menu .mode-menu-inner{max-width:100%!important;}
+}
+@media(orientation:landscape){
+ #mode-main-menu:not(.menu-hidden){align-items:flex-start!important}
+ #mode-main-menu .mode-menu-tools{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0!important;padding:0!important}
+ #mode-main-menu .mode-menu-tool{padding:3px 2px!important;gap:3px!important;font-size:12px!important}
+ #mode-main-menu .mode-menu-tool-label{white-space:nowrap!important;overflow-wrap:normal!important;line-height:1.1!important}
+ #mode-main-menu .mode-menu-card:first-child .mode-menu-card-desc{display:none!important}
+ #mode-main-menu .mode-menu-inner{box-shadow:none!important;backdrop-filter:none!important}
+}
+@media(max-width:650px) and (orientation:landscape){
+ #mode-main-menu:not(.menu-hidden){padding-top:9px!important;padding-left:16px!important}
+ #mode-main-menu .mode-menu-inner{padding-top:2px!important}
+ #mode-main-menu .mode-menu-title{font-size:32px!important;margin:0!important}
+ #mode-main-menu .mode-menu-card:first-child{padding:7px 9px!important}
+ #mode-main-menu .mode-menu-subtitle{margin:2px 0 6px!important;font-size:12px!important}
+ #mode-main-menu .mode-menu-grid{gap:4px!important}
+ #mode-main-menu .mode-menu-tools{margin:1px 0!important}
+ #mode-main-menu .mode-menu-footer{display:none!important}
+}
