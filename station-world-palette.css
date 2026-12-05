@@ -275,3 +275,31 @@ body[data-game-mode=endless].meta-command-active #meta-command-rail{
  box-shadow:inset 3px 0 #c3a677;background:#3a3426;
 }
 #theme-modal .theme-choice:disabled .theme-choice-state {color:#cebea3}
+
+/* Keep the original relay scene on the Pass, cropped below its bright beam. */
+#meta-center .meta-season-page .meta-season-summary::before,
+#meta-overlay.meta-season-preview .meta-overlay-content::before {
+ inset:0 0 0 32%;
+ background:linear-gradient(90deg,#2b271f 0%,#2b271f45 48%,transparent 100%),
+            url("assets/station/relay-keyart.webp") right 68%/cover no-repeat;
+ opacity:.45;filter:grayscale(.82) sepia(.21);
+ mask-image:linear-gradient(to bottom,transparent 0 50%,#000 78%);
+}
+/* Short landscape still reads like a menu, not sliced-up command labels. */
+@media(orientation:landscape) and (max-height:420px) and (max-width:660px) {
+ #mode-main-menu:has(#mode-menu-events) .mode-menu-tools {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+ }
+ #mode-main-menu:has(#mode-menu-events) .mode-menu-tools > .mode-menu-tool {
+  min-height:44px;gap:6px;padding-inline:4px!important;
+ }
+ #mode-main-menu:has(#mode-menu-events) .mode-menu-tool-label {
+  overflow-wrap:normal;line-height:1.15;
+ }
+ #mode-main-menu:has(#mode-menu-events) .mode-menu-card {
+  grid-template-columns:26px minmax(0,1fr)!important;column-gap:6px!important;
+ }
+ #mode-main-menu:has(#mode-menu-events) .mode-menu-card .mode-menu-icon {
+  width:25px!important;height:31px!important;
+ }
+}
