@@ -194,6 +194,8 @@
         maxHp: 'hull',
         range: 'radar',
         part: 'salvage',
+        weapon_0: 'copper-echo-paint',
+        weapon_1: 'dust-caster-paint',
         weapon_33: 'tin-shield',
         weapon_38: 'crescent-visor',
         weapon_50: 'leadglass-sight',

@@ -26,6 +26,11 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
     const archive=page.locator('#meta-center[open] .meta-archive');
     await archive.waitFor();
     assert.equal(await archive.locator('.meta-item[data-item-id^="weapon_"] .meta-painted-item [data-station-art]').count(),60);
+    for(const [item,file] of [['weapon_0','copper-echo-paint'],['weapon_1','dust-caster-paint']]){
+     const art=archive.locator('[data-item-id="'+item+'"] .meta-painted-item img.station-sprite');
+     assert.ok((await art.getAttribute('src')).endsWith('/'+file+'.webp'));
+     await art.evaluate(img=>img.decode());
+    }
     const measured=await archive.evaluate(async el=>{
      const drawSize=32, canvas=document.createElement('canvas');
      canvas.width=drawSize;canvas.height=drawSize;
