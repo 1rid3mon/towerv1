@@ -1,4 +1,4 @@
-/* Lost Signal · Workshop editions. Authored vector hulls, not lighting effects.
+/* Lost Signal · Workshop editions. Painted base and authored legacy hulls.
  * World coordinates, aim, recoil and barrel count come from the existing renderer.
  * Colors are surfaces: paint, patina, brushed metal and rubber. No emissive trim.
  */
@@ -157,9 +157,21 @@ function paintHull(c,skinId,textured=false){
 }
 // A few recognizable forms are stamped into the turret face, as physical
 // fittings rather than an animated aura. The coat of paint alone isn't the design.
+let fieldHull;
+function paintedFieldHull(c){
+ if(typeof root.Image!=='function'||typeof c.drawImage!=='function')return false;
+ if(!fieldHull){
+  fieldHull=new root.Image();
+  fieldHull.src='assets/station/towers/default-field-hull.webp';
+ }
+ if(!fieldHull.complete||!fieldHull.naturalWidth)return false;
+ c.drawImage(fieldHull,-30,-30,60,60);
+ return true;
+}
 function draw(c,skinId){
  if(!c||typeof c.save!=='function')return false;
  const id=Object.hasOwn(DESIGNS,skinId)?skinId:'default_cyber';
+ if(id==='default_cyber'&&paintedFieldHull(c))return true;
  if(root.document?.createElement&&typeof c.drawImage==='function'){
   let tile=hullTiles.get(id);
   if(!tile){

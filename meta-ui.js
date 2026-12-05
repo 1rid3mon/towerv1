@@ -220,7 +220,7 @@ function showResults(results,kind,priorOwned,cost){
  const rarity=Math.max(0,...rendered.map(r=>r.item.rarity));
  const ledger=el('div',null,'meta-crate-ledger'),
   tally=el('p',[newly+' '+copy[1],duplicates+' '+copy[2]].join(' · '),'meta-crate-tally');
- ledger.append(stationSprite('acik-sandik','meta-crate-emblem',()=>itemArt('crate','#e5a561')),tally);
+ ledger.append(stationSprite('arsiv-sandik-mat-acik','meta-crate-emblem',()=>itemArt('crate','#e5a561')),tally);
  if(Number.isSafeInteger(cost)&&cost>=0)ledger.append(el('p',copy[7]+': '+cost.toLocaleString(locale)+' '+t('kristal'),'meta-crate-spend'));
  content.append(ledger,grid);
  if(!rendered.length)grid.append(el('p',t('claimed')));
@@ -329,6 +329,16 @@ function foundryWords(locale){
  };
  return all[locale]||all.en;
 }
+// Duplicate stock is local to one item. The first find unlocks level 1.
+function fusionWords(locale,missing){
+ const words={
+  tr:[n(missing)+' kopya daha gerek','Yükseltmeye hazır','Birleştirince bu eşya seviye atlar. Kristale dönüşmez.'],
+  en:[n(missing)+' more copies needed','Ready to upgrade','Fusing levels up this item. Copies do not become crystals.'],
+  de:[n(missing)+' Kopien fehlen','Aufwertung bereit','Kombinieren verbessert dieses Teil. Kopien werden nicht zu Kristallen.'],
+  es:[n(missing)+' copias más','Mejora disponible','Fusionar sube el nivel de este objeto. Las copias no se convierten en cristales.']
+ };
+ return words[locale]||words.en;
+}
 function foundryDecision(comp,mainStat,locale,equipped,currentName){
  if(!comp)return null;
  const w=foundryWords(locale),view=el('section',null,'meta-gear-decision');
@@ -377,7 +387,7 @@ function renderArchive(m){
  const cost=C().summon?.[skillMode?'skill':type]?.one||0;
  const earn=el('section',null,'archive-earn');
  earn.setAttribute('aria-label',source.title);
- const tally=el('div',null,'archive-earn-summary');tally.append(stationSprite('kapali-sandik','archive-earn-crate',()=>itemArt('crate','#e5a561')));
+ const tally=el('div',null,'archive-earn-summary');tally.append(stationSprite('arsiv-sandik-mat-kapali','archive-earn-crate',()=>itemArt('crate','#e5a561')));
  const amounts=el('div');
  if(skillMode)amounts.append(el('strong',source.title),el('p',source.stock+' '+n(walletBalance)+' · '+source.price+' '+n(cost)));
  else {
@@ -385,7 +395,13 @@ function renderArchive(m){
   earn.classList.add('archive-gear-wallet');
  }
  tally.append(amounts);
- earn.append(tally,button(source.earn,showCrystalSources,'archive-earn-help'));
+ const help=button(source.earn,showCrystalSources,'archive-earn-help');
+ if(!skillMode){
+  const shortHelp=({tr:'Kristal?',en:'Crystals?',de:'Kristalle?',es:'¿Cristales?'})[language]||'Crystals?';
+  help.replaceChildren(el('span',source.earn,'archive-earn-full'),el('span',shortHelp,'archive-earn-short'));
+  help.setAttribute('aria-label',shortHelp+' '+source.earn);
+ }
+ earn.append(tally,help);
  collection.append(earn);
  const starter=skillMode?starterProtocolPicker(m,language):null;
  if(starter)collection.append(starter);
@@ -409,6 +425,15 @@ function renderArchive(m){
   controls.append(summary,select);collection.insertBefore(controls,earn);controls.append(earn);
   const options=[['all',allFilter+' · '+catalog.length],['owned',ownedFilter+' · '+count],
    ['damage',copy.damage],...['range','speed','hp'].map(stat=>[stat,attachmentName(stat,language)])];
+  const compactFilter=el('select');
+  compactFilter.dataset.archiveCompactFilter='';compactFilter.setAttribute('aria-label',filterLabel);
+  for(const [value,label] of options){const option=el('option',label);option.value=value;compactFilter.append(option);}
+  compactFilter.value=archiveFilter;
+  compactFilter.onchange=()=>{
+   archiveFilter=compactFilter.value;resetArchivePane();refresh();
+   body.querySelector('[data-archive-compact-filter]')?.focus({preventScroll:true});
+  };
+  controls.insertBefore(compactFilter,select);
   for(const [key,label] of options){
    const control=button(label,()=>{
     archiveFilter=key;resetArchivePane();refresh();
@@ -422,7 +447,11 @@ function renderArchive(m){
    const noMatch=({tr:'Bu filtreye uyan eşya yok.',en:'No items match these filters.',de:'Keine Teile passen zu diesen Filtern.',es:'Ningún objeto coincide con los filtros.'})[language]||'No items match these filters.';
    if(archiveTier!=='all')empty.append(el('h3',noMatch));
    else empty.append(el('h3',emptyOwned),el('p',gearGallery().noItems));
-   const allButton=button(gearGallery().showAll,()=>{archiveTier='all';filters.querySelector('[data-archive-filter="all"]')?.click();});
+   const allButton=button(gearGallery().showAll,()=>{
+    archiveTier='all';archiveFilter='all';resetArchivePane();refresh();
+    const filter=body.querySelector('[data-archive-compact-filter]');
+    (filter?.getClientRects().length?filter:body.querySelector('[data-archive-filter="all"]'))?.focus({preventScroll:true});
+   });
    empty.append(allButton);collection.append(empty);
   }
  }
@@ -474,6 +503,11 @@ function renderArchive(m){
   const item=selectedItem,rec=owned[item.id],has=rec?.level>0,rarity=C().rarities?.[item.rarity];
   const equipped=skillMode?a.skillSlots?.[slot]===item.id:a.equippedWeapon===item.id;
   const treatment=el('div',null,'meta-archive-treatment'),intro=el('div',null,'meta-archive-intro');
+  let ownedOdds=null;
+  if(!skillMode){
+   treatment.style.setProperty('--rarity',colors[item.rarity]);
+   treatment.dataset.owned=String(has);
+  }
   const heading=el('h3',item.name);heading.tabIndex=-1;
   if(!skillMode&&isNarrowEquipment){
    const back=({tr:'‹ Eşyalara dön',en:'‹ Back to equipment',de:'‹ Zur Ausrüstung',es:'‹ Volver al equipo'})[language]||'‹ Back to equipment';
@@ -484,7 +518,10 @@ function renderArchive(m){
   else {
    const tier=tierInfo(item.rarity);
    intro.append(tierTag(item.rarity));
-   if(tier.rate)intro.append(el('p',tier.odds+': '+tier.rate,'meta-tier-odds'));
+   if(tier.rate){
+    const odds=el('p',tier.odds+': '+tier.rate,'meta-tier-odds');
+    if(has)ownedOdds=odds;else intro.append(odds);
+   }
    intro.append(el('p',has?t('level')+' '+rec.level:gearGallery().locked));
    if(has)intro.append(el('span',quickValue(item,rec.level)+' '+role(item)[0],'meta-gear-worn-effect'));
   }
@@ -506,13 +543,17 @@ function renderArchive(m){
    else if(!has){
     const preview=el('section',null,'meta-gear-decision meta-gear-preview');
     preview.append(el('h4',copy.lockedPreview),el('strong','+'+percent(attachment?.amount??equippedDamage)+' '+role(item)[0]));
-    intro.append(preview);
+    detail.append(preview);
    }
    if(has){
     const copies=el('div',null,'meta-gear-fusion'),line=el('p');
-    line.append(el('span',rec.level>=C().fusion.maxLevel?w[6]:w[3]),el('strong',(rec.copies||0)+' / '+item.fuseCopies));
-    copies.append(line);progress(copies,rec.copies||0,item.fuseCopies,item.name);
+    const missing=Math.max(0,item.fuseCopies-rec.copies),maxed=rec.level>=C().fusion.maxLevel;
+    const fuseCopy=fusionWords(language,missing);
+    line.append(el('span',maxed?w[6]:fuseCopy[missing>0?0:1]),el('strong',maxed?n(rec.copies):n(rec.copies)+' / '+n(item.fuseCopies)));
+    copies.append(line);
+    if(!maxed)progress(copies,rec.copies,item.fuseCopies,w[3]+' · '+item.name);
     detail.append(actions,copies);
+    if(ownedOdds)detail.append(ownedOdds);
    }
    const extra=el('details',null,'meta-gear-extra');
    row(copy.owned,'+'+percent(item.bonus*level));
@@ -520,7 +561,7 @@ function renderArchive(m){
    if(attachment)row(copy.equip+' · '+attachmentName(attachment.stat,language),'+'+percent(attachment.amount));
    row(copy.total,'+'+percent(catalog.reduce((sum,i)=>sum+i.bonus*(owned[i.id]?.level||0),0)));
    extra.append(el('summary',w[2]),values);
-   if(has)extra.append(el('p',item.fuseCopies+' '+t('fusionNote'),'meta-note'));
+   if(has)extra.append(el('p',fusionWords(language,0)[2],'meta-note'));
    detail.append(extra);
   }else{
    detail.append(el('p',role(item)[1],'meta-archive-description'));
@@ -541,7 +582,11 @@ function renderArchive(m){
  const prices=C().summon?.[skillMode?'skill':type]||{};
  const [crateOne,crateTen]=({tr:['Sandık aç','10 sandık aç'],en:['Open crate','Open 10 crates'],
   de:['Kiste öffnen','10 Kisten öffnen'],es:['Abrir caja','Abrir 10 cajas']})[language]||['Open crate','Open 10 crates'];
- footerAction((skillMode?t('summonOne'):crateOne)+' · '+n(prices.one),()=>action('summon',{type,count:1}),true);
+ const single=footerAction((skillMode?t('summonOne'):crateOne)+' · '+n(prices.one),()=>action('summon',{type,count:1}),true);
+ if(!skillMode){
+  single.classList.add('archive-crate-open');
+  single.prepend(stationSprite('arsiv-sandik-mat-kapali','archive-crate-open-icon',()=>itemArt('crate','#5e4a35')));
+ }
  footerAction((skillMode?t('summonTen'):crateTen)+' · '+n(prices.ten),()=>action('summon',{type,count:10}));
  const fuseAll=footerAction(t('fuseAll'),()=>action('fuse',{type,id:null}));
  if(!skillMode)fuseAll.disabled=!catalog.some(item=>{const rec=owned[item.id];return rec?.level>0&&rec.level<C().fusion.maxLevel&&rec.copies>=item.fuseCopies;});
@@ -879,11 +924,15 @@ function passInfo(m,now=Date.now()){
  const number=value=>new Intl.NumberFormat(language).format(value||0);
  return {config,words,calendar:passCalendarWords[language]||passCalendarWords.tr,language,rw:passRewardWords[language]||passRewardWords.tr,sets:passSetWords[language]||passSetWords.tr,summary,s,tier,full,step,number};
 }
+function seasonRewardArt(key,color,cls='meta-item-art'){
+ const painted={part:'season-parts-matte',crystal:'season-crystal-matte'}[key];
+ return painted?stationSprite(painted,cls,()=>itemArt(key,color,'')):itemArt(key,color,cls);
+}
 function showSeasonPreview(){
  mount();if(overlay.open)return;
  const {words,sets,config,summary,number,calendar}=passInfo(state());
  const reward=el('article',null,'meta-season-feature');
- reward.append(itemArt('part','#e6b578','meta-season-emblem meta-painted-item'),el('h3',calendar.season+' '+number(summary.season.period)+' · '+number(config.tiers)));
+ reward.append(seasonRewardArt('part','#e6b578','meta-season-emblem meta-painted-item'),el('h3',calendar.season+' '+number(summary.season.period)+' · '+number(config.tiers)));
  const table=el('dl',null,'meta-pass-preview-facts'),free=Object.keys(config.legacyFreeParts).length+config.extraFreeTiers.length;
  for(const track of ['free','premium']){
   const cell=el('div'),rewards=summary.cosmetics.filter(c=>c.track===track&&(track==='free'||c.kind==='theme'));
@@ -909,7 +958,7 @@ function renderSeason(m){
  const remaining=el('small',full?number(config.tiers)+' / '+number(config.tiers):number(step)+' / '+number(config.xpPerTier)+' XP · '+number(config.xpPerTier-step)+' '+words.needed);
  remaining.dataset.passXp='';
  next.append(nextTier,remaining);
- header.append(itemArt('part','#e6b578'),copy);
+ header.append(seasonRewardArt('part','#e6b578'),copy);
  if(summary.valid){header.append(next);progress(header,step,config.xpPerTier,words.current);}
  body.append(header);
  for(const {track,claimed,unlocked} of (summary.valid?summary.tracks:[])){
@@ -939,7 +988,7 @@ function renderSeason(m){
    if(reward&&!set){
     const kind={parts:'part',crystals:'crystal',crate:'crate',boost:'overload'}[payout?.kind]||'shield';
     const rewardTint={crystals:'#9de9f7',crate:'#f1b884',boost:'#f7d67a'}[payout?.kind]||color;
-    cell.append(itemArt(kind,rewardTint),el('strong',rewardLabel));
+    cell.append(seasonRewardArt(kind,rewardTint),el('strong',rewardLabel));
     if(payout?.kind==='parts')cell.title=rw.partsHint;
    }
    if(set){
@@ -1049,7 +1098,7 @@ function renderEvent(){
  const img=el('img');
  const fieldStudy=bossId==='leviathan'&&phase!=='fighting';
  if(fieldStudy)art.dataset.fieldStudy='';
- img.src=fieldStudy?'assets/operations/leviathan-field-study.svg':bossId==='tank_boss'?'assets/enemies/v17/tank_boss/body.webp':'assets/enemies/v17/studio/'+bossId+'.webp';
+ img.src=fieldStudy?'assets/operations/leviathan-field-paint.webp':bossId==='tank_boss'?'assets/enemies/v17/tank_boss/body.webp':'assets/enemies/v17/studio/'+bossId+'.webp';
  img.alt='';portrait.append(img);
  art.append(portrait);
  body.classList.add('meta-event');body.append(sheet);sheet.append(art);

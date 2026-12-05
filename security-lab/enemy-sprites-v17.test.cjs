@@ -185,11 +185,18 @@ assert.equal(painted.getState().cacheSize,7,'first screen only preloads early ar
 let total=0;
 for(const id of [...painted.VARIANTS,...painted.BOSSES]){
  const boss=painted.BOSSES.includes(id);
- const file='assets/enemies/v17/'+(['ranged_boss','frost_boss','leviathan','pulse','bubble','butterfly','candy'].includes(id)?'studio':['scout','drone','shield','redrunner','prism','ice'].includes(id)?'repaint':'gemini')+'/'+id+'.webp';
+ const file='assets/enemies/v17/'+(['ranged_boss','frost_boss','leviathan','pulse','bubble','butterfly','candy','nebula','violet'].includes(id)?'studio':['scout','drone','shield','redrunner','prism','ice'].includes(id)?'repaint':'gemini')+'/'+id+'.webp';
  const bytes=fs.readFileSync(repoFile(file));
  total+=bytes.length;
- assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X',id+' is extended WebP');
- assert(bytes[20]&0x10,id+' has a transparent background');
+ if (['nebula','violet'].includes(id)) {
+  assert.equal(bytes.toString('ascii',8,16),'WEBPVP8L',id+' is lossless WebP');
+  assert.equal(bytes[20],0x2f,id+' has a valid lossless frame');
+  assert(bytes[24]&0x10,id+' lossless frame includes alpha');
+  assert.match(fs.readFileSync(repoFile('docs/art-source/'+id+'.svg'),'utf8'),/<svg[^>]+viewBox="0 0 144 144"/);
+ } else {
+  assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X',id+' is extended WebP');
+  assert(bytes[20]&0x10,id+' has a transparent background');
+ }
  assert(bytes.length<45*1024,id+' is a small game asset');
  const e=boss?{type:'boss',subType:id,radius:32}:{type:'green',variantId:id,radius:13};
  assert.equal(painted.renderPreferred(tileCtx,e),false,id+' safe before image load');

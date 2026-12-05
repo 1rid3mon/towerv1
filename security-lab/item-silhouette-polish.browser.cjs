@@ -26,6 +26,11 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
     const archive=page.locator('#meta-center[open] .meta-archive');
     await archive.waitFor();
     assert.equal(await archive.locator('.meta-item[data-item-id^="weapon_"] .meta-painted-item [data-station-art]').count(),60);
+    for(const [item,file] of [['weapon_0','copper-echo-paint'],['weapon_1','dust-caster-paint'],['weapon_16','folding-scope-paint'],['weapon_17','riveted-hull-paint'],['weapon_2','current-fork-paint'],['weapon_18','relay-wheel-paint'],['weapon_3','relay-probe-paint'],['weapon_19','sand-mallet-paint'],['weapon_4','balance-barrel-paint'],['weapon_20','hull-collar-paint']]){
+     const art=archive.locator('[data-item-id="'+item+'"] .meta-painted-item img.station-sprite');
+     assert.ok((await art.getAttribute('src')).endsWith('/'+file+'.webp'));
+     await art.evaluate(img=>img.decode());
+    }
     const measured=await archive.evaluate(async el=>{
      const drawSize=32, canvas=document.createElement('canvas');
      canvas.width=drawSize;canvas.height=drawSize;
@@ -79,9 +84,9 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
     const topOfList=await archive.evaluate(el=>{
      const frame=el.getBoundingClientRect(), cards=[...el.querySelectorAll('.meta-item[data-item-id^="weapon_"]')];
      return {visible:cards.filter(card=>{const r=card.getBoundingClientRect();return r.top>=frame.top && r.bottom<=frame.bottom;}).length,
-      filters:[...el.querySelectorAll('[data-archive-filter]')].map(e=>e.getBoundingClientRect().height)};
+      filters:[...el.querySelectorAll('[data-archive-filter],[data-archive-compact-filter]')].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect().height)};
     });
-    assert.ok(topOfList.filters.every(h=>h>=44),'all filters remain touch targets');
+    assert.ok(topOfList.filters.length>0&&topOfList.filters.every(h=>h>=44),'all filters remain touch targets');
     if(width===390)assert.ok(topOfList.visible>=2,'two full item cards visible without scrolling: '+JSON.stringify(topOfList));
     if(width===390){
      const owned=archive.locator('[data-archive-filter="owned"]');

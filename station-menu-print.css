@@ -1,0 +1,53 @@
+/* Local menu typography only. Both OFL licenses travel with the fonts. */
+@font-face{font-family:"Relay Serif";src:url("assets/station/menu/relayserif.woff2") format("woff2");font-weight:750;font-display:swap}
+@font-face{font-family:"Relay Sans";src:url("assets/station/menu/relaysans.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Relay Sans";src:url("assets/station/menu/relaysanssemibold.woff2") format("woff2");font-weight:650;font-display:swap}
+#main-body #mode-main-menu .mode-menu-inner{
+ border-radius:4px!important;box-shadow:0 8px 18px #0006!important;
+}
+#main-body #mode-main-menu .mode-menu-inner::before{display:none}
+#main-body #mode-main-menu :is(#mode-menu-title,.mode-menu-card-title){
+ font-family:"Relay Serif",Georgia,serif!important;font-weight:750!important;letter-spacing:0!important;line-height:1.13!important
+}
+#main-body #mode-main-menu :is(#mode-menu-subtitle,.mode-menu-card-desc,.mode-menu-card-action,.mode-menu-tool-label,#mode-menu-more>summary,.mode-menu-secondary-links button,.mode-menu-eyebrow,.mode-menu-footer){
+ font-family:"Relay Sans",system-ui,sans-serif!important;letter-spacing:0!important;font-size:clamp(12px,1.4vw,14px)!important;line-height:1.3!important
+}
+#main-body #mode-main-menu :is(#mode-menu-subtitle,.mode-menu-card-desc){font-weight:400!important}
+#main-body #mode-main-menu :is(.mode-menu-card-action,.mode-menu-tool-label,#mode-menu-more>summary,.mode-menu-secondary-links button){font-weight:650!important}
+#main-body #mode-main-menu .mode-menu-card{border-radius:4px!important;overflow:hidden}
+#main-body #mode-main-menu .mode-menu-card:not(#mode-story-button){
+ background:#383024!important;border-color:#6a5940!important;box-shadow:inset 0 -2px #262218!important
+}
+#main-body #mode-main-menu .mode-menu-card:not(#mode-story-button)::before{display:none}
+#main-body #mode-main-menu .mode-menu-card:not(#mode-story-button):is(:hover,:focus-visible){border-color:#c7a879!important}
+#main-body #mode-main-menu .mode-menu-tool{min-height:44px!important;border-radius:3px!important}
+#main-body #mode-main-menu #mode-menu-more>summary{min-height:44px}
+#main-body #mode-main-menu :is(.mode-menu-card,.mode-menu-tools) .ls-menu-stamp{
+ display:inline-block;flex:0 0 20px;width:20px!important;height:20px!important;font-size:0!important;
+ border:0!important;padding:0!important;margin:0;background:transparent url("assets/station/menu/relay-tools.png") var(--stamp) 0/160px 20px no-repeat!important;
+}
+#main-body #mode-main-menu .ls-menu-stamp::before{content:none!important}
+#main-body #mode-main-menu .stamp-shield{--stamp:0}
+#main-body #mode-main-menu .stamp-map{--stamp:-20px}
+#main-body #mode-main-menu .stamp-helmet{--stamp:-40px}
+#main-body #mode-main-menu .stamp-medal{--stamp:-60px}
+#main-body #mode-main-menu .stamp-gear{--stamp:-80px}
+#main-body #mode-main-menu .stamp-calendar{--stamp:-100px}
+#main-body #mode-main-menu .stamp-ticket{--stamp:-120px}
+#main-body #mode-main-menu .stamp-tasks{--stamp:-140px}
+@media (orientation:landscape) and (max-height:370px) {
+ #main-body #mode-main-menu .mode-menu-inner{padding:8px 14px!important}
+ #main-body #mode-main-menu #mode-menu-title{font-size:clamp(30px,6.2vw,39px)!important}
+ #main-body #mode-main-menu #mode-menu-subtitle{margin-top:5px!important}
+ #main-body #mode-main-menu .mode-menu-grid{margin-top:8px!important}
+ #main-body #mode-main-menu .mode-menu-card{padding-block:7px!important}
+ #main-body #mode-main-menu .mode-menu-tools{grid-template-columns:repeat(auto-fit,minmax(min(100%,76px),1fr))!important}
+}
+@media (orientation:landscape) and (max-height:370px) {
+ #main-body #mode-main-menu .mode-menu-tools>.mode-menu-tool{
+  flex-direction:column;gap:1px!important;padding-block:2px!important
+ }
+ #main-body #mode-main-menu .mode-menu-tools .mode-menu-tool-label{
+  max-width:100%;min-width:0;white-space:normal;overflow-wrap:normal;text-overflow:clip
+ }
+}

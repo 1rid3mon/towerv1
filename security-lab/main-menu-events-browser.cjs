@@ -48,17 +48,19 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
     const source=getComputedStyle(art).backgroundImage.replace(/^url\(["']?|["']?\)$/g,'');
     const img=new Image();img.src=source;await img.decode();
     const {width,height}=art.getBoundingClientRect();
-    return {path:new URL(img.src).pathname,artWidth:img.naturalWidth,width,height};
+    return {path:new URL(img.src).pathname,artWidth:img.naturalWidth,artHeight:img.naturalHeight,width,height};
    });
-   assert.equal(scene.path,'/assets/operations/salt-relay-raid.svg');
+   assert.equal(scene.path,'/assets/operations/salt-relay-painted.webp');
    assert.equal(scene.artWidth,760);
+   assert.equal(scene.artHeight,420);
    if(initial.boss.includes('Leviathan')){
     const featured=sheet.locator('[data-field-study] img');
     await featured.evaluate(img=>img.decode());
-    assert.equal(await featured.getAttribute('src'),'assets/operations/leviathan-field-study.svg');
+    assert.equal(await featured.getAttribute('src'),'assets/operations/leviathan-field-paint.webp');
+    assert.deepEqual(await featured.evaluate(img=>[img.naturalWidth,img.naturalHeight]),[432,282]);
    }
    assert.ok(scene.width>140&&scene.height>70);
-   if(evidence&&[390,740].includes(width)) await page.screenshot({path:path.join(evidence,width===390?'etkinlik-dikey.png':'etkinlik-acik.png')});
+   if(evidence&&[390,568,740].includes(width)) await page.screenshot({path:path.join(evidence,width===390?'etkinlik-dikey.png':width===568?'etkinlik-yatay-dar.png':'etkinlik-acik.png')});
    await page.keyboard.press('Escape');
    await dialog.waitFor({state:'hidden'});
    assert.equal(await page.evaluate(()=>document.activeElement.id),'mode-menu-events');

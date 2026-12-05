@@ -169,3 +169,402 @@ body[data-game-mode=endless].meta-command-active #meta-command-rail{
 #meta-center:has(.meta-event-sheet) .meta-footer button.meta-primary{
  background:var(--world-rust-dark);color:var(--world-light);border-color:#ad8358;
 }
+
+/* A worn radio receiver belongs in the station; no luminous mascot outline. */
+#game-mascot-face {filter:none!important}
+#game-mascot-face .piko-core {animation:none!important}
+#mode-main-menu:has(#mode-menu-events) .mode-menu-eyebrow {display:none}
+#mode-main-menu:has(#mode-menu-events) .mode-menu-title {
+ letter-spacing:.005em!important;margin-top:0!important;
+}
+#mode-main-menu:has(#mode-menu-events) .mode-menu-card .mode-menu-card-action {
+ text-transform:none!important;color:#e4c495!important;
+}
+#mode-main-menu:has(#mode-menu-events) #mode-story-button .mode-menu-card-action {color:#c7b99d!important}
+#mode-main-menu:has(#mode-menu-events) #mode-menu-more > summary {background:#272823!important}
+
+/* The archive is a parts bench: one tray plus a paper record, not floating badges. */
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment {
+ border-radius:5px;background:#343127;
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment>.meta-painted-item {
+ background:#39362c;border-color:#756347;
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment>.meta-painted-item :is(img,svg) {
+ filter:drop-shadow(2px 4px 2px #161710a6);
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-intro {
+ background:var(--world-fibers),#c5a772;
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-intro .meta-tier-tag {
+ padding:2px 4px;border:1px solid #7c603d;background:#31281c;
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-intro .meta-gear-preview {
+ color:#312216;border-color:#927346;border-width:1px 0 0;background:transparent;
+ border-radius:0;gap:3px 9px;padding:6px 0 0;
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-intro .meta-gear-preview :is(h4,strong) {color:inherit;}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-intro h3 {font-family:system-ui,sans-serif;font-weight:720;}
+#meta-center .meta-equipment-archive :is(.meta-collection,.meta-detail) .meta-item {
+ border-radius:4px;
+}
+
+/* Supplies are printed on one field receipt; reward meanings stay in text and marks. */
+#meta-center .streak-transmission {
+ background:#2d2a22;box-shadow:none;border-radius:5px;
+}
+#meta-center .streak-scene::before {display:none}
+#meta-center .streak-scene .streak-scout {display:none}
+#meta-center .streak-crate {filter:drop-shadow(1px 4px 2px #171711aa)}
+#meta-center .streak-loot {
+ gap:0;padding:4px;background:var(--world-fibers),#c8ad79;
+ border:1px solid #96784f;border-radius:4px;
+}
+#meta-center .streak-loot li {background:none;border:0;border-radius:0;padding:5px}
+#meta-center .streak-loot li+li {border-inline-start:1px solid #927447}
+#meta-center .streak-kicker {letter-spacing:.035em;text-transform:none}
+#meta-center .streak-hero h3 {font-family:system-ui,sans-serif;font-size:clamp(19px,3vw,30px);line-height:1.12}
+#meta-center .meta-season-page .meta-season-summary::before,
+#meta-overlay.meta-season-preview .meta-overlay-content::before {
+ background:var(--world-scuffs) right 0 top 0/166px 96px no-repeat;
+ opacity:.37;filter:none;
+}
+#meta-center .meta-season-page .meta-season-summary {
+ background:#383025;border-radius:4px;
+}
+#meta-center .meta-season-page .meta-season-next strong {letter-spacing:0;font-size:14px}
+#meta-center .meta-season-page .meta-reward-cell {
+ border-radius:4px;box-shadow:none;
+}
+#meta-center .afk-camp-transmission {
+ background:var(--world-scuffs) right top/132px 76px no-repeat,#2b2b24;
+ border-radius:5px;
+}
+#meta-center .afk-camp-beacon {filter:drop-shadow(1px 4px 2px #14151099)}
+
+/* Combat readouts should look stamped onto the HUD, not lit signs. */
+#main-body[data-game-mode=endless] #battle-moment[data-kind=boss][data-duel-opening=true] .battle-frame {
+ background:#292724!important;border-color:#72614f!important;border-inline-start-color:#c58c6f!important;
+ box-shadow:none!important;
+}
+#main-body[data-game-mode=endless] #battle-moment[data-kind=boss][data-duel-opening=true] .battle-title {
+ font-family:system-ui,sans-serif!important;letter-spacing:.005em!important;color:#f0e0c8!important;
+}
+#main-body[data-game-mode=endless] #battle-moment[data-kind=boss][data-duel-opening=true] .battle-kicker {
+ letter-spacing:.055em!important;color:#dbb78e!important;
+}
+
+/* Finish the small controls without introducing another button language. */
+#mode-main-menu:has(#mode-menu-events) .mode-menu-card-action [aria-hidden=true] {display:none}
+#meta-center:not(.meta-notice-panel) > .meta-header > .meta-close {margin-inline-start:auto}
+#meta-center:not(.meta-notice-panel) > .meta-header:has(.meta-wallet) > .meta-close {margin-inline-start:0}
+@media(max-width:550px) {
+ #meta-center:not(.meta-notice-panel) > .meta-header:has(.meta-wallet) > .meta-close {margin-inline-start:auto}
+}
+#meta-center:not(.meta-notice-panel) > .meta-header :is(h2,#meta-title) {
+ font-family:system-ui,sans-serif;letter-spacing:.012em;
+}
+#settings-modal #ls-sound-toggle {
+ letter-spacing:.02em!important;text-transform:none!important;font-size:13px;
+}
+#theme-modal .theme-swatch {
+ border:1px solid color-mix(in srgb,var(--swatch) 45%,#22231e);
+ background:var(--swatch-ground);border-radius:3px;
+}
+#theme-modal .theme-choice[aria-pressed=true] {
+ box-shadow:inset 3px 0 #c3a677;background:#3a3426;
+}
+#theme-modal .theme-choice:disabled .theme-choice-state {color:#cebea3}
+
+/* Keep the original relay scene on the Pass, cropped below its bright beam. */
+#meta-center .meta-season-page .meta-season-summary::before,
+#meta-overlay.meta-season-preview .meta-overlay-content::before {
+ inset:0 0 0 32%;
+ background:linear-gradient(90deg,#2b271f 0%,#2b271f45 48%,transparent 100%),
+            url("assets/station/relay-keyart.webp") right 68%/cover no-repeat;
+ opacity:.45;filter:grayscale(.82) sepia(.21);
+ mask-image:linear-gradient(to bottom,transparent 0 50%,#000 78%);
+}
+/* Short landscape still reads like a menu, not sliced-up command labels. */
+@media(orientation:landscape) and (max-height:420px) and (max-width:660px) {
+ #mode-main-menu:has(#mode-menu-events) .mode-menu-tools {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+ }
+ #mode-main-menu:has(#mode-menu-events) .mode-menu-tools > .mode-menu-tool {
+  min-height:44px;gap:6px;padding-inline:4px!important;
+ }
+ #mode-main-menu:has(#mode-menu-events) .mode-menu-tool-label {
+  overflow-wrap:normal;line-height:1.15;
+ }
+ #mode-main-menu:has(#mode-menu-events) .mode-menu-card {
+  grid-template-columns:26px minmax(0,1fr)!important;column-gap:6px!important;
+ }
+ #mode-main-menu:has(#mode-menu-events) .mode-menu-card .mode-menu-icon {
+  width:25px!important;height:31px!important;
+ }
+}
+
+/* Options label functions, not the frame. Status remains spelled out on switches. */
+#settings-modal .signal-settings-section summary {text-transform:none;font-weight:630;}
+#settings-modal .signal-settings-section summary:focus-visible {
+ outline-offset:-2px;
+}
+#settings-modal #settings-afk-mode {
+ background:#332c23!important;border-color:#8b6d4e!important;
+}
+#settings-modal #settings-afk-mode strong {color:#f2d3a6;}
+#settings-modal .signal-settings-shell .signal-settings-row:has(#ls-space-quality) {
+ color:var(--paper-muted);font-size:13px;
+}
+@media (orientation:landscape) and (max-height:420px) {
+ #settings-modal .signal-sound-pair {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
+ }
+ #settings-modal .signal-sound-pair .signal-existing-toggle {
+  margin:0!important;min-width:44px;width:100%!important;line-height:1.2;
+ }
+ #settings-modal .signal-settings-scroll #settings-afk-mode {
+  margin:7px 0 4px!important;min-height:53px;
+ }
+}
+
+/* Pass locks belong beneath their description. Never squeeze a level into a lone line. */
+#theme-modal .theme-choice[data-pass-lock=true] {
+ grid-template-columns:32px minmax(0,1fr);column-gap:8px;row-gap:4px;
+}
+#theme-modal .theme-choice[data-pass-lock=true] .theme-swatch {grid-row:1 / span 2}
+#theme-modal .theme-choice[data-pass-lock=true] .theme-choice-state {
+ grid-column:2;justify-self:start;text-align:start;max-width:none;
+ color:#d7bf9e;font-size:11px;font-weight:620;
+}
+
+/* Enamel controls and stamped sand-paper plates. A warm illustrated workshop,
+   not a bank of black translucent dialogs. Keep room for game art behind it. */
+#settings-modal.signal-settings .signal-settings-shell {
+ --paper-main:#faeacb;--paper-muted:#e0c6a4;--paper-edge:#73533c;
+ --paper-bg:#3a2c23;--paper-surface:#4b3628;
+ background:#3a2c23!important;border-inline-start:2px solid #201812!important;
+}
+#settings-modal .signal-settings-header {
+ background:linear-gradient(180deg,#edcf9c,#d6ab72)!important;
+ border-bottom:2px solid #261c15!important;
+}
+#settings-modal .signal-settings-header h2 {
+ color:#332217;font:780 20px/1.15 system-ui,sans-serif;
+}
+#settings-modal .signal-settings-header button {
+ color:#f5dfbc;background:#6d422d;border:1px solid #3e291f;box-shadow:inset 0 -2px #4b2d20;
+ border-radius:9px;
+}
+#settings-modal .signal-settings-header button:focus-visible {outline:2px solid #4a2b1e;outline-offset:1px;}
+#settings-modal .signal-settings-section summary {color:#fae8c9;}
+#settings-modal :is(select,.signal-existing-toggle,.signal-switch) {
+ border-color:#8c6b4d!important;
+ border-radius:8px;
+}
+#settings-modal :is(select,.signal-existing-toggle) {
+ box-shadow:inset 0 1px #edcc9519,inset 0 -2px #21191266!important;
+}
+#settings-modal .signal-switch[aria-checked=true] {
+ background:#375849!important;border-color:#789075!important;
+}
+#settings-modal #settings-afk-mode {
+ background:linear-gradient(180deg,#6b4934,#513724)!important;
+ border-color:#a17b52!important;border-radius:8px;
+ box-shadow:inset 0 -2px #38261c;
+}
+#theme-modal > .theme-picker {
+ background:#3b2d24!important;
+ border:2px solid #342218!important;border-radius:12px!important;
+ box-shadow:0 4px #221813,0 12px 28px #18100abe;
+}
+#theme-modal .theme-picker-head {
+ background:linear-gradient(180deg,#eed3a2,#d6ae79);
+ border-bottom:2px solid #261b15;
+}
+#theme-modal #theme-dialog-title {color:#352119;font:780 20px/1.16 system-ui,sans-serif;}
+#theme-modal #theme-modal-close {
+ color:#f9dfb5;background:#744b34;border-color:#452d22;
+ box-shadow:inset 0 -2px #492d21;border-radius:9px;
+}
+#theme-modal #theme-modal-close:focus-visible {outline-color:#f9dfb5;}
+#theme-modal .theme-choice {
+ background:#533e30;border-color:#8d6c50;border-radius:8px;
+ box-shadow:inset 0 1px #d2a77933,inset 0 -2px #2f231c;
+}
+#theme-modal .theme-choice:enabled:hover {background:#654b37;}
+#theme-modal .theme-choice:disabled {background:#48382d;color:#e6cfae;}
+#theme-modal .theme-choice[aria-pressed=true] {
+ background:#3c5345;border-color:#93a589;box-shadow:inset 3px 0 #b3bd88,inset 0 -2px #273b2e;
+}
+#theme-modal .theme-choice-name {font-weight:750;}
+#theme-modal .theme-choice-desc {color:#ebd2af;}
+#theme-modal .theme-choice[aria-pressed=true] .theme-choice-desc {color:#e1e3c7;}
+
+/* Small original arena sketches in place of generic font badges. */
+#theme-modal :is(.theme-choice,.theme-choice[data-pass-lock=true]) {grid-template-columns:44px minmax(0,1fr) auto;}
+#theme-modal .theme-choice[data-pass-lock=true] {grid-template-columns:44px minmax(0,1fr);}
+#theme-modal .theme-choice .theme-swatch {
+ width:44px;height:32px;border-color:#3b2c23;border-radius:6px;overflow:hidden;
+}
+#theme-modal .theme-swatch svg {display:block;width:100%;height:100%;}
+
+/* Equipment: the object is the hero. The illustration deck sits above its
+   record on phones, while short landscapes retain a wider side-by-side card. */
+#meta-center:has(.meta-equipment-archive) > .meta-header,
+#main-body #meta-overlay:has(.meta-crate) > .meta-header {
+ background:linear-gradient(180deg,#efd2a1,#d4a971) #d4a971!important;
+ border:0!important;border-bottom:2px solid #35251c!important;
+}
+#meta-center:has(.meta-equipment-archive) > .meta-header h2,
+#main-body #meta-overlay:has(.meta-crate) > .meta-header h2 {
+ color:#362319!important;font:780 20px/1.15 system-ui,sans-serif;
+}
+#meta-center:has(.meta-equipment-archive) > .meta-header .meta-close,
+#main-body #meta-overlay:has(.meta-crate) > .meta-header .meta-close {
+ color:#fae5c0;background:#754a31;border:1px solid #442d21;
+ box-shadow:inset 0 -2px #482d20;border-radius:8px;
+}
+#meta-center:has(.meta-equipment-archive) > .meta-header .meta-close:focus-visible,
+#main-body #meta-overlay:has(.meta-crate) > .meta-header .meta-close:focus-visible {
+ outline:2px solid #fff0ce;outline-offset:-4px;
+}
+#meta-center:has(.meta-equipment-archive) :is(.meta-footer,.meta-nav),
+#meta-center .meta-equipment-archive,
+#meta-center .meta-equipment-archive [data-foundry-detail] {
+ background:#3a2b22;border-color:#816047;color:#f7e1bd;
+}
+#meta-center .meta-equipment-archive .meta-collection {
+ background:#463429;border-color:#775742;scrollbar-color:#a47b56 #463429;
+}
+#meta-center .meta-equipment-archive .meta-archive-filters button,
+#meta-center:has(.meta-equipment-archive) :is(.meta-footer,.meta-nav) button:not(.meta-primary) {
+ background:#513b2d;border-color:#8c6a4d;color:#f4ddba;
+ border-radius:8px;box-shadow:inset 0 -2px #302118;
+}
+#meta-center:has(.meta-equipment-archive) .meta-nav button[aria-pressed=true] {
+ background:#d7af78;color:#322218;border-color:#674834;box-shadow:inset 0 -2px #a9774a;
+}
+#meta-center:has(.meta-equipment-archive) .meta-footer button.meta-primary {
+ background:linear-gradient(#f5d9a5,#d4a261);color:#372317;border-color:#9d6e48;
+ border-radius:8px;box-shadow:inset 0 -3px #a27044;
+}
+#meta-center .meta-equipment-archive .meta-item[data-item-id^=weapon_] {
+ background:#513b2e;color:#f8e5c9;border-color:#8c6c4f;
+ border-inline-start-color:var(--rarity);border-radius:8px;
+ box-shadow:inset 0 -2px #2c2119;
+}
+#meta-center .meta-equipment-archive .meta-item[data-item-id^=weapon_][data-owned=false] {background:#49372c;color:#eed7b9}
+#meta-center .meta-equipment-archive .meta-item[data-item-id^=weapon_][aria-pressed=true] {background:#5b4432!important}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment {
+ border:2px solid #6d4c35;border-radius:11px;background:#bb8c5c;
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment>.meta-painted-item {
+ background:radial-gradient(ellipse at 50% 66%,#c99a68 0%,#a77a53 48%,#785737 100%);
+ border-color:#745035;
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment>.meta-painted-item :is(img,svg) {
+ filter:drop-shadow(0 5px 2px #422d20b3);
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-intro {
+ background:var(--world-fibers),#e1c391;
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-intro h3 {
+ font-size:clamp(20px,3.65vw,28px);font-weight:800;
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-gear-preview {
+ display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;
+ background:#4e382b;border-color:#8e6b48;border-radius:8px;color:#f0d8b4;
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-gear-preview h4 {color:#e4c6a2;margin:0}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-gear-preview strong {font-size:16px;color:#fae5ba}
+#meta-center .meta-equipment-archive .meta-archive-back {border-radius:8px;background:#503829;border-color:#8e6a49}
+@media (orientation:portrait) and (max-width:540px) {
+ #meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment {grid-template-columns:minmax(0,1fr)}
+ #meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment>.meta-painted-item {
+  width:100%;height:clamp(113px,22dvh,164px);border-inline-end:0;border-bottom:2px solid #745035;
+ }
+ #meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment>.meta-painted-item :is(img,svg) {
+  width:clamp(96px,18dvh,136px);height:clamp(96px,18dvh,136px);
+ }
+ #meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-intro {padding:9px 12px}
+}
+
+/* A sand and enamel reveal: the receipt shows the real spend; the object is
+   larger without multiplying motion or piling on extra calls to action. */
+#main-body #meta-overlay:has(.meta-crate) {
+ background:#3b2b22;border:2px solid #664632;border-radius:11px;
+}
+#main-body #meta-overlay:has(.meta-crate) .meta-overlay-footer {
+ background:#3b2b22;border-color:#8a6749;
+}
+#main-body #meta-overlay .meta-crate {background:#443126;}
+#main-body #meta-overlay .meta-crate .meta-result {
+ background:var(--world-fibers),#e5c695!important;border-color:#b38d58;
+ border-radius:8px;box-shadow:inset 0 -3px #9c744a4c;
+}
+#main-body #meta-overlay .meta-crate .meta-crate-ledger {border-color:#a07b56;}
+#main-body #meta-overlay .meta-crate .meta-crate-ledger .meta-crate-tally {color:#f9e1bd}
+#main-body #meta-overlay .meta-crate .meta-crate-spend {color:#e1c7a5}
+#main-body #meta-overlay:has(.meta-crate) button.meta-primary {
+ background:linear-gradient(#547e66,#3d5f4e);border-color:#8ea58c;
+ color:#fff0d4;box-shadow:inset 0 -3px #2e463a;
+}
+@media (orientation:portrait) and (min-height:600px) {
+ #main-body #meta-overlay .meta-crate .meta-result:only-child {grid-template-columns:76px minmax(0,1fr);min-height:102px;}
+ #main-body #meta-overlay .meta-crate .meta-result:only-child>.meta-painted-item {width:74px;height:74px;}
+}
+@media (orientation:landscape) and (max-height:360px) {
+ #main-body #meta-overlay:has(.meta-crate) > .meta-header {
+  min-height:48px;padding-block:1px;
+ }
+ #main-body #meta-overlay .meta-crate {gap:4px;padding-block:3px;}
+ #main-body #meta-overlay .meta-crate .meta-crate-next {margin-block:2px;}
+}
+
+/* Owned fitting card: price odds remain available, but do not push Equip
+   below the fold on a 320px-high phone. Unowned inspection stays unchanged. */
+#meta-center .meta-equipment-archive [data-foundry-detail] > .meta-tier-odds {
+ color:#ead0aa;padding:5px 0 3px;margin:3px 0;
+ font-size:12px;line-height:1.3;
+}
+@media (orientation:landscape) and (max-height:400px) {
+ #meta-center .meta-equipment-archive [data-foundry-detail] > .meta-tier-odds {order:4;}
+ #meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment[data-owned=true] {
+  grid-template-columns:62px minmax(0,1fr);
+ }
+ #meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment[data-owned=true] .meta-archive-intro {
+  padding:4px 5px;
+ }
+ #meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment[data-owned=true] .meta-archive-intro h3 {
+  font-size:16px;line-height:1.12;
+ }
+ #meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment[data-owned=true] .meta-archive-role {
+  display:none;
+ }
+ #meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment[data-owned=true] .meta-gear-worn-effect {
+  font-size:12px;line-height:1.18;
+ }
+ #meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment[data-owned=true] .meta-painted-item :is(img,svg) {
+  width:60px;height:60px;
+ }
+}
+@media (orientation:portrait) and (max-width:540px) {
+ #meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment[data-owned=true]>.meta-painted-item {
+  height:clamp(105px,18dvh,145px);
+ }
+ #meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment[data-owned=true]>.meta-painted-item :is(img,svg) {
+  width:clamp(90px,15dvh,120px);height:clamp(90px,15dvh,120px);
+ }
+}
+@media (orientation:landscape) and (min-width:500px) and (max-width:760px) and (max-height:400px) {
+ #meta-center:has(.meta-equipment-archive) > .meta-header {
+  min-height:48px;padding-block:1px;
+ }
+ #meta-center:has(.meta-equipment-archive) > .meta-header .meta-wallet {
+  max-width:none;flex-wrap:nowrap;gap:4px;
+ }
+ #meta-center:has(.meta-equipment-archive) > .meta-header .meta-wallet span {
+  font-size:12px;padding:4px 5px;
+ }
+}

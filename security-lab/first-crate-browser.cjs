@@ -44,10 +44,17 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
     assert.ok(await hint.evaluate(e=>{const r=e.getBoundingClientRect(),b=e.closest('button').getBoundingClientRect();return r.left>=b.left-1&&r.right<=b.right+1&&r.top>=b.top-1&&r.bottom<=b.bottom+1;}));
     await archive.tap();
     const panel=page.locator('#meta-center[open]');
-    await panel.getByRole('button',{name:'Sandık aç · 100',exact:true}).tap();
+    const open=panel.getByRole('button',{name:'Sandık aç · 100',exact:true});
+    await open.locator('.archive-crate-open-icon img').waitFor();
+    await page.waitForFunction(()=>document.querySelector('.archive-crate-open-icon img')?.naturalWidth>0);
+    assert.match(await open.locator('img').getAttribute('src'),/arsiv-sandik-mat-kapali/);
+    if(evidence)await page.screenshot({path:path.join(evidence,'closed-'+width+'x'+height+'.png'),animations:'disabled'});
+    await open.tap();
     const result=page.locator('#meta-overlay[open]');
     const button=result.locator('.meta-apply-loot');
     await button.waitFor();
+    await page.waitForFunction(()=>document.querySelector('.meta-crate-emblem img')?.naturalWidth>0);
+    assert.match(await result.locator('.meta-crate-emblem img').getAttribute('src'),/arsiv-sandik-mat-acik/);
     const resultTime=Date.now()-startMs;
     assert.match(await result.locator('.meta-tier-tag').textContent(),/[1-8]\/8/);
     if(evidence)await page.screenshot({path:path.join(evidence,'crate-'+width+'x'+height+'.png'),animations:'disabled'});
@@ -63,7 +70,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
      });
      assert.ok(layout.overflow<=1&&layout.verticalOverflow<=1,JSON.stringify(layout));
      assert.equal(layout.primary,1);
-     assert.equal(layout.header,'rgb(37, 40, 32)');
+     assert.equal(layout.header,'rgb(212, 169, 113)');
      if(height>width)assert.ok(layout.dialogHeight<height-50,'short portrait receipt stays centered');
      assert.ok(layout.artWidth>=48);
      assert.ok(layout.controls.every(([w,h,bottom])=>w>=44&&h>=44&&bottom<height),JSON.stringify(layout));
