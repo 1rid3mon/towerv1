@@ -53,7 +53,9 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
    await tier.selectOption('7');
    const tierIds=await p.evaluate(()=>MetaConfig.equipment.filter(x=>x.rarity===7).map(x=>x.id));
    assert.deepEqual(await panel.locator('.meta-item').evaluateAll(els=>els.map(e=>e.dataset.itemId)),tierIds);
-   await panel.locator('[data-archive-filter="owned"]').tap();
+   const compact=panel.locator('[data-archive-compact-filter]');
+   if(await compact.isVisible())await compact.selectOption('owned');
+   else await panel.locator('[data-archive-filter="owned"]').tap();
    assert.match(await panel.locator('.meta-gear-empty').textContent(),/Bu filtreye uyan eşya yok/);
    await panel.getByRole('button',{name:'Tüm eşyalara bak',exact:true}).tap();
    assert.equal(await tier.inputValue(),'all');
