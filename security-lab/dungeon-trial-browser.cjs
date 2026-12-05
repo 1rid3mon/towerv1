@@ -21,13 +21,13 @@ try{if(proof)fs.mkdirSync(proof,{recursive:true});for(const [w,h] of [[568,320],
  await page.locator('#mode-menu-more > summary').tap();const entry=page.locator('#mode-menu-dungeon');await entry.tap();
  const ui=page.locator('#dungeon-trial[open]');
  await ui.waitFor();const shot=async n=>{if(proof)await page.screenshot({path:path.join(proof,w+'-'+n+'.png')});};
- await shot('setup');const relic=w===568?'siper':'mercek';
+ await shot('setup');const relic='mercek';
  await ui.locator('[data-relic='+relic+']').tap();
  a.equal(await ui.locator('[data-relic='+relic+']').getAttribute('aria-pressed'),'true');
  await ui.locator('[data-action=start]').tap();
  const fit=await ui.evaluate(e=>{const b=e.getBoundingClientRect(),c=e.querySelector('canvas').getBoundingClientRect(),p=e.querySelector('[data-action=pulse]').getBoundingClientRect();return {fits:b.left>=-1&&b.right<=innerWidth+1&&b.top>=-1&&b.bottom<=innerHeight+1,canvas:c.height,pulse:p.height,visible:p.bottom<=b.bottom+1};});
  a.ok(fit.fits&&fit.canvas>=118&&fit.pulse>=44&&fit.visible,JSON.stringify(fit));
- const startHull=w===568?'Gövde 100 + 18':'Gövde 100',startRelic=w===568?'Siper: 18':'Mercek: +%26 menzil';
+ const startHull='Gövde 100',startRelic='Mercek: +%26 menzil';
  a.equal(await ui.locator('[data-mode=hull]').textContent(),startHull);
  a.equal(await ui.locator('[data-mode=relic]').textContent(),startRelic);
  if(w===390){

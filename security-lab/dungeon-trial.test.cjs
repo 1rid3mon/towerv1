@@ -45,3 +45,44 @@ test('live feedback follows the fight, not a timer on its own',()=>{
  s.pulseDelay=0;
  a.deepEqual(D.fightStatus(s),{kind:'charge',ready:true});
 });
+test('idle results match across simulated 30, 60, 120 Hz and mixed pacing',()=>{
+ function drive(id,frames){
+  const s=D.start(id),c=D.makeFightClock(s);
+  let t=0,i=0;c.advance(t);
+  for(;t<65000&&s.phase==='fight';i++){t+=frames[i%frames.length];c.advance(t);}
+  return {phase:s.phase,hp:s.hp,shield:s.shield,kills:s.kills,room:s.room,now:s.now};
+ }
+ for(const id of D.relicIds){
+  const base=drive(id,[20]);
+  a.equal(base.phase,'lost');
+  for(const seq of [[1000/30],[1000/60],[1000/120],[5,18,11,54,26,12]])a.deepEqual(drive(id,seq),base);
+ }
+});
+test('hidden time and long stalls never dump combat time into one frame',()=>{
+ const s=D.start('mercek'),c=D.makeFightClock(s);
+ a.equal(c.advance(0),0);a.equal(c.advance(20),1);
+ a.equal(c.advance(1200,false),0);
+ a.equal(c.advance(5200),0);a.equal(c.advance(5220),1);
+ a.equal(c.advance(15220),5);
+ a.ok(Math.abs(s.now-.14)<1e-8);
+ c.reset();a.equal(c.advance(93299),0);
+});
+test('same timed pulse inputs produce the same winning result across frame rates',()=>{
+ const s0=D.start('mercek'),taps=[];
+ for(let tick=1;tick<=2000&&s0.phase==='fight';tick++){
+  D.step(s0,.02);
+  if(s0.foes.filter(e=>e.r<.49).length>=(s0.room===2?1:2)&&D.pulse(s0))taps.push(tick*20);
+ }
+ a.equal(s0.phase,'won');a.ok(taps.length>=2);
+ for(const hz of [30,60,120]){
+  const s=D.start('mercek'),clock=D.makeFightClock(s);
+  let t=0,i=0,display=1;clock.advance(t);
+  while(t<50000&&s.phase==='fight'){
+   const nextFrame=display*1000/hz,nextTap=taps[i]??Infinity;
+   t=Math.min(nextFrame,nextTap);clock.advance(t);
+   if(t===nextFrame)display++;
+   if(t===nextTap){a.ok(D.pulse(s));i++;}
+  }
+  a.equal(i,taps.length);a.deepEqual(s,s0);
+ }
+});

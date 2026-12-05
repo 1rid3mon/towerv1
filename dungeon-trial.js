@@ -77,8 +77,26 @@
    if(s.clearTime>=r.gap){s.room++;s.roomTime=0;s.clearTime=0;s.next=.3;s.remaining=rooms[s.room].quota;}
   }
  }
+ // Combat advances in 20 ms ticks. Rendering and display refresh do not
+ // change how often attacks land; time hidden or stalled is not replayed.
+ function makeFightClock(s){
+  const tickMs=20,maxCatchUpMs=100;let last=null,carry=0;
+  return {
+   reset(){last=null;carry=0;},
+   advance(timestamp,visible=true){
+    if(!visible||!Number.isFinite(timestamp)){this.reset();return 0;}
+    if(last===null||timestamp<last){last=timestamp;carry=0;return 0;}
+    carry+=Math.min(maxCatchUpMs,timestamp-last);last=timestamp;
+    let ticks=0;
+    while(carry+1e-7>=tickMs&&s.phase==='fight'){
+     carry=Math.max(0,carry-tickMs);step(s,tickMs/1000);ticks++;
+    }
+    return ticks;
+   }
+  };
+ }
  const tr=()=>!/^en|^de|^es/.test(document.documentElement.lang);
- let dialog=null,live=null,frame=0,opener=null,pausedHere=false,chosen='siper',last=0;
+ let dialog=null,live=null,frame=0,opener=null,pausedHere=false,chosen='siper',fightClock=null;
  const $=s=>dialog.querySelector(s);
  const loc=(a,b)=>tr()?a:b;
  function draw(s){
@@ -141,8 +159,8 @@
  }
  function loop(t){
   if(!live||!dialog.open||live.phase!=='fight')return;
-  if(last&&!document.hidden)step(live,(t-last)/1000);
-  last=t;paint();
+  fightClock.advance(t,!document.hidden);
+  paint();
   if(live.phase==='fight')frame=requestAnimationFrame(loop);
   else show(live.phase);
  }
@@ -168,7 +186,7 @@
   for(const b of dialog.querySelectorAll('[data-relic]'))b.setAttribute('aria-pressed',String(b.dataset.relic===id));
  }
  function begin(){
-  cancelAnimationFrame(frame);live=start(chosen);last=0;show('fight');paint();
+  cancelAnimationFrame(frame);live=start(chosen);fightClock=makeFightClock(live);show('fight');paint();
   frame=requestAnimationFrame(loop);$('canvas').focus({preventScroll:true});
  }
  function mount(){
@@ -176,6 +194,7 @@
   dialog=document.createElement('dialog');dialog.id='dungeon-trial';dialog.setAttribute('aria-labelledby','dungeon-trial-title');
   dialog.innerHTML='<header><div><small>Lost Signal</small><h2 id="dungeon-trial-title"></h2></div><button type="button" data-action="close" aria-label="Close">×</button></header><section data-mode="setup"><p data-copy="desc"></p><div class="dungeon-relics" role="group" aria-label="Relics"><button type="button" data-relic="siper"><b></b><small></small></button><button type="button" data-relic="mercek"><b></b><small></small></button></div><button type="button" data-action="start"></button></section><section data-mode="battle" hidden><div class="dungeon-readout"><strong data-mode="room"></strong><span data-mode="hull"></span><progress data-mode="hullbar" max="100" value="100"></progress><small data-mode="relic"></small></div><canvas tabindex="0" aria-label="Dungeon arena"></canvas><div class="dungeon-controls"><span data-copy="help" role="status" aria-atomic="true"></span><button type="button" data-action="pulse"></button></div></section><section data-mode="result" hidden><h3 data-mode="result-title"></h3><p data-mode="recap"></p><p data-mode="result-copy"></p><div class="dungeon-result-actions"><button type="button" data-action="retry" hidden></button><button type="button" data-action="again"></button></div></section>';
   document.body.appendChild(dialog);
+  document.addEventListener('visibilitychange',()=>fightClock?.reset());
   dialog.addEventListener('click',e=>{
    if(e.target===dialog){dialog.close();return;}
    const b=e.target.closest('button');
@@ -188,7 +207,7 @@
    if(b.dataset.action==='pulse'&&pulse(live))paint();
   });
   dialog.addEventListener('close',()=>{
-   cancelAnimationFrame(frame);frame=0;last=0;live=null;
+   cancelAnimationFrame(frame);frame=0;fightClock=null;live=null;
    if(pausedHere&&typeof isPaused!=='undefined'&&isPaused&&document.getElementById('mode-main-menu')?.classList.contains('menu-hidden'))togglePause();
    pausedHere=false;opener?.isConnected&&opener.focus({preventScroll:true});opener=null;
   });
@@ -212,5 +231,5 @@
   $('[data-action=retry]').textContent=loc('Tekrar dene','Retry');
   choose(chosen);show('ready');dialog.showModal();$('[data-action=start]').focus();return true;
  }
- return Object.freeze({rooms,relicIds,start,step,pulse,fightStatus,open});
+ return Object.freeze({rooms,relicIds,start,step,pulse,fightStatus,makeFightClock,open});
 });
