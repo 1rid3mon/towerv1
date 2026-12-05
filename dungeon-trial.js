@@ -149,7 +149,8 @@
    if(e.boss&&e.charge!=null&&e.charge<.9){c.strokeStyle='#e89474';c.lineWidth=2.5;c.beginPath();c.arc(x,y,23+(1-e.charge)*9,0,Math.PI*2);c.stroke();}
    let barTop=ey-size-7;
    if(painted){
-    const w=e.boss?37:e.flank?27:23,h=paintedSize(art,w);
+    // The skimmer is shallow; give its painted silhouette room at phone scale.
+    const w=e.boss?37:e.flank?33:23,h=paintedSize(art,w);
     c.drawImage(art,ex-w/2,ey-h/2,w,h);
     barTop=Math.min(barTop,ey-h/2-5);
    }
