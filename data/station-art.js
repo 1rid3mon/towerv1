@@ -169,7 +169,9 @@
         part: 'salvage',
         weapon_33: 'tin-shield',
         weapon_38: 'crescent-visor',
-        weapon_54: 'steel-anvil'
+        weapon_50: 'leadglass-sight',
+        weapon_54: 'steel-anvil',
+        weapon_56: 'ring-balancer'
     });
 
     function markup(key, options) {

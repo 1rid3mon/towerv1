@@ -122,7 +122,21 @@ async function main() {
                 assert.ok(!await receipt.isVisible(),'rejected purchase has no receipt');
                 if(portrait){
                     await page.locator('#upgrade-drawer [data-workshop-close]').tap();
-                    assert.ok(await page.locator('#battle-sfx-toggle').isVisible(),'sound control returns to the battlefield');
+                    assert.ok(!await page.locator('#battle-sfx-toggle').isVisible(),'portrait keeps the second audio button out of the battle HUD');
+                    const soundSettings=page.locator('#btn-portrait-settings');
+                    await soundSettings.tap();
+                    const settings=page.locator('#settings-modal:not(.hidden)');
+                    const effects=settings.getByRole('switch',{name:'Efektler',exact:true});
+                    await effects.waitFor();
+                    const enabled=await effects.getAttribute('aria-checked');
+                    await effects.tap();
+                    assert.equal(await effects.getAttribute('aria-checked'),enabled==='true'?'false':'true');
+                    assert.equal(await page.evaluate(()=>String(battleSfxEnabled)),enabled==='true'?'false':'true');
+                    await effects.tap();
+                    assert.equal(await effects.getAttribute('aria-checked'),enabled);
+                    await page.keyboard.press('Escape');
+                    await settings.waitFor({state:'hidden'});
+                    assert.equal(await soundSettings.evaluate(e=>document.activeElement===e),true,'closing sound settings restores portrait HUD focus');
                 }
                 assert.deepEqual(errors,[]);
                 console.log('PASS',width+'x'+height,'touch purchases, exact stat and gold, repeat receipt and expiry');

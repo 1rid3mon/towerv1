@@ -15,6 +15,81 @@ const server = http.createServer((req, res) => {
     fs.createReadStream(file).pipe(res);
 });
 
+async function assertEarlyBossRecovery(page, portrait, wave) {
+    const retry = page.locator(portrait ? '#portrait-boss-retry' : '#command-boss-retry');
+    const before = await page.evaluate((wave) => {
+        isPaused = true;
+        game.wave = wave - 1; game.highestWave = wave - 1;
+        game.bossRetryWave = 0; game.holdWave = false;
+        game.upgrades.damage = 4;
+        enemies = []; projectiles = []; resetSectorBoss(); _syncShadow();
+        spawnEnemy(false);
+        projectiles.push({fromEnemy:true});
+        game.waveKills = game.waveTargetKills;
+        completeWave();
+        const entry = [game.wave, game.waveKills, enemies.map(e => e.type), projectiles.length];
+        const balance = [game.gold, game.crystals];
+        triggerTowerDefeat();
+        recoverFromDefeat();
+        updateHUD(); MetaCommand.refresh(true);
+        return {entry, balance, prep:[game.wave, game.bossRetryWave, game.holdWave, game.upgrades.damage, game.gold, game.crystals]};
+    }, wave);
+    assert.deepEqual(before.entry, [wave, 0, ['boss'], 0]);
+    assert.deepEqual(before.prep, [wave-2, wave, true, 4, ...before.balance]);
+    await retry.waitFor();
+    if (portrait) {
+        assert.equal(await page.locator('#btn-hold-wave').isVisible(), false, 'only the explicit rematch control can resume boss progression');
+    }
+    const harvest = await page.evaluate(() => {
+        toggleHoldWave();
+        const untouched = game.holdWave;
+        isPaused = false;
+        enemies = []; projectiles = []; spawnTimer = 9999;
+        for (let i=0;i<1200;i++) updateGame(.1);
+        isPaused = true;
+        spawnEnemy(false);
+        const enemy = enemies.find(e=>e.type!=='boss');
+        const gold = game.gold;
+        dealDamageToEnemy(enemy,enemy.maxHp*5);
+        for(let i=0;i<5;i++){
+            game.waveKills = game.waveTargetKills;
+            completeWave();
+        }
+        saveGame(true);
+        return {untouched, gained:game.gold>gold, prep:[game.wave, game.bossRetryWave, game.holdWave, game.upgrades.damage, game.gold, game.crystals]};
+    });
+    assert.equal(harvest.untouched, true);
+    assert.equal(harvest.gained, true);
+    assert.deepEqual(harvest.prep.slice(0,4),[wave-2,wave,true,4]);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#mode-main-menu button[onclick*=endless]').tap();
+    const startup=page.locator('#meta-center[open] .meta-close');
+    for(let i=0;i<4 && await startup.isVisible();i++) await startup.tap();
+    await retry.waitFor();
+    assert.deepEqual(await page.evaluate(() => [game.wave,game.bossRetryWave,game.holdWave,game.upgrades.damage,game.gold,game.crystals]),harvest.prep);
+    await retry.tap();
+    const won = await page.evaluate(() => {
+        isPaused = true;
+        const approach = [];
+        for(let i=0;i<2;i++){
+            game.waveKills=game.waveTargetKills;
+            completeWave();
+            approach.push(game.wave);
+        }
+        const types=enemies.map(e=>e.type);
+        const boss=enemies.find(e=>e.type==='boss');
+        const kills=game.waveKills;
+        const quota=game.waveTargetKills;
+        projectiles.push({fromEnemy:true,duelBoulder:true});
+        dealDamageToEnemy(boss,boss.maxHp*5);
+        return {approach,types,kills,quota,after:[game.wave,game.bossRetryWave,game.holdWave,game.upgrades.damage,projectiles.length]};
+    });
+    assert.deepEqual(won.approach,[wave-1,wave]);
+    assert.deepEqual(won.types,['boss']);
+    assert.ok(won.kills < won.quota);
+    assert.deepEqual(won.after,[wave+1,0,false,4,0]);
+}
+
 async function main() {
     const engine = process.env.BROWSER_ENGINE || 'chromium';
     await new Promise((resolve,reject) => server.once('error',reject).listen(0,'127.0.0.1',resolve));
@@ -204,6 +279,7 @@ async function main() {
                 assert.deepEqual(returned,{wave:210,upgrade:4,count:1,max:fight.max});
                 await meter.waitFor();
                 assert.equal(await meter.getAttribute('aria-valuenow'),'100');
+                for (const wave of [5,10]) await assertEarlyBossRecovery(page, portrait, wave);
                 assert.deepEqual(errors,[]);
                 console.log('PASS',engine,width+'x'+height,'solo boss matchup, boulder telegraph, no kill quota, health and retry');
             } finally { await c.close(); }

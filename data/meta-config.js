@@ -15,20 +15,23 @@ const attachments={
  29:['hp',.075],30:['speed',.07]
 };
 const heavy=new Set([19,22,27,31]);
+// The range/speed/armor leaders still lead in utility. These narrower
+// models trade some of that utility for a small fitted hit advantage.
+const tunedFitted=new Set([1,2,4,9,11,12]);
 function weaponRarity(i){return Math.floor((i%16)/2);}
 // The new catalog gives sidegrades, not another full passive damage track.
 const foundry = [
  // name, rarity, fitted role, starting attachment, fitted damage fraction
  ['Saha Mili',0,'speed',.050,.88], ['Teneke Siper',0,'hp',.061,.83],
- ['Fener Merceği',0,'range',.059,.80], ['Sac Kelepçe',0,'hp',.050,.94],
- ['Kısa Mekik',1,'speed',.052,.89], ['Kireç Plakası',1,'hp',.069,.79],
+ ['Fener Merceği',0,'range',.059,.80], ['Sac Kelepçe',0,'hp',.0605,.94],
+ ['Kısa Mekik',1,'speed',.058,.89], ['Kireç Plakası',1,'hp',.069,.79],
  ['Yarım Ay Vizörü',1,'range',.062,.81], ['Bürgü Tamburu',1,'speed',.061,.82],
- ['Kilit Kaması',2,'hp',.057,.92], ['Döküm Dirsek',2,'range',.052,.93],
+ ['Kilit Kaması',2,'hp',.069,.92], ['Döküm Dirsek',2,'range',.064,.93],
  ['Eşik Prizması',2,'range',.070,.77], ['Körük Kutusu',2,'speed',.062,.83],
- ['Lastik Taban',3,'hp',.062,.89], ['Kesit Köprüsü',3,'range',.058,.91],
+ ['Lastik Taban',3,'hp',.069,.89], ['Kesit Köprüsü',3,'range',.058,.91],
  ['Vanalı Göbek',3,'speed',.065,.83], ['Burç Anahtarı',3,null,0,1.06],
  ['Ray Yatağı',4,'range',.068,.85], ['Ters Kıskaç',4,null,0,1.05],
- ['Kurşun Göz',4,'hp',.074,.82], ['Porselen Tapa',5,'hp',.068,.90],
+ ['Kurşun Göz',4,'hp',.074,.82], ['Porselen Tapa',5,'hp',.073,.90],
  ['Yiv Süzgeci',5,'speed',.068,.87], ['Kutup Aynası',5,'range',.076,.79],
  ['Çelik Örs',6,'hp',.081,.81], ['Kum Saati Valfi',6,'speed',.073,.85],
  ['Halka Dengeci',6,null,0,1.075], ['Yarık Lens',7,'range',.078,.88],
@@ -40,7 +43,7 @@ const foundry = [
 }));
 const c={version:1,dayMs:86400000,
 rarities:names.map((name,id)=>({id,name,probability:probabilities[id],color:['#9aa7ad','#4fbf8a','#4a9be8','#a66bf0','#f0a23a','#5fe6d4','#e5544d','#f5d36b'][id]})),
-equipment:weapons.map((name,i)=>({id:'weapon_'+i,name,rarity:weaponRarity(i),stat:'damage',bonus:.015*(weaponRarity(i)+1),equippedMultiplier:heavy.has(i)?3.25:3,fuseCopies:thresholds[weaponRarity(i)],
+equipment:weapons.map((name,i)=>({id:'weapon_'+i,name,rarity:weaponRarity(i),stat:'damage',bonus:.015*(weaponRarity(i)+1),equippedMultiplier:heavy.has(i)?3.25:tunedFitted.has(i)?3.05:3,fuseCopies:thresholds[weaponRarity(i)],
  ...(attachments[i]?{attachment:{stat:attachments[i][0],base:attachments[i][1],perLevel:.003,cap:.11}}:{})})).concat(foundry),
 
 skills:[

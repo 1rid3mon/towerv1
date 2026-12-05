@@ -59,7 +59,7 @@ async function main(){await new Promise((resolve,reject)=>{server.once('error',r
  await page.locator('#meta-center').getByRole('button',{name:'Akına gir',exact:true}).waitFor();
 
  await page.evaluate(()=>MetaRuntime.route('archive'));await page.locator('#meta-center .meta-close').click();await page.locator('#meta-center').waitFor({state:'hidden'});
- await page.locator('#mode-main-menu button').filter({hasText:'Sonsuz Mod'}).click();
+ await page.locator('#mode-main-menu button').filter({hasText:'Sonsuz Mod'}).tap();
  await page.locator('#meta-command-bar').waitFor({state:'visible'});
  // Rewards credit automatically in battle; the streak/upgrade shortcut is available on demand.
  assert.equal(await page.locator('#meta-center[open]').count(),0);

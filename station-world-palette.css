@@ -1,0 +1,171 @@
+/* Lost Signal: an old field notebook against a dark orbital station. */
+:root {
+ --world-shell:#24241f;
+ --world-slate:#1c201f;
+ --world-edge:#655945;
+ --world-rust:#815737;
+ --world-rust-dark:#613e27;
+ --world-light:#f0dfbe;
+ --world-quiet:#c7b99e;
+ --world-ink:#302216;
+ --world-soil:#be9f61;
+ --world-page:#d3b77b;
+ --world-worn:#ae9058;
+ --world-fibers:url("assets/station/materials/paper-fibers.svg");
+ --world-scuffs:url("assets/station/materials/paper-scuffs.svg");
+ --world-paper:var(--world-fibers),linear-gradient(152deg,#d7bd83,#c3a56b);
+}
+
+/* Readout frames and the signal controls stay quiet against combat. */
+#mode-main-menu .mode-menu-inner,
+#meta-center:not(.meta-notice-panel),
+#meta-overlay,
+#theme-modal > div {border-color:var(--world-edge)!important;}
+#mode-main-menu .mode-menu-inner {background:#22231fe8!important;}
+#mode-main-menu .mode-menu-card:is([data-mode=endless],[onclick*="endless"]),
+#mode-main-menu button[onclick*="enterGameMode('endless')"] {
+ color:var(--world-light); border-color:#9a704b!important;
+}
+#mode-main-menu #mode-menu-events:hover,#mode-main-menu #mode-menu-daily-missions:hover {
+ color:var(--world-light); background:#553a272e!important;
+}
+body[data-game-mode=endless].meta-command-active #meta-command-bar{
+ background:#232521f5!important;border-bottom-color:#766141!important;
+}
+body[data-game-mode=endless].meta-command-active #meta-command-rail{
+ background:#20221eef!important;border-color:#6b5d44!important;
+}
+#battle-legacy-header {border-color:#77674c!important;}
+#theme-modal > div {background:var(--world-shell)!important;}
+#settings-modal #settings-afk-mode,
+#settings-modal .signal-switch[aria-checked=true] {border-color:#a47c52!important;}
+#settings-modal #settings-afk-mode {background:#5e422d!important;color:var(--world-light)!important;}
+
+/* Archive and crate: dark casing, worn paper for a selected record or a reveal. */
+#meta-center .meta-equipment-archive :is(.meta-collection,.meta-detail) {background:#28271f;border-color:var(--world-edge);}
+#meta-center .meta-equipment-archive .meta-archive-filters button[aria-pressed=true],
+#meta-center .meta-equipment-archive .meta-item[aria-pressed=true] {
+ background:#463c2c!important;border-color:#a2845a!important;outline-color:#c0a276;
+}
+#meta-center [data-foundry-detail] .meta-archive-treatment{
+ border-color:#8a6a44; background:#30291e;
+}
+#meta-center [data-foundry-detail] .meta-archive-treatment .meta-archive-intro {
+ color:var(--world-ink); background:var(--world-scuffs) left top / 145px 73px no-repeat,var(--world-paper);
+}
+#meta-center [data-foundry-detail] .meta-archive-intro :is(h3,p,.meta-archive-role) {color:var(--world-ink);}
+#meta-center [data-foundry-detail] .meta-archive-intro .meta-gear-preview {
+ background:#483727;border-color:#9e774a;color:var(--world-light);
+}
+#meta-center .meta-gear-extra .meta-archive-values>div {background:#3b3326;border-color:#796247;}
+#meta-center .meta-archive .meta-item[data-equipped=true] {box-shadow:inset 3px 0 #b98559;}
+#meta-overlay:has(.meta-crate) .meta-overlay-footer,
+#meta-overlay:has(.meta-crate) > .meta-header {background:#30281e;border-color:#826745;}
+#meta-overlay .meta-crate {background:#2d291f;}
+#meta-overlay .meta-crate-ledger {border-color:#8e704b;}
+#meta-overlay .meta-crate .meta-result {
+ background:var(--world-scuffs) left top / 115px 58px no-repeat,var(--world-paper)!important;border-color:#866640;
+ box-shadow:inset 0 0 12px #80532630;
+}
+#meta-overlay .meta-crate .meta-result :is(strong,p,.meta-crate-copy-count,.meta-crate-state) {color:var(--world-ink)!important;}
+#meta-overlay .meta-crate .meta-result[data-result=new] .meta-crate-state {color:#3e4127!important;}
+#meta-overlay:has(.meta-crate) button.meta-primary {background:var(--world-rust-dark);color:var(--world-light);border-color:#a37c54;}
+#meta-overlay:has(.meta-crate) button.meta-primary:hover {background:var(--world-rust);}
+
+/* Paper orders, plain ink, and one copper action. Values and controls are untouched. */
+#daily-missions-modal .daily-ops-panel {background:var(--world-paper);color:var(--world-ink);border-color:#8d7048;}
+#daily-missions-modal .daily-ops-panel .daily-ops-hero {
+ background:var(--world-scuffs) left top / 150px 76px no-repeat,var(--world-paper)!important;
+ border-color:#8a6b43!important;box-shadow:none!important;
+}
+#daily-missions-modal .daily-ops-panel :is(.daily-ops-hero h2,.daily-ops-hero p,.daily-ops-objective h3,
+ .daily-ops-objective p,.daily-ops-amount,.daily-ops-payout,.daily-ops-payout span,
+ .daily-ops-meter,.daily-ops-state,.daily-ops-footer,.daily-ops-group h3) {color:var(--world-ink)!important;}
+#daily-missions-modal .daily-ops-panel .daily-ops-periods button {color:#412d1d;background:transparent;}
+#daily-missions-modal .daily-ops-panel .daily-ops-periods button[aria-pressed=true] {
+ color:var(--world-light);background:var(--world-rust-dark);border-color:#8b603e;
+}
+#daily-missions-modal .daily-ops-panel .daily-ops-card {
+ background:#d2b67e;border-color:#997b4c;box-shadow:none;
+}
+#daily-missions-modal .daily-ops-panel .daily-ops-track {background:#9f8457;color:#654d30;}
+#daily-missions-modal .daily-ops-step .daily-ops-go {color:var(--world-ink);background:#ddc695;border-color:#937247;}
+#daily-missions-modal .daily-ops-panel .daily-ops-kicker,
+#daily-missions-modal .daily-ops-panel .daily-ops-step .daily-ops-state {color:#433421;}
+#daily-missions-modal .daily-ops-panel :is(.daily-ops-periods,.daily-ops-footer) {border-color:#9a7b50;}
+
+/* Relay, pass and depot use the same material cues without recoloring art or tier signals. */
+#meta-center .meta-event-sheet {border-color:#977752;}
+#meta-center .meta-event-sheet .meta-event-status {color:#e2bc86;}
+#meta-center .meta-event-sheet .meta-primary,
+#meta-center .meta-season-page .meta-primary {background:var(--world-rust-dark);color:var(--world-light);border-color:#b6885d;}
+#meta-center .meta-season-page .meta-season-next {border-color:#a6845d;}
+#meta-center .meta-season-page .meta-season-row[data-track=premium] {--track-color:#d3a473;}
+#meta-center.meta-daily-supply :is(.streak-transmission,.meta-camp,.meta-camp-hero){border-color:#91724a;}
+#meta-center.meta-daily-supply :is(.streak-transmission,.meta-camp-hero) h3{color:var(--world-light);}
+
+/* The field manual carries the same ochre from the catalogue into station readouts. */
+#meta-center [data-foundry-detail] .meta-archive-intro .meta-gear-worn-effect{color:#46301c;}
+#meta-center:not(.meta-notice-panel) > .meta-header,
+#meta-center:not(.meta-notice-panel) .meta-footer,
+#meta-center:not(.meta-notice-panel) .meta-nav{
+ background:#222520;border-color:#6b5d46;
+}
+#meta-center:not(.meta-notice-panel) .meta-nav button[aria-pressed=true]{
+ background:#433829;color:#f0dfbe;border-color:#9a774c;
+}
+#meta-center:not(.meta-notice-panel) .meta-wallet span{background:#242620;border-color:#5f5545;color:#e6dac2;}
+#meta-center:not(.meta-notice-panel) :is(.meta-footer button,.meta-close):focus-visible{
+ outline-color:#dbc18c;
+}
+#meta-toast{background:#292a22;border-color:#9d8057;color:#efe0c5;}
+#meta-center .streak-transmission{
+ background:linear-gradient(115deg,#29271f,#222623);
+ border-color:#937650;
+}
+#meta-center .streak-loot li{
+ background:var(--world-paper);border-color:#8e7045;
+}
+#meta-center .streak-loot :is(strong,li>span:last-child){color:var(--world-ink);}
+#meta-center .streak-schedule-header{color:var(--world-quiet);}
+#meta-center .streak-day{background:#292922;border-color:#605642;}
+#meta-center .streak-day[data-state=current]{background:#4a3b29;border-color:#ad8c58;}
+#meta-center .meta-afk-camp{grid-auto-rows:max-content;}
+#meta-center .afk-camp-transmission{
+ background:linear-gradient(90deg,#242620 8%,#242620ee 48%,#28251f69),
+  url("assets/station/relay-keyart.webp") 66% 46%/cover;
+ border-color:#8c704b;
+}
+#meta-center .afk-camp-signal{color:#c1a57e;}
+#meta-center .afk-camp-info :is(h3,p){color:#eadac0;}
+#meta-center .afk-camp-beacon{background:none;filter:drop-shadow(0 5px 7px #111b);}
+#meta-center .afk-camp-readout>div{background:#282922;border-color:#665a43;}
+#meta-center .afk-camp-readout>div:first-child{
+ background:var(--world-paper);border-color:#96794d;
+}
+#meta-center .afk-camp-readout dt,#meta-center .afk-camp-note :is(p,.afk-camp-state){color:#dacbb1;}
+#meta-center .afk-camp-readout>div:first-child :is(dt,dd){color:var(--world-ink);}
+#meta-center .meta-season-page .meta-season-summary{border-color:#8b704c;}
+#meta-center .meta-season-page .meta-pass-track-heading small{color:var(--world-quiet);}
+@media(orientation:landscape) and (max-height:360px){
+ #meta-center .afk-camp-transmission{padding:5px 10px;}
+ #meta-center .afk-camp-beacon{width:46px;}
+ #meta-center .afk-camp-info h3{font-size:20px;}
+ #meta-center .afk-camp-info p{margin-top:3px;}
+}
+
+/* Workshop finish matches the station casing; only the installed cosmetic gets a paper label. */
+#upgrade-drawer:has(#tab-items:not(.hidden) :is(#inv-panel-skins,#inv-panel-compskins):not(.hidden))
+ :is(nav,#tab-content-area){
+ background:#252620!important;border-color:#6c5b42!important;
+}
+#tab-items :is(#inv-panel-skins,#inv-panel-compskins) .cosmetic-current{
+ background:var(--world-scuffs) left top/135px 67px no-repeat,var(--world-paper);
+ border-color:#947647;
+}
+#tab-items :is(#inv-panel-skins,#inv-panel-compskins) :is(.cosmetic-kicker,.cosmetic-current-name){
+ color:var(--world-ink);
+}
+#meta-center:has(.meta-event-sheet) .meta-footer button.meta-primary{
+ background:var(--world-rust-dark);color:var(--world-light);border-color:#ad8358;
+}

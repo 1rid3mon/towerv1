@@ -17,7 +17,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png'
  const details=p.locator('#mode-menu-more'),summary=details.locator('summary'),secondary=details.locator('.mode-menu-secondary-links button');
  await p.waitForFunction(()=>document.querySelectorAll('#mode-menu-more button').length===8);
  assert.equal(await details.getAttribute('open'),null);
- assert.equal(await p.locator('#mode-main-menu .mode-menu-tools button').filter({visible:true}).count(),4);
+ assert.equal(await p.locator('#mode-main-menu .mode-menu-tools button').filter({visible:true}).count(),5);
  assert.equal(await p.locator('#mode-main-menu #ls-space-setting').count(),0);
  assert.equal(await p.locator('#settings-modal #ls-space-setting').count(),1);
  assert.equal(await p.locator('#mode-menu-afk-camp,#meta-command-rail [data-view="camp"]').count(),0);

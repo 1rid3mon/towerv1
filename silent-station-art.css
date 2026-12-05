@@ -476,3 +476,62 @@ body:has(#mode-main-menu:not(.menu-hidden)) :is(#mobilePanelToggleBtn,#battle-sf
   grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));
 }
 #mode-main-menu .mode-menu-tools > button {justify-content:center;text-align:center;white-space:normal;}
+
+/* Events is one secondary shortcut; keep Endless above the tool row. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #mode-main-menu .mode-menu-tools:has(#mode-menu-events) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%,76px),1fr));
+  }
+  #mode-main-menu .mode-menu-tools:has(#mode-menu-events) > button { padding-inline: 4px !important; }
+}
+
+/* One row of utilities, rather than five neighboring outlined cards. */
+#mode-main-menu:has(#mode-menu-events) .ls-command-status,
+#mode-main-menu:has(#mode-menu-events) .ls-command-viewport-label { display:none !important; }
+#mode-main-menu:has(#mode-menu-events) .mode-menu-grid {
+  margin-top:clamp(12px,3vh,22px) !important;
+  gap:6px !important;
+}
+#mode-main-menu:has(#mode-menu-events) .mode-menu-card:not(#mode-story-button) {
+  background:#302c23 !important;
+  border-color:#5a4d38 !important;
+}
+#mode-main-menu:has(#mode-menu-events) .mode-menu-card:not(#mode-story-button):is(:hover,:focus-visible) {
+  background:#3b3326 !important;
+  border-color:#c7a879 !important;
+}
+#mode-main-menu:has(#mode-menu-events) #mode-story-button {
+  background:transparent !important;
+  border-color:transparent !important;
+}
+#mode-main-menu:has(#mode-menu-events) #mode-story-button:is(:hover,:focus-visible) { border-color:#55554b !important; }
+#mode-main-menu:has(#mode-menu-events) #mode-story-button::before { display:none; }
+#mode-main-menu:has(#mode-menu-events) .mode-menu-card .mode-menu-icon {
+  background:transparent !important;
+  border-color:transparent !important;
+}
+#mode-main-menu:has(#mode-menu-events) .mode-menu-card :is(.mode-menu-card-title,.mode-menu-card-action) {
+  font-family:system-ui,sans-serif !important;
+  letter-spacing:0 !important;
+}
+#mode-main-menu:has(#mode-menu-events) .mode-menu-tools {
+  background:transparent; border-color:#40443f; border-bottom:1px solid #40443f;
+  padding:2px 0 !important;
+  gap:2px !important;
+}
+#mode-main-menu:has(#mode-menu-events) .mode-menu-tools > .mode-menu-tool {
+  border:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  text-transform:none;
+  letter-spacing:0 !important;
+  font-size:12px !important;
+}
+#mode-main-menu:has(#mode-menu-events) .mode-menu-tools > .mode-menu-tool:hover { background:#292d28 !important; }
+#mode-main-menu:has(#mode-menu-events) #mode-menu-more > summary { background:transparent; }
+/* The old phone HUD detector also catches the menu's "Dalga" copy. */
+#mode-main-menu .mode-menu-grid.mobile-hud-compact {
+  transform:none !important;
+  padding:0 !important;
+  opacity:1;
+}

@@ -35,6 +35,7 @@ async function main(){
     assert.equal(await cards.count(),ranged);
     assert.equal(await filter('range').getAttribute('aria-pressed'),'true');
     await filter('owned').tap();assert.deepEqual(await cards.evaluateAll(rows=>rows.map(e=>e.dataset.itemId)),['weapon_1']);
+    await page.locator('[data-archive-tier]').selectOption('0');
     // A draw must remain reachable from a filtered list and reveal its exact new card.
     await page.evaluate(()=>{
      const pool=MetaConfig.equipment.filter(x=>x.rarity===7);
@@ -48,11 +49,14 @@ async function main(){
     const newCard=results.locator('.meta-result[data-item-id=weapon_59]');
     await newCard.waitFor();
     assert.match(await newCard.textContent(),/Ufuk Rölesi/);
+    assert.match(await newCard.locator('.meta-tier-tag').textContent(),/8\/8Kayıp Sinyal/);
     const expected=await page.evaluate(()=>MetaRuntime.compareWeapon('weapon_59'));
     assert.equal(expected.nextAttachment.stat,'speed');
     assert.equal(expected.currentAttachment.stat,'range');
     await results.getByRole('button',{name:'Arşivde incele'}).tap();
     await page.waitForFunction(()=>!document.querySelector('#meta-overlay').open);
+    assert.equal(await page.locator('[data-archive-tier]').inputValue(),'all');
+    assert.match(await panel.locator('.meta-gear-compare-base').textContent(),/Toz Atıcı/);
     assert.equal(await filter('all').getAttribute('aria-pressed'),'true');
     assert.equal(await panel.locator('[data-item-id=weapon_59]').getAttribute('aria-pressed'),'true');
     await panel.locator('.meta-detail-actions').getByRole('button',{name:'Tak',exact:true}).tap();

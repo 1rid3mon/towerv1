@@ -474,6 +474,7 @@ html[data-meta-reduced=true] .signal-wave-track > i {transition:none}
 #signal-wave-meter[data-duel=true] {display:block}
 #signal-wave-meter[data-duel=true] .signal-wave-track {display:none}
 #signal-wave-meter[data-duel=true] small {color:#ffd39d}
+#btn-hold-wave[hidden] {display:none !important}
 #btn-hold-wave:disabled {opacity:.48;cursor:default}
 
 #meta-command-shortcuts #command-practice-resume {
