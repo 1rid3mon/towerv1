@@ -1,21 +1,27 @@
-#dungeon-trial{box-sizing:border-box;width:min(670px,calc(100vw - 12px));max-width:none;max-height:calc(100dvh - 12px);margin:auto;padding:0;color:#f8e4c3;border:2px solid #7d5940;border-radius:10px;background:#3a2c23;box-shadow:0 16px 40px #100d15b3;font-family:system-ui,sans-serif}
+#dungeon-trial{box-sizing:border-box;width:min(670px,calc(100vw - 12px));max-width:none;max-height:calc(100dvh - 12px);margin:auto;padding:0;color:#f8e4c3;border:2px solid #7d5940;border-radius:6px;background:#3a2c23;box-shadow:0 16px 40px #100d15b3;font-family:system-ui,sans-serif}
 #dungeon-trial::backdrop{background:#111017c9}
 #dungeon-trial [hidden]{display:none!important}
-#dungeon-trial>header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 11px;background:linear-gradient(#edcf9c,#d2a870);color:#382419;border-bottom:2px solid #694834}
+#dungeon-trial>header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 11px;background:#ddbe8b;color:#382419;border-bottom:2px solid #694834}
 #dungeon-trial h2,#dungeon-trial h3,#dungeon-trial p{margin:0}
 #dungeon-trial h2{font-size:clamp(19px,4vw,25px);line-height:1.14}
 #dungeon-trial h3{font-size:21px}
-#dungeon-trial header small{display:block;font-weight:680;font-size:10px;text-transform:uppercase;letter-spacing:.09em}
+#dungeon-trial header small{display:block;font-weight:680;font-size:12px;letter-spacing:.02em}
 #dungeon-trial>section{padding:10px}
 #dungeon-trial button{min-height:44px;min-width:44px;border-radius:8px;border:1px solid #947556;background:#51392d;color:#f8e6c8;font:700 14px/1.2 system-ui,sans-serif;padding:5px 9px;touch-action:manipulation;box-shadow:inset 0 -2px #312218}
 #dungeon-trial button:focus-visible{outline:2px solid #f3d6a1;outline-offset:2px}
 #dungeon-trial button:disabled{opacity:.6}
 #dungeon-trial [data-action=close]{font-size:23px;background:#754a32}
 #dungeon-trial [data-action=start],#dungeon-trial [data-action=pulse],#dungeon-trial [data-action=again]{background:#3e604c;border-color:#82a082;box-shadow:inset 0 -3px #304737}
-#dungeon-trial .dungeon-relics{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}
-#dungeon-trial .dungeon-relics button{text-align:left}
-#dungeon-trial .dungeon-relics small{display:block;margin-top:4px;font-weight:500;color:#ead6b8;font-size:12px}
-#dungeon-trial .dungeon-relics [aria-pressed=true]{background:#674936;outline:1px solid #d9b980}
+#dungeon-trial .dungeon-relics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0 10px}
+#dungeon-trial [data-mode=setup]{background:#e7d4ad;color:#38291f;padding:10px 12px 12px}
+#dungeon-trial [data-copy=desc]{font-size:14px;line-height:1.35;color:#38291f}
+#dungeon-trial .dungeon-relics button{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:8px;min-height:58px;padding:6px 8px;text-align:left;border-radius:4px;border-color:#937b5f;background:#eddfc2;color:#38291f;box-shadow:0 1px #a78d6b}
+#dungeon-trial .dungeon-relics img{display:block;width:42px;height:42px;object-fit:contain}
+#dungeon-trial .dungeon-relics [aria-pressed=true]{background:#deceb0;border-color:#4f6752;outline:none;box-shadow:inset 3px 0 #4f6752,0 1px #a78d6b}
+#dungeon-trial .dungeon-relics button:focus-visible{outline:2px solid #364c3c;outline-offset:2px}
+#dungeon-trial [data-mode=setup] [data-action=start]{width:100%;border-radius:4px}
+@media(max-width:410px){#dungeon-trial .dungeon-relics{grid-template-columns:1fr}}
+#dungeon-trial .dungeon-relics small{display:block;margin-top:3px;font-weight:500;color:#594333;font-size:12px;line-height:1.2}
 #dungeon-trial .dungeon-readout{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px;font-size:12px;margin-bottom:5px}
 #dungeon-trial .dungeon-readout progress{grid-column:1/-1;width:100%;height:7px;accent-color:#a4b57d}
 #dungeon-trial canvas{display:block;width:100%;height:clamp(118px,min(60vw,47dvh),350px);border:1px solid #86664f;border-radius:7px}
@@ -25,7 +31,7 @@
 #dungeon-trial [data-action=pulse][data-ready=true]{outline:2px solid #d7bd88;outline-offset:1px}
 /* Use the sandbox's own title plate, not the generic dark dialog header. */
 #main-body #dungeon-trial>header {
- background:linear-gradient(#efd3a0,#d1a56f)!important;
+ background:#ddbe8b!important;
  color:#362316!important;border:0!important;border-bottom:2px solid #694834!important;
  border-radius:0!important;box-shadow:none!important;
 }

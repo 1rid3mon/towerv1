@@ -39,6 +39,16 @@ async function check(browser,offline,w,h){
   await more.focus();await p.keyboard.press('Enter');await opener.focus();await p.keyboard.press('Enter');
   await dialog.waitFor();a.equal(await dialog.evaluate(d=>d.dataset.phase),'ready');
   a.equal(await p.evaluate(()=>document.activeElement?.dataset.action),'start');
+  await p.waitForFunction(()=>[...document.querySelectorAll('#dungeon-trial [data-relic] img')].filter(img=>img.complete&&img.naturalWidth>0).length===2);
+  const layout=await dialog.evaluate(d=>{
+   const r=d.getBoundingClientRect();
+   return {scroll:d.scrollHeight-d.clientHeight,fits:[...d.querySelectorAll('[data-relic],[data-action=start]')].every(b=>{
+    const t=b.getBoundingClientRect();return t.height>=44&&t.width>=44&&t.left>=r.left&&t.right<=r.right&&t.bottom<=r.bottom;
+   }),text:[...d.querySelectorAll('[data-relic] small')].every(e=>parseFloat(getComputedStyle(e).fontSize)>=12&&e.scrollWidth<=e.clientWidth+1)};
+  });
+  a.ok(layout.fits&&layout.text&&layout.scroll<=1,JSON.stringify(layout));
+  await p.keyboard.press('Tab'); const lens=dialog.locator('[data-relic=mercek]');
+  await lens.focus();await p.keyboard.press('Space');a.equal(await lens.getAttribute('aria-pressed'),'true');
   await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
   a.equal(await p.evaluate(()=>document.activeElement?.id),'mode-menu-dungeon');
   await p.keyboard.press('Enter');await dialog.waitFor();await p.keyboard.press('Enter');
@@ -52,7 +62,7 @@ async function check(browser,offline,w,h){
   a.deepEqual(await getState(),baseline);
   a.equal(external.length,externalAfterBoot,'opening, running and closing dungeon makes no off-origin request');
   if(offline)a.deepEqual(external,[]);
-  a.deepEqual(art.sort(),['/assets/dungeon/blind-relay.webp','/assets/dungeon/rust-walker.webp','/assets/dungeon/sage-skimmer.webp','/assets/dungeon/sand-scout.webp']);
+  a.deepEqual(art.sort(),['/assets/dungeon/blind-relay.webp','/assets/dungeon/cracked-shield.webp','/assets/dungeon/rust-walker.webp','/assets/dungeon/sage-skimmer.webp','/assets/dungeon/sand-scout.webp','/assets/dungeon/watch-lens.webp']);
   a.deepEqual(missing,[]);a.deepEqual(errors,[]);
   console.log('PASS',engine,offline?'offline shell':'web entry (local dependencies)',w,h,'keyboard enter, Escape, reopen, exit/focus, unchanged save');
  }finally{await p.close();}
