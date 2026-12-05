@@ -303,3 +303,108 @@ body[data-game-mode=endless].meta-command-active #meta-command-rail{
   width:25px!important;height:31px!important;
  }
 }
+
+/* Options label functions, not the frame. Status remains spelled out on switches. */
+#settings-modal .signal-settings-section summary {text-transform:none;font-weight:630;}
+#settings-modal .signal-settings-section summary:focus-visible {
+ outline-offset:-2px;
+}
+#settings-modal #settings-afk-mode {
+ background:#332c23!important;border-color:#8b6d4e!important;
+}
+#settings-modal #settings-afk-mode strong {color:#f2d3a6;}
+#settings-modal .signal-settings-shell .signal-settings-row:has(#ls-space-quality) {
+ color:var(--paper-muted);font-size:13px;
+}
+@media (orientation:landscape) and (max-height:420px) {
+ #settings-modal .signal-sound-pair {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
+ }
+ #settings-modal .signal-sound-pair .signal-existing-toggle {
+  margin:0!important;min-width:44px;width:100%!important;line-height:1.2;
+ }
+ #settings-modal .signal-settings-scroll #settings-afk-mode {
+  margin:7px 0 4px!important;min-height:53px;
+ }
+}
+
+/* Pass locks belong beneath their description. Never squeeze a level into a lone line. */
+#theme-modal .theme-choice[data-pass-lock=true] {
+ grid-template-columns:32px minmax(0,1fr);column-gap:8px;row-gap:4px;
+}
+#theme-modal .theme-choice[data-pass-lock=true] .theme-swatch {grid-row:1 / span 2}
+#theme-modal .theme-choice[data-pass-lock=true] .theme-choice-state {
+ grid-column:2;justify-self:start;text-align:start;max-width:none;
+ color:#d7bf9e;font-size:11px;font-weight:620;
+}
+
+/* Enamel controls and stamped sand-paper plates. A warm illustrated workshop,
+   not a bank of black translucent dialogs. Keep room for game art behind it. */
+#settings-modal.signal-settings .signal-settings-shell {
+ --paper-main:#faeacb;--paper-muted:#e0c6a4;--paper-edge:#73533c;
+ --paper-bg:#3a2c23;--paper-surface:#4b3628;
+ background:#3a2c23!important;border-inline-start:2px solid #201812!important;
+}
+#settings-modal .signal-settings-header {
+ background:linear-gradient(180deg,#edcf9c,#d6ab72)!important;
+ border-bottom:2px solid #261c15!important;
+}
+#settings-modal .signal-settings-header h2 {
+ color:#332217;font:780 20px/1.15 system-ui,sans-serif;
+}
+#settings-modal .signal-settings-header button {
+ color:#f5dfbc;background:#6d422d;border:1px solid #3e291f;box-shadow:inset 0 -2px #4b2d20;
+ border-radius:9px;
+}
+#settings-modal .signal-settings-header button:focus-visible {outline:2px solid #4a2b1e;outline-offset:1px;}
+#settings-modal .signal-settings-section summary {color:#fae8c9;}
+#settings-modal :is(select,.signal-existing-toggle,.signal-switch) {
+ border-color:#8c6b4d!important;
+ border-radius:8px;
+}
+#settings-modal :is(select,.signal-existing-toggle) {
+ box-shadow:inset 0 1px #edcc9519,inset 0 -2px #21191266!important;
+}
+#settings-modal .signal-switch[aria-checked=true] {
+ background:#375849!important;border-color:#789075!important;
+}
+#settings-modal #settings-afk-mode {
+ background:linear-gradient(180deg,#6b4934,#513724)!important;
+ border-color:#a17b52!important;border-radius:8px;
+ box-shadow:inset 0 -2px #38261c;
+}
+#theme-modal > .theme-picker {
+ background:#3b2d24!important;
+ border:2px solid #342218!important;border-radius:12px!important;
+ box-shadow:0 4px #221813,0 12px 28px #18100abe;
+}
+#theme-modal .theme-picker-head {
+ background:linear-gradient(180deg,#eed3a2,#d6ae79);
+ border-bottom:2px solid #261b15;
+}
+#theme-modal #theme-dialog-title {color:#352119;font:780 20px/1.16 system-ui,sans-serif;}
+#theme-modal #theme-modal-close {
+ color:#f9dfb5;background:#744b34;border-color:#452d22;
+ box-shadow:inset 0 -2px #492d21;border-radius:9px;
+}
+#theme-modal #theme-modal-close:focus-visible {outline-color:#f9dfb5;}
+#theme-modal .theme-choice {
+ background:#533e30;border-color:#8d6c50;border-radius:8px;
+ box-shadow:inset 0 1px #d2a77933,inset 0 -2px #2f231c;
+}
+#theme-modal .theme-choice:enabled:hover {background:#654b37;}
+#theme-modal .theme-choice:disabled {background:#48382d;color:#e6cfae;}
+#theme-modal .theme-choice[aria-pressed=true] {
+ background:#3c5345;border-color:#93a589;box-shadow:inset 3px 0 #b3bd88,inset 0 -2px #273b2e;
+}
+#theme-modal .theme-choice-name {font-weight:750;}
+#theme-modal .theme-choice-desc {color:#ebd2af;}
+#theme-modal .theme-choice[aria-pressed=true] .theme-choice-desc {color:#e1e3c7;}
+
+/* Small original arena sketches in place of generic font badges. */
+#theme-modal :is(.theme-choice,.theme-choice[data-pass-lock=true]) {grid-template-columns:44px minmax(0,1fr) auto;}
+#theme-modal .theme-choice[data-pass-lock=true] {grid-template-columns:44px minmax(0,1fr);}
+#theme-modal .theme-choice .theme-swatch {
+ width:44px;height:32px;border-color:#3b2c23;border-radius:6px;overflow:hidden;
+}
+#theme-modal .theme-swatch svg {display:block;width:100%;height:100%;}
