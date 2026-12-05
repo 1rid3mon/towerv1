@@ -64,3 +64,31 @@ test('first crate hint reflects real affordability and never reappears for owned
  m.archive.equipment.weapon_59.level=1;
  assert.equal(M.firstEquipmentCrateReady(m),false);
 });
+
+test('role alternatives offer an actual fitting choice rather than strict replacements',()=>{
+ const pairs=[[1,16],[2,18],[4,20],[9,25],[11,26],[12,28],[35,17],[36,18],[40,20],[41,21],[44,7],[51,10]];
+ const levels=Array.from({length:C.fusion.maxLevel},(_,i)=>i+1);
+ function bonuses(item,level){
+  const m={archive:{equipment:{[item.id]:{level}}}};
+  return [M.equippedItemDamage(item,level),M.weaponAttachment(m,item.id)?.amount||0];
+ }
+ for(const [before,leader] of pairs){
+  const a=C.equipment[before],b=C.equipment[leader];
+  assert.equal(a.rarity,b.rarity);
+  assert.equal(a.attachment.stat,b.attachment.stat);
+  const [ad,au]=bonuses(a,1),[bd,bu]=bonuses(b,1);
+  assert.ok((ad-bd)*(au-bu)<0,a.name+' trades damage for utility or vice versa');
+ }
+ const dominated=C.equipment.filter(b=>C.equipment.some(a=>{
+  if(a===b||a.rarity!==b.rarity||a.attachment?.stat!==b.attachment?.stat)return false;
+  let gain=false;
+  for(const lv of levels){
+   const [ad,au]=bonuses(a,lv),[bd,bu]=bonuses(b,lv);
+   if(ad<bd-1e-9||au<bu-1e-9)return false;
+   gain||=ad>bd+1e-9||au>bu+1e-9;
+  }
+  return gain;
+ }));
+ // The two same-role pure damage models still share one job; don't overbuff it to switch losers.
+ assert.deepEqual(dominated.map(w=>w.id),['weapon_47']);
+});

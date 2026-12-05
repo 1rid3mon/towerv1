@@ -55,6 +55,14 @@ assert.ok(fs.existsSync(path.join(root,'qa/offline.js')),'Pass staged APK assets
                 await laser.locator('button').tap();
                 assert.deepEqual(await page.evaluate(()=>[game.crystals,game.companions.laserDrone.level]),[0,2]);
                 assert.equal(await laser.locator('button').isDisabled(),true);
+                await page.evaluate(()=>{game.crystals=11200;window._syncShadow();buildCompanionsUI();});
+                for(const [left,stars] of [[9700,3],[6500,4],[0,5]]){
+                    await laser.locator('button').tap();
+                    assert.deepEqual(await page.evaluate(()=>[game.crystals,game.companions.laserDrone.level]),[left,stars]);
+                }
+                assert.equal(await laser.locator('button').isDisabled(),true);
+                await page.evaluate(()=>buyCompanion('laserDrone'));
+                assert.deepEqual(await page.evaluate(()=>[game.crystals,game.companions.laserDrone.level]),[0,5]);
                 assert.ok(await list.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
                 assert.deepEqual(log,[]);
                 console.log('PASS companion roles and actual purchase',width,height,lang);

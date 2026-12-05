@@ -137,6 +137,28 @@ async function verifyCrateResults(page){
  const applied=await page.evaluate(()=>[getTowerRange(),getTowerFireRate()]);
  assert.deepEqual(applied.map(v=>v.toFixed(8)),swap.attachmentStats.map(row=>row.after.toFixed(8)));
 
+ // At the same tier and level, the shorter unit favors fire rate over damage.
+ await page.evaluate(()=>{
+  const r=EndlessOperations.transactMeta('qa:fitted-sidegrade','disposable same-tier fixture',d=>{
+   d.archive.equipment.weapon_18={level:1,copies:0,seen:true};
+   d.archive.equipment.weapon_36={level:1,copies:0,seen:true};
+   return {ok:true};
+  });
+  if(!r.ok)throw new Error(r.message);
+  MetaUI.refresh();
+ });
+ if(narrow)await carousel.locator('.meta-archive-back').tap();
+ await carousel.locator('.meta-collection [data-item-id="weapon_36"]').tap();
+ const sidegrade=await page.evaluate(()=>MetaRuntime.compareWeapon('weapon_36'));
+ assert.equal(sidegrade.active,'weapon_18');
+ assert.equal(sidegrade.currentAttachment.stat,'speed');
+ assert.equal(sidegrade.nextAttachment.stat,'speed');
+ assert.ok(sidegrade.nextAttachment.amount>sidegrade.currentAttachment.amount);
+ const wallet=(await read()).currencies;
+ await carousel.locator('.meta-detail-actions').getByRole('button',{name:'Tak',exact:true}).tap();
+ const actual=await page.evaluate(()=>[getTowerDamage(),getTowerFireRate()]);
+ assert.deepEqual(actual.map(v=>v.toFixed(8)),[sidegrade.nextDamage,sidegrade.attachmentStats[0].after].map(v=>v.toFixed(8)));
+ assert.deepEqual((await read()).currencies,wallet);
  await carousel.locator('.meta-close').click();
 }
 module.exports={verifyCrateResults};
