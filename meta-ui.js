@@ -474,7 +474,11 @@ function renderArchive(m){
   const item=selectedItem,rec=owned[item.id],has=rec?.level>0,rarity=C().rarities?.[item.rarity];
   const equipped=skillMode?a.skillSlots?.[slot]===item.id:a.equippedWeapon===item.id;
   const treatment=el('div',null,'meta-archive-treatment'),intro=el('div',null,'meta-archive-intro');
-  if(!skillMode)treatment.style.setProperty('--rarity',colors[item.rarity]);
+  let ownedOdds=null;
+  if(!skillMode){
+   treatment.style.setProperty('--rarity',colors[item.rarity]);
+   treatment.dataset.owned=String(has);
+  }
   const heading=el('h3',item.name);heading.tabIndex=-1;
   if(!skillMode&&isNarrowEquipment){
    const back=({tr:'‹ Eşyalara dön',en:'‹ Back to equipment',de:'‹ Zur Ausrüstung',es:'‹ Volver al equipo'})[language]||'‹ Back to equipment';
@@ -485,7 +489,10 @@ function renderArchive(m){
   else {
    const tier=tierInfo(item.rarity);
    intro.append(tierTag(item.rarity));
-   if(tier.rate)intro.append(el('p',tier.odds+': '+tier.rate,'meta-tier-odds'));
+   if(tier.rate){
+    const odds=el('p',tier.odds+': '+tier.rate,'meta-tier-odds');
+    if(has)ownedOdds=odds;else intro.append(odds);
+   }
    intro.append(el('p',has?t('level')+' '+rec.level:gearGallery().locked));
    if(has)intro.append(el('span',quickValue(item,rec.level)+' '+role(item)[0],'meta-gear-worn-effect'));
   }
@@ -514,6 +521,7 @@ function renderArchive(m){
     line.append(el('span',rec.level>=C().fusion.maxLevel?w[6]:w[3]),el('strong',(rec.copies||0)+' / '+item.fuseCopies));
     copies.append(line);progress(copies,rec.copies||0,item.fuseCopies,item.name);
     detail.append(actions,copies);
+    if(ownedOdds)detail.append(ownedOdds);
    }
    const extra=el('details',null,'meta-gear-extra');
    row(copy.owned,'+'+percent(item.bonus*level));

@@ -74,11 +74,13 @@ async function fixture(browser,root,width,height){
     await detail.getByRole('button',{name:'Tak',exact:true}).tap();
     assert.equal(await page.evaluate(()=>MetaRuntime.getState().archive.equippedWeapon),'weapon_53');
     assert.match(await detail.locator('.meta-gear-decision').innerText(),/Şu an takılı/);
+    if(width<height)await panel.locator('.meta-archive-back').tap();
     await panel.locator('[data-item-id=weapon_0]').tap();
     const fuse=detail.getByRole('button',{name:'Birleştir',exact:true});
     await fuse.tap();
     assert.equal(await page.evaluate(()=>MetaRuntime.getState().archive.equipment.weapon_0.level),2);
     assert.match(await detail.locator('.meta-gear-fusion').innerText(),/0[\s]*\/[\s]*15/);
+    if(width<height)await panel.locator('.meta-archive-back').tap();
     await panel.locator('[data-archive-filter=all]').tap();
     await panel.locator('[data-item-id=weapon_1]').tap();
     assert.match(await detail.locator('.meta-gear-preview').innerText(),/1\. seviye önizleme/);
