@@ -98,6 +98,10 @@
  const tr=()=>!/^en|^de|^es/.test(document.documentElement.lang);
  let dialog=null,live=null,frame=0,opener=null,pausedHere=false,chosen='siper',fightClock=null;
  const $=s=>dialog.querySelector(s);
+ // Load on first dungeon entry, not on the main menu. Ship with the offline assets.
+ const sprite=src=>{const image=new Image();image.src=src;return image;};
+ let bossSprite=null,petSprite=null;
+ const paintedSize=(image,w)=>w*image.naturalHeight/image.naturalWidth;
  const loc=(a,b)=>tr()?a:b;
  function draw(s){
   const canvas=$('canvas'),rect=canvas.getBoundingClientRect(),w=rect.width,h=rect.height;
@@ -114,17 +118,29 @@
   const point=(a,r)=>[x+Math.cos(a)*scale*r,y+Math.sin(a)*scale*r];
   if(s.pulseTime>0&&!matchMedia('(prefers-reduced-motion: reduce)').matches){c.beginPath();c.arc(x,y,rad(.76*(1-s.pulseTime/.42)),0,Math.PI*2);c.strokeStyle='#e5c18d';c.lineWidth=2;c.stroke();}
   if(s.shootTime>0){const toward=point(s.targetAngle,s.range);c.strokeStyle='#e9ab67bc';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.lineTo(...toward);c.stroke();}
-  c.save();c.translate(x,y);c.rotate(s.targetAngle);
-  c.lineWidth=2.2;c.strokeStyle='#232024';c.fillStyle='#aa825d';c.beginPath();c.roundRect(-13,-13,26,26,6);c.fill();c.stroke();
-  c.fillStyle='#cbc19b';c.beginPath();c.roundRect(-6,-7,24,14,3);c.fill();c.stroke();
-  c.fillStyle='#645548';c.fillRect(9,-5,7,10);c.restore();
+  if(petSprite?.naturalWidth){
+   const w=38,h=paintedSize(petSprite,w);
+   const kick=s.shootTime>0?2*(s.shootTime/.105):0;
+   c.drawImage(petSprite,x-w/2-Math.cos(s.targetAngle)*kick,y-h/2-Math.sin(s.targetAngle)*kick,w,h);
+  }else{
+   // A plain position indicator if art has not arrived; never draw the old tower.
+   c.beginPath();c.arc(x,y,8,0,Math.PI*2);c.fillStyle='#96b8b0';c.fill();
+   c.strokeStyle='#252824';c.lineWidth=2;c.stroke();
+  }
   for(const e of s.foes){
-   const [ex,ey]=point(e.angle,e.r);const size=e.boss?17:e.flank?8:9;
+   const painted=e.boss&&bossSprite?.naturalWidth;
+   // Paint-only spacing keeps the two silhouettes apart at melee distance.
+   // The combat model still reads the unmodified radius and timing.
+   const padding=painted?Math.max(0,38-e.r*scale)/scale:0;
+   const [ex,ey]=point(e.angle,e.r+padding);const size=e.boss?17:e.flank?8:9;
    if(e.boss&&e.charge!=null&&e.charge<.9){c.strokeStyle='#e89474';c.lineWidth=2.5;c.beginPath();c.arc(x,y,23+(1-e.charge)*9,0,Math.PI*2);c.stroke();}
-   c.save();c.translate(ex,ey);c.rotate(e.angle);
-   c.lineWidth=1.9;c.strokeStyle='#201c21';c.fillStyle=e.boss?'#b0735a':e.flank?'#79937c':'#9b8295';
-   c.beginPath();c.moveTo(-size,-size*.55);c.lineTo(-size*.23,-size);c.lineTo(size,-size*.65);c.lineTo(size,size*.6);c.lineTo(-size*.25,size);c.lineTo(-size,size*.53);c.closePath();c.fill();c.stroke();
-   c.fillStyle='#e0c192';c.fillRect(-size/2,-2,size/2,4);c.restore();
+   if(painted){const w=37,h=paintedSize(bossSprite,w);c.drawImage(bossSprite,ex-w/2,ey-h/2,w,h);}
+   else{
+    c.save();c.translate(ex,ey);c.rotate(e.angle);
+    c.lineWidth=1.9;c.strokeStyle='#201c21';c.fillStyle=e.boss?'#b0735a':e.flank?'#79937c':'#9b8295';
+    c.beginPath();c.moveTo(-size,-size*.55);c.lineTo(-size*.23,-size);c.lineTo(size,-size*.65);c.lineTo(size,size*.6);c.lineTo(-size*.25,size);c.lineTo(-size,size*.53);c.closePath();c.fill();c.stroke();
+    c.fillStyle='#e0c192';c.fillRect(-size/2,-2,size/2,4);c.restore();
+   }
    if(e.boss||e.hp<e.maxHp){c.fillStyle='#342621';c.fillRect(ex-size,ey-size-7,size*2,3);c.fillStyle=e.boss?'#e3896e':'#d3a776';c.fillRect(ex-size,ey-size-7,size*2*e.hp/e.maxHp,3);}
   }
  }
@@ -150,7 +166,7 @@
    clear:loc('Oda tamam. Diğer hat açılıyor.','Room cleared. The next line is opening.'),
    pulse:loc(status.count+' düşman geri itildi.',status.count+(status.count===1?' enemy pushed back.':' enemies pushed back.')),
    ready:loc('Şimdi itki kullan.','Use the pulse now.'),
-   idle:loc('Düşman yaklaşınca itkiyi kullan.','Push back nearby enemies.')
+   idle:loc('Nöbetçi ateş eder. İtkiyi sen kullan.','Scout fires. The pulse is yours.')
   })[status.kind];
   hint.dataset.signal=status.kind;
   if(hint.textContent!==txt)hint.textContent=txt;
@@ -169,7 +185,7 @@
   const select=$('[data-mode=setup]'),battle=$('[data-mode=battle]'),result=$('[data-mode=result]');
   select.hidden=phase!=='ready';battle.hidden=phase!=='fight';result.hidden=phase!=='won'&&phase!=='lost';
   if(phase==='won'||phase==='lost'){
-   $('[data-mode=result-title]').textContent=phase==='won'?loc('Kör Röle sustu','Blind Relay secured'):loc('Kule devre dışı','Tower disabled');
+   $('[data-mode=result-title]').textContent=phase==='won'?loc('Kör Röle sustu','Blind Relay secured'):loc('Nöbetçi saf dışı','Scout disabled');
    $('[data-mode=result-copy]').textContent=phase==='won'?loc('Bu deneme ana kayda veya kasana ödül yazmaz.','This trial does not edit your save or grant currency.'):loc('Aynı kalıntıyla yeniden başla ya da kalıntını değiştir. Ana ilerlemen korunur.','Retry with the same relic or choose another. Your main progress is unchanged.');
    const won=phase==='won',room=live.room+1;
    $('[data-mode=recap]').textContent=won
@@ -215,13 +231,15 @@
  function open(button){
   if(typeof document==='undefined')return false;
   mount();if(dialog.open)return false;
+  bossSprite??=sprite('assets/dungeon/blind-relay.webp');
+  petSprite??=sprite('assets/dungeon/sand-scout.webp');
   opener=button||document.activeElement;
   pausedHere=typeof isPaused!=='undefined'&&!isPaused&&document.getElementById('mode-main-menu')?.classList.contains('menu-hidden');
   if(pausedHere)togglePause();
   $('#dungeon-trial-title').textContent=loc('Kör Röle Zindanı','Blind Relay Dungeon');
   $('[data-action=close]').setAttribute('aria-label',loc('Zindandan çık','Leave dungeon'));
-  $('[data-copy=desc]').textContent=loc('Üç odalık savunma denemesi. Bir kalıntı seç; etkisi sadece bu koşuda geçerli.','Three short defense rooms. Pick a relic; it only affects this run.');
-  $('[data-copy=help]').textContent=loc('Kule otomatik ateş eder. Yaklaşınca itkiyi kullan.','Tower fires automatically. Push back nearby enemies.');
+  $('[data-copy=desc]').textContent=loc('Kum Nöbetçisi ateş eder, sen itkiyi zamanla. Kalıntın yalnızca bu denemede geçerli.','The Sand Scout fires. Time the pulse yourself. Your relic lasts for this trial only.');
+  $('[data-copy=help]').textContent=loc('Nöbetçi ateş eder. Düşman yaklaşınca itkiyi kullan.','The scout fires. Push back nearby enemies.');
   $('[data-relic=siper] b').textContent=loc('Çatlak Siper','Cracked Shield');
   $('[data-relic=siper] small').textContent=loc('İlk 18 hasarı karşılar','Absorbs the first 18 damage');
   $('[data-relic=mercek] b').textContent=loc('Nöbetçi Merceği','Watch Lens');

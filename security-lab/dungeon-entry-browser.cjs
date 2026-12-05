@@ -6,7 +6,7 @@ const mime={'.html':'text/html','.css':'text/css','.js':'application/javascript'
 async function check(browser,offline,w,h){
  const origin=offline?'https://appassets.androidplatform.net':'https://lost-signal.test';
  const p=await browser.newPage({viewport:{width:w,height:h},locale:'tr-TR',hasTouch:false,reducedMotion:'reduce'});
- const errors=[],external=[],missing=[];p.on('pageerror',e=>errors.push(e.message));
+ const errors=[],external=[],missing=[],art=[];p.on('pageerror',e=>errors.push(e.message));
  try{
   await p.route('**/*',r=>{
    const u=new URL(r.request().url());
@@ -20,6 +20,7 @@ async function check(browser,offline,w,h){
      return r.fulfill({status:200,contentType:'application/javascript',body:'/* Cloud intentionally unavailable in this fixture. */'});
     return r.abort();
    }
+   if(u.pathname.startsWith('/assets/dungeon/'))art.push(u.pathname);
    const f=path.resolve(stage,'.'+u.pathname),real=!offline&&u.pathname==='/index.html'?path.join(web,'index.html'):f;
    if(!f.startsWith(stage+path.sep)||!fs.existsSync(real)||!fs.statSync(real).isFile()){missing.push(u.pathname);return r.abort();}
    return r.fulfill({path:real,contentType:mime[path.extname(real)]||'application/octet-stream'});
@@ -33,6 +34,7 @@ async function check(browser,offline,w,h){
   const baseline=await getState(), externalAfterBoot=external.length;
   a.equal(await p.locator('#offline-qa-status').count(),Number(offline));
   a.equal(await p.evaluate(()=>typeof window.qaBack==='function'),offline);
+  a.deepEqual(art,[],'the menu must not request dungeon art');
   const dialog=p.locator('#dungeon-trial'),more=p.locator('#mode-menu-more>summary'),opener=p.locator('#mode-menu-dungeon');
   await more.focus();await p.keyboard.press('Enter');await opener.focus();await p.keyboard.press('Enter');
   await dialog.waitFor();a.equal(await dialog.evaluate(d=>d.dataset.phase),'ready');
@@ -50,6 +52,7 @@ async function check(browser,offline,w,h){
   a.deepEqual(await getState(),baseline);
   a.equal(external.length,externalAfterBoot,'opening, running and closing dungeon makes no off-origin request');
   if(offline)a.deepEqual(external,[]);
+  a.deepEqual(art.sort(),['/assets/dungeon/blind-relay.webp','/assets/dungeon/sand-scout.webp']);
   a.deepEqual(missing,[]);a.deepEqual(errors,[]);
   console.log('PASS',engine,offline?'offline shell':'web entry (local dependencies)',w,h,'keyboard enter, Escape, reopen, exit/focus, unchanged save');
  }finally{await p.close();}
