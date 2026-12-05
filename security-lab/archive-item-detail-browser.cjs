@@ -6,6 +6,11 @@ const host='https://appassets.androidplatform.net';
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'};
 const engine=process.env.BROWSER_ENGINE==='webkit'?'webkit':'chromium';
 const viewports=[[568,320],[390,780],[1180,820]];
+async function chooseFilter(panel,key){
+ const compact=panel.locator('[data-archive-compact-filter]');
+ if(await compact.isVisible())await compact.selectOption(key);
+ else await panel.locator('[data-archive-filter='+key+']').tap();
+}
 async function fixture(browser,root,width,height){
  const context=await browser.newContext({viewport:{width,height},hasTouch:true,locale:'tr-TR'});
  const page=await context.newPage(),errors=[],external=[];
@@ -35,7 +40,7 @@ async function fixture(browser,root,width,height){
   await page.locator('#inventory-open-archive').tap();
  }
  const panel=page.locator('#meta-center[open]');
- await panel.locator('[data-archive-filter=owned]').tap();
+ await chooseFilter(panel,'owned');
  await panel.locator('[data-item-id=weapon_53]').tap();
  await page.evaluate(()=>document.fonts.ready);
  return {context,page,panel,errors,external};
@@ -87,13 +92,13 @@ async function fixture(browser,root,width,height){
     assert.match(await detail.locator('.meta-gear-fusion').innerText(),/0[\s]*\/[\s]*15/);
     assert.match(await detail.locator('.meta-gear-fusion').innerText(),/15 kopya daha gerek/);
     if(width<height)await panel.locator('.meta-archive-back').tap();
-    await panel.locator('[data-archive-filter=all]').tap();
+    await chooseFilter(panel,'all');
     await panel.locator('[data-item-id=weapon_1]').tap();
     assert.match(await detail.locator('.meta-gear-preview').innerText(),/1\. seviye önizleme/);
     assert.equal(await detail.getByRole('button',{name:'Tak',exact:true}).count(),0);
     assert.equal(await page.evaluate(()=>MetaRuntime.getState().archive.equippedWeapon),'weapon_53');
     if(width<height)await panel.locator('.meta-archive-back').tap();
-    await panel.locator('[data-archive-filter=owned]').tap();
+    await chooseFilter(panel,'owned');
     await panel.locator('[data-item-id=weapon_59]').tap();
     assert.match(await detail.locator('.meta-gear-fusion').innerText(),/Maks\. seviye/);
     assert.equal(await detail.locator('.meta-gear-fusion progress').count(),0);

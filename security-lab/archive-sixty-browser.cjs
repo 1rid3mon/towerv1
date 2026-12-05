@@ -28,13 +28,27 @@ async function main(){
     });
     const panel=page.locator('#meta-center[open]'),cards=panel.locator('.meta-item[data-item-id^=weapon_]');
     const filter=key=>panel.locator('[data-archive-filter="'+key+'"]');
-    await filter('all').waitFor();assert.equal(await cards.count(),60);
+    const compact=panel.locator('[data-archive-compact-filter]');
+    const compactOn=await compact.isVisible();
+    await (compactOn?compact:filter('all')).waitFor();assert.equal(await cards.count(),60);
+    const choose=key=>compactOn?compact.selectOption(key):filter(key).tap();
+    if(compactOn){
+     const layout=await panel.evaluate(p=>{
+      const s=p.querySelector('.meta-collection').getBoundingClientRect(),card=p.querySelector('.meta-item').getBoundingClientRect();
+      const ctl=[...p.querySelectorAll('.meta-gear-control-row select,.archive-earn-help')];
+      return {visible:card.top>=s.top&&card.bottom<=s.bottom, controls:ctl.map(x=>x.getBoundingClientRect().height)};
+     });
+     assert.ok(layout.visible&&layout.controls.every(h=>h>=44),JSON.stringify(layout));
+     await panel.locator('.archive-earn-help').tap();
+     await page.locator('#meta-overlay[open]').waitFor();await page.keyboard.press('Escape');
+     await page.locator('#meta-overlay').waitFor({state:'hidden'});
+    }
     assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'filters fit without horizontal overflow');
-    await filter('range').tap();
+    await choose('range');
     const ranged=await page.evaluate(()=>MetaConfig.equipment.filter(x=>x.attachment?.stat==='range').length);
     assert.equal(await cards.count(),ranged);
-    assert.equal(await filter('range').getAttribute('aria-pressed'),'true');
-    await filter('owned').tap();assert.deepEqual(await cards.evaluateAll(rows=>rows.map(e=>e.dataset.itemId)),['weapon_1']);
+    assert.equal(compactOn?await compact.inputValue():await filter('range').getAttribute('aria-pressed'),compactOn?'range':'true');
+    await choose('owned');assert.deepEqual(await cards.evaluateAll(rows=>rows.map(e=>e.dataset.itemId)),['weapon_1']);
     await page.locator('[data-archive-tier]').selectOption('0');
     // A draw must remain reachable from a filtered list and reveal its exact new card.
     await page.evaluate(()=>{

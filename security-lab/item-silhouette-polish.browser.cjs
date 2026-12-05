@@ -84,9 +84,9 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
     const topOfList=await archive.evaluate(el=>{
      const frame=el.getBoundingClientRect(), cards=[...el.querySelectorAll('.meta-item[data-item-id^="weapon_"]')];
      return {visible:cards.filter(card=>{const r=card.getBoundingClientRect();return r.top>=frame.top && r.bottom<=frame.bottom;}).length,
-      filters:[...el.querySelectorAll('[data-archive-filter]')].map(e=>e.getBoundingClientRect().height)};
+      filters:[...el.querySelectorAll('[data-archive-filter],[data-archive-compact-filter]')].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect().height)};
     });
-    assert.ok(topOfList.filters.every(h=>h>=44),'all filters remain touch targets');
+    assert.ok(topOfList.filters.length>0&&topOfList.filters.every(h=>h>=44),'all filters remain touch targets');
     if(width===390)assert.ok(topOfList.visible>=2,'two full item cards visible without scrolling: '+JSON.stringify(topOfList));
     if(width===390){
      const owned=archive.locator('[data-archive-filter="owned"]');

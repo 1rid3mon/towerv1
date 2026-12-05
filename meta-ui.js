@@ -395,7 +395,13 @@ function renderArchive(m){
   earn.classList.add('archive-gear-wallet');
  }
  tally.append(amounts);
- earn.append(tally,button(source.earn,showCrystalSources,'archive-earn-help'));
+ const help=button(source.earn,showCrystalSources,'archive-earn-help');
+ if(!skillMode){
+  const shortHelp=({tr:'Kristal?',en:'Crystals?',de:'Kristalle?',es:'¿Cristales?'})[language]||'Crystals?';
+  help.replaceChildren(el('span',source.earn,'archive-earn-full'),el('span',shortHelp,'archive-earn-short'));
+  help.setAttribute('aria-label',shortHelp+' '+source.earn);
+ }
+ earn.append(tally,help);
  collection.append(earn);
  const starter=skillMode?starterProtocolPicker(m,language):null;
  if(starter)collection.append(starter);
@@ -419,6 +425,15 @@ function renderArchive(m){
   controls.append(summary,select);collection.insertBefore(controls,earn);controls.append(earn);
   const options=[['all',allFilter+' · '+catalog.length],['owned',ownedFilter+' · '+count],
    ['damage',copy.damage],...['range','speed','hp'].map(stat=>[stat,attachmentName(stat,language)])];
+  const compactFilter=el('select');
+  compactFilter.dataset.archiveCompactFilter='';compactFilter.setAttribute('aria-label',filterLabel);
+  for(const [value,label] of options){const option=el('option',label);option.value=value;compactFilter.append(option);}
+  compactFilter.value=archiveFilter;
+  compactFilter.onchange=()=>{
+   archiveFilter=compactFilter.value;resetArchivePane();refresh();
+   body.querySelector('[data-archive-compact-filter]')?.focus({preventScroll:true});
+  };
+  controls.insertBefore(compactFilter,select);
   for(const [key,label] of options){
    const control=button(label,()=>{
     archiveFilter=key;resetArchivePane();refresh();
@@ -432,7 +447,11 @@ function renderArchive(m){
    const noMatch=({tr:'Bu filtreye uyan eşya yok.',en:'No items match these filters.',de:'Keine Teile passen zu diesen Filtern.',es:'Ningún objeto coincide con los filtros.'})[language]||'No items match these filters.';
    if(archiveTier!=='all')empty.append(el('h3',noMatch));
    else empty.append(el('h3',emptyOwned),el('p',gearGallery().noItems));
-   const allButton=button(gearGallery().showAll,()=>{archiveTier='all';filters.querySelector('[data-archive-filter="all"]')?.click();});
+   const allButton=button(gearGallery().showAll,()=>{
+    archiveTier='all';archiveFilter='all';resetArchivePane();refresh();
+    const filter=body.querySelector('[data-archive-compact-filter]');
+    (filter?.getClientRects().length?filter:body.querySelector('[data-archive-filter="all"]'))?.focus({preventScroll:true});
+   });
    empty.append(allButton);collection.append(empty);
   }
  }
