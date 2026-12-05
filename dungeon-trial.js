@@ -103,6 +103,20 @@
  let bossSprite=null,petSprite=null,walkerSprite=null,skimmerSprite=null;
  const paintedSize=(image,w)=>w*image.naturalHeight/image.naturalWidth;
  const loc=(a,b)=>tr()?a:b;
+ const translatedRooms=['Service Hall','Sand Chamber','Blind Relay'];
+ function setText(node,text){if(node.textContent!==text)node.textContent=text;}
+ let arenaGrid=null;
+ function drawGrid(c,w,h){
+  // Keep crossings at the original opacity by drawing the axes separately.
+  if(arenaGrid?.width!==w||arenaGrid?.height!==h){
+   const vertical=new Path2D(),horizontal=new Path2D();
+   for(let k=0;k<w;k+=23){vertical.moveTo(k,0);vertical.lineTo(k,h);}
+   for(let k=0;k<h;k+=23){horizontal.moveTo(0,k);horizontal.lineTo(w,k);}
+   arenaGrid={width:w,height:h,vertical,horizontal};
+  }
+  c.lineWidth=1;c.strokeStyle='#7b675222';
+  c.stroke(arenaGrid.vertical);c.stroke(arenaGrid.horizontal);
+ }
  function draw(s){
   const canvas=$('canvas'),rect=canvas.getBoundingClientRect(),w=rect.width,h=rect.height;
   if(w<10||h<10)return;
@@ -111,9 +125,7 @@
   const c=canvas.getContext('2d');c.setTransform(ratio,0,0,ratio,0,0);
   c.fillStyle='#272730';c.fillRect(0,0,w,h);
   const x=w/2,y=h/2,scale=Math.min(w,h)*.45,rad=k=>scale*k;
-  c.lineWidth=1;c.strokeStyle='#7b675222';
-  for(let k=0;k<w;k+=23){c.beginPath();c.moveTo(k,0);c.lineTo(k,h);c.stroke();}
-  for(let k=0;k<h;k+=23){c.beginPath();c.moveTo(0,k);c.lineTo(w,k);c.stroke();}
+  drawGrid(c,w,h);
   c.beginPath();c.arc(x,y,rad(s.range),0,Math.PI*2);c.strokeStyle='#c7a67570';c.setLineDash([4,6]);c.stroke();c.setLineDash([]);
   const point=(a,r)=>[x+Math.cos(a)*scale*r,y+Math.sin(a)*scale*r];
   if(s.pulseTime>0&&!matchMedia('(prefers-reduced-motion: reduce)').matches){c.beginPath();c.arc(x,y,rad(.76*(1-s.pulseTime/.42)),0,Math.PI*2);c.strokeStyle='#e5c18d';c.lineWidth=2;c.stroke();}
@@ -152,20 +164,20 @@
  }
  function paint(){
   if(!live)return;
-  const names=tr()?rooms.map(r=>r.name):['Service Hall','Sand Chamber','Blind Relay'];
-  $('[data-mode=room]').textContent=(live.room+1)+'/3 · '+names[live.room];
-  $('[data-mode=hull]').textContent=loc('Gövde ','Hull ')+live.hp+(live.shield?' + '+live.shield:'');
-  $('[data-mode=hullbar]').value=live.hp;
+  setText($('[data-mode=room]'),(live.room+1)+'/3 · '+loc(rooms[live.room].name,translatedRooms[live.room]));
+  setText($('[data-mode=hull]'),loc('Gövde ','Hull ')+live.hp+(live.shield?' + '+live.shield:''));
+  const hullbar=$('[data-mode=hullbar]');
+  if(hullbar.value!==live.hp)hullbar.value=live.hp;
   const btn=$('[data-action=pulse]'),n=Math.ceil(live.pulseDelay);
-  btn.textContent=loc('İtki dalgası','Push pulse')+(n>0?' · '+n+'s':'');
-  const inRange=live.foes.filter(e=>e.r<=.74);
-  btn.disabled=n>0||live.phase!=='fight'||!inRange.length;
+  setText(btn,loc('İtki dalgası','Push pulse')+(n>0?' · '+n+'s':''));
+  const inRange=live.foes.filter(e=>e.r<=.74),disabled=n>0||live.phase!=='fight'||!inRange.length;
+  if(btn.disabled!==disabled)btn.disabled=disabled;
   const hint=$('[data-copy=help]');
   const status=fightStatus(live),relic=$('[data-mode=relic]');
   const equipped=live.id==='siper'
    ?loc('Siper: ','Shield: ')+(live.shield||loc('tükendi','spent'))
    :loc('Mercek: +%26 menzil','Lens: +26% range');
-  if(relic.textContent!==equipped)relic.textContent=equipped;
+  setText(relic,equipped);
   const txt=({
    charge:status.ready?loc('Boss vuracak. İtki hazır!','Boss about to strike. Pulse is ready!'):loc('Boss vurmak üzere!','Boss about to strike!'),
    bossNext:loc('Oda tamam. Sırada: Kör Röle.','Room cleared. Next: Blind Relay.'),
@@ -174,9 +186,10 @@
    ready:loc('Şimdi itki kullan.','Use the pulse now.'),
    idle:loc('Nöbetçi ateş eder. İtkiyi sen kullan.','Scout fires. The pulse is yours.')
   })[status.kind];
-  hint.dataset.signal=status.kind;
-  if(hint.textContent!==txt)hint.textContent=txt;
-  btn.dataset.ready=String(!btn.disabled&&inRange.filter(e=>e.r<.50).length>=(live.room===2?1:2));
+  if(hint.dataset.signal!==status.kind)hint.dataset.signal=status.kind;
+  setText(hint,txt);
+  const ready=String(!disabled&&inRange.filter(e=>e.r<.50).length>=(live.room===2?1:2));
+  if(btn.dataset.ready!==ready)btn.dataset.ready=ready;
   draw(live);
  }
  function loop(t){
@@ -229,7 +242,7 @@
    if(b.dataset.action==='pulse'&&pulse(live))paint();
   });
   dialog.addEventListener('close',()=>{
-   cancelAnimationFrame(frame);frame=0;fightClock=null;live=null;
+   cancelAnimationFrame(frame);frame=0;fightClock=null;live=null;arenaGrid=null;
    if(pausedHere&&typeof isPaused!=='undefined'&&isPaused&&document.getElementById('mode-main-menu')?.classList.contains('menu-hidden'))togglePause();
    pausedHere=false;opener?.isConnected&&opener.focus({preventScroll:true});opener=null;
   });
