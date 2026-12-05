@@ -42,3 +42,7 @@
 #dungeon-trial .dungeon-readout [data-mode=relic]{grid-area:1/2}
 #dungeon-trial .dungeon-readout [data-mode=hull]{grid-area:1/3}
 #dungeon-trial .dungeon-readout progress{grid-row:2}
+#dungeon-trial .dungeon-result-actions{display:flex;gap:8px;flex-wrap:wrap}
+#dungeon-trial [data-mode=recap]{font-size:14px;font-weight:750;color:#ecd0a4}
+#dungeon-trial [data-action=retry]{background:#3e604c;border-color:#82a082;box-shadow:inset 0 -3px #304737}
+#dungeon-trial [data-action=retry]:not([hidden])+[data-action=again]{background:#51392d;border-color:#947556;box-shadow:inset 0 -2px #312218}

@@ -20,6 +20,7 @@ test('actual three-room fight loses without input and wins with timed pulse for 
   a.deepEqual([...win.reached],[0,1,2]);a.equal(win.s.phase,'won');a.equal(lose.s.phase,'lost');
   a.ok(win.inputs.length>=2);for(let i=1;i<win.inputs.length;i++)a.ok(win.inputs[i]-win.inputs[i-1]>=6);
   a.ok(win.s.hp>0);a.ok(lose.s.hp===0);
+  a.ok(['boss','enemy'].includes(lose.s.lastHit)); a.equal(D.start(id).lastHit,null);
  }
 });
 test('no empty-field pulse, no free cooldown resets, fresh runs do not leak state',()=>{

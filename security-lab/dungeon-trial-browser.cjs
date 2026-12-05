@@ -10,7 +10,7 @@ try{if(proof)fs.mkdirSync(proof,{recursive:true});for(const [w,h] of [[568,320],
  await page.route('**/*',r=>{const u=new URL(r.request().url()),f=path.resolve(root,'.'+u.pathname);
   return u.origin===origin&&f.startsWith(root+path.sep)&&fs.existsSync(f)&&fs.statSync(f).isFile()
    ?r.fulfill({path:f,contentType:mime[path.extname(f)]||'application/octet-stream'}):r.abort();});
- await page.goto(origin+'/index.html');await page.waitForFunction(()=>typeof DungeonTrial?.open==='function'&&typeof qaBack==='function');
+ await page.goto(origin+'/index.html');await page.bringToFront();await page.waitForFunction(()=>typeof DungeonTrial?.open==='function'&&typeof qaBack==='function');
  await page.evaluate(()=>saveGame(true));
  const save=()=>page.evaluate(()=>{
   const real=JSON.parse(localStorage.getItem(getEndlessStorageKey())||'null');
@@ -21,13 +21,15 @@ try{if(proof)fs.mkdirSync(proof,{recursive:true});for(const [w,h] of [[568,320],
  await page.locator('#mode-menu-more > summary').tap();const entry=page.locator('#mode-menu-dungeon');await entry.tap();
  const ui=page.locator('#dungeon-trial[open]');
  await ui.waitFor();const shot=async n=>{if(proof)await page.screenshot({path:path.join(proof,w+'-'+n+'.png')});};
- await shot('setup');await ui.locator('[data-relic=mercek]').tap();
- a.equal(await ui.locator('[data-relic=mercek]').getAttribute('aria-pressed'),'true');
+ await shot('setup');const relic=w===568?'siper':'mercek';
+ await ui.locator('[data-relic='+relic+']').tap();
+ a.equal(await ui.locator('[data-relic='+relic+']').getAttribute('aria-pressed'),'true');
  await ui.locator('[data-action=start]').tap();
  const fit=await ui.evaluate(e=>{const b=e.getBoundingClientRect(),c=e.querySelector('canvas').getBoundingClientRect(),p=e.querySelector('[data-action=pulse]').getBoundingClientRect();return {fits:b.left>=-1&&b.right<=innerWidth+1&&b.top>=-1&&b.bottom<=innerHeight+1,canvas:c.height,pulse:p.height,visible:p.bottom<=b.bottom+1};});
  a.ok(fit.fits&&fit.canvas>=118&&fit.pulse>=44&&fit.visible,JSON.stringify(fit));
- a.equal(await ui.locator('[data-mode=hull]').textContent(),'Gövde 100');
- a.equal(await ui.locator('[data-mode=relic]').textContent(),'Mercek: +%26 menzil');
+ const startHull=w===568?'Gövde 100 + 18':'Gövde 100',startRelic=w===568?'Siper: 18':'Mercek: +%26 menzil';
+ a.equal(await ui.locator('[data-mode=hull]').textContent(),startHull);
+ a.equal(await ui.locator('[data-mode=relic]').textContent(),startRelic);
  if(w===390){
   const button=ui.locator('[data-action=pulse]'),room=ui.locator('[data-mode=room]');
   await page.waitForTimeout(2100);await shot('combat');
@@ -47,11 +49,26 @@ try{if(proof)fs.mkdirSync(proof,{recursive:true});for(const [w,h] of [[568,320],
   a.equal(await ui.getAttribute('data-phase'),'won');a.ok(clicks>=2&&sawBoss);
   for(const signal of ['bossNext','pulse','charge'])a.ok(signals.has(signal),'missing '+signal);
   await shot('won');await ui.locator('[data-action=again]').tap();a.equal(await ui.getAttribute('data-phase'),'ready');
- } else { await page.waitForTimeout(900);await shot('combat'); }
+ } else {
+  await page.waitForTimeout(900);await shot('combat');
+  if(w===568){
+   const deadline=Date.now()+47000;
+   while(Date.now()<deadline&&(await ui.getAttribute('data-phase'))==='fight')await page.waitForTimeout(210);
+   a.equal(await ui.getAttribute('data-phase'),'lost',JSON.stringify(await ui.evaluate(e=>({visible:document.visibilityState,room:e.querySelector('[data-mode=room]').textContent,hull:e.querySelector('[data-mode=hull]').textContent}))));
+   a.match(await ui.locator('[data-mode=recap]').textContent(),/^Oda [1-3] \/ 3/);
+   const retry=ui.locator('[data-action=retry]');
+   a.ok(await retry.evaluate(e=>document.activeElement===e&&e.getBoundingClientRect().height>=44));
+   await shot('lost');await retry.tap();
+   a.equal(await ui.getAttribute('data-phase'),'fight');
+   a.match(await ui.locator('[data-mode=room]').textContent(),/^1\/3/);
+   a.equal(await ui.locator('[data-mode=hull]').textContent(),startHull);
+   a.equal(await ui.locator('[data-mode=relic]').textContent(),startRelic);
+  }
+ }
  await page.evaluate(()=>qaBack());
  await page.locator('#dungeon-trial').waitFor({state:'hidden'});
  await page.waitForFunction(()=>document.activeElement?.id==='mode-menu-dungeon');
  a.deepEqual(await save(),before,'dungeon never writes money, wave or campaign progress');a.deepEqual(errors,[]);
- console.log('PASS',engine,w,h,'menu / native Back / unchanged save'+(w===390?' / real fight, final boss and win':''));
+ console.log('PASS',engine,w,h,'menu / native Back / unchanged save'+(w===390?' / real fight, final boss and win':w===568?' / real defeat and same-relic retry':''));
  await page.close();
 }}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

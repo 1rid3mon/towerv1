@@ -15,7 +15,7 @@
   if(!relicIds.includes(id))return null;
   return {id,room:0,roomTime:0,remaining:rooms[0].quota,next:.35,clearTime:0,
    hp:100,shield:id==='siper'?18:0,range:id==='mercek'?.68:.54,
-   attackDelay:.24,pulseDelay:0,shootTime:0,pulseTime:0,targetAngle:0,foes:[],kills:0,lastPulse:null,phase:'fight',now:0};
+   attackDelay:.24,pulseDelay:0,shootTime:0,pulseTime:0,targetAngle:0,foes:[],kills:0,lastPulse:null,lastHit:null,phase:'fight',now:0};
  };
  function pulse(s){
   if(s?.phase!=='fight'||s.pulseDelay>0||!s.foes.some(e=>e.r<=.74))return false;
@@ -34,6 +34,12 @@
   if(s.lastPulse&&s.now-s.lastPulse.at<1.25)return {kind:'pulse',count:s.lastPulse.count};
   if(ready&&s.foes.filter(e=>e.hp>0&&e.r<.5).length>=(boss?1:2))return {kind:'ready'};
   return {kind:'idle'};
+ }
+ function damageHull(s,e){
+  const absorbed=Math.min(s.shield,e.hit);
+  s.shield-=absorbed;
+  s.hp=Math.max(0,s.hp-(e.hit-absorbed));
+  s.lastHit=e.boss?'boss':'enemy';
  }
  function step(s,time){
   if(!s||s.phase!=='fight'||!Number.isFinite(time)||time<=0)return;
@@ -57,11 +63,11 @@
    e.r-=e.speed*dt;
    if(e.r>.17)continue;
    if(!e.boss){
-    const absorbed=Math.min(s.shield,e.hit);s.shield-=absorbed;s.hp=Math.max(0,s.hp-(e.hit-absorbed));s.foes.splice(i,1);
+    damageHull(s,e);s.foes.splice(i,1);
    }else{
     e.r=.17;
     e.charge=(e.charge??1.7)-dt;
-    if(e.charge<=0){const absorbed=Math.min(s.shield,e.hit);s.shield-=absorbed;s.hp=Math.max(0,s.hp-(e.hit-absorbed));e.charge=1.9;}
+    if(e.charge<=0){damageHull(s,e);e.charge=1.9;}
    }
   }
   if(s.hp<=0){s.phase='lost';s.foes=[];return;}
@@ -146,8 +152,14 @@
   select.hidden=phase!=='ready';battle.hidden=phase!=='fight';result.hidden=phase!=='won'&&phase!=='lost';
   if(phase==='won'||phase==='lost'){
    $('[data-mode=result-title]').textContent=phase==='won'?loc('Kör Röle sustu','Blind Relay secured'):loc('Kule devre dışı','Tower disabled');
-   $('[data-mode=result-copy]').textContent=phase==='won'?loc('Üç oda tamamlandı. Bu önizleme ana kayda veya kasana ödül yazmaz.','Three rooms cleared. This preview does not edit your save or grant currency.'):loc('Tekrar dene veya çık. Ana ilerlemen olduğu gibi duruyor.','Try again or leave. Your main progress is unchanged.');
-   $('[data-action=again]').focus();
+   $('[data-mode=result-copy]').textContent=phase==='won'?loc('Bu deneme ana kayda veya kasana ödül yazmaz.','This trial does not edit your save or grant currency.'):loc('Aynı kalıntıyla yeniden başla ya da kalıntını değiştir. Ana ilerlemen korunur.','Retry with the same relic or choose another. Your main progress is unchanged.');
+   const won=phase==='won',room=live.room+1;
+   $('[data-mode=recap]').textContent=won
+    ?loc('3 / 3 oda tamamlandı.','3 / 3 rooms cleared.')
+    :loc('Oda '+room+' / 3 · '+(live.lastHit==='boss'?'Kör Röle vurdu.':'Savunma hattı aşıldı.'),'Room '+room+' / 3 · '+(live.lastHit==='boss'?'Blind Relay struck.':'The defense line was breached.'));
+   $('[data-action=retry]').hidden=won;
+   $(won?'[data-action=again]':'[data-action=retry]').focus();
+
   }
  }
  function choose(id){
@@ -155,10 +167,14 @@
   chosen=id;
   for(const b of dialog.querySelectorAll('[data-relic]'))b.setAttribute('aria-pressed',String(b.dataset.relic===id));
  }
+ function begin(){
+  cancelAnimationFrame(frame);live=start(chosen);last=0;show('fight');paint();
+  frame=requestAnimationFrame(loop);$('canvas').focus({preventScroll:true});
+ }
  function mount(){
   if(dialog)return;
   dialog=document.createElement('dialog');dialog.id='dungeon-trial';dialog.setAttribute('aria-labelledby','dungeon-trial-title');
-  dialog.innerHTML='<header><div><small>Lost Signal</small><h2 id="dungeon-trial-title"></h2></div><button type="button" data-action="close" aria-label="Close">×</button></header><section data-mode="setup"><p data-copy="desc"></p><div class="dungeon-relics" role="group" aria-label="Relics"><button type="button" data-relic="siper"><b></b><small></small></button><button type="button" data-relic="mercek"><b></b><small></small></button></div><button type="button" data-action="start"></button></section><section data-mode="battle" hidden><div class="dungeon-readout"><strong data-mode="room"></strong><span data-mode="hull"></span><progress data-mode="hullbar" max="100" value="100"></progress><small data-mode="relic"></small></div><canvas tabindex="0" aria-label="Dungeon arena"></canvas><div class="dungeon-controls"><span data-copy="help" role="status" aria-atomic="true"></span><button type="button" data-action="pulse"></button></div></section><section data-mode="result" hidden><h3 data-mode="result-title"></h3><p data-mode="result-copy"></p><button type="button" data-action="again"></button></section>';
+  dialog.innerHTML='<header><div><small>Lost Signal</small><h2 id="dungeon-trial-title"></h2></div><button type="button" data-action="close" aria-label="Close">×</button></header><section data-mode="setup"><p data-copy="desc"></p><div class="dungeon-relics" role="group" aria-label="Relics"><button type="button" data-relic="siper"><b></b><small></small></button><button type="button" data-relic="mercek"><b></b><small></small></button></div><button type="button" data-action="start"></button></section><section data-mode="battle" hidden><div class="dungeon-readout"><strong data-mode="room"></strong><span data-mode="hull"></span><progress data-mode="hullbar" max="100" value="100"></progress><small data-mode="relic"></small></div><canvas tabindex="0" aria-label="Dungeon arena"></canvas><div class="dungeon-controls"><span data-copy="help" role="status" aria-atomic="true"></span><button type="button" data-action="pulse"></button></div></section><section data-mode="result" hidden><h3 data-mode="result-title"></h3><p data-mode="recap"></p><p data-mode="result-copy"></p><div class="dungeon-result-actions"><button type="button" data-action="retry" hidden></button><button type="button" data-action="again"></button></div></section>';
   document.body.appendChild(dialog);
   dialog.addEventListener('click',e=>{
    if(e.target===dialog){dialog.close();return;}
@@ -166,9 +182,8 @@
    if(!b)return;
    if(b.dataset.relic){choose(b.dataset.relic);return;}
    if(b.dataset.action==='close'){dialog.close();return;}
-   if(b.dataset.action==='start'&&dialog.dataset.phase==='ready'){
-    live=start(chosen);last=0;show('fight');paint();frame=requestAnimationFrame(loop);$('canvas').focus({preventScroll:true});
-   }
+   if(b.dataset.action==='start'&&dialog.dataset.phase==='ready')begin();
+   if(b.dataset.action==='retry'&&dialog.dataset.phase==='lost')begin();
    if(b.dataset.action==='again'&&['won','lost'].includes(dialog.dataset.phase)){live=null;show('ready');$('[data-action=start]').focus();}
    if(b.dataset.action==='pulse'&&pulse(live))paint();
   });
@@ -193,7 +208,8 @@
   $('[data-relic=mercek] b').textContent=loc('Nöbetçi Merceği','Watch Lens');
   $('[data-relic=mercek] small').textContent=loc('Atış menzilini yaklaşık %26 artırır','About 26% more range');
   $('[data-action=start]').textContent=loc('Zindana gir','Enter dungeon');
-  $('[data-action=again]').textContent=loc('Ekipmanı seç','Choose gear');
+  $('[data-action=again]').textContent=loc('Kalıntıyı seç','Choose relic');
+  $('[data-action=retry]').textContent=loc('Tekrar dene','Retry');
   choose(chosen);show('ready');dialog.showModal();$('[data-action=start]').focus();return true;
  }
  return Object.freeze({rooms,relicIds,start,step,pulse,fightStatus,open});
