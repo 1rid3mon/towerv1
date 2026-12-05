@@ -408,3 +408,116 @@ body[data-game-mode=endless].meta-command-active #meta-command-rail{
  width:44px;height:32px;border-color:#3b2c23;border-radius:6px;overflow:hidden;
 }
 #theme-modal .theme-swatch svg {display:block;width:100%;height:100%;}
+
+/* Equipment: the object is the hero. The illustration deck sits above its
+   record on phones, while short landscapes retain a wider side-by-side card. */
+#meta-center:has(.meta-equipment-archive) > .meta-header,
+#main-body #meta-overlay:has(.meta-crate) > .meta-header {
+ background:linear-gradient(180deg,#efd2a1,#d4a971) #d4a971!important;
+ border:0!important;border-bottom:2px solid #35251c!important;
+}
+#meta-center:has(.meta-equipment-archive) > .meta-header h2,
+#main-body #meta-overlay:has(.meta-crate) > .meta-header h2 {
+ color:#362319!important;font:780 20px/1.15 system-ui,sans-serif;
+}
+#meta-center:has(.meta-equipment-archive) > .meta-header .meta-close,
+#main-body #meta-overlay:has(.meta-crate) > .meta-header .meta-close {
+ color:#fae5c0;background:#754a31;border:1px solid #442d21;
+ box-shadow:inset 0 -2px #482d20;border-radius:8px;
+}
+#meta-center:has(.meta-equipment-archive) > .meta-header .meta-close:focus-visible,
+#main-body #meta-overlay:has(.meta-crate) > .meta-header .meta-close:focus-visible {
+ outline:2px solid #fff0ce;outline-offset:-4px;
+}
+#meta-center:has(.meta-equipment-archive) :is(.meta-footer,.meta-nav),
+#meta-center .meta-equipment-archive,
+#meta-center .meta-equipment-archive [data-foundry-detail] {
+ background:#3a2b22;border-color:#816047;color:#f7e1bd;
+}
+#meta-center .meta-equipment-archive .meta-collection {
+ background:#463429;border-color:#775742;scrollbar-color:#a47b56 #463429;
+}
+#meta-center .meta-equipment-archive .meta-archive-filters button,
+#meta-center:has(.meta-equipment-archive) :is(.meta-footer,.meta-nav) button:not(.meta-primary) {
+ background:#513b2d;border-color:#8c6a4d;color:#f4ddba;
+ border-radius:8px;box-shadow:inset 0 -2px #302118;
+}
+#meta-center:has(.meta-equipment-archive) .meta-nav button[aria-pressed=true] {
+ background:#d7af78;color:#322218;border-color:#674834;box-shadow:inset 0 -2px #a9774a;
+}
+#meta-center:has(.meta-equipment-archive) .meta-footer button.meta-primary {
+ background:linear-gradient(#f5d9a5,#d4a261);color:#372317;border-color:#9d6e48;
+ border-radius:8px;box-shadow:inset 0 -3px #a27044;
+}
+#meta-center .meta-equipment-archive .meta-item[data-item-id^=weapon_] {
+ background:#513b2e;color:#f8e5c9;border-color:#8c6c4f;
+ border-inline-start-color:var(--rarity);border-radius:8px;
+ box-shadow:inset 0 -2px #2c2119;
+}
+#meta-center .meta-equipment-archive .meta-item[data-item-id^=weapon_][data-owned=false] {background:#49372c;color:#eed7b9}
+#meta-center .meta-equipment-archive .meta-item[data-item-id^=weapon_][aria-pressed=true] {background:#5b4432!important}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment {
+ border:2px solid #6d4c35;border-radius:11px;background:#bb8c5c;
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment>.meta-painted-item {
+ background:radial-gradient(ellipse at 50% 66%,#c99a68 0%,#a77a53 48%,#785737 100%);
+ border-color:#745035;
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment>.meta-painted-item :is(img,svg) {
+ filter:drop-shadow(0 5px 2px #422d20b3);
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-intro {
+ background:var(--world-fibers),#e1c391;
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-intro h3 {
+ font-size:clamp(20px,3.65vw,28px);font-weight:800;
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-gear-preview {
+ display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;
+ background:#4e382b;border-color:#8e6b48;border-radius:8px;color:#f0d8b4;
+}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-gear-preview h4 {color:#e4c6a2;margin:0}
+#meta-center .meta-equipment-archive [data-foundry-detail] .meta-gear-preview strong {font-size:16px;color:#fae5ba}
+#meta-center .meta-equipment-archive .meta-archive-back {border-radius:8px;background:#503829;border-color:#8e6a49}
+@media (orientation:portrait) and (max-width:540px) {
+ #meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment {grid-template-columns:minmax(0,1fr)}
+ #meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment>.meta-painted-item {
+  width:100%;height:clamp(113px,22dvh,164px);border-inline-end:0;border-bottom:2px solid #745035;
+ }
+ #meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-treatment>.meta-painted-item :is(img,svg) {
+  width:clamp(96px,18dvh,136px);height:clamp(96px,18dvh,136px);
+ }
+ #meta-center .meta-equipment-archive [data-foundry-detail] .meta-archive-intro {padding:9px 12px}
+}
+
+/* A sand and enamel reveal: the receipt shows the real spend; the object is
+   larger without multiplying motion or piling on extra calls to action. */
+#main-body #meta-overlay:has(.meta-crate) {
+ background:#3b2b22;border:2px solid #664632;border-radius:11px;
+}
+#main-body #meta-overlay:has(.meta-crate) .meta-overlay-footer {
+ background:#3b2b22;border-color:#8a6749;
+}
+#main-body #meta-overlay .meta-crate {background:#443126;}
+#main-body #meta-overlay .meta-crate .meta-result {
+ background:var(--world-fibers),#e5c695!important;border-color:#b38d58;
+ border-radius:8px;box-shadow:inset 0 -3px #9c744a4c;
+}
+#main-body #meta-overlay .meta-crate .meta-crate-ledger {border-color:#a07b56;}
+#main-body #meta-overlay .meta-crate .meta-crate-ledger .meta-crate-tally {color:#f9e1bd}
+#main-body #meta-overlay .meta-crate .meta-crate-spend {color:#e1c7a5}
+#main-body #meta-overlay:has(.meta-crate) button.meta-primary {
+ background:linear-gradient(#547e66,#3d5f4e);border-color:#8ea58c;
+ color:#fff0d4;box-shadow:inset 0 -3px #2e463a;
+}
+@media (orientation:portrait) and (min-height:600px) {
+ #main-body #meta-overlay .meta-crate .meta-result:only-child {grid-template-columns:76px minmax(0,1fr);min-height:102px;}
+ #main-body #meta-overlay .meta-crate .meta-result:only-child>.meta-painted-item {width:74px;height:74px;}
+}
+@media (orientation:landscape) and (max-height:360px) {
+ #main-body #meta-overlay:has(.meta-crate) > .meta-header {
+  min-height:48px;padding-block:1px;
+ }
+ #main-body #meta-overlay .meta-crate {gap:4px;padding-block:3px;}
+ #main-body #meta-overlay .meta-crate .meta-crate-next {margin-block:2px;}
+}

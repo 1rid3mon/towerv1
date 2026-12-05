@@ -63,7 +63,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
      });
      assert.ok(layout.overflow<=1&&layout.verticalOverflow<=1,JSON.stringify(layout));
      assert.equal(layout.primary,1);
-     assert.equal(layout.header,'rgb(37, 40, 32)');
+     assert.equal(layout.header,'rgb(212, 169, 113)');
      if(height>width)assert.ok(layout.dialogHeight<height-50,'short portrait receipt stays centered');
      assert.ok(layout.artWidth>=48);
      assert.ok(layout.controls.every(([w,h,bottom])=>w>=44&&h>=44&&bottom<height),JSON.stringify(layout));

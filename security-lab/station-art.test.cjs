@@ -4,6 +4,7 @@ const fs=require('node:fs');
 const crypto=require('node:crypto');
 const path=require('node:path');
 const art=require('../data/station-art.js');
+const handPainted=new Set(['weapon_0','weapon_34']);
 
 test('every real workshop upgrade and weapon has a complete filled illustration',()=>{
     const data=fs.readFileSync(require.resolve('../data.js'),'utf8');
@@ -16,7 +17,10 @@ test('every real workshop upgrade and weapon has a complete filled illustration'
         const svg=art.svg(key);
         assert.match(svg,/viewBox="0 0 96 96"/);
         assert.ok((svg.match(/<path /g)||[]).length>=2,key+' has solid body geometry');
-        assert.match(svg,/<linearGradient/);
+        if (handPainted.has(key)) {
+            assert.ok(new Set([...svg.matchAll(/fill="(#[0-9a-f]{6})"/gi)].map(m=>m[1])).size>=6,key+' has distinct painted facets');
+            assert.match(svg,/<g stroke="#[0-9a-f]{6}" stroke-width="3\.4"/,key+' keeps a readable ink contour');
+        } else assert.match(svg,/<linearGradient/);
         assert.doesNotMatch(svg,/<filter|<image|<script/); // No asset/filter dependencies.
     }
 });
@@ -31,8 +35,8 @@ test('non-equipment skill, resource and upgrade miniatures keep identical markup
 
 test('60 equipment records have individually authored geometry and no neon glows',()=>{
     const bodies=Array.from({length:60},(_,i)=>{
-        const svg=art.svg('weapon_'+i,{color:'#abc123'});
-        return [...svg.matchAll(/<path d="([^"]+)"/g)].map(match=>match[1]).join('|');
+        const svg=art.svg('weapon_'+i,{color:'#abc123'}).replace(/<defs>[\s\S]*?<\/defs>/g,'');
+        return [...svg.matchAll(/<path\b[^>]*\sd="([^"]+)"/g)].map(match=>match[1]).join('|');
     });
     assert.equal(new Set(bodies).size,60);
     for(const geometry of bodies)assert.ok(geometry.length>40);
@@ -51,7 +55,8 @@ test('60 equipment records have individually authored geometry and no neon glows
             assert.ok(asset.length<45000,'small UI icon payload');
             assert.match(markup,/alt=""/);
         }else{
-            assert.match(markup,/fill-rule="evenodd"/);
+            if (handPainted.has('weapon_'+i)) assert.ok((markup.match(/<path /g)||[]).length>=8);
+            else assert.match(markup,/fill-rule="evenodd"/);
             assert.doesNotMatch(markup,/<filter|<radialGradient|#ff00ff|<image/i);
         }
     }

@@ -474,6 +474,7 @@ function renderArchive(m){
   const item=selectedItem,rec=owned[item.id],has=rec?.level>0,rarity=C().rarities?.[item.rarity];
   const equipped=skillMode?a.skillSlots?.[slot]===item.id:a.equippedWeapon===item.id;
   const treatment=el('div',null,'meta-archive-treatment'),intro=el('div',null,'meta-archive-intro');
+  if(!skillMode)treatment.style.setProperty('--rarity',colors[item.rarity]);
   const heading=el('h3',item.name);heading.tabIndex=-1;
   if(!skillMode&&isNarrowEquipment){
    const back=({tr:'‹ Eşyalara dön',en:'‹ Back to equipment',de:'‹ Zur Ausrüstung',es:'‹ Volver al equipo'})[language]||'‹ Back to equipment';
@@ -506,7 +507,7 @@ function renderArchive(m){
    else if(!has){
     const preview=el('section',null,'meta-gear-decision meta-gear-preview');
     preview.append(el('h4',copy.lockedPreview),el('strong','+'+percent(attachment?.amount??equippedDamage)+' '+role(item)[0]));
-    intro.append(preview);
+    detail.append(preview);
    }
    if(has){
     const copies=el('div',null,'meta-gear-fusion'),line=el('p');
