@@ -75,3 +75,21 @@ Web sürümü ilk hedef. QA Android APK çevrimdışı, ayrı kayıt alanı ve i
   tuval şimdi tekrar ölçülüyor; mevcut yeniden merkezleme ve koruma
   devrede. Önceki paket yerine düzeltmeyi içeren güncel kaynak etiketli
   paketi kullanın. Tarayıcı testi fiziksel cihaz kabulü değildir.
+
+### Mağaza ve cihaz kabulü ekleri
+- [Türkçe/İngilizce mağaza metni ve çekim planı](PLAY_MAGAZA_TASLAGI_TR_EN.md).
+  İki dilde toplam sekiz 1920×1080 gerçek oyun karesi ayrı taslak pakette.
+  İngilizce Arşiv'de gezinme, cüzdan ve sandık olasılığı etiketleri düzeltildi.
+  Eşya adları özgün; oyunun tamamını çeviri kabulü yapılmış saymayın.
+- [Fiziksel cihaz kabul kartı](CIHAZ_KABUL_KARTI_TR.md) Android/iPad üzerinde
+  doğrulanacak sekiz kısa adımı listeler. Gerçek cihaz test sonucu bekliyor.
+
+### Arka plandan dönüş
+- Tarayıcı bir sayfayı geri dönüş için bellekte tuttuğunda, önceki sürüm
+  sayfanın kendi oyun kilidini kaybedip dönüşte yanlışlıkla başka sekme
+  uyarısı gösterebiliyordu. Aynı kayıt güvenliyse kilit ve zamanlayıcılar
+  yeniden alınıyor; başka sekme yeni kayıt yaptıysa eski sekme yazmadan
+  yenileme istiyor. Savaş kapalı kalınan süreyi sonradan bir anda oynatmıyor.
+- Chromium/WebKit iki telefon ölçüsünde kontrollü sayfa yaşam döngüsü
+  olayları ve gerçek iki tarayıcı sekmesiyle 4/4; Ayarlar/AFK 6/6. Bu
+  bir Android/iPad fiziksel arka plan testi değildir.

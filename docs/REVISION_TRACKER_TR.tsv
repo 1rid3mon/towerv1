@@ -72,9 +72,9 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 71	17:30	30/60/100 kozmetikleri	Tamamlandı	30/60/100 setlerinde tema, kule, yoldaş; sahiplik yoksa önizleme, varsa üçü birlikte takılır ve takılı set işaretlenir. Stat/para değişmez, seçim yeniden açılışta korunur.
 72	17:45	sezon ve ödül testleri	Tamamlandı	Çevrimdışı iki tarayıcıda otomatik tek ödeme, Sezon 1→bekleme→Sezon 2, haklar, XP ve kayıt. Gerçek Premium ödeme ve üretim doğrulaması ayrı iş.
 73	18:00	mağaza tasarımı	Tamamlandı	Oyun içi mağaza tasarımı: kristalle sandık rotası, kristal ve Premium satış kapalı ibaresi, kozmetik önizlemesi. Gerçek satın alma ayrı #74. Küçük telefon ve tablet kontrolleri.
-74	18:15	ürün/test altyapısı	Kısmen tamamlandı	60 yerel Play satın alma/iade testi: doğrulanmış iptal hak verilmeden gelirse aynı makbuzun gelecekte kazanmasını engeller; verilmişse yalnız o hakkı geri alır. Gerçek lisans, bildirim, SDK ve kalıcı depo yok.
-75	18:30	ödüllü reklam test altyapısı	Kısmen tamamlandı	20 yerel reklam testi: imza, tek ödül, 30 saniye aktif sıralamasız savaşta 2× saldırı, duraklatma ve çift kullanım engeli. Gerçek reklam/SDK, yetkili oyun saati ve kalıcı depo yok.
-76	18:45	güvenlik ve yayın engelleri	Kısmen tamamlandı	Toplam 80 yerel ödemeli/ödüllü akış testi, kapalı APK/AAB, dışa çıkışsız web, ayrı gizlilik/Veri Güvenliği taslağı. Staging cihaz, sağlayıcı, hesap ve Play onayları bekliyor.
+74	18:15	ürün/test altyapısı	Kısmen tamamlandı	71 yerel Play satın alma/iade/onay testi. Sınırlı, kimlik ve sahiplik doğrulayan onay kuyruğu denemesi hazır; gerçek Play lisansı, sağlayıcı, saklama ve zamanlanmış iş kuyruğu yok.
+75	18:30	ödüllü reklam test altyapısı	Kısmen tamamlandı	27 yerel ödüllü reklam testi. İptal, ağ kesintisi ve yeniden açılışta sunucu doğrulaması şart; SDK, canlı oyun saati ve sunucu uç noktası yok.
+76	18:45	güvenlik ve yayın engelleri	Kısmen tamamlandı	98/98 yerel ödeme/reklam testi. Gizlilik/Veri Güvenliği ve TR/EN mağaza taslağı hazır; Play/AdMob, üretim kimliği, fiziksel cihaz ve yayın onayı yok.
 77	19:00	menü animasyonları	Tamamlandı	İkincil menü, Ayarlar, İstasyon ve Hikâye geçişleri kısa ve sabit hedefli; sistem ve oyun ayarında azaltılmış hareket, geri/fokus. Chromium/WebKit.
 78	19:15	savaş efektleri	Tamamlandı	Normal, kritik, zırh, kalkan ve boss farkı malzemeli kısa efekt. Mevcut bütçe ve hareket azaltma; gerçek hasar olayı ve ekran kanıtı. Sonraki stil/cihaz işi ayrı.
 79	19:30	ödül animasyonları	Tamamlandı	İlk dalga ödülü bir kez damgalanır; kısa takip, kasa ve Fuse sonuçları ve atlama/az hareket tarayıcı kontrolleri. Kayıt ve ödeme aynıdır.
@@ -83,15 +83,15 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 82	20:15	savaş sesleri	Tamamlandı	CC0 metal savaş sesinde hafif, zırh, gerçek kalkan, kritik, normal düşüş, Titan ve boss zaferi. Tek darbe/ölüm, kısık efekt, kapat ve ses yoğunluğu testleri.
 83	20:30	ödül/Fuse/UI sesleri	Tamamlandı	CC0 ödül, sandık, Fuse ve arayüz sesleri: doğru olayda tek tetik, iptal sessiz, atlama tekrar çalmaz. 6 tarayıcı senaryosu; fiziksel dinleme ayrı.
 84	20:45	miks ve görsel bütünlük	Tamamlandı	Uyarı ve ödül sırasında başlamış savaş dokuları ~−12,4 dB yumuşakça azalır, 210 ms’de normale döner; radyo ve UI ayrı. Gerçek WebAudio rampası iki motor, fiziksel hoparlör ayrı.
-85	21:00	FPS ölç	Kısmen tamamlandı	32 canlı düşmanla WebKit karşılaştırmasında statik gölge önbelleği p95 iyileştirmedi (49/41 ms eski, 60/41 ms aday); performans yaması dahil edilmedi. Gerçek Android/iPad FPS yok.
+85	21:00	FPS ölç	Kısmen tamamlandı	Ölçümler ve yoğun WebKit tekrarları belgelendi; görünürlük dönüşünde eski kare süresiyle savaş atlamaması ayrı regresyon. Gerçek cihaz FPS ölçülmedi.
 86	21:15	yoğun düşman	Tamamlandı	Yoğun sahne test kapsamı: 48 hareketli gerçek düşman, iki tema/iki boyut/iki motor, sekiz canlı 110 kare. WebKit takılmaları kaydedildi; #85 FPS ve gerçek cihaz açık.
 87	21:30	bellek/varlık optimizasyonu	Tamamlandı	Varlık/bellek optimizasyonu: açılışta 7→4 istek, boya için tek temizlenip yeniden kullanılan çalışma tuvali, eski atlas bitimi bırakılır. Fiziksel RAM ölçülmedi.
-88	21:45	mobil/tablet	Kısmen tamamlandı	Yataydan dikeye dönünce 320×487 alanda kalan 320×516 çizim düzeltildi; kapsayıcı değişimi gözleniyor. Android/iPad fiziksel kabulü hâlâ yapılmadı.
+88	21:45	mobil/tablet	Kısmen tamamlandı	Döndürme düzeltmesi ve Android/iPad kabul kartı hazır. Arka plandan dönüş ve sekme sahipliği Chromium/WebKit telefon boyutlarında 4/4; önceki sekme yeni kayıtla çakışırsa korunur. Fiziksel cihaz yok.
 89	22:00	eski kayıt uyumu	Tamamlandı	Gerçek offline sayfada eski imzasız kayıt + ham bayt yedeği, kota kesintisinde orijinal korunur; eski ekipman stoğu da ayrı göç testinde korunuyor.
 90	22:15	yeni kayıt regresyonu	Tamamlandı	Bozuk yeni kaydın ham baytları yedeklenir, kota doluyken otomatik yazma ve bulut kuyruğu ertelenir, sonra geçerli imzalı kayıt geri açılır. 4 tarayıcı + Node.
 91	22:30	Firebase/hesap test durumu	Tamamlandı	Test durumunun raporu: 2/2 yerel Auth ve 46/46 aday Firestore kuralı, hesap ayrımı. Üretim Firebase/gerçek Google ve canlı senkron doğrulanmadı, yayın engeli.
 92	22:45	çevrimdışı ve yeniden açılış	Tamamlandı	Gerçek tarayıcı offline/reconnect, oyun içi yükseltme, yeni browser süreci ve eski oturum kilidiyle son kayıt korunur. Native süreç ve canlı senkron ayrı.
 93	23:00	yeni oyuncu	Tamamlandı	Yeni misafir menü → ilk yükseltme → sandık/takma → gerçek ilk dalga ve tek +3 ödül → yeniden açılış: 8/8, Chromium ve WebKit. Gerçek telefon ayrı yayın kapısı.
 94	23:15	ilerlemiş oyuncu	Tamamlandı	İlerlemiş test kaydı: Dalga 210 rövanş kaydı, prestij ve kota, bozuk eski kota onarımı, eski dolu ödül defteri ve tekrar engeli; iki tarayıcı ve tablet boyutu.
-95	23:30	son hata ve regresyonlar	Kısmen tamamlandı	555/555 yerel Node testi (80 ticari dahil); emülatör Firebase ayrı. 461 eş varlık ve iki tarayıcı gerçek localhost misafir akışı; son GitHub doğrulamaları ve gerçek cihaz açık.
-96	23:45	nihai rapor, video, teslim	Kısmen tamamlandı	Güncel devir, oynanabilir APK/web, imzasız AAB, tekli/10’lu sandık, relik, Fuse ve 56 sn boss kaydı hazır; 23.00 nihai raporu, son CI ve fiziksel/yayın kapıları ayrı.
+95	23:30	son hata ve regresyonlar	Kısmen tamamlandı	573/573 yerel Node (98 ticari dahil; emülatör Firebase ayrı). Son kaynak ve baştan sona tarayıcı sonuçları; güncel GitHub kontrolleri ve fiziksel kabul bekliyor.
+96	23:45	nihai rapor, video, teslim	Kısmen tamamlandı	Devir, APK/web, imzasız AAB, gerçek oyun kayıtları ve 8 yerel TR/EN tanıtım karesi. Nihai toplu teslim ve gerçek cihaz/mağaza engelleri ayrı.

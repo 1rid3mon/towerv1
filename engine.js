@@ -1662,9 +1662,10 @@ const combatFramePacer = window.TowerFluidityV16 ? window.TowerFluidityV16.creat
 let combatFrameRequest = null;
 let engineFramesReady = false;
 let campDimmed = false;
+let pageSuspended = false;
 
 function canRunCombatFrames() {
-    return engineFramesReady && !isDuplicateTab && !document.hidden && !campDimmed;
+    return engineFramesReady && !isDuplicateTab && !document.hidden && !campDimmed && !pageSuspended;
 }
 
 function reconcileCombatFrames() {
@@ -1727,12 +1728,12 @@ function claimActiveTab() {
     return true;
 }
 
-function showDuplicateTabScreen() {
+function showDuplicateTabScreen(saveChanged = false) {
     if (isDuplicateTab) return;
     isDuplicateTab = true;
 
-    if (gameSaveTimer !== null) clearInterval(gameSaveTimer);
-    if (tabHeartbeat !== null) clearInterval(tabHeartbeat);
+    stopEndlessTabTimers();
+    reconcileCombatFrames();
 
     const overlay = document.createElement('div');
     overlay.id = 'duplicate-tab-warning';
@@ -1746,8 +1747,8 @@ function showDuplicateTabScreen() {
 
     overlay.innerHTML = `
         <div>
-            <h2>Oyun başka bir sekmede açık</h2>
-            <p>Oynamak için diğer oyun sekmesini kapatıp bu sayfayı yenile.</p>
+            <h2>${saveChanged ? 'Oyun kaydı değişti' : 'Oyun başka bir sekmede açık'}</h2>
+            <p>${saveChanged ? 'Son kaydı açmak için bu sayfayı yenile.' : 'Oynamak için diğer oyun sekmesini kapatıp bu sayfayı yenile.'}</p>
         </div>
     `;
 
@@ -1793,7 +1794,7 @@ function gameLoop(now) {
 
 window.addEventListener('storage', event => {
     if (GameModeRuntime.isIsolatedStoryRuntime()) return;
-    if (event.key !== ACTIVE_TAB_KEY || isDuplicateTab) return;
+    if (event.key !== ACTIVE_TAB_KEY || isDuplicateTab || pageSuspended) return;
 
     const active = readActiveTab();
 
@@ -1803,15 +1804,75 @@ window.addEventListener('storage', event => {
     }
 });
 
-window.addEventListener('pagehide', () => {
+function stopEndlessTabTimers() {
     if (gameSaveTimer !== null) clearInterval(gameSaveTimer);
     if (tabHeartbeat !== null) clearInterval(tabHeartbeat);
+    gameSaveTimer = tabHeartbeat = null;
+}
+
+function startEndlessTabTimers() {
+    if (GameModeRuntime.isIsolatedStoryRuntime() || isDuplicateTab) return;
+    if (gameSaveTimer === null) {
+        gameSaveTimer = setInterval(() => {
+            if (GameModeRuntime.isStoryActive() || document.body?.dataset?.gameMode === 'story') return;
+            if (!isDuplicateTab) {
+                const active = readActiveTab();
+                if (active && active.id === TAB_ID) saveGame(false);
+                else showDuplicateTabScreen();
+            }
+        }, 15000);
+    }
+    if (tabHeartbeat === null) {
+        tabHeartbeat = setInterval(() => {
+            if (isDuplicateTab) return;
+            const active = readActiveTab();
+            if (!active || active.id !== TAB_ID) {
+                showDuplicateTabScreen();
+                return;
+            }
+            localStorage.setItem(ACTIVE_TAB_KEY, JSON.stringify({ id: TAB_ID, time: Date.now() }));
+        }, 2000);
+    }
+}
+
+function readParkedEndlessSave() {
+    try {
+        const key = getEndlessStorageKey();
+        return { key, raw:localStorage.getItem(key) };
+    } catch (_) { return null; }
+}
+let parkedEndlessSave = null;
+
+window.addEventListener('pagehide', event => {
+    pageSuspended = true;
+    reconcileCombatFrames();
+    stopEndlessTabTimers();
+    if (GameModeRuntime.isIsolatedStoryRuntime()) return;
+    if (event.persisted) parkedEndlessSave = readParkedEndlessSave();
 
     const active = readActiveTab();
+    if (active?.id === TAB_ID) localStorage.removeItem(ACTIVE_TAB_KEY);
+});
 
-    if (active && active.id === TAB_ID) {
-        localStorage.removeItem(ACTIVE_TAB_KEY);
+window.addEventListener('pageshow', event => {
+    if (!event.persisted || !pageSuspended || !engineFramesReady || isDuplicateTab) return;
+    if (!GameModeRuntime.isIsolatedStoryRuntime()) {
+        const current = readParkedEndlessSave(), parked = parkedEndlessSave;
+        parkedEndlessSave = null;
+        // Another tab may have played and already closed; never overwrite its save.
+        if (!current || !parked || current.key !== parked.key || current.raw !== parked.raw) {
+            showDuplicateTabScreen(true);
+            return;
+        }
+        if (!claimActiveTab()) {
+            showDuplicateTabScreen();
+            return;
+        }
+        startEndlessTabTimers();
     }
+    window.Fx?.resetSampling();
+    pageSuspended = false;
+    reconcileCombatFrames();
 });
 
 window.onload = function () {
@@ -1839,27 +1900,8 @@ window.onload = function () {
     buildInventoryUI();
     updateHUD();
 
-    // An isolated Story iframe must never claim the Endless tab lock or start Endless autosaves.
-    if (!isolatedStory) {
-        gameSaveTimer = setInterval(() => {
-            if (GameModeRuntime.isStoryActive() || document.body?.dataset?.gameMode === 'story') return;
-            if (!isDuplicateTab) {
-                const active = readActiveTab();
-                if (active && active.id === TAB_ID) saveGame(false);
-                else showDuplicateTabScreen();
-            }
-        }, 15000);
-
-        tabHeartbeat = setInterval(() => {
-            if (isDuplicateTab) return;
-            const active = readActiveTab();
-            if (!active || active.id !== TAB_ID) {
-                showDuplicateTabScreen();
-                return;
-            }
-            localStorage.setItem(ACTIVE_TAB_KEY, JSON.stringify({ id: TAB_ID, time: Date.now() }));
-        }, 2000);
-    }
+    // Story iframe runtimes never claim the Endless lock or start auto-saves.
+    if (!isolatedStory) startEndlessTabTimers();
 
     // Initialize Story only after loadGame() has read the saved Endless progression
     // used by the unlock gate; the Story mission then runs in this page's isolated realm.

@@ -13,7 +13,17 @@ function backToArchive(){
  (card||body.querySelector('[data-archive-filter][aria-pressed=true]'))?.focus({preventScroll:true});
 }
 const colors=['#9aa7ad','#4fbf8a','#4a9be8','#a66bf0','#f0a23a','#5fe6d4','#e5544d','#f5d36b'];
-const S=()=>window.MetaStrings||{},C=()=>window.MetaConfig||{},R=()=>window.MetaRuntime,t=k=>S()[k]||k;
+const S=()=>window.MetaStrings||{},C=()=>window.MetaConfig||{},R=()=>window.MetaRuntime;
+// Equipment proper names are intentionally kept as recorded in MetaConfig;
+// translate the Archive's interface labels, not item IDs or saved values.
+const archiveLabelsEn=Object.freeze({
+ close:'Close',back:'Back',archive:'Archive',menu:'Station',equipment:'Equipment',skills:'Protocols',
+ companion:'Companions',relic:'Relics',trait:'Traits',kredi:'Credits',kristal:'Signal crystals',parca:'Parts',
+ probability:'Drop rates',equip:'Equip',equipped:'EQUIPPED',remove:'Unequip',
+ fuse:'Fuse',level:'LV',copies:'Copies',locked:'Locked',done:'Continue'
+});
+const t=k=>((typeof getGameLanguage==='function'&&getGameLanguage()==='en'&&Object.hasOwn(archiveLabelsEn,k))
+ ?archiveLabelsEn[k]:S()[k])||k;
 const gearGalleryCopy={
  tr:{title:'Eşyalar',count:(have,total)=>have+' / '+total+' sende',locked:'Sende yok',showAll:'Tüm eşyalara bak',noItems:'İlk sandığından çıkan eşyalar burada birikir.'},
  en:{title:'Equipment',count:(have,total)=>have+' / '+total+' owned',locked:'Not owned yet',showAll:'Browse all items',noItems:'Items from your first crate will appear here.'},

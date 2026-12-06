@@ -508,3 +508,13 @@ live-frame-pacing.cjs (security-lab dizininde).
 - İade mutabakatı veya doğrulanmış reklam hakkının 30 saniye etkin kullanımı
   sunucu test çekirdeğidir; pakete, gerçek sağlayıcıya ya da istemciye
   bağlanmadı. İzin ve erişim olmadan üretim işlemi yok.
+
+### 6 Aralık 21.20 sonrası: yayın metni ve kullanım sözleşmeleri
+- [Türkçe/İngilizce mağaza taslağı](docs/PLAY_MAGAZA_TASLAGI_TR_EN.md):
+  çevrimdışı Sonsuz Mod, test kareleri ve çekim sırası. İngilizce Arşiv
+  etiketleri düzeltildi; diğer İngilizce ekranları mağazaya göndermeden önce denetleyin.
+- Onay kuyruğu ve reklamın bağlantı/iptal/tekrar akışlarının
+  [yerel test sözleşmeleri](release-backend/README.md) eklendi. Gerçek
+  sağlayıcı, fiziksel cihaz ve yayın izni hâlâ ayrı.
+- [Fiziksel cihaz kabul kartı](docs/CIHAZ_KABUL_KARTI_TR.md): gerçek cihazda
+  yapılacak sekiz kontrol. Boş sonuçları geçmiş saymayın.

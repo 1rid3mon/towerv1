@@ -98,3 +98,15 @@ tamamlanmadı. Bu kod QA cihaz paketine dâhil edilmez.
 
 `node --test release-backend/*.test.cjs` tüm yerel durumları birlikte koşar;
 hiçbir test dış ağa, gerçek oyuncuya veya para hesabına dokunmaz.
+
+### Onay kuyruğu ve reklam ekranı denemeleri (ağa bağlanmaz)
+
+- `play-ack.cjs` doğrulanmış, mevcut hakla eşleşmeyen veya süre aşımına
+  uğramış işi göndermeyen yerel onay işçisi sözleşmesidir. Yeniden deneme
+  sınırlıdır. Dağıtılmış Play istemcisi, görev kuyruğu, şifreli token
+  depolama ve zaman sınırları üretime bağlanmadı.
+- `rewarded-flow.cjs` yalnız sağlayıcıdan bağımsız bir test akışıdır.
+  Yüklenmeyen/yarıda kapanan reklama yerel ödül vermez; bağlantı geri gelip
+  sunucu doğrulaması göründüğünde kullanılabilir olur. İstemcinin kendi
+  saati, reklam mesajı veya hatalı tekrar yanıtı ödül sayılmaz. Gerçek
+  UI, SDK ve sunucu uç noktası yoktur.
