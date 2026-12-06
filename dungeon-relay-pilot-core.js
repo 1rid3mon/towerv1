@@ -105,11 +105,11 @@
    while(s.s<waves.length&&waves[s.s][0]<=s.time)minion(s,waves[s.s++]);
    autofire(s);
    for(const e of s.targets){
-    if(e.hp<=0){s.foesDown++;log(s,'wreck',{id:e.id,kind:e.kind,lane:e.lane,range:e.range});continue;}
+    if(e.hp<=0){s.foesDown++;log(s,'wreck',{id:e.id,kind:e.kind,lane:e.lane,range:e.range,shield:e.shield});continue;}
     const n=normal[e.kind];
     if(e.stunUntil>s.time)continue;
     e.range=Math.min(1,e.range+n.speed*tick);
-    if(e.range>=.96&&s.time>=e.next){e.next=s.time+n.interval;hurt(s,n.damage,e.kind);if(s.phase==='lost')return false;}
+    if(e.range>=.96&&s.time>=e.next){e.next=s.time+n.interval;log(s,'enemy-strike',{id:e.id,kind:e.kind,lane:e.lane,range:e.range});hurt(s,n.damage,e.kind);if(s.phase==='lost')return false;}
    }
    s.targets=s.targets.filter(e=>e.hp>0);
    if(s.s===waves.length&&!s.targets.length){s.phase='intro';s.introAt=s.time;log(s,'intro');}

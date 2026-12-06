@@ -11,6 +11,15 @@ async function run(b,width,height,policy){
     if(!f.startsWith(stage+p.sep)||!fs.existsSync(f)||u.origin!==base)return r.abort();
     return r.fulfill({path:f,contentType:known[p.extname(f)]||'application/octet-stream'});
   });
+  await page.addInitScript(()=>{
+   const native=CanvasRenderingContext2D.prototype.drawImage;
+   window.relayPainted=new Set();
+   CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+    const url=image.currentSrc||'';
+    if(url.includes('/assets/dungeon/pilot/')){window.relayLastPaint=url.split('/').at(-1);relayPainted.add(window.relayLastPaint);if(window.relayLastPaint.startsWith('relay-'))window.relayBossPaint=window.relayLastPaint;}
+    return native.call(this,image,...args);
+   };
+  });
   if(!record)await page.addInitScript(()=>{
    let id=0;const map=new Map();
    requestAnimationFrame=fn=>{map.set(++id,fn);return id;};cancelAnimationFrame=i=>map.delete(i);
@@ -38,21 +47,22 @@ async function run(b,width,height,policy){
    await sound.tap();a.equal(await sound.getAttribute('aria-pressed'),'false');
    await sound.tap();a.equal(await sound.getAttribute('aria-pressed'),'true');
   }
-  const saved=await page.evaluate(()=>Object.entries(localStorage));let seenW=false,seenB=false,seenOpen=false;
+  const saved=await page.evaluate(()=>Object.entries(localStorage));let seenW=false,seenB=false,seenOpen=false,seenWreck=false;
   const clock=Date.now();
   for(let t=0;t<=90000;t=record?Date.now()-clock:t+100){
    if(record)await new Promise(r=>setTimeout(r,64));
    const info=await page.evaluate(i=>{
     if(i!==null)advance(i);
     const m=document.querySelector('main'),get=k=>m.querySelector('[data-skill='+k+']').dataset.ready==='now';
-    return [m.dataset.state,get('guard'),get('break'),!m.querySelector('.enemy').hidden,m.querySelector('.call').textContent,m.querySelector('.enemy').dataset.exposed==='yes'];
+    return [m.dataset.state,get('guard'),get('break'),!m.querySelector('.enemy').hidden,m.querySelector('.call').textContent,m.querySelector('.enemy').dataset.exposed==='yes',relayPainted.has('bulwark-open-down.webp')];
    },record?null:t);
    if(out&&policy==='play'){
     if(t===8500&&!seenW){seenW=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-waves.png')});}
     if(info[3]&&info[1]&&!seenB){seenB=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-boss.png')});}
    }
    if(out&&policy==='play'&&info[5]&&!seenOpen){seenOpen=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-open.png')});}
-   if(info[0]!=='fight'){a.equal(info[0],policy==='play'?'won':'lost');if(out&&policy==='play')a.equal(seenW&&seenB&&seenOpen,true);break;}
+   if(out&&policy==='play'&&info[6]&&!seenWreck){seenWreck=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-wreck.png')});}
+   if(info[0]!=='fight'){a.equal(info[0],policy==='play'?'won':'lost');if(out&&policy==='play')a.equal(seenW&&seenB&&seenOpen&&seenWreck,true);break;}
    if(policy==='play'&&(info[1]||info[2]))await page.locator('[data-skill='+(info[1]?'guard':'break')+']').tap();
    if(t>=89900)throw Error('never finished');
   }
@@ -61,6 +71,12 @@ async function run(b,width,height,policy){
    a.ok(captured.length>150);
    const list=captured.map(([f,t],i)=>"file '"+f+"'\nduration "+(i+1<captured.length?Math.max(.012,captured[i+1][1]-t):1).toFixed(3)+'\n').join('');
    fs.writeFileSync(p.join(record,'frames.ffconcat'),list+"file '"+captured.at(-1)[0]+"'\n");
+  }
+  if(policy==='play'){
+   const drawn=await page.evaluate(()=>[...relayPainted]);
+   a.equal(await page.evaluate(()=>window.relayBossPaint),'relay-collapse.webp');
+   for(const f of ['cutter-walk-a','cutter-walk-b','cutter-down','bulwark-walk-a','bulwark-walk-b','bulwark-open-down'])
+    a.ok(drawn.includes(f+'.webp'),'never rendered '+f);
   }
   a.deepEqual(await page.evaluate(()=>Object.entries(localStorage)),saved);a.deepEqual(errors,[]);
   console.log(engine,width,height,policy,'PASS');

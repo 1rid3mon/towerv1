@@ -156,3 +156,7 @@
 
 ### 6 Aralık 09.00 turu devamı — Mekik pilotu
 Yeni yoldaş yalnız Kör Röle pilotunda. Kırıcı'nın eski 56 boss hasarını iki gerçek isabete ayırır (44+12); kapalı çekirdeğe/şarj yokken çalışmaz. Özgün dört WebP, tek amaçlı rol. Kalıcı yoldaş koleksiyonu, ilerlemesi veya ikinci zindan yok. Sıra: son oynanışın gerçek normal hızda, sesli ve bütün ödül akışıyla çekimi; telefonu taklit eden 568×320 ve 844×390 görüntü kontrolü; eski üç odalı 29 saniyelik video ile karşılaştır. Fiziksel cihaz olarak sunma.
+
+### 6 Aralık 09.30 — Normal rakip hareketi ve zeminde yıkım
+- Pilot 12 gerçek boyalı kare kullanır: Kesici, korumalı ve korumasız Siperli ayrı adımlar/tepki/enkaz. Poz döngüsü mesafeye bağlı, az hareket seçeneği uygulanıyor. Hareket zarfı, 9 normal rakip, şarj, ödül ve canlı ana rota değişmedi. Zaferde Röle gövdesi çökmüş kalır. [Kanıt ve tarayıcı testi](docs/visual-preview/dungeon/pilot/README.md).
+- Üretim/cihaz kalite doğrulaması ayrı. Bir sonraki kullanıcıya yararlı iş: bir sonraki ana öncelikte tanıtım sayfası veya envanterin telefon boşlukları ve pratik kullanımını, aynı kalite standardını bütün oyuna otomatik yaymadan iyileştirmek; ya da savaşla ilgili kullanıcı yönü gelirse bu tek pilotta önce onu düzeltmek. Operasyonun kalan 96 kalemi TSV'de; test taslağı main'e geçmedi.

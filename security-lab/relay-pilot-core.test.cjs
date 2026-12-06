@@ -71,3 +71,16 @@ test('Terminal is immutable and grants no account or inventory state',()=>{
  a.equal(g.step(s,'guard'),false);a.equal(g.action(s,'break'),false);
  a.equal(JSON.stringify(s),before);a.equal(s.rewards,undefined);a.equal(s.wallet,undefined);
 });
+
+test('Ordinary strikes name a live attacker and wrecks retain board position for the aftermath',()=>{
+ const {timeline:t}=play('idle');
+ a.ok(t['enemy-strike']?.length>0);
+ for(const strike of t['enemy-strike']){
+  const called=t.spawn.find(s=>s.id===strike.id);
+  a.ok(called&&called.time<strike.time&&called.kind===strike.kind&&called.lane===strike.lane);
+  a.ok(strike.range>=.96&&strike.range<=1);
+  a.ok(t.hurt.some(h=>h.time===strike.time&&h.source===strike.kind));
+ }
+ const won=play().timeline;a.equal(won.wreck.length,9);
+ for(const drop of won.wreck)a.ok(drop.range>=0&&drop.range<=1&&won.spawn.some(e=>e.id===drop.id));
+});
