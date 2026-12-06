@@ -1198,6 +1198,7 @@ function tickTitanBoulder(boss, dt, distance, range) {
     if (boss.duelRockCooldown > 0 || !visible || distance > Math.max(110,range+18)) return false;
     // The reticle and HUD are rendered from the live windup, not a lingering damage label.
     boss.duelRockWindup = .7;
+    if (typeof playBattleCue === 'function') playBattleCue('titanLoad');
     return true;
 }
 
@@ -1293,7 +1294,8 @@ function damageTower(rawDamage, attacker, hitKind = '') {
 
     let rem = window.MetaRuntime ? window.MetaRuntime.absorb(reduced) : reduced;
     if (tower.shield > 0) { if (tower.shield >= rem) { tower.shield -= rem; rem = 0; } else { rem -= tower.shield; tower.shield = 0; } }
-    if (rem > 0) { tower.hp -= rem; if (window.TowerCombatV12) window.TowerCombatV12.incoming(tower.x, tower.y, '#e5b36b'); createParticles(tower.x, tower.y, '#ef4444', 5, 50); if (typeof playBattleCue === 'function') playBattleCue('towerHit'); }
+    if (hitKind === 'boulder' && typeof playBattleCue === 'function') playBattleCue('titanImpact');
+    if (rem > 0) { tower.hp -= rem; if (window.TowerCombatV12) window.TowerCombatV12.incoming(tower.x, tower.y, '#e5b36b'); createParticles(tower.x, tower.y, '#ef4444', 5, 50); if (hitKind !== 'boulder' && typeof playBattleCue === 'function') playBattleCue('towerHit'); }
     if (tower.hp <= 0) { tower.hp = 0; triggerTowerDefeat(hitKind || (attacker?.type === 'boss' ? 'contact' : '')); }
 }
 

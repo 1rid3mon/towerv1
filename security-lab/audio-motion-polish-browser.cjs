@@ -98,6 +98,29 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
     assert.equal((await textures('radioBoss')).length,0,'radio entry cue is not layered over main score');
 
     await resetNotes();
+    const boulder=await page.evaluate(()=>{
+     const boss=enemies.find(e=>e.type==='boss');
+     boss.x=tower.x+65;boss.y=tower.y;boss.duelRockCooldown=0;
+     tickTitanBoulder(boss,.04,65,getTowerRange());
+     tickTitanBoulder(boss,.04,65,getTowerRange());
+     playBattleCue('shot');playBattleCue('impact');
+     const winding=boss.duelRockWindup>0;
+     const launchedBefore=projectiles.some(p=>p.duelBoulder);
+     tickTitanBoulder(boss,1,65,getTowerRange());
+     const shot=projectiles.find(p=>p.duelBoulder);
+     const savedHp=tower.hp,savedShield=tower.shield;
+     tower.shield=tower.maxHp*100;
+     damageTower(shot.damage,null,'boulder');
+     const usedShield=tower.shield<tower.maxHp*100;
+     const hpPreserved=tower.hp===savedHp;
+     tower.shield=savedShield;
+     return {winding,launchedBefore,launched:Boolean(shot),usedShield,hpPreserved};
+    });
+    assert.deepEqual(boulder,{winding:true,launchedBefore:false,launched:true,usedShield:true,hpPreserved:true});
+    assert.equal((await textures('titanLoad')).length,1,'windup has one audible cue, not one per frame');
+    assert.equal((await textures('titanImpact')).length,1,'even a shielded boulder collision has one unique impact');
+    assert.equal((await textures('towerHit','shot','impact')).length,0,'no texture stack on the windup or duplicate generic hit at landing');
+    await resetNotes();
     const takedown=await page.evaluate(()=>{
      const boss=enemies.find(e=>e.type==='boss'),gold=game.gold,kills=game.stats.bossKills;
      const oldParticleCount=particles.length;

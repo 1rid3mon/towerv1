@@ -286,3 +286,21 @@ değil. Test: `security-lab/dustworks-boss-visual.cjs` ve
 - 19.54 alarmı elle başlatıldığı için tekrarlanmıyor. Kalan alarmlar 9 dk
   ileri: 20.33, 21.03, 21.33, 22.03 hedef kontrolü, 22.33, 23.03,
   23.33, 7 Aralık 00.03 final (TSİ). Asıl çizelge saati = alarm − 3 dk.
+
+### 20.33 turu (elle) — Titan için gerçek kayıt foley'i
+
+Kayayı hazırlayan mekanizmanın sürtünme/kilit sesi ve temasın tok darbesi
+ayrıldı. Kaya kalkana da çarpsa tek darbe çalar, genel hasar sesi üstüne binmez.
+Düşük öncelikli atış seslerine kısa bir ara veren miks; simülasyon, kayıt ve
+görsel uyarı aynı. Yeni harici kayıt, sentezlenmiş efekt veya müzik yok.
+Kullanılan metal kayıtlarının CC0 kaynağı [belgeli](AUDIO_PROVENANCE.md).
+
+Doğrulama: `security-lab/audio-motion-polish-browser.cjs` (staged offline,
+Chromium/WebKit; görsel uyarı anı, darbe/kalkan, sandık, ayrı ses tercihleri,
+ses katmanları) ve `security-lab/audio-motion-polish.test.cjs` (ses aralığı,
+ses sayısı, Fuse, kayıt malzemesi). Fiziksel cihaz/hoparlör, diğer savaş
+rolleri ve tam görsel-işitsel kabul açık.
+
+**Son zamanlama:** 20.33 turu elle başladı; sonraki alarmlar TSİ 21.33, 22.03,
+22.33 hedef kontrolü, 23.03, 23.33, 7 Aralık 00.03 ve 00.33 final.
+Orijinal çizelgeye eşlemek için alarm vaktinden 33 dk çıkar.

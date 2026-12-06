@@ -57,9 +57,9 @@ document.addEventListener('keydown', unlockBattleAudio, { once: true });
 const BATTLE_FOLEY_GAPS = Object.freeze({
     shot: .14, impact: .104, critical: .20, criticalWave: .72, ui: .11,
     towerHit: .21, wave: .34, clear: .36, reward: .39, boss: .85,
-    bossKill: .55, upgrade: .16, lootbox: .56
+    bossKill: .55, titanLoad: .45, titanImpact: .30, upgrade: .16, lootbox: .56
 });
-const BATTLE_TEXTURE_HEADROOM = Object.freeze({critical:.10,towerHit:.14,boss:.33,bossKill:.26,criticalWave:.18});
+const BATTLE_TEXTURE_HEADROOM = Object.freeze({critical:.10,towerHit:.14,boss:.33,bossKill:.26,titanLoad:.17,titanImpact:.19,criticalWave:.18});
 function playBattleCue(kind) {
     if (!battleSfxEnabled || !battleAudioUnlocked || !battleAudioContext || !battleMasterGain || document.hidden) return;
     if (!Object.hasOwn(BATTLE_FOLEY_GAPS, kind)) return;

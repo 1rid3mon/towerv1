@@ -42,6 +42,8 @@
   clear:[.082+.14,0.08,[['latch',0,1.13,1],['plate',0.086,1.2,0.34]]],
   reward:[.105+.145,0.088,[['latch',0,1.25,1],['snap',0.099,1.48,0.6]]],
   boss:[0+.44,0.246,[['hull',0,0.81,1],['rumble',0.071,0.91,1],['drag',0.22,0.87,0.29]]],
+  titanLoad:[.236,.110,[['drag',0,1.11,.73],['latch',.126,1.37,.48]]],
+  titanImpact:[.268,.193,[['hull',0,1.16,.90],['plate',.023,1.37,.60],['hit',.092,1.32,.21]]],
   bossKill:[.155+.22,0.214,[['hull',0,0.89,1],['drag',0.061,0.82,0.48],['plate',0.168,0.84,0.35]]],
   upgrade:[.075+.126,0.085,[['hit',0,1.37,0.58],['latch',0.064,1.3,1]]],
   ui:[.001+.033,0.036,[['snap',0,1.64,1]]],
@@ -60,7 +62,7 @@
  });
  const weight={impact:0,shot:0,collect:0,crystal:0,mekikPulse:2,ui:0,wave:1,clear:1,reward:1,upgrade:1,
   consoleConfirm:1,consoleWarning:2,radioTap:0,radioDiscover:1,radioBoss:2,radioClear:1,
-  forge:2,towerHit:2,critical:2,criticalWave:2,boss:3,bossKill:3,lootbox:3,crate:3,crateRare:3};
+  forge:2,towerHit:2,titanLoad:2,titanImpact:3,critical:2,criticalWave:2,boss:3,bossKill:3,lootbox:3,crate:3,crateRare:3};
  const materials=new WeakMap(), foleyVoices=new Set();
  const decodedRecordings=new Map();
  function decodeRecording(key){
