@@ -155,3 +155,22 @@ test('Only the designated cutter is screened, and opening its shield lets it sur
  s.nextShot=0;g.step(s);
  a.ok(lead.range-follower.range<relative,'cutter does not break from formation');
 });
+
+
+test('The first watch reads the lone Cutter and then adds real cross-lane pressure without more mobs',()=>{
+ const s=g.create(),peak={count:0,lanes:0};
+ let firstHit=null, firstThreat=null;
+ while(s.time<8){
+  g.step(s);
+  const event=s.events.at(-1);
+  if(firstThreat===null&&s.targets.length)firstThreat=s.time;
+  if(firstHit===null&&event?.type==='bolt')firstHit=event.time;
+  if(s.targets.some(e=>e.formation&&g.covering(s,e))){
+   peak.count=Math.max(peak.count,s.targets.length);
+   peak.lanes=Math.max(peak.lanes,new Set(s.targets.map(e=>e.lane)).size);
+  }
+ }
+ a.ok(firstThreat<1&&firstHit<2);
+ a.deepEqual(peak,{count:3,lanes:2});
+ a.equal(g.spec(1).count,9);a.equal(g.spec(2).count,11);
+});

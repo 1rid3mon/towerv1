@@ -10,8 +10,10 @@
   cutter:Object.freeze({hp:36,speed:.175,interval:1.35,damage:9}),
   bulwark:Object.freeze({hp:72,speed:.071,interval:2.60,damage:16})
  });
+ // Read the first lone Cutter, then a covered pair and a visible crossing threat.
+ // The second half, squad size and reward contract stay fixed.
  const waves=[
-  [1.6,'cutter',0],[4.15,'bulwark',1,'escort-a'],[4.70,'cutter',1,'escort-a'],[8.5,'cutter',0],
+  [.82,'cutter',0],[3.0,'bulwark',1,'escort-a'],[3.54,'cutter',1,'escort-a'],[6.9,'cutter',0],
   [10.2,'bulwark',0],[11.2,'cutter',1],[14.1,'cutter',1],[16.1,'bulwark',1],[17.6,'cutter',0]
  ];
  // The same field at higher pressure: shielded pairs cover opposing lanes,

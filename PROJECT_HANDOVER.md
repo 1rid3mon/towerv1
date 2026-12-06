@@ -187,3 +187,6 @@ Yeni yoldaş yalnız Kör Röle pilotunda. Kırıcı'nın eski 56 boss hasarın�
 
 ### 6 Aralık 13.30 turu — Düşmanı boyalı çevreye bağla
 - Servis ağzı önce/sonra kareleri, zemine göre çizim ve konuma bağlı izler: [Kör Röle pilot notları](docs/visual-preview/dungeon/pilot/README.md). Savaş dengesi ve kayıt değişmedi. Bu revizyon yalnız tek test arenasında; sonraki görsel çalışma açılışın boş kalması ve farklı düşmanların saldırı duruşlarının okunurluğu.
+
+### 6 Aralık 14.00 turu — İlk dalganın iki hattı
+- İlk tanıtım vuruşu 0,78 sn öne; erken alt koridor kalkanlı çift + üst koridor korumasız Kesici. Son dalga ve ödüller korunur, Gömülü Kat aynı. [Önce/sonra, ölçüm ve teknik ayrım](docs/visual-preview/dungeon/pilot/README.md). Sonraki iyileştirme: Siperli ve Kesici'nin kendi saldırı duruşları gerçek sonuçlardan ayırt edilsin.

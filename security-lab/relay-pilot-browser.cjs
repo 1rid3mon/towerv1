@@ -84,6 +84,7 @@ async function run(b,width,height,policy){
    if(info[3])a.equal(info[11],true,'regular threat meter remains in boss fight');
    if(out&&policy==='play'){
     if(t===2100)await page.screenshot({path:p.join(out,engine+'-'+width+'-entry-rim.png')});
+    if(t===7400)await page.screenshot({path:p.join(out,engine+'-'+width+'-cross-lanes.png')});
     if(t===8500&&!seenW){a.match(info[10],/^[1-8]\/9$/);seenW=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-waves.png')});}
     if(info[3]&&info[1]&&!seenB){seenB=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-boss.png')});}
    }
