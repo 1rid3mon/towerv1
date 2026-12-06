@@ -12,6 +12,7 @@ const launch=Date.UTC(2026,11,3),closeFirst=launch+200*DAY,startSecond=closeFirs
 function calendarModel(secondReleaseAt=startSecond){
  const window={MetaConfig:{...C,season:{...C.season,releaseAt:launch,secondReleaseAt}}};
  vm.runInNewContext(fs.readFileSync(require.resolve('../data/equipment-stock.js'),'utf8'),{window});
+ vm.runInNewContext(fs.readFileSync(require.resolve('../data/relics.js'),'utf8'),{window});
  vm.runInNewContext(fs.readFileSync(require.resolve('../meta-model.js'),'utf8'),{window,Date,BigInt});
  return window.MetaModel;
 }
@@ -215,7 +216,7 @@ test('claim inventory is durable; free crate and non-stacking 5-min boost redeem
  assert.equal(save.passStock.boost,1);
 });
 test('browser globals expose same frozen model/config without CommonJS',()=>{
-const window={};const context=vm.createContext({window,Date,BigInt});vm.runInContext(fs.readFileSync(require.resolve('../data/meta-config.js'),'utf8'),context);vm.runInContext(fs.readFileSync(require.resolve('../data/equipment-stock.js'),'utf8'),context);vm.runInContext(fs.readFileSync(require.resolve('../meta-model.js'),'utf8'),context);assert.equal(window.MetaConfig.equipment.length,60);assert.equal(window.MetaModel.sanitizeMeta(null,now).currencies.kredi,'0');assert.equal(Object.isFrozen(window.MetaConfig),true);
+const window={};const context=vm.createContext({window,Date,BigInt});vm.runInContext(fs.readFileSync(require.resolve('../data/meta-config.js'),'utf8'),context);vm.runInContext(fs.readFileSync(require.resolve('../data/equipment-stock.js'),'utf8'),context);vm.runInContext(fs.readFileSync(require.resolve('../data/relics.js'),'utf8'),context);vm.runInContext(fs.readFileSync(require.resolve('../meta-model.js'),'utf8'),context);assert.equal(window.MetaConfig.equipment.length,60);assert.equal(window.MetaModel.sanitizeMeta(null,now).currencies.kredi,'0');assert.equal(Object.isFrozen(window.MetaConfig),true);
 });
 
 test('first-section actual duels credit each permanent signal-crystal reward once; no replay or pretend clear',()=>{

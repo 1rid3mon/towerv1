@@ -35,10 +35,10 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 34	08:15	kilit, kapak, nadirlik animasyonu	Tamamlandı	Kısa fiziksel geçiş; gerçek nadirlik, atla ve azaltılmış hareket
 35	08:30	tekli ve 10'lu sonuç	Tamamlandı	568×320 ilk görünümde 10 gerçek kart; yeni/kopya, fiş, gerçek video
 36	08:45	ödül/ekonomi/kayıt testleri	Tamamlandı	İki motor, normal/Pass/skip/reload ve deterministik 12.000 oyuncu simülasyonu
-37	09:00	kalıcı relik modeli ve özgün etkiler	Bekliyor	
-38	09:15	relik çizimleri	Bekliyor	
-39	09:30	koleksiyon/geliştirme	Bekliyor	
-40	09:45	denge ve kayıt testleri	Bekliyor	
+37	09:00	kalıcı relik modeli ve özgün etkiler	Tamamlandı	Dört kalıcı etki ve tek yuva; imzalı Operations alt şeması
+38	09:15	relik çizimleri	Tamamlandı	Dört farklı boyalı 192px varlık, 32/37px oyun içinde doğrulandı
+39	09:30	koleksiyon/geliştirme	Tamamlandı	Arşiv Relikler: kilitli/kazanılmış, kaynak, mevcut ve sonraki bedel
+40	09:45	denge ve kayıt testleri	Tamamlandı	Altı paket senaryosu; dört etki, Hikâye izolasyonu, stale ve yeniden açma
 41	10:00	eski zindan denetimi	Bekliyor	
 42	10:15	izole tam ekran mimari	Bekliyor	
 43	10:30	zindan seçimi/giriş	Bekliyor	

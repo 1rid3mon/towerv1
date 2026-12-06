@@ -302,7 +302,85 @@ function showResults(results,kind,priorOwned,cost,crate='archive'){
  timer=setTimeout(()=>finish(),rarity>=4?1190:930);
 }
 function footerAction(label,fn,primary=false){const control=button(label,fn,primary?'meta-primary':'');footer.append(control);return control;}
-function refresh(){motionReduced();if(!dialog?.open)return;dialog.classList.toggle('meta-daily-supply',view==='streak'||view==='field'||view==='camp');const m=state(),curr=m.currencies||{};wallet.replaceChildren(...Object.entries({kredi:'credit',kristal:'crystal',parca:'part'}).map(([k,mark])=>{const balance=el('span'),art=el('i',null,'material-mark material-mark--'+mark);art.setAttribute('aria-hidden','true');balance.append(art,n(curr[k])+' '+t(k));return balance;}));title.textContent=view==='camp'?campCopy().title:view==='field'&&window.FieldSurvey?FieldSurvey.labels(getGameLanguage()).name:view==='archive'&&type==='equipment'?gearGallery().title:t(view);nav.replaceChildren();body.replaceChildren();footer.replaceChildren();body.className='meta-body';body.onclick=null;footer.hidden=false;const entries=view==='archive'?(type==='equipment'?['equipment','skills','companion','menu','relic','trait']:['menu','equipment','skills','companion','relic','trait']):['menu','archive','supply','season','return','event','notice'];entries.forEach(key=>{const companionLabel={tr:'Yoldaşlar',en:'Companions',de:'Begleiter',es:'Compañeros'};const b=button(key==='companion'?companionLabel[getGameLanguage()]||companionLabel.tr:key==='equipment'?gearGallery().title:t(key),()=>{if(key==='companion'){R().route('companions');return;}if(['relic','trait'].includes(key)){notify(t('noSignal'));return;}if(view==='archive'&&['equipment','skills'].includes(key)){type=key;selected=null;resetArchivePane();refresh();}else open(key);});b.dataset.route=key;b.setAttribute('aria-pressed',String(view==='archive'?type===key:view===key));b.prepend(navIcon(key));nav.append(b);});if(view==='archive')renderArchive(m);else if(view==='supply')renderSupply(m);else if(view==='camp')renderAfkCamp(m);else if(view==='streak')renderStreak(m);else if(view==='field')renderField();else if(view==='season')renderSeason(m);else if(view==='return')renderReturn(m);else if(view==='notice')renderNotices();else if(view==='event')renderEvent();else renderMenu();if(!footer.childElementCount)footer.hidden=true;}
+function refresh(){motionReduced();if(!dialog?.open)return;dialog.classList.toggle('meta-daily-supply',view==='streak'||view==='field'||view==='camp');dialog.classList.toggle('meta-relic-mode',view==='relic');const m=state(),curr=m.currencies||{};wallet.replaceChildren(...Object.entries({kredi:'credit',kristal:'crystal',parca:'part'}).map(([k,mark])=>{const balance=el('span'),art=el('i',null,'material-mark material-mark--'+mark);art.setAttribute('aria-hidden','true');balance.append(art,n(curr[k])+' '+t(k));return balance;}));title.textContent=view==='relic'?relicWords().title:view==='camp'?campCopy().title:view==='field'&&window.FieldSurvey?FieldSurvey.labels(getGameLanguage()).name:view==='archive'&&type==='equipment'?gearGallery().title:t(view);nav.replaceChildren();body.replaceChildren();footer.replaceChildren();body.className='meta-body';body.onclick=null;footer.hidden=false;const entries=view==='relic'?['equipment','skills','companion','menu','relic']:view==='archive'?(type==='equipment'?['equipment','skills','companion','menu','relic','trait']:['menu','equipment','skills','companion','relic','trait']):['menu','archive','supply','season','return','event','notice'];entries.forEach(key=>{const companionLabel={tr:'Yoldaşlar',en:'Companions',de:'Begleiter',es:'Compañeros'};const b=button(key==='companion'?companionLabel[getGameLanguage()]||companionLabel.tr:key==='equipment'?gearGallery().title:key==='relic'?({tr:'Relikler',en:'Relics',de:'Relikte',es:'Reliquias'})[getGameLanguage()]||'Relics':t(key),()=>{if(key==='companion'){R().route('companions');return;}if(key==='trait'){notify(t('noSignal'));return;}if(key==='relic'){open('relic');return;}if((view==='archive'||view==='relic')&&['equipment','skills'].includes(key)){view='archive';type=key;selected=null;resetArchivePane();refresh();}else open(key);});b.dataset.route=key;b.setAttribute('aria-pressed',String(view==='archive'?type===key:view===key));b.prepend(navIcon(key));nav.append(b);});if(view==='archive')renderArchive(m);else if(view==='relic')renderRelics(m);else if(view==='supply')renderSupply(m);else if(view==='camp')renderAfkCamp(m);else if(view==='streak')renderStreak(m);else if(view==='field')renderField();else if(view==='season')renderSeason(m);else if(view==='return')renderReturn(m);else if(view==='notice')renderNotices();else if(view==='event')renderEvent();else renderMenu();if(!footer.childElementCount)footer.hidden=true;}
+const relicText={
+ tr:{title:'Sinyal Relikleri',sub:'Kayıp teknolojiler',tag:'KALICI KOLEKSİYON',hint:'Tek yuva · yalnız Sonsuz Mod',locked:'Keşfedilmedi',ready:'Keşfe hazır',equipped:'Takılı',shelf:'Koleksiyon',lv:'Seviye',sector:'Sektör {n} ana boss’unu yen',discover:'Reliki keşfet',fit:'Tak',unfit:'Çıkar',improve:'Geliştir',max:'Son seviye',parts:'Parça',short:'Yetersiz parça',need:'gereken / eldeki',old:'Şu an',next:'Sonraki',role:'İşlev',place:'Edinme',stable:'Zindan içi geçici desteklerden ayrı tutulur.',up:'Geliştirme tamamlandı',names:['Röle Dişi','Yörünge Prizması','Yırtık Diyafram','Yörünge Pusulası'],fx:['Boss’a doğrudan mermi hasarı (sekme hariç)','Her 4 ana atış isabetinde yakındaki bir düşmana ek hasar','Zırh sonrası, kalkan öncesi hasar azaltma','Savaş yoldaşlarının verdiği hasar']},
+ en:{title:'Signal Relics',sub:'Recovered technology',tag:'PERMANENT COLLECTION',hint:'One slot · Endless only',locked:'Undiscovered',ready:'Ready to discover',equipped:'Equipped',shelf:'Collection',lv:'Level',sector:'Defeat the main boss of Sector {n}',discover:'Discover relic',fit:'Equip',unfit:'Unequip',improve:'Upgrade',max:'Max level',parts:'Parts',short:'Not enough parts',need:'needed / owned',old:'Current',next:'Next',role:'Effect',place:'Source',stable:'Separate from temporary dungeon perks.',up:'Upgrade complete',names:['Relay Tine','Orbital Prism','Torn Diaphragm','Orbital Compass'],fx:['Direct projectile damage to bosses (not bounces)','Every 4 primary-shot hits, extra damage to one nearby enemy','Damage reduction after armor and before shields','Damage dealt by combat companions']},
+ de:{title:'Signalrelikte',sub:'Geborgene Technologie',tag:'DAUERHAFTE SAMMLUNG',hint:'Ein Platz · nur Endlos',locked:'Unentdeckt',ready:'Bereit zur Entdeckung',equipped:'Ausgerüstet',shelf:'Sammlung',lv:'Stufe',sector:'Besiege den Hauptboss von Sektor {n}',discover:'Relikt entdecken',fit:'Ausrüsten',unfit:'Ablegen',improve:'Verbessern',max:'Maximalstufe',parts:'Teile',short:'Nicht genug Teile',need:'benötigt / vorhanden',old:'Aktuell',next:'Danach',role:'Effekt',place:'Fundort',stable:'Getrennt von temporären Dungeon-Boni.',up:'Verbesserung abgeschlossen',names:['Relaiszinken','Orbitalprisma','Gerissene Membran','Orbitalkompass'],fx:['Direkter Projektilschaden gegen Bosse (kein Abpraller)','Nach je 4 Haupttreffern Zusatzschaden an einem nahen Gegner','Schadensminderung nach Panzerung und vor Schilden','Schaden von Kampfbegleitern']},
+ es:{title:'Reliquias de la señal',sub:'Tecnología recuperada',tag:'COLECCIÓN PERMANENTE',hint:'Una ranura · solo Infinito',locked:'Sin descubrir',ready:'Lista para descubrir',equipped:'Equipada',shelf:'Colección',lv:'Nivel',sector:'Derrota al jefe principal del Sector {n}',discover:'Descubrir reliquia',fit:'Equipar',unfit:'Quitar',improve:'Mejorar',max:'Nivel máximo',parts:'Piezas',short:'Faltan piezas',need:'requeridas / disponibles',old:'Actual',next:'Siguiente',role:'Efecto',place:'Origen',stable:'No son las ventajas temporales de mazmorra.',up:'Mejora completada',names:['Diente del relé','Prisma orbital','Diafragma roto','Brújula orbital'],fx:['Daño directo de proyectil contra jefes (sin rebotes)','Cada 4 impactos del disparo principal daña a un enemigo cercano','Reduce el daño después del blindaje y antes del escudo','Daño infligido por los compañeros de combate']}
+};
+const relicWords=()=>relicText[typeof getGameLanguage==='function'?getGameLanguage():'tr']||relicText.en;
+let relicSelected='',relicNew=null;
+function relicPicture(id,small=false){
+ const img=el('img',null,small?'relic-mini':'relic-hero');
+ img.src='assets/station/relics/'+id+'.webp';img.alt='';img.width=192;img.height=192;img.decoding='async';
+ return img;
+}
+function renderRelics(m){
+ const w=relicWords(),catalog=window.RelicCatalog.entries;
+ const owned=m.permanentRelics?.owned||{},root=el('section',null,'relic-collection');
+ const header=el('header',null,'relic-heading'),head=el('div');
+ head.append(el('small',w.tag),el('h3',w.sub));
+ header.append(head,el('span',Object.keys(owned).length+' / '+catalog.length+' · '+w.hint,'relic-summary'));
+ const shelf=el('nav',null,'relic-shelf');
+ shelf.setAttribute('aria-label',w.shelf);
+ const preview=catalog.find(x=>x.id===relicSelected)||catalog.find(x=>x.id===m.permanentRelics?.active)||catalog[0];
+ relicSelected=preview.id;
+ for(let i=0;i<catalog.length;i++){
+  const {id,tier}=catalog[i],q=R().relicQuote(id);
+  const pick=button('',()=>{
+   relicSelected=id;refresh();body.querySelector('[data-relic-record="'+id+'"]')?.focus({preventScroll:true});
+  },'relic-record');
+  pick.dataset.relicRecord=id;pick.dataset.unlocked=String(!!q.level);
+  pick.setAttribute('aria-pressed',String(id===preview.id));
+  const meta=el('span',null,'relic-record-meta');
+  meta.append(el('strong',w.names[i]),el('small',q.active?w.equipped:q.level?w.lv+' '+q.level:q.canUnlock?w.ready:w.locked));
+  pick.append(relicPicture(id,true),meta);
+  pick.style.setProperty('--relic-side',tierInfo(tier).ink);
+  shelf.append(pick);
+ }
+ const q=R().relicQuote(preview.id),index=catalog.indexOf(preview),detail=el('article',null,'relic-detail');
+ detail.dataset.relicDetail=q.id;
+ const hero=el('div',null,'relic-pedestal');hero.append(relicPicture(q.id));
+ const info=el('div',null,'relic-info');
+ const idline=el('div',null,'relic-title');
+ idline.append(el('h4',w.names[index]),tierTag(q.tier));
+ info.append(idline,el('p',(q.level?w.lv+' '+q.level+' · ':'')+w.place+': '+w.sector.replace('{n}',String(q.sector)),'relic-source'));
+ info.append(el('p',w.fx[index],'relic-effect'));
+ const stats=el('div',null,'relic-forecast');
+ const locale=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ const percent=x=>new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:2}).format(x);
+ const previewStat=(label,value,key)=>{
+  const st=el('div');st.dataset.relicStat=key;st.append(el('small',label),el('b',value));return st;
+ };
+ if(q.level)stats.append(previewStat(w.old,percent(q.value),'current'));
+ if(q.next!==q.level)stats.append(previewStat((q.level?w.next:w.lv)+' '+q.next,percent(q.nextValue),'next'));
+ if(q.cost)stats.append(previewStat(w.parts+' · '+w.need,n(q.cost)+' / '+n(q.parts),'cost'));
+ info.append(stats);
+ const actions=el('div',null,'relic-actions');
+ function choose(name,fn,mark,primary=false,off=false){
+  const b=button(name,fn,primary?'meta-primary':'');
+  b.dataset.relicAction=mark;b.disabled=off;actions.append(b);
+ }
+ if(!q.level)choose(q.canUnlock?w.discover:w.locked,()=>action('relicUnlock',{id:q.id}),'unlock',true,!q.canUnlock);
+ else{
+  choose(q.active?w.unfit:w.fit,()=>action('relicEquip',{id:q.active?null:q.id}),'equip');
+  choose(q.level>=window.RelicCatalog.maxLevel?w.max:q.canUpgrade?w.improve:w.short,()=>{
+   const result=action('relicUpgrade',{id:q.id,quote:q});
+   if(result.ok){relicNew={id:q.id,level:result.level};refresh();}
+  },'upgrade',true,!q.canUpgrade);
+ }
+ info.append(actions);
+ if(relicNew?.id===q.id&&relicNew?.level===q.level){
+  const receipt=el('p',w.up+' · '+w.lv+' '+q.level,'relic-upgraded');receipt.setAttribute('role','status');
+  info.append(receipt);relicNew=null;detail.classList.add('relic-promoted');
+ }
+ detail.append(hero,info);
+ const bench=el('div',null,'relic-bench');bench.append(shelf,detail);
+ root.append(header,bench,el('p',w.stable,'relic-permanent-note'));
+ body.append(root);
+}
+
 function acquisitionWords(){
  const lang=typeof getGameLanguage==='function'?getGameLanguage():'tr';
  const [title,stock,price,earn,daily,waves,duels,note,supply,returnLabel]=({

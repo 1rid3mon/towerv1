@@ -1477,3 +1477,82 @@ html:not([data-meta-reduced=true]) #meta-overlay .equipment-fuse-result:not(.is-
   font-size:10px;line-height:1.1;letter-spacing:0
  }
 }
+
+/* Permanent artifacts: lab prints on a dark foam tray, not dungeon buffs. */
+#meta-center .relic-collection{
+ color:#f3e6cc;display:grid;align-content:start;gap:9px;max-width:870px;margin-inline:auto;padding:6px 5px
+}
+#meta-center .relic-heading{display:flex;justify-content:space-between;align-items:end;gap:8px;border-bottom:1px solid #7c674c;padding:0 0 6px}
+#meta-center .relic-heading h3{margin:0;color:#f0dcaf;font-size:19px;line-height:1.13}
+#meta-center .relic-heading small{color:#d6ae73;font-size:9px;letter-spacing:.13em}
+#meta-center .relic-summary{color:#e9d8b6;font-size:12px;text-align:end}
+#meta-center .relic-bench{display:grid;grid-template-columns:minmax(142px,.82fr) minmax(0,1.65fr);gap:10px}
+#meta-center .relic-shelf{display:grid;gap:3px;align-content:start;padding:0;overflow:visible}
+#meta-center .relic-record{
+ display:flex;align-items:center;gap:6px;min-height:44px;min-width:0;padding:2px 6px;
+ border:1px solid #78664e;border-radius:5px;background:#412e25;color:#fff0d1;text-align:left;box-shadow:none
+}
+#meta-center .relic-record[aria-pressed=true]{background:#634835;border-left:3px solid var(--relic-side,#c4a670)}
+#meta-center .relic-record:focus-visible{outline:2px solid #e4bf83;outline-offset:1px}
+#meta-center .relic-record .relic-mini{width:37px;height:37px;object-fit:contain;flex:0 0 37px}
+#meta-center .relic-record[data-unlocked=false] img{filter:grayscale(.72) brightness(.72)}
+#meta-center .relic-record-meta{display:grid;min-width:0;gap:2px}
+#meta-center .relic-record-meta strong{font-size:12px;line-height:1.1;overflow-wrap:anywhere;letter-spacing:0}
+#meta-center .relic-record-meta small{font-size:10px;color:#e9d6b1;line-height:1.14}
+#meta-center .relic-detail{
+ display:grid;grid-template-columns:minmax(67px,.34fr) minmax(0,1fr);gap:9px;
+ padding:8px;border:1px solid #846b4a;border-radius:8px;
+ background:var(--world-fibers),#d6b782;color:#301e13;align-content:center
+}
+#meta-center .relic-pedestal{
+ display:grid;place-items:center;align-self:start;min-height:84px;border:1px solid #806e55;border-radius:6px;
+ background:radial-gradient(ellipse at 48% 84%,#7b6651 0%,#484237 52%,#342c24 100%)
+}
+#meta-center .relic-hero{width:100%;height:auto;max-width:155px;max-height:155px;object-fit:contain;filter:drop-shadow(0 4px 4px #261c128a)}
+#meta-center .relic-info{min-width:0}
+#meta-center .relic-title{display:flex;flex-wrap:wrap;gap:3px 6px;align-items:center}
+#meta-center .relic-title h4{margin:0;color:#301e13;font-size:17px;line-height:1.08}
+#meta-center .relic-detail :is(.relic-source,.relic-effect){font-size:11px;line-height:1.2;color:#34231b;margin:5px 0}
+#meta-center .relic-effect{font-weight:680}
+#meta-center .relic-forecast{display:flex;flex-wrap:wrap;gap:3px 9px;border-block:1px solid #9c7954;padding:4px 0}
+#meta-center .relic-forecast div{display:grid;gap:1px}
+#meta-center .relic-forecast small{font-size:9px;text-transform:none;color:#523721}
+#meta-center .relic-forecast b{color:#342719;font-size:13px;font-variant-numeric:tabular-nums}
+#meta-center .relic-actions{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+#meta-center .relic-actions button{min-height:44px;font-size:12px}
+#meta-center .relic-actions button:disabled{opacity:.63}
+#meta-center .relic-permanent-note,#meta-center .relic-upgraded{margin:0;color:#edd8ad;font-size:11px}
+#meta-center .relic-upgraded{color:#40301a;margin-top:3px}
+#meta-center .relic-promoted .relic-hero{animation:relic-seat .43s ease-out both}
+@keyframes relic-seat{0%{transform:translateY(4px);filter:drop-shadow(0 1px 1px #0007)}35%{transform:translateY(-3px);filter:drop-shadow(0 8px 5px #0007)}100%{transform:none}}
+:root[data-meta-reduced=true] #meta-center .relic-promoted .relic-hero{animation:none}
+@media (orientation:landscape) and (max-height:380px){
+ #meta-center .relic-collection{gap:4px;padding:3px 2px}
+ #meta-center .relic-bench{gap:5px}
+ #meta-center .relic-record-meta small,#meta-center .relic-forecast small{font-size:10px}
+ #meta-center .relic-detail{padding:5px;gap:5px}
+ #meta-center .relic-title h4{font-size:15px}
+ #meta-center .relic-summary{font-size:10px}
+}
+@media (orientation:portrait) and (max-width:530px){
+ #meta-center .relic-bench{grid-template-columns:1fr}
+ #meta-center .relic-shelf{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #meta-center .relic-detail{grid-template-columns:minmax(73px,.43fr) minmax(0,1fr)}
+ #meta-center .relic-title h4{font-size:15px}
+}
+#main-body #meta-center.meta-relic-mode > .meta-header .meta-wallet{flex-wrap:nowrap}
+#main-body #meta-center.meta-relic-mode > .meta-header .meta-wallet>span:not(:last-child){display:none}
+#main-body #meta-center.meta-relic-mode .meta-body{padding:6px 8px}
+#main-body #meta-center.meta-relic-mode .meta-nav{padding-block:4px}
+@media (orientation:landscape) and (max-height:380px){
+ #main-body #meta-center.meta-relic-mode > .meta-header{min-height:45px;padding-block:0}
+ #main-body #meta-center.meta-relic-mode .meta-body{padding:2px 5px}
+ #meta-center .relic-heading h3{font-size:16px}
+ #meta-center .relic-record{min-height:44px}
+ #meta-center .relic-record .relic-mini{width:32px;height:32px;flex-basis:32px}
+}
+@media (orientation:landscape) and (max-height:380px){
+ #main-body #meta-center.meta-relic-mode .meta-nav button{min-height:44px;padding-block:1px}
+ #main-body #meta-center.meta-relic-mode .meta-nav .meta-nav-icon,
+ #main-body #meta-center.meta-relic-mode .meta-nav .meta-nav-icon svg{width:18px;height:18px}
+}

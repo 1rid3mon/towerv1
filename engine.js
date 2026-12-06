@@ -780,8 +780,18 @@ function updateGame(dt) {
                     } else {
                         if (p.fromTower && window.TowerHardV10) window.TowerHardV10.onHit(e, p.damage, {enemies,dealDamageToEnemy,tower,getTowerRange,lightningBeams});
                         if (frameInvalidated()) return;
-                        dealDamageToEnemy(e, p.damage, p.isCrit, p.isCrit ? '#c084fc' : '#60a5fa', true, 'tower');
+                        const primary=p.fromTower&&!p.hitList?.length;
+                        const mark=primary&&e.type==='boss'?(window.MetaRuntime?.relicBonus?.('bossImpact')||0):0;
+                        dealDamageToEnemy(e, mark?Math.round(p.damage*(1+mark)):p.damage, p.isCrit, p.isCrit ? '#c084fc' : '#60a5fa', true, 'tower');
                         if (frameInvalidated()) return;
+                        if(primary&&p.relicPrime!==false){
+                            const echo=window.MetaRuntime?.relicEcho?.(enemies,e,p.damage);
+                            if(echo){
+                                lightningBeams.push({x1:e.x,y1:e.y,x2:echo.target.x,y2:echo.target.y,color:'#c5a176',life:.13});
+                                dealDamageToEnemy(echo.target,echo.damage,false,'#c5a176',false,'relic');
+                                if(frameInvalidated()) return;
+                            }
+                        }
                         createParticles(e.x, e.y, p.color, 5, 50);
                     }
 
@@ -991,7 +1001,7 @@ function fireTowerProjectile(startX, startY, target, barrelIdx = 0, totalBarrels
         x: spawnX, y: spawnY,
         vx: Math.cos(aimAngle) * speed, vy: Math.sin(aimAngle) * speed,
         radius: isCrit ? 5 : 4.0, color: projColor, damage: dmg, isCrit,
-        bouncesLeft: window.TowerHardV10 ? window.TowerHardV10.bounces(game.upgrades.bounce) : game.upgrades.bounce, hitList: [], life: 2.0, fromEnemy: false, fromTower: true
+        bouncesLeft: window.TowerHardV10 ? window.TowerHardV10.bounces(game.upgrades.bounce) : game.upgrades.bounce, hitList: [], life: 2.0, fromEnemy: false, fromTower: true, relicPrime:barrelIdx===0
     });
     if (typeof playBattleCue === 'function') playBattleCue('shot');
 }
@@ -1013,7 +1023,7 @@ function updateCompanions(simDt) {
         st.cooldown -= simDt;
         if (st.cooldown > 0) continue;
 
-        const compBoost = getCompanionBoost();
+        const compBoost = getCompanionBoost() * (1 + (window.MetaRuntime?.relicBonus?.('companion') || 0));
         const towerDmg = getTowerDamage();
 
         if (key === 'laserDrone' && enemies.length > 0) {
@@ -1260,7 +1270,8 @@ function damageTower(rawDamage, attacker, hitKind = '') {
     if (window.TowerOverhaulV11) rawDamage = window.TowerOverhaulV11.incoming(rawDamage);
     const armorVal = getTowerArmor();
     const flatReduced = Math.max(rawDamage * 0.25, rawDamage - armorVal);
-    const reduced = Math.max(1, Math.round(flatReduced));
+    const guard=window.MetaRuntime?.relicBonus?.('impactGuard')||0;
+    const reduced = Math.max(1, Math.round(flatReduced*(1-guard)));
     if (attacker && game.upgrades.thorns > 0) {
         const ref = Math.round((rawDamage + armorVal * 0.4) * (getTowerThorns() / 100));
         if (ref > 0) {

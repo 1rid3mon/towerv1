@@ -78,7 +78,7 @@
         if (window._verifySaveSignature && ((saved?.meta && !saved._sig) || (saved?._sig && !window._verifySaveSignature(saved)))) blocked = true;
         // An older build must never overwrite a save from a future inventory schema.
         const stockVersion=saved?.meta?.archive?.stockVersion;
-        if(Number.isSafeInteger(stockVersion)&&stockVersion>1)blocked=true;
+        if(Number.isSafeInteger(stockVersion)&&stockVersion>1||window.RelicCatalog?.unsupported(saved?.meta?.permanentRelics))blocked=true;
         cached = normalizeSave(blocked ? null : saved, defaults);
         if (window.MetaModel) {
             if (saved && !saved.meta && !blocked) {
