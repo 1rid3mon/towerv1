@@ -15,3 +15,6 @@ Three independently generated original sheets, held to the same muted materials 
 - Defense: 7 copper-trident, 9 tread-buffer, 15 ceramic-crook, 25 slate-elbow, 29 lead-seal, 37 chalk-cowl.
 - Range: 6 resonance-arch-paint, 12 anomaly-hook-paint, 14 lost-mark-paint, 21 twin-lens-paint, 24 interference-loop-paint.
 - Speed: 23 twin-pistons, 26 axial-turbine, 30 survey-wing, 36 short-shuttle, 46 thrust-hub, 55 hourglass-valve.
+
+## Final 18 equipment paintings
+Original raster assets; the last ranged, fire-rate and defense designs. Chroma backing removed, with no source sheet distributed. Item 52 used a new hook-shaped form instead of the rejected rectangular filter. In-game IDs and English filename mappings are authoritative in data/station-art.js; no change to the saved equipment, drops, upgrade or payout math.

@@ -37,3 +37,8 @@ Test boyutları: 360×760, 390×780, 844×390 ve 1180×820. TR ana matris; 390×
 - [844×390 gerçek Arşiv](range-defense-speed-844.webp). Rezonans Yayı sol detayda; Kısa Mekik, Kireç Plakası ve Çift Mercek sağ listede.
 - 17 ek özgün bitmap: 6 savunma, 5 menzil, 6 hız. Toplam 42/60; eksikler 1 savunma, 8 menzil, 9 hız. Önceki çizimler yerinde, tam katalog revizyonu henüz bitmedi. Tüm kimlikler, kayıtlar, ekonomi ve nadirlikler aynı.
 - Bu kadrajı yeniden almak için `ARCHIVE_ART_IDS=6,7,9,12,14,15,21,23,24,25,26,29,30,36,37,46,55 ARCHIVE_ART_DETAIL=15 node docs/visual-preview/archive/painted-evidence.cjs "$STAGE" /tmp/ls-archive-wave2`. Aynı test profili önce/sonra kullanılır.
+
+### Koleksiyonun tamamı boyalı
+- Son 18 ikonla 60/60 ekipman normal oyun yolunda özgün raster yükler. 8 hasar, 18 savunma, 17 menzil, 17 hız. Her eşyanın görüntüsü farklı; yalnızca rengi çevrilmiş kopya yok. Diğer arşiv kategorileri veya yeni sandık animasyonu bu değişikliğe dahil değil.
+- [Nova Çiçeği, önce](nova-before-390.webp) · [sonra](nova-after-390.webp) · [844×390 normal yatay arayüz](all-painted-catalogue-844.webp). Aynı test profili, fiziksel cihaz değil.
+- Görsel doğrulama 32px'de tüm 60 eşyayı aynı opaklık/açıklık ve eşleştirilmiş kontur eşiğinde ölçer; raster dosyaları 192×192 saydam WebP. 52 numaranın kutu benzeri ilk taslağı reddedildi ve kancalı farklı siluet kullanıldı.

@@ -53,7 +53,25 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
      ['weapon_30','survey-wing'],
      ['weapon_36','short-shuttle'],
      ['weapon_46','thrust-hub'],
-     ['weapon_55','hourglass-valve']]){
+     ['weapon_55','hourglass-valve'],
+     ['weapon_28','horizon-piton'],
+     ['weapon_10','nova-porcelain'],
+     ['weapon_34','lantern-lens'],
+     ['weapon_41','foundry-elbow'],
+     ['weapon_42','threshold-prism'],
+     ['weapon_45','seam-bridge'],
+     ['weapon_48','rail-roller'],
+     ['weapon_53','polar-mirror'],
+     ['weapon_57','slit-lens'],
+     ['weapon_39','helix-drum'],
+     ['weapon_59','horizon-relay'],
+     ['weapon_43','bellows-casing'],
+     ['weapon_5','muted-muffler'],
+     ['weapon_8','ridged-cradle'],
+     ['weapon_11','star-shard'],
+     ['weapon_13','timing-cam'],
+     ['weapon_32','collar-axle'],
+     ['weapon_52','hook-filter']]){
      const art=archive.locator('[data-item-id="'+item+'"] .meta-painted-item img.station-sprite');
      assert.ok((await art.getAttribute('src')).endsWith('/'+file+'.webp'));
      await art.evaluate(img=>img.decode());
