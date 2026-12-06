@@ -54,3 +54,24 @@ Web sürümü ilk hedef. QA Android APK çevrimdışı, ayrı kayıt alanı ve i
 4. Başarısız adımı yeniden üret, rastgele yeni üretim ayarı ekleme. Güncel
    [iş tablosu](REVISION_TRACKER_TR.tsv) ve [devir kılavuzu](../PROJECT_HANDOVER.md)
    fiziksel kabul ve ticari servis açılmadan önce güncellenir.
+
+## Eş içerikli paketin çevrimdışı prova sonucu
+- `bb008e6` oyun kaynaklarından üretilen web ZIP, imzalı QA APK ve imzasız QA
+  AAB'de **461 web dosyası bayt düzeyinde aynı**. `android-qa/compare-offline-bundles.py`
+  karşılaştırmayı tekrarlar. QA imzası ve sunucu tarafı ticari kod paketlerde yok.
+- ZIP gerçekten açılıp loopback HTTP sunucusunda çalıştırıldı. Chromium ve
+  WebKit'te 568×320 yeni misafir yolculuğu 8/8: yükseltme ve tek sandık,
+  oyuncunun eşyayı takması, Dalga 1'in doğal bitmesi ve +3 ödül, yeniden
+  açılışta kaydın korunması. Dört boyutta toplam sekiz düzen denemesi.
+  Dış istek ve JavaScript hatası gözlenmedi. Fiziksel cihaz testi değil.
+- Ticari alan çekirdekleri oyun varlıklarına dahil edilmedi: yerelde 80
+  test (60 satın alma/iade, 20 reklam/aktivasyon), geliştirme paketi 555
+  Node testi. Google Play/AdMob bağlanmadı. [Gizlilik/Veri Güvenliği
+  taslağı](PLAY_GIZLILIK_TASLAGI_TR.md) sadece çevrimdışı aday için.
+
+### Döndürme düzeltmesi
+- Tarayıcıda yataydan dikeye dönüşte 320×487 arayüz alanına sığması gereken
+  savaş tuvali 320×516 kalabiliyordu. Kapsayıcı yeniden boyutlandığında
+  tuval şimdi tekrar ölçülüyor; mevcut yeniden merkezleme ve koruma
+  devrede. Önceki paket yerine düzeltmeyi içeren güncel kaynak etiketli
+  paketi kullanın. Tarayıcı testi fiziksel cihaz kabulü değildir.

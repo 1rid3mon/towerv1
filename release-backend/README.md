@@ -14,7 +14,7 @@ Bu klasör **yayına bağlı değil**. Sunucu tarafında çalışacak satın alm
 1. **Kimlik:** Gerçek Android paketinde Firebase girişini doğrula. Kimlik adaptörü doğrulanmış Firebase ID token verisinden UID alır, iptal edilmiş veya misafir kimliğini reddeder; cihazın gönderdiği UID'yi kabul etmez. Play Billing çağrısından önce hesabın kendisine `getAccountBinding` sonucu verilir ve `setObfuscatedAccountId` olarak iletilir. Bu değer e-posta veya UID değildir; API yanıtında yoksa otomatik teslim yok, destek uzlaştırması gerekir. İki farklı 32 baytlık rastgele sunucu anahtarını Secret Manager'da sakla. Uygulama ve staging anahtarları/verisi ayrı olmalı. Anahtarları plansız değiştirirsen eski bağ ve kayıtlar tanınmaz; sürümlü uzlaştırma tasarla, eski-kayıt kontrolü yapmadan anahtar yenileme.
 2. **Google doğrulaması:** `verifyPlayPurchase` sabit, izinli paket adına Play Developer API [ProductPurchaseV2](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.productsv2) çağrısı yapar. Yanıtın o paket sorgusuna ait olduğunu, gerçek/test ayrımını, tamamlanmış alımı, açık bir acknowledgement durumunu, izinli kalıcı satın alma teklifini ve iade/tüketim bilgisini doğrulayıp normalize eder. `productOfferDetails` miktar/iade durumu veya diğer zorunlu alanlar bilinmiyorsa izin verme. `policyStatus: 'clear'` değeri istemciden gelmez; sunucudaki ürün/teklif ve risk doğrulamasının sonucudur. Play'den doğrulanmamış, iptal, riskli, bekleyen, bilinmeyen veya iade edilmiş işlemler hak vermez. Tüm çağrılara sunucu limiti koy, kullanıcıya hassas ayrıntı içermeyen hata döndür; işlem token'ını, hesabın bağını veya kimlik bilgilerini loglama.
 3. **Atomik kayıt:** `runTransaction` gerçek Firestore Admin transaction adaptörü olmalı. Okumalar ve oluşturma işlemleri aynı transaction'da gerçekleşmeli; iki cihazın eşzamanlı çağrısı ve transaction retry testi emülatörde de yapılmalı. Önerilen ayrı alanlar: sunucu dışında erişilmeyen `paymentReceipts/{digest}` ve oyuncunun sadece okuyabildiği `playerEntitlements/{uid}/owned/{entitlementId}`. API adaptörü UID'yi doğrulanmış kimlikten alır. Normal bir istemci bu alanlara asla yazamamalı. Mevcut yerel kayıt, yerel Premium bayrağı ve yedekten aktarma satın alma kanıtı değildir. Ham ödeme token'ı çekirdek veritabanına yazılmaz. Mevcut gerçek Firestore Rules bu belgeyle değiştirilmez.
-4. **Onay, iade ve geri alma:** Onayı transaction içinde atma. Atomik teslim onaylandıktan sonra, başarı cevabındaki `acknowledgeRequired` ise Play'e idempotent sunucu onayı gönder. Uygulama kapanması veya zaman aşımı halinde güvenilir retry/uzlaştırma gerekli; yalnızca cihazın yeniden istek yapmasına bel bağlama. İmzalı/yetkili sunucu bildirimlerinden token tekrar alınabilmeli ve gerekirse denetlenmiş, şifreli, kısa ömürlü ayrı iş kuyruğu işletilmeli; hak kayıtlarında ham token yok. [Google Play işlem yaşam döngüsü](https://developer.android.com/google/play/billing/lifecycle/one-time) onay süresini, iptal bildirimlerini ve [Voided Purchases](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.voidedpurchases) uzlaştırmasını açıklar. İptal/iade için ayrı güvenilir adaptör ilgili makbuzu atomik olarak `revoked` işaretler, yalnızca o makbuza bağlı hakkı geri alır, makbuz işaretini silmez. Eski bir olumlu sorgunun iadeyi ezmemesi için iade bildirimi hak tesliminden önce gelirse de transaction'da ilgili digest için engel kaydı bırakılmalı. Bu çekirdek yeni iade işlemlerinden hak vermez ve tombstone varsa yeniden teslim etmez; bildirim/geri alma ve Play onayı henüz **uygulanmadı**. İkinci bir ödeme aynı hakkı hedefliyorsa otomatik onaylama; açıkça uzlaştır/iade et.
+4. **Onay, iade ve geri alma:** Onayı transaction içinde atma. Atomik teslim onaylandıktan sonra, başarı cevabındaki `acknowledgeRequired` ise Play'e idempotent sunucu onayı gönder. Uygulama kapanması veya zaman aşımı halinde güvenilir retry/uzlaştırma gerekli; yalnızca cihazın yeniden istek yapmasına bel bağlama. İmzalı/yetkili sunucu bildirimlerinden token tekrar alınabilmeli ve gerekirse denetlenmiş, şifreli, kısa ömürlü ayrı iş kuyruğu işletilmeli; hak kayıtlarında ham token yok. [Google Play işlem yaşam döngüsü](https://developer.android.com/google/play/billing/lifecycle/one-time) onay süresini, iptal bildirimlerini ve [Voided Purchases](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.voidedpurchases) uzlaştırmasını açıklar. İptal/iade için ayrı güvenilir adaptör ilgili makbuzu atomik olarak `revoked` işaretler, yalnızca o makbuza bağlı hakkı geri alır, makbuz işaretini silmez. Eski bir olumlu sorgunun iadeyi ezmemesi için iade bildirimi hak tesliminden önce gelirse de transaction'da ilgili digest için engel kaydı bırakılmalı. Bu çekirdek yeni iade işlemlerinden hak vermez ve tombstone varsa yeniden teslim etmez; geri alma karar çekirdeği yerelde yazıldı; gerçek bildirim bağlayıcısı ve Play onayı henüz **uygulanmadı**. İkinci bir ödeme aynı hakkı hedefliyorsa otomatik onaylama; açıkça uzlaştır/iade et.
 5. **Yayın kapısı:** Gerçek lisans testinde başarılı, bekleyen, iptal, iade, doğru hesaba ikinci cihazdan geri yükleme, yanlış hesaba teslim etmeme, çift istek, kopan bağlantı ve uygulama yeniden açılışı görülmeden mağazayı açma. Sahiplik server kaydıyla doğrulanmadan istemcide hak etkinleştirme. Mevcut QA APK çevrimdışı kalır; bu modül onu değiştirmez. Sıralama ve ödüllü reklam ödülleri kendi ayrı sunucu akışlarını gerektirir.
 
 ## Yerel kontrol
@@ -44,8 +44,8 @@ işlenemeyen ilk doğrulama ödül vermez. Gerçek testte sağlayıcının gecik
 bildirimleri, kullanıcı bekleme durumu ve bu politikanın etkisi ayrıca ölçülmeli.
 
 Aday ödül: sıralamasız savaşta **30 saniye aktif savaş boyunca 2× kule saldırı
-hızı**; reklam uzunluğu vaat edilmez. Zaman ölçümü ve tüketim/aktivasyon bu
-modülde uygulanmadı. Bu ödül sıralamalı oyuna taşınmamalı veya boss rövanşını
+hızı**; reklam uzunluğu vaat edilmez. Yetkili savaş sayacı ve tek-seferlik tüketim ayrı alan çekirdeğinde
+modellenir; gerçek savaş sunucusuna bağlanmadı. Bu ödül sıralamalı oyuna taşınmamalı veya boss rövanşını
 zorlamamalı. Bağlayıcılarda ortam ayrımı, sınırlandırılmış bilet üretimi, güvenli
 makbuz saklama süresi ve sağlayıcı test reklamı gerekir. AFK bonusu/kristal bu
 çalışmada eklenmedi. Gerçek reklamlar kapalıdır.
@@ -80,3 +80,21 @@ hesaba bağlı alım yetki çekirdeğine iletilir. Ayrı risk kararı zorunludur
 Yerel sözleşme testleri sunucudaki store ve istemciyi taklit eder; sağlayıcı
 hesabı, canlı okuma, gerçek lisans testçisi, acknowledge/RTDN ve hak iptali
 tamamlanmadı. Bu kod QA cihaz paketine dâhil edilmez.
+
+
+### 21.11 sonrası: iade ve ödül kullanım çekirdekleri
+
+- `play-revocation.cjs` yalnız yetkili kaynakça doğrulanmış terminal iptal/tam
+  iade olayını işler. İlk teslimden önce aynı makbuz için engel kaydı
+  oluşturur; teslimden sonra yalnız makbuza ait hakkı transaction içinde
+  geri alır. Başka ürün/hak silinmez. Ham satın alma tokenı ledger'a yazılmaz.
+  Gerçek RTDN/Voided Purchases doğrulayıcısı, kalıcı Firestore transaction,
+  Play acknowledge/retry ve fiziksel lisans testleri gereklidir.
+- `rewarded-activation.cjs` onaylı bir ödülü tek bir sıralamasız savaşa bir
+  kez bağlar; 30 saniye **aktif savaş** boyunca kule atış hızı 2×, durduğunda
+  süre kalır, üst üste binmez. İstemci saati veya reklamı tamamladım sinyali
+  kaynak değildir. Yetkili savaş sayacı, kalıcı depo, Android SDK ve AdMob
+  test reklamı bağlanmadan oyunda bu ödül çalıştırılmaz.
+
+`node --test release-backend/*.test.cjs` tüm yerel durumları birlikte koşar;
+hiçbir test dış ağa, gerçek oyuncuya veya para hesabına dokunmaz.

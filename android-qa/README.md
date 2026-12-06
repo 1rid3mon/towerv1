@@ -95,3 +95,20 @@ ID or upload the QA key.
 The QA package, browser origin, and future Play app are separate storage
 containers. An update within QA does not demonstrate save transfer between
 those containers. Test a Play-signed upgrade in internal testing separately.
+
+## Compare the exact three offline artifacts
+
+After building the offline AAB and staging/extracting the web ZIP:
+
+```sh
+python3 android-qa/compare-offline-bundles.py path.apk path.aab web.zip
+# In a separate shell, serve the extracted release ZIP:
+python3 -m http.server 19374 --bind 127.0.0.1 --directory /path/to/extracted-zip
+# Run the real guest journey against the static HTTP server:
+QA_HTTP_ORIGIN=http://127.0.0.1:19374 FIRST_WAVE_JOURNEY=1 FIRST_WAVE_WIDTH=568 \
+  node security-lab/first-crate-browser.cjs /path/to/extracted-zip /path/to/screenshots
+```
+
+The archive check compares paths and contents, not Android behavior. Browser
+touch emulation, even through a real local HTTP server, cannot replace an
+APK install/upgrade on physical Android or a real iPad Safari run.

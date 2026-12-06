@@ -48,6 +48,43 @@ async function assertCompactFilter(p){
  assert.equal(measure.length,8,JSON.stringify(measure));
  assert.ok(measure.every(m=>m.expected&&m.text<=m.available&&m.height>=44&&m.appearance==='none'),JSON.stringify(measure));
 }
+async function assertRotation(p,width,height){
+ const snapshot=()=>({
+  size:[canvas.width,canvas.height],tower:[tower.x,tower.y,tower.hp], wave:game.wave,gold:game.gold,paused:isPaused,
+  units:enemies.map(e=>[e.x-tower.x,e.y-tower.y,e.hp]),
+  shots:projectiles.map(q=>[q.x-tower.x,q.y-tower.y,q.life])
+ });
+ await p.evaluate(()=>{
+  if(!isPaused)togglePause();
+  enemies=[];projectiles=[];
+  spawnEnemy(false);
+  const enemy=enemies[0];
+  enemy.x=tower.x+80;enemy.y=tower.y-38;
+  projectiles.push({x:tower.x+30,y:tower.y+22,vx:50,vy:-30,radius:3,color:'#ffcc80',life:1.25,fromEnemy:false});
+ });
+ const initial=await p.evaluate(snapshot);
+ assert.equal(initial.units.length,1);
+ assert.equal(initial.shots.length,1);
+ for(const [w,h] of [[height,width],[width,height]]){
+  const old=await p.evaluate(()=>[canvas.width,canvas.height]);
+  await p.setViewportSize({width:w,height:h});
+  try{
+   await p.waitForFunction(([portrait,old])=>matchMedia('(orientation: portrait)').matches===portrait &&
+    canvas.width===canvas.parentElement.clientWidth && canvas.height===canvas.parentElement.clientHeight &&
+    (canvas.width!==old[0] || canvas.height!==old[1]),[w<h,old]);
+  }catch(error){
+   const dimensions=await p.evaluate(()=>({viewport:[innerWidth,innerHeight],client:[canvas.parentElement.clientWidth,canvas.parentElement.clientHeight],
+    canvas:[canvas.width,canvas.height],portrait:matchMedia('(orientation: portrait)').matches}));
+   throw new Error('Canvas failed to settle after rotation: '+JSON.stringify({target:[w,h],old,dimensions}),{cause:error});
+  }
+  const rotated=await p.evaluate(snapshot), {size,tower,...state}=rotated;
+  const {size:ignore,tower:initialTower,...stable}=initial;
+  assert.deepEqual(state,stable,'rotation must preserve relative positions, live shots, wave, balance and pause');
+  assert.deepEqual(tower,[size[0]/2,size[1]/2,initialTower[2]],'tower re-centers without losing HP');
+ }
+ await p.evaluate(()=>togglePause());
+ await p.waitForFunction(()=>!isPaused && projectiles[0]?.life<1.25);
+}
 (async()=>{
  assert.ok(fs.existsSync(path.join(root,'qa/offline.js')),'staged game required');
  const b=await (name==='webkit'?webkit:chromium).launch({headless:true,executablePath:name==='webkit'?undefined:process.env.CHROMIUM_PATH});
@@ -88,6 +125,7 @@ async function assertCompactFilter(p){
     }
     const visibleCanvas=await p.locator('#gameCanvas').boundingBox();
     assert.ok(visibleCanvas&&visibleCanvas.width>0&&visibleCanvas.height>0,'battle canvas remains visible');
+    if(process.env.TOUCH_ROTATION==='1'&&width>height)await assertRotation(p,width,height);
     assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
     console.log('PASS',name,width+'x'+height,'real entry/close taps, 10 meta routes + settings, stable battle restore, no horizontal content bleed');
    }finally{await p.close()}

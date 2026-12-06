@@ -55,3 +55,36 @@ BROWSER_ENGINE=webkit node security-lab/touch-viewport-matrix.cjs /tmp/ls-qa-uni
 ```
 
 The touch sweep covers Settings and ten meta routes (Events, Season, Shop, Archive, Supply, Relics, Streak, AFK Camp, Return, Radio), physical-size CSS viewport bounds, horizontal overflow, tappable close, and returning to a visible canvas. It uses real browser taps for main-menu entry, Settings, panel closure and gameplay entry; deeper route dispatch is programmatic. The sweep passed Chromium and WebKit at all four sizes: 568×320, 390×780, 1180×820 and 1024×1366. Follow-up for the narrow landscape Archive additionally measures the actual four localized default labels of each filter against the text area, including the full “60” count; native select input and the 44 px minimum hit target are preserved. These are layout and navigation checks, not exhaustive control or menu acceptance. Physical Android/iPad, device notch safe areas and real-device FPS remain open.
+
+### Physical-device handoff
+
+No physical Android/iPad was reachable from this run. Do not mark real-device acceptance complete from the headless tests. On the intended handset and iPad:
+
+1. Use the exact build/commit to be shipped. Record OS/browser or WebView version, model, effective refresh rate, power-saving state, viewport, effects level and build hash. Close overlays and let the battle stabilize.
+2. In each orientation and device, replay 30–60 seconds twice in the same three scenes: an ordinary active wave, 30+ live enemies, and a solo boss from windup to resolution. Collect frame intervals and a short recording; report median, p95 and counts above 25 ms and 50 ms. Note thermal throttling or a viewport rotation separately instead of mixing them with steady-state frames.
+3. On Android, verify a device is actually present with `adb devices -l`. For an installed app, reset its graphics counters immediately before the test (`adb shell dumpsys gfxinfo PACKAGE reset`), then capture frame timestamps (`adb shell dumpsys gfxinfo PACKAGE framestats`). Replace `PACKAGE` with the installed APK's actual package name; do not interpret frames from a different app or an emulator as device evidence. If the package does not emit useful WebView timings, also collect the web frame-rate timeline using an appropriately debuggable test build.
+4. On iPad, collect Safari/Web Inspector's frame or rendering timeline from a connected development Mac while the battle plays onscreen. Rotate during combat and open/close Archive, Settings/AFK, Supply, Relics, and Season. Check text, touch hit targets, safe areas and whether entering/exiting causes game-state resets. Repeat with reduced motion.
+5. Save raw outputs and state which points passed and which remain open. A smooth headless recording or empty `adb` listing cannot substitute for this.
+
+### Candidate decision: cache the static vignette (rejected)
+
+Compared the staged renderer with a local test-only renderer that cached the static edge gradient in a transparent canvas, with the exact same draw placement, dimensions, opacity stops and effects. Same 844×390/DPR 2 Cengiz scene and a 32-enemy median. Ran baseline → candidate → candidate → baseline within each browser so the candidate was not always last. WebKit collected 100 callbacks per run, Chromium 80:
+
+| Engine | Baseline rAF p95 | Candidate rAF p95 | Baseline >25 ms | Candidate >25 ms |
+| :--- | :--- | :--- | :--- | :--- |
+| WebKit | 49 / 41 ms | 60 / 41 ms | 65 / 24 | 53 / 15 |
+| Chromium | 16.8 / 16.8 ms | 16.8 / 16.8 ms | 3 / 3 | 0 / 3 |
+
+WebKit JS renderer p95 was 4/4 ms baseline vs. 4/3 ms candidate. The measured tail did not improve consistently and the extra surface would cost memory. The candidate was **not shipped**. The experiment does not establish a phone FPS result or identify a single fix. To compare any future candidate without patching the staged build, pass `FRAME_COMPARE_RENDER=/absolute/path/to/candidate-render.js`; only the test's local renderer request is replaced, with two samples of each ordered around each other. Normal runs still load the staged renderer and never modify game state or production assets.
+
+### Rotation regression: backing canvas vs. responsive HUD
+
+On the old build, rotating a paused 568×320 phone fixture to 320×568 settled the CSS canvas container at **320×487**, but kept the rendered backing canvas at **320×516** in both engines. The browser emitted a window resize before the portrait HUD changed height. The canvas dimension observer now listens to the canvas container as well, reusing the existing canvas re-centering and no-change guard. It does not modify the simulation, art, save data, or touch inputs.
+
+The regression checks matching backing/CSS dimensions through landscape → portrait → landscape, centered tower with retained HP, preserved relative enemy/projectile coordinates and projectile lifetime, unchanged wave/balance, and a resumed projectile tick. Run at phone/tablet aspect ratios:
+```sh
+for engine in chromium webkit; do
+  BROWSER_ENGINE=$engine TOUCH_VIEWPORT=568x320,1180x820 TOUCH_ROTATION=1 \
+    node security-lab/touch-viewport-matrix.cjs /tmp/ls-qa-unique/web
+done
+```

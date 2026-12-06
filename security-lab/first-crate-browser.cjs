@@ -1,7 +1,10 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium,webkit}=require('playwright');
-const root=path.resolve(process.argv[2]),evidence=process.argv[3],origin='https://appassets.androidplatform.net';
+const root=path.resolve(process.argv[2]),evidence=process.argv[3];
+const httpOrigin=process.env.QA_HTTP_ORIGIN;
+if(httpOrigin)assert.match(httpOrigin,/^http:\/\/127\.0\.0\.1:[0-9]{1,5}$/);
+const origin=httpOrigin||'https://appassets.androidplatform.net';
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2'};
 (async()=>{
  const wk=process.env.BROWSER_ENGINE==='webkit';
@@ -13,9 +16,20 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
    const journey=extraJourney&&(!process.env.FIRST_WAVE_WIDTH||Number(process.env.FIRST_WAVE_WIDTH)===width);
    const context=await browser.newContext({viewport:{width,height},hasTouch:true,locale:'tr-TR',reducedMotion:width===320?'reduce':'no-preference'});
    try{
-    const page=await context.newPage(),errors=[],checks=[];
+    const page=await context.newPage(),errors=[],bad=[],checks=[];
     page.on('pageerror',e=>errors.push(e.message));
-    await page.route('**/*',r=>{const u=new URL(r.request().url()),p=path.resolve(root,'.'+u.pathname);return u.origin===origin&&p.startsWith(root+path.sep)&&fs.existsSync(p)&&fs.statSync(p).isFile()?r.fulfill({path:p,contentType:types[path.extname(p)]||'application/octet-stream'}):r.abort();});
+    if(httpOrigin){
+     page.on('response',r=>{
+      if(!r.url().startsWith(origin+'/')||r.status()>=400)bad.push(r.status()+':'+r.url());
+     });
+     await page.route('**/*',r=>{
+      if(r.request().url().startsWith(origin+'/'))return r.continue();
+      bad.push(r.request().url());
+      return r.abort();
+     });
+    }else{
+     await page.route('**/*',r=>{const u=new URL(r.request().url()),p=path.resolve(root,'.'+u.pathname);return u.origin===origin&&p.startsWith(root+path.sep)&&fs.existsSync(p)&&fs.statSync(p).isFile()?r.fulfill({path:p,contentType:types[path.extname(p)]||'application/octet-stream'}):r.abort();});
+    }
     const startMs=Date.now();
     await page.goto(origin+'/index.html');
     const enter=page.locator('#mode-main-menu button[onclick*=endless]');
@@ -133,6 +147,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
     assert.equal(await page.evaluate(()=>game.upgrades.damage),afterUpgrade.level,'first upgraded level persists after reload');
     if(journey)assert.equal(await page.evaluate(()=>game.wave),2,'first clear survives reload');
     assert.deepEqual(errors,[]);
+    assert.deepEqual(bad,[]);
     checks.push('8 reload preserves level, equipment, reward and hides the starter prompt');
     if(journey){assert.equal(checks.length,8);console.log('8/8 journey',wk?'WebKit':'Chromium',width,height,checks.join(' | '));}
     console.log('PASS fresh guest upgrade and crate/equip/reload',wk?'WebKit':'Chromium',width,height,'automated navigation to reveal (ms):',resultTime);

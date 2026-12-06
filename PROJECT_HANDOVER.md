@@ -496,3 +496,15 @@ live-frame-pacing.cjs (security-lab dizininde).
 - `node --test` 540/540 (FireStore emülatörü ayrı; 65 ticari test bu 540'a
   dahildir). 568×320 iki motor, 844×390 Chromium, ve tüm türler tek
   oturumda yükleme testi geçti. [Teslim dizini](docs/FINAL_TESLIM_TR.md).
+
+
+### 6 Aralık 21.14: kapalı paket ve yayın doğrulaması
+- [Teslim kanıt listesi](docs/FINAL_TESLIM_TR.md) ve [çevrimdışı gizlilik
+  taslağı](docs/PLAY_GIZLILIK_TASLAGI_TR.md). Yayıncı/irtibat yer tutucuları
+  henüz doldurulmadı; herhangi bir beyan yayımlanmadı.
+- QA APK, AAB ve web ZIP içinde 461 web varlığı birebir aynı. ZIP
+  localhost'tan iki motorla gerçekten oynandı ve yeni oyuncu kaydı-yükseltme-
+  sandık-eşya-ilk dalga zinciri yeniden açılışa kadar geçti.
+- İade mutabakatı veya doğrulanmış reklam hakkının 30 saniye etkin kullanımı
+  sunucu test çekirdeğidir; pakete, gerçek sağlayıcıya ya da istemciye
+  bağlanmadı. İzin ve erişim olmadan üretim işlemi yok.

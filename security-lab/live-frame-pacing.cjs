@@ -12,14 +12,19 @@ assert.ok(['normal','simulation-only'].includes(diagnostic),'known diagnostic mo
 assert.ok(Number.isFinite(dpr)&&dpr>=1&&dpr<=3,'bounded device scale factor');
 assert.ok(Number.isInteger(denseCount)&&denseCount>=16&&denseCount<=64,'bounded dense count');
 const cases={ordinary:{wave:11,count:7,theme:'aurora'},dense:{wave:101,count:denseCount,theme:process.env.FRAME_DENSE_THEME||'cengiz'},boss:{wave:35,count:1,theme:'aurora'}};
-async function scenario(browser,viewport,name,run){
+const compare=process.env.FRAME_COMPARE_RENDER ? path.resolve(process.env.FRAME_COMPARE_RENDER) : null;
+async function scenario(browser,viewport,name,run,variant){
  const config=cases[name];
  const c=await browser.newContext({viewport,hasTouch:true,locale:'tr-TR',deviceScaleFactor:dpr});
  try{
   const p=await c.newPage(),errors=[];
+  let candidateLoads=0;
   p.on('pageerror',e=>errors.push(e.message));
   await p.route('**/*',r=>{
    const u=new URL(r.request().url()),file=path.resolve(root,'.'+u.pathname);
+   if(u.origin===origin && u.pathname==='/render.js' && variant==='candidate'){
+    candidateLoads++;return r.fulfill({path:compare,contentType:mime['.js']});
+   }
    if(u.origin!==origin||!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return r.abort();
    return r.fulfill({path:file,contentType:mime[path.extname(file)]||'application/octet-stream'});
   });
@@ -112,16 +117,19 @@ async function scenario(browser,viewport,name,run){
   assert.equal(result.defeatSteps,0,'active combat must fill the sample');
   assert.ok(result.maxShots>0,'runtime produced real projectiles');
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({engine:wk?'webkit':'chromium',run,...result}));
+  assert.equal(candidateLoads,variant==='candidate'?1:0,'A/B sample used the expected renderer');
+  console.log(JSON.stringify({engine:wk?'webkit':'chromium',run,variant,...result}));
  }finally{await c.close()}
 }
 (async()=>{
  assert.ok(fs.existsSync(path.join(root,'qa/offline.js')),'staged offline game required');
+ if(compare) assert.ok(fs.statSync(compare).isFile(),'candidate renderer must exist');
  const b=await(wk?webkit:chromium).launch({headless:true,executablePath:wk?undefined:process.env.CHROMIUM_PATH});
  try{
   const views=[{width:390,height:780},{width:844,height:390}].filter(v=>!process.env.FRAME_WIDTH||v.width===Number(process.env.FRAME_WIDTH));
   const names=(process.env.FRAME_LIVE_SCENES||'ordinary,dense,boss').split(',');
   for(let i=1;i<=Number(process.env.FRAME_ROUNDS||2);i++)
-   for(const viewport of views)for(const name of names)await scenario(b,viewport,name,i);
+   for(const variant of compare?['baseline','candidate','candidate','baseline']:['baseline'])
+    for(const viewport of views)for(const name of names)await scenario(b,viewport,name,i,variant);
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

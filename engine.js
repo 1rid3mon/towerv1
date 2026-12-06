@@ -65,6 +65,12 @@ function resizeCanvas() {
     tower.y = nextHeight / 2;
 }
 window.addEventListener('resize', resizeCanvas);
+// Responsive HUD and safe areas can settle after the window resize event.
+if (typeof ResizeObserver === 'function') {
+    const canvasContainer = document.getElementById('canvas-container');
+    if (canvasContainer) new ResizeObserver(resizeCanvas).observe(canvasContainer);
+}
+
 
 // Bir merminin başlangıç (x1,y1) ve bitiş (x2,y2) noktaları arasındaki doğru parçasının düşmana değip değmediğini ölçer
 function distToSegment(px, py, x1, y1, x2, y2) {
