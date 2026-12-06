@@ -56,3 +56,11 @@ Normal takedowns use one short 118 ms debris/metal-release cue from
 `drag` and `snap`, peak .074. It replaces the otherwise stacked lethal
 impact on ordinary enemies, shares the combat mute and never plays on a
 boss defeat. Identical source archive and CC0 license above.
+
+### Mix headroom
+
+Battle warnings and rewards briefly lower already-playing ordinary textures
+to 0.24 of their own level (about −12.4 dB), then restore them within 210 ms.
+The boss cue is not lowered by that ramp. Console and radio remain independent.
+Tests verify the Web Audio gain automation and the dry material peaks, not
+perceived volume on a physical phone. The mix adds no recording or synth layer.

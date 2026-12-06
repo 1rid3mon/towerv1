@@ -203,3 +203,22 @@ test('Mekik follow-up is its own finite recorded material, not the loot chime',(
  assert.ok(cue.every(n=>Number.isFinite(n)&&Math.abs(n)<.11));
  assert.ok(cue.some(n=>Math.abs(n)>.09));assert.equal(cue[0],0);assert.equal(cue.at(-1),0);
 });
+
+test('important combat cues briefly duck even active textures without muting the console',()=>{
+ const {Audio,stopped}=fixture(),ctx=new Audio(),steps=[];
+ ctx.createGain=()=>({
+  gain:{value:1,cancelScheduledValues(t){steps.push(['cancel',t]);},
+   setValueAtTime(v,t){steps.push(['set',v,t]);},
+   linearRampToValueAtTime(v,t){steps.push(['ramp',v,t]);}},
+  connect(){},disconnect(){}
+ });
+ try{
+  assert.equal(playFoley(ctx,ctx.destination,'shot',true),true);
+  assert.equal(playFoley(ctx,ctx.destination,'consoleConfirm',false),true);
+  assert.deepEqual(steps,[]);
+  assert.equal(playFoley(ctx,ctx.destination,'boss',true),true);
+  const rounded=steps.map(event=>event.map(value=>typeof value==='number'?Math.round(value*100)/100:value));
+  assert.deepEqual(rounded,[['cancel',1],['set',1,1],['ramp',.24,1.02],['set',.24,1.14],['ramp',1,1.21]]);
+  assert.equal(stopped.length,0,'subdued textures fade instead of cutting');
+ }finally{stopBattleFoley();}
+});

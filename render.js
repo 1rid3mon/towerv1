@@ -1622,6 +1622,22 @@ function healthBarInk(ctx, height, zone) {
     return palette.get(key);
 }
 
+// Decorative sand shares one path. Boss warnings and collision work stay separate.
+function paintSandDrift(c, grains, width, height, { crowded = false, reduced = false } = {}) {
+    if (!grains.length || width <= 0 || height <= 0) return;
+    const step = crowded || reduced ? 2 : 1;
+    c.strokeStyle = 'rgba(253, 230, 138, 0.22)';
+    c.lineWidth = 1.2;
+    c.beginPath();
+    for (let i = 0; i < grains.length; i++) {
+        const grain = grains[i];
+        if (!reduced) grain.x = (grain.x + grain.spd) % width;
+        if (i % step !== 0) continue;
+        const x = grain.x % width, y = grain.y % height;
+        c.moveTo(x, y); c.lineTo(x + grain.len, y + 1.5);
+    }
+    c.stroke();
+}
 function renderGame() {
     if (!canvas || !ctx) return;
 
@@ -1836,11 +1852,9 @@ function renderGame() {
             ctx.restore();
         }
 
-        ctx.strokeStyle = 'rgba(253, 230, 138, 0.22)'; ctx.lineWidth = 1.2;
-        for (const sg of env.sandGrains) {
-            sg.x = (sg.x + sg.spd) % canvas.width;
-            ctx.beginPath(); ctx.moveTo(sg.x, sg.y % canvas.height); ctx.lineTo(sg.x + sg.len, (sg.y % canvas.height) + 1.5); ctx.stroke();
-        }
+        paintSandDrift(ctx, env.sandGrains, canvas.width, canvas.height, {
+            crowded: enemies.length >= 24 || projectiles.length >= 42, reduced: frameFx?.reduced === true
+        });
 
     } else if (theme === 'space') {
         const grad = ctx.createRadialGradient(tx, ty, 20, tx, ty, maxDim * 0.85);

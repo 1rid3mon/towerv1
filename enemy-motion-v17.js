@@ -5,6 +5,7 @@
 (function(root){'use strict';
 const phaseHistory=new WeakMap();
 const walkHistory=new WeakMap();
+const strikeHistory=new WeakMap();
 const TAU=Math.PI*2;
 let quality='auto';
 function clamp(v,min,max){return Math.max(min,Math.min(max,Number.isFinite(v)?v:min));}
@@ -32,6 +33,26 @@ function stepPose(enemy,ms,low=qualityResolved()==='low'){
  if(prev){prev.ms=ms;prev.x=enemy.x;prev.y=enemy.y;prev.active=active;prev.travel=travel;}
  else walkHistory.set(enemy,{ms,x:enemy.x,y:enemy.y,active,travel});
  return active&&travel>=stride/2;
+}
+// Read the real attack countdown without touching it. Stationary freezes or
+// actors that haven't reached attack range do not invent a strike. The same
+// painted pose bridges the last anticipation frames and the first recoil frames.
+function attackPose(enemy,ms,low=qualityResolved()==='low'){
+ if(!enemy||enemy.type==='boss')return false;
+ if(low){strikeHistory.delete(enemy);return false;}
+ const left=enemy.attackCooldown;
+ if(!Number.isFinite(left)||!Number.isFinite(ms))return false;
+ let prev=strikeHistory.get(enemy);
+ if(!prev){strikeHistory.set(enemy,{ms,left,active:false,until:-Infinity});return false;}
+ const gap=ms-prev.ms;
+ if(gap===0&&prev.left===left)return prev.active;
+ const valid=gap>0&&gap<180;
+ const firing=valid&&left-prev.left>.22&&prev.left<=.20;
+ if(firing)prev.until=ms+140;
+ else if(!valid)prev.until=-Infinity;
+ const tell=valid&&left>0&&left<=.15&&left<prev.left;
+ prev.ms=ms;prev.left=left;prev.active=tell||ms<prev.until;
+ return prev.active;
 }
 function frame(enemy,timeMs,low=qualityResolved()==='low'){
  if(!enemy||!Number.isFinite(enemy.radius)||enemy.radius<=0)return null;
@@ -103,5 +124,5 @@ function over(ctx,enemy,f,size){
  // Desaturated damaged armor is handled by the sprite material filter; no burn particles.
 }
 function setQuality(v){if(['auto','normal','low'].includes(v))quality=v;return quality;}
-root.TowerEnemyMotionV17=Object.freeze({frame,stepPose,under,over,setQuality,lowForFrame:reducedByGame=>reducedByGame===true||qualityResolved()==='low',getState(){return {quality,resolved:qualityResolved(),reducedMotion:reduced()}}});
+root.TowerEnemyMotionV17=Object.freeze({frame,stepPose,attackPose,under,over,setQuality,lowForFrame:reducedByGame=>reducedByGame===true||qualityResolved()==='low',getState(){return {quality,resolved:qualityResolved(),reducedMotion:reduced()}}});
 })(typeof window!=='undefined'?window:globalThis);

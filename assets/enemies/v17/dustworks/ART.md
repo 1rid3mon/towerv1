@@ -23,6 +23,15 @@ actually travels half its stride. It resets to the neutral frame when stopped,
 misses large viewport shifts, and disables the extra frame in reduced motion.
 No extra server dependencies or gameplay events.
 
+Shield, drone and sand drill now each have two extra original painted frames:
+travel and strike. The shield plants and braces, the drone changes its wing
+configuration and exposes its weapon slot, and the drill opens its tracks and
+extends the tool. Each 160px WebP was packed from an original generated reference-
+matched sheet, preserving the body center and contact height. Strike frames read
+the existing combat countdown (anticipation and short recoil); no mechanics or
+enemy attack timings changed. Four regular designs have travel frames and three
+have strike frames; other standard designs still use their painted single poses.
+
 The Endless Armored Titan uses two registered raster poses (rest and raised
 claw). The raised claw follows the existing boulder windup only and never
 changes strike timing, damage, hitbox, rewards or progression. The character

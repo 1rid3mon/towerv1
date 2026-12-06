@@ -928,6 +928,9 @@ function updateGame(dt) {
                             frostSlowDuration: e.frostSlowDuration || 0
                         });
                     }
+                    if (bossDuel && e.type === 'boss') {
+                        window.TowerEnemySpritesV17?.markBossAttack?.(e, performance.now());
+                    }
                     if (isBossFan) {
                         rings.push({ x: e.x, y: e.y, radius: 10, color: e.color || '#c084fc', life: 0.32 });
                         createParticles(e.x, e.y, e.secColor || '#ffffff', 4, 42);

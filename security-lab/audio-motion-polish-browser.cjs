@@ -20,6 +20,12 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
      if(!Audio)return;
      window.scheduledNotes=[];
      window.scheduledTextures=[];
+     window.scheduledGainRamps=[];
+     const gainRamp=window.AudioParam.prototype.linearRampToValueAtTime;
+     window.AudioParam.prototype.linearRampToValueAtTime=function(value,time){
+      scheduledGainRamps.push([value,time]);
+      return gainRamp.call(this,value,time);
+     };
      class TracedAudio extends Audio{
       createBufferSource(){
        const src=super.createBufferSource(),start=src.start.bind(src);
@@ -86,7 +92,18 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
     const peakBurst=Math.max(0,...dense.map(first=>dense.filter(e=>e.at>=first.at&&e.at-first.at<.36).length));
     assert.ok(dense.length>=2&&peakBurst<=10,'automatic cue storm is sparse: '+peakBurst+' in 360 ms');
     assert.ok(dense.every(x=>x.peak<.15),'dense raw cue headroom');
+    await page.waitForTimeout(175);
+    await resetNotes();
+    const duck=await page.evaluate(()=>{
+     scheduledGainRamps.length=0;
+     playBattleCue('shot');
+     playBattleCue('titanLoad');
+     return scheduledGainRamps;
+    });
+    assert.ok(duck.some((r,i)=>r[0]===.24&&duck[i+1]?.[0]===1&&duck[i+1][1]-r[1]>.15),
+     'real WebAudio ducks a playing texture for a visual attack warning, then recovers');
 
+    await page.waitForTimeout(85);
     await resetNotes();
     await page.evaluate(async()=>{
      const plain={type:'normal',x:tower.x+45,y:tower.y,radius:9,hp:100,maxHp:100};

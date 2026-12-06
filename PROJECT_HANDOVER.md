@@ -445,3 +445,27 @@ tarayıcı regresyonları; gerçek cihaz, ödeme, reklam ve oyun yayını ayrı.
   kayıpsız FPS veya fiziksel cihaz sonucu iddia edilmez. Geçici boya tuvali
   tür başına yeniden ayrılmıyor; bitmiş görsel değişmez. Ayrıntı:
   [kare ve varlık testi](security-lab/LIVE_FRAME_PACING_TR.md).
+
+### 20.48 sonrası — Dördüncü ana tur: özgün raster ve efekt maliyeti
+
+Nöbetçi ve Seramik Röle gövde/başlık/namlusu altı özgün boyalı WebP.
+Kule dönüşü, geri tepme ve çoklu atış aynı. Beş normal yoldaşın 36 KB
+boyalı rol atlası hem alanda hem kartlarda; kozmetikler ve haklar aynı.
+21 sıradan düşman ve beş boss tabanı farklı raster. Bu tur sıradan
+düşmanlarda 6 yeni hareket/atış karesi ve Hiperiyon/Kryos için 4 şarj/
+atış karesi eklendi. Tam animasyon hedefi açık: toplam 4/21 sıradan
+hareket ve 3/21 saldırı; Phantom ve Leviathan alternatif kareleri ve
+boss giriş/yara/ölüm sekansları tamamlanmadı.
+
+Çöl dekorunda 45 ayrı Canvas stroke yerine bir tane; kalabalıkta yarım
+şerit, hareket azaltmada durgun. 48 düşmanla aynı yatay tarayıcı
+senaryosunda çizim P95 Chromium 13,1→11,5 ms, WebKit 4→3 ms.
+WebKit'in toplam kare aralığı iyileşmedi; gerçek telefon FPS iddiası yok.
+Mevcut CC0 seslerde uyarı/ödül sırasında arka dokunun seviyesi kısa süre
+0,24'e düşer, sonra geri gelir; Web Audio rampası iki tarayıcıda kontrol
+edildi, fiziksel hoparlör testi değil.
+
+Tekrar test: tower-painted-browser.cjs, enemy-dustworks-motion-browser.cjs,
+painted-boss-poses-browser.cjs, painted-companions-browser.cjs,
+audio-motion-polish-browser.cjs, desert-animation-budget.test.cjs ve
+live-frame-pacing.cjs (security-lab dizininde).

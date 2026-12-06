@@ -55,15 +55,15 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 54	13:15	yalnız eşiği geçerse ikinci ortam	Bekliyor	
 55	13:30	yalnız eşiği geçerse ikinci mekanik	Bekliyor	
 56	13:45	ekonomi/ilerleme	Bekliyor	
-57	14:00	kule çizimleri	Kısmen tamamlandı	Varsayılan kulenin boyalı seramik döner başlığı takıldı; diğer görünümler ve fiziksel cihaz açık.
-58	14:15	düşman çizimleri	Kısmen tamamlandı	Scout/Shield/Drone/Sand için dört boyalı WebP; diğer düşmanlar ve fiziksel cihaz açık.
-59	14:30	hareket/saldırı animasyonu	Kısmen tamamlandı	Keşifçi için gerçek mesafeye bağlı iki boyalı yürüme karesi; diğer düşmanlar, saldırılar ve fiziksel cihaz açık.
+57	14:00	kule çizimleri	Tamamlandı	Ana kule Nöbetçi ve Seramik Röle: 6 özgün boyalı WebP gövde/başlık/namlu, gerçek dönüş, geri tepme ve çoklu atış. İki tarayıcı/telefon+tablet. Diğer koleksiyon skinleri mevcut sanatta.
+58	14:15	düşman çizimleri	Tamamlandı	21/21 düzenli düşmanda farklı boyalı raster gövde, her biri gerçek Canvas, ID/hash ayrımı. Ana oyun çizimlerinin tamamının yeni veya stüdyo onaylı olduğu iddia edilmez.
+59	14:30	hareket/saldırı animasyonu	Kısmen tamamlandı	Kalkanlı/Drone/Kum Delici için altı özgün hareket+vuruş pozu gerçek saldırı/mesafeye bağlı. Toplam 4/21 boyalı hareket, 3/21 saldırı; kalan ailelerde tam kare yok.
 60	14:45	savaş okunurluğu	Tamamlandı	Dar yatay HUD’da okunur boss tehdidi, can ve Görevler/Akın çakışmaz; aktifte alanı örten tekrar kaldırıldı. İki motor, üç boyut ve son dar ekran kanıtı; fiziksel cihaz ayrı.
-61	15:00	boss çizimi	Kısmen tamamlandı	Zırhlı Titan özgün boyalı WebP; diğer aileler ve fiziksel kabul açık.
+61	15:00	boss çizimi	Tamamlandı	Sonsuz Mod beş boss ailesinin taban rasterleri tümü farklı; Titan boyalı, Hiperiyon ve Kryos yeni şarj/release çizimleri. Yerel oyun kanıtı; diğer giriş/ölüm pozları #63.
 62	15:15	boss saldırısı/uyarı	Tamamlandı	Beş boss ailesinin 7 canlı saldırı uyarısı, gerçek mesafe/şarj ve faz vuruşundan ortak HUD+zemin. Çizim koordinatı, uyarı var/yok ve hasar ritmi ayrı test.
-63	15:30	boss animasyonu	Kısmen tamamlandı	Zırhlı Titan kaya atışında ayrı boyalı kıskaç pozu; yeni giriş, hasar ve ölüm sekansları açık.
+63	15:30	boss animasyonu	Kısmen tamamlandı	Titan kaya pozu + yeni Hiperiyon şarj/geri tepme ve Kryos şarj/atış. İki yeni gerçek deşarj animasyonu; Phantom/Leviathan alternatif kareleri, tam giriş/yara/ölüm eksik.
 64	15:45	yenilgi ve rövanş	Tamamlandı	Sonsuz rövanş işlevi: Dalga 5/10/210, iki dalga geri, kazanılmış güç, oyuncuya bırakılan yeniden deneme, eski mermi temizliği ve kayıt; iki tarayıcı, küçük ekran ve tablet. Cihaz testi ayrı.
-65	16:00	yoldaş çizimleri	Bekliyor	
+65	16:00	yoldaş çizimleri	Tamamlandı	Beş ana yoldaş rolü ve kartında özgün 36 KB mat raster atlas. Gerçek dövüş çizimi; sahiplik/istatistik/skinler yok sayılmadı, 404 durumunda fallback.
 66	16:15	yoldaş davranışı	Tamamlandı	Beş yoldaş rolü ve göründüğü akış; Buzul hedefsizken beklemez, daha güçlü EMP’yi ezmez; onarım dronu gerçek onarımı ve uygun beklemeyi gösterir. Her iki motor dört boyut.
 67	16:30	eşya/relik/yoldaş dengesi	Tamamlandı	40/150/1000 dalga denge kontrolü: 274’e kadar aynı, sonrası otomatik çarpan 2,5× tavanına yaklaşır. Eşya/relik etkileri korunur; tüm ekonomi ayrı.
 68	16:45	ana ilerleme senaryosu	Tamamlandı	Ana ilerleme tarayıcı senaryosu: doğal ilk dalga/sandık, takılı eşya, Titan ardından protokol ve 3 otomatik sektör, relik etkisi, AFK ödülü; aynı ganimet yeniden verilmez.
@@ -78,11 +78,11 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 77	19:00	menü animasyonları	Tamamlandı	İkincil menü, Ayarlar, İstasyon ve Hikâye geçişleri kısa ve sabit hedefli; sistem ve oyun ayarında azaltılmış hareket, geri/fokus. Chromium/WebKit.
 78	19:15	savaş efektleri	Tamamlandı	Normal, kritik, zırh, kalkan ve boss farkı malzemeli kısa efekt. Mevcut bütçe ve hareket azaltma; gerçek hasar olayı ve ekran kanıtı. Sonraki stil/cihaz işi ayrı.
 79	19:30	ödül animasyonları	Tamamlandı	İlk dalga ödülü bir kez damgalanır; kısa takip, kasa ve Fuse sonuçları ve atlama/az hareket tarayıcı kontrolleri. Kayıt ve ödeme aynıdır.
-80	19:45	hareket performansı	Kısmen tamamlandı	Hareket ayarı kare başına okunuyor, adım geçmişi nesnesi yeniden kullanılıyor ve oyundaki hareket azaltma sprite adımına uygulanıyor. Kazanç ölçümde doğrulanmadı.
+80	19:45	hareket performansı	Tamamlandı	Çöl dekoru 45 stroke yerine 1, kalabalıkta 23 çizgi, az harekette sabit. 48 düşmanda çizim P95 Chromium 13,1→11,5 ms / WebKit 4→3 ms; genel FPS ve cihaz #85/#88.
 81	20:00	lisans doğrula	Tamamlandı	Mevcut gömülü metal efekt paketinin yazarı ve CC0 lisansı kaynak sayfasında doğrulandı; yeni dış kayıt yok ve kaynak zinciri AUDIO_PROVENANCE.md.
 82	20:15	savaş sesleri	Tamamlandı	CC0 metal savaş sesinde hafif, zırh, gerçek kalkan, kritik, normal düşüş, Titan ve boss zaferi. Tek darbe/ölüm, kısık efekt, kapat ve ses yoğunluğu testleri.
 83	20:30	ödül/Fuse/UI sesleri	Tamamlandı	CC0 ödül, sandık, Fuse ve arayüz sesleri: doğru olayda tek tetik, iptal sessiz, atlama tekrar çalmaz. 6 tarayıcı senaryosu; fiziksel dinleme ayrı.
-84	20:45	miks ve görsel bütünlük	Kısmen tamamlandı	Titan sesine kısa alan, 90 tetikte sade karışım; ayrı ses ayarları. Kulaklık/telefon hoparlörü ve yoğun gerçek savaş dinlemesi açık.
+84	20:45	miks ve görsel bütünlük	Tamamlandı	Uyarı ve ödül sırasında başlamış savaş dokuları ~−12,4 dB yumuşakça azalır, 210 ms’de normale döner; radyo ve UI ayrı. Gerçek WebAudio rampası iki motor, fiziksel hoparlör ayrı.
 85	21:00	FPS ölç	Kısmen tamamlandı	844×390 iki headless tarayıcı ve 32 düşman, 90 kare x 2 tekrar. Tekrarlanan FPS kazanımı yok; fiziksel cihaz testi yok.
 86	21:15	yoğun düşman	Tamamlandı	Yoğun sahne test kapsamı: 48 hareketli gerçek düşman, iki tema/iki boyut/iki motor, sekiz canlı 110 kare. WebKit takılmaları kaydedildi; #85 FPS ve gerçek cihaz açık.
 87	21:30	bellek/varlık optimizasyonu	Tamamlandı	Varlık/bellek optimizasyonu: açılışta 7→4 istek, boya için tek temizlenip yeniden kullanılan çalışma tuvali, eski atlas bitimi bırakılır. Fiziksel RAM ölçülmedi.

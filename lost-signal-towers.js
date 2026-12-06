@@ -1,4 +1,4 @@
-/* Lost Signal · Workshop editions. Painted base and authored legacy hulls.
+/* Lost Signal · Workshop editions. Painted hull, receiver and articulated barrels; legacy hull fallbacks.
  * World coordinates, aim, recoil and barrel count come from the existing renderer.
  * Colors are surfaces: paint, patina, brushed metal and rubber. No emissive trim.
  */
@@ -158,6 +158,36 @@ function paintHull(c,skinId,textured=false){
 // A few recognizable forms are stamped into the turret face, as physical
 // fittings rather than an animated aura. The coat of paint alone isn't the design.
 let fieldHull, ceramicReceiver;
+const painted = {
+ default_cyber: {stem:'field-sentinel', flank:32, tail:14, headHeight:26},
+ pass_relay_ceramic: {stem:'ceramic-breaker', flank:33, tail:15, headHeight:27}
+};
+const paintedImages=new Map();
+const usePaintedArt = !/(?:[?&])towerArt=baseline(?:&|$)/.test(root.location?.search || '');
+function art(id,part,c){
+ if(!usePaintedArt||!Object.hasOwn(painted,id)||typeof root.Image!=='function'||typeof c.drawImage!=='function')return null;
+ const src='assets/station/towers/'+painted[id].stem+'-'+part+'.webp';
+ if(!paintedImages.has(src)){
+  const image=new root.Image();
+  image.decoding='async';
+  image.src=src;
+  paintedImages.set(src,image);
+ }
+ const image=paintedImages.get(src);
+ return image.complete&&image.naturalWidth>0?image:null;
+}
+function paintedBase(c,id){
+ const sprite=art(id,'hull',c);
+ if(!sprite)return false;
+ const w=painted[id].flank*2,h=w*sprite.naturalHeight/sprite.naturalWidth;
+ c.save();
+ // Ground contact is kept across scales, not baked into the moving receiver.
+ c.fillStyle='#19181366';
+ c.beginPath();c.ellipse(0,h*.09,w*.43,h*.42,0,0,TAU);c.fill();
+ c.drawImage(sprite,-w/2,-h/2,w,h);
+ c.restore();
+ return true;
+}
 const useDustworksArt = !/(?:[?&])enemyArt=(baseline|classic|legacy)(?:&|$)/.test(root.location?.search || '');
 function paintedCeramicReceiver(c){
  if(!useDustworksArt||typeof root.Image!=='function'||typeof c.drawImage!=='function')return false;
@@ -182,6 +212,7 @@ function paintedFieldHull(c){
 function draw(c,skinId){
  if(!c||typeof c.save!=='function')return false;
  const id=Object.hasOwn(DESIGNS,skinId)?skinId:'default_cyber';
+ if(paintedBase(c,id))return true;
  if(id==='default_cyber'&&paintedFieldHull(c))return true;
  if(root.document?.createElement&&typeof c.drawImage==='function'){
   let tile=hullTiles.get(id);
@@ -253,6 +284,8 @@ function personality(c,id,paint,rim,under,mark){
 }
 function drawTurret(c,id,angle,recoil,barrelCount){
  const [mat,stamp,finish]=descriptor(id), [paint,rim,under,mark]=MATERIAL[mat];
+ const head=art(id,'head',c);
+ const pipe=art(id,'barrel',c);
  c.save();c.rotate(angle);
  // Same aim, recoil and offsets as the existing legacy barrels.
  const wide=finish==='blocks'||finish==='radial', long=finish==='airframe'||finish==='rail';
@@ -265,10 +298,13 @@ function drawTurret(c,id,angle,recoil,barrelCount){
   const w=barrelCount>=4?Math.max(4.5,baseWidth-1.5):barrelCount>=2?Math.max(5.5,baseWidth-1):baseWidth;
   const x=6-recoil,tip=x+l,e=w/2;
   c.save();c.translate(0,y);c.rotate(fan);
-  poly(c,[x,-e,tip-1,-e*.78,tip,e*.77,x,e],under,INK,1.15);
-  line(c,x+2,-e+1,tip-2,-e*.74+1,rim,.9);
-  rect(c,tip-4,-e*.91,3.7,e*1.82,paint);
-  rect(c,tip-1,-e*.65,1.8,e*1.3,INK);
+  if(pipe)c.drawImage(pipe,x,-e,l,w);
+  else{
+   poly(c,[x,-e,tip-1,-e*.78,tip,e*.77,x,e],under,INK,1.15);
+   line(c,x+2,-e+1,tip-2,-e*.74+1,rim,.9);
+   rect(c,tip-4,-e*.91,3.7,e*1.82,paint);
+   rect(c,tip-1,-e*.65,1.8,e*1.3,INK);
+  }
   if(recoil>.25){
    const flash=Math.min(1,recoil/4);
    c.globalAlpha=flash*.8;
@@ -276,6 +312,12 @@ function drawTurret(c,id,angle,recoil,barrelCount){
    c.globalAlpha=1;
   }
   c.restore();
+ }
+ if(head){
+  const def=painted[id],h=def.headHeight,w=h*head.naturalWidth/head.naturalHeight;
+  c.drawImage(head,-def.tail-recoil*.23,-h/2,w,h);
+  c.restore();
+  return true;
  }
  if((id==='default_cyber'||!id)&&paintedCeramicReceiver(c)){
   c.restore();
@@ -322,5 +364,5 @@ function drawAccent(c){
  return true;
 }
 root.TowerLostSignalTowers=Object.freeze({draw,drawTurret,drawAccent,IDS:ids,
- getState(){return {style:'lost-signal-workshop-matte',radius:34,visualOnly:true};}});
+ getState(){return {style:'lost-signal-workshop-matte',radius:34,visualOnly:true,paintedRasterSkins:Object.keys(painted)};}});
 })(typeof window!=='undefined'?window:globalThis);

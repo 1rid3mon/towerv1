@@ -14,6 +14,8 @@ const paintedFamily=new Map([
 ]);
 const registry=new Map([...ids].map(id=>[id,Object.freeze({id,body:null,hit:null,phases:null,pivot:[0.5,0.5],scale:1,facing:'up'})]));
 const images=new Map();
+// Rendering-only state; no writes to combat state or save payloads.
+const bossReleaseUntil = new WeakMap();
 const MAX_CACHE=64;
 // Bake each painted body once with matte edges, keeping one scene draw per
 // creature; no live shadow, filter or pixel read.
@@ -78,6 +80,8 @@ function valid(def){
  if(!def||!ids.has(def.id)||!safeAsset(def.body))return false;
  if(def.hit!=null&&!safeAsset(def.hit))return false;
  if(def.step!=null&&(!safeAsset(def.step)||def.frame))return false;
+ if(def.attack!=null&&(!VARIANTS.includes(def.id)||!safeAsset(def.attack)||def.frame))return false;
+ if(def.release!=null&&(!BOSSES.includes(def.id)||!safeAsset(def.release)||def.frame))return false;
  if(def.windup!=null&&(!BOSSES.includes(def.id)||!safeAsset(def.windup)||def.frame))return false;
  if(def.phases!=null&&(!Array.isArray(def.phases)||def.phases.length>4||!def.phases.every(safeAsset)))return false;
  if(def.preferred!=null&&typeof def.preferred!=='boolean')return false;
@@ -92,7 +96,7 @@ function valid(def){
 function register(def){
  if(!valid(def))return false;
  paintedBodies.delete(registry.get(def.id));
- registry.set(def.id,Object.freeze({id:def.id,body:def.body,hit:def.hit||null,step:def.step||null,windup:def.windup||null,
+ registry.set(def.id,Object.freeze({id:def.id,body:def.body,hit:def.hit||null,step:def.step||null,windup:def.windup||null,attack:def.attack||null,release:def.release||null,
    preferred:def.preferred===true,fineEdge:def.fineEdge===true,phases:def.phases?Object.freeze([...def.phases]):null,
    pivot:Object.freeze(def.pivot?[...def.pivot]:[0.5,0.5]),scale:def.scale||1,facing:def.facing||'up',frame:def.frame?Object.freeze([...def.frame]):null,phaseIntensity:def.phaseIntensity?Object.freeze([...def.phaseIntensity]):null}));
  return true;
@@ -132,9 +136,12 @@ function renderSprite(ctx,enemy,tx,ty,timeMs,low,id,def){
  const phaseSrc=def.phases&&phase>1?def.phases[phase-2]:null;
  const hitSrc=enemy.hitFlash>0?def.hit:null;
  const stepSrc=def.step&&root.TowerEnemyMotionV17?.stepPose?.(enemy,timeMs,low)?def.step:null;
- const windupSrc=def.windup&&enemy.duelRockWindup>0?def.windup:null;
+ const threat=def.windup&&id!=='tank_boss'?root.endlessBossThreatCue?.(enemy):'';
+ const windupSrc=def.windup&&(id==='tank_boss'?enemy.duelRockWindup>0:!!threat)?def.windup:null;
+ const releaseSrc=def.release&&Number(timeMs)<(bossReleaseUntil.get(enemy)||0)?def.release:null;
+ const attackSrc=def.attack&&root.TowerEnemyMotionV17?.attackPose?.(enemy,timeMs,low)?def.attack:null;
  // Keep the same fallback priority with no candidate list in the render loop.
- const entry=readyImage(hitSrc)||readyImage(windupSrc)||readyImage(phaseSrc)||readyImage(stepSrc)||readyImage(def.body);
+ const entry=readyImage(hitSrc)||readyImage(releaseSrc)||readyImage(windupSrc)||readyImage(phaseSrc)||readyImage(attackSrc)||readyImage(stepSrc)||readyImage(def.body);
  const chosenSrc=entry?.src;
  if(!entry)return false;
  const img=entry.img;
@@ -262,11 +269,17 @@ function preload(idsToLoad,poses=false){
   const def=registry.get(id);
   if(def?.body)imageFor(def.body);
   if(poses&&def?.windup)imageFor(def.windup);
+  if(poses&&def?.release)imageFor(def.release);
  }
 }
 root.TowerEnemySpritesV17=Object.freeze({
  VARIANTS:Object.freeze([...VARIANTS]),BOSSES:Object.freeze([...BOSSES]),
  register,render,renderPreferred,preload,idFor,
+ markBossAttack(enemy,timeMs){
+  if(enemy?.type!=='boss'||!Number.isFinite(timeMs)||!registry.get(enemy.subType)?.release)return;
+  // Boss art follows a genuine volley, independent of render rate and mechanics.
+  bossReleaseUntil.set(enemy,timeMs+210);
+ },
  setEnabled(v){enabled=!!v;},
  getState(){return {enabled,registered:[...registry.values()].filter(d=>d.body).length,cacheSize:images.size};}
 });

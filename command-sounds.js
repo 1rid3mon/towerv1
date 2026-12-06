@@ -67,6 +67,33 @@
   consoleConfirm:1,consoleWarning:2,radioTap:0,radioDiscover:1,radioBoss:2,radioClear:1,
   forge:2,towerHit:2,titanLoad:2,titanImpact:3,critical:2,criticalWave:2,boss:3,bossKill:3,lootbox:3,crate:3,crateRare:3};
  const materials=new WeakMap(), foleyVoices=new Set();
+ const softBattleTextures=new Set(['shot','impact','armorImpact','collect','crystal']);
+ const frontBattleCues=new Set(['boss','bossKill','titanLoad','titanImpact','criticalWave','reward']);
+ function textureControl(ctx,source,destination,key,battle){
+  if(battle&&softBattleTextures.has(key)&&typeof ctx.createGain==='function'){
+   const node=ctx.createGain();
+   if(node?.gain&&typeof node.gain.linearRampToValueAtTime==='function'&&
+      typeof node.gain.cancelScheduledValues==='function'&&typeof node.gain.setValueAtTime==='function'){
+    node.connect(destination);source.connect(node);return node;
+   }
+  }
+  source.connect(destination);
+  return null;
+ }
+ function makeRoomForBattleCue(ctx,key){
+  if(!frontBattleCues.has(key))return;
+  const now=ctx.currentTime;
+  for(const voice of foleyVoices){
+   if(voice.ctx!==ctx||!voice.textureGain)continue;
+   const gain=voice.textureGain.gain;
+   const current=Number.isFinite(gain.value)?gain.value:1;
+   gain.cancelScheduledValues(now);
+   gain.setValueAtTime(current,now);
+   gain.linearRampToValueAtTime(.24,now+.02);
+   gain.setValueAtTime(.24,now+.14);
+   gain.linearRampToValueAtTime(1,now+.21);
+  }
+ }
  const decodedRecordings=new Map();
  function decodeRecording(key){
   if(decodedRecordings.has(key))return decodedRecordings.get(key);
@@ -103,7 +130,7 @@
  function evict(voice){
   foleyVoices.delete(voice);
   try{voice.source.stop();}catch{}
-  try{voice.source.disconnect();}catch{}
+  try{voice.source.disconnect();voice.textureGain?.disconnect();}catch{}
  }
  function stopBattleFoley(){for(const voice of foleyVoices)if(voice.battle)evict(voice);}
  function playFoley(ctx,destination,key,battle=false,variation,lane=battle?'battle':'console'){
@@ -130,10 +157,11 @@
    if(source.playbackRate&&(key==='shot'||key==='impact'||key==='collect')){
     source.playbackRate.value=[1,.973,1.018,.989][(variation??Math.floor(ctx.currentTime*997))%4];
    }
-   source.connect(destination);
-   const voice={source,battle,priority,ctx,lane};
-   source.onended=()=>{foleyVoices.delete(voice);try{source.disconnect();}catch{}};
+   const textureGain=textureControl(ctx,source,destination,key,battle);
+   const voice={source,battle,priority,ctx,lane,textureGain};
+   source.onended=()=>{foleyVoices.delete(voice);try{source.disconnect();textureGain?.disconnect();}catch{}};
    source.start();
+   if(battle)makeRoomForBattleCue(ctx,key);
    foleyVoices.add(voice);
    return true;
   }catch{return false;}

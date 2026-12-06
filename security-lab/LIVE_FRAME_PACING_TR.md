@@ -84,3 +84,11 @@ hareket ve mermi, 110 kare ve 0 yenilgi adımı vardı. Eşzamanlı tarayıcı
 testleri sırasında ölçülen WebKit P95 kare aralığı yaklaşık 184–286 ms;
 Chromium örnekleri de dalgalı. Bu sayılar cihazın kendisine genellenemez,
 fakat takılmaları göz ardı ederek FPS'i onaylamak doğru olmaz.
+
+### Çöl animasyonu
+
+Aynı saydamlıktaki 45 dekoratif kum çizgisi ayrı ayrı gönderilmek yerine tek
+Canvas path/stroke çağrısına gidiyor. Kalabalıkta yarısı çizilir ama parçacıkların
+ilerleyişi kesilmez; azaltılmış harekette dekor sabit. Düşman, mermi, uyarılar
+ve hasar döngüsü değişmedi. Birim test çizim çağrısı sayısını ve sabit modu
+ölçer; bu tek başına gerçek cihaz FPS iddiası değildir.

@@ -95,7 +95,20 @@
    for(const [id,scale] of [['scout',1.62],['shield',1.54],['drone',1.65],['sand',1.65]]){
      sprites.register({id,body:'assets/enemies/v17/dustworks/'+id+'.webp',
        facing:'right',scale,preferred:true,fineEdge:true,
-       step:id==='scout'?'assets/enemies/v17/dustworks/scout-step.webp':null});
+       step:'assets/enemies/v17/dustworks/'+id+'-step.webp',
+       attack:id==='scout'?null:'assets/enemies/v17/dustworks/'+id+'-strike.webp'});
+   }
+ }
+ // Articulated painted encounter frames. Baseline uses the original bodies.
+ if(!artMode){
+   for(const [id,stem,impact,scale,phaseIntensity] of [
+     ['ranged_boss','hiperiyon','recoil',1.30,[1.13,1.25]],
+     ['frost_boss','kryos','release',1.42,[1.10,1.23]]
+   ]){
+     sprites.register({id,body:'assets/enemies/v17/studio/'+id+'.webp',
+       windup:'assets/enemies/v17/boss-poses/'+stem+'-windup.webp',
+       release:'assets/enemies/v17/boss-poses/'+stem+'-'+impact+'.webp',
+       facing:'down',scale,phaseIntensity,preferred:true,fineEdge:true});
    }
  }
  if(artMode==='legacy'){

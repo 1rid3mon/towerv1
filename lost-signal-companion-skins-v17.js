@@ -1,5 +1,6 @@
 /* LOST SIGNAL V17.1 / Stage 1.4 · collectible companion skin art.
- * The existing Echo and Ghost Wisp are handled by TowerUnifiedCharactersV17.
+ * Default role sprites are painted raster art; Echo and Ghost Wisp remain in
+ * TowerUnifiedCharactersV17 as the default fallback and collectible respectively.
  * These remaining eight draw on the same ink/steel/signal technology. Visual only:
  * no unlocks, inventory, ownership, role stats, transforms or save data touched.
  */
@@ -25,6 +26,69 @@ const SKINS=Object.freeze({
 const ROLE=Object.freeze({laserDrone:'#fb9ea6',frostOrb:'#9adffa',
  missileBot:'#ffc48c',repairDrone:'#83e4bd',plasmaSatellite:'#d1b5ff'});
 const IDS=Object.freeze(Object.keys(SKINS));
+const ROLE_IDS=Object.freeze(Object.keys(ROLE));
+const ROLE_TILE=128;
+const ROLE_SHEET='assets/station/companions/field-roles.webp';
+let roleSheet=null, roleSheetLoading=null, reduceMotion=null;
+try {
+ if(typeof root.matchMedia==='function')reduceMotion=root.matchMedia('(prefers-reduced-motion: reduce)');
+ if(typeof root.Image==='function'){
+  roleSheet=new root.Image();
+  roleSheet.decoding='async';
+  if(typeof roleSheet.addEventListener==='function')roleSheetLoading=new Promise(resolve=>{
+   roleSheet.addEventListener('load',()=>resolve(true),{once:true});
+   roleSheet.addEventListener('error',()=>resolve(false),{once:true});
+  });
+  roleSheet.src=ROLE_SHEET;
+ }
+}catch(_){roleSheet=null;}
+function roleArtReady(){
+ return !!(roleSheet?.complete && roleSheet.naturalWidth===ROLE_TILE*ROLE_IDS.length &&
+  roleSheet.naturalHeight===ROLE_TILE);
+}
+function mountRoleBadge(badge,key){
+ const slot=ROLE_IDS.indexOf(key);
+ if(slot<0||!badge||!root.document)return;
+ const paint=()=>{
+  if(!roleArtReady())return;
+  const canvas=root.document.createElement('canvas');
+  canvas.width=canvas.height=96;
+  canvas.style.width=canvas.style.height='44px';
+  canvas.dataset.companionRoleArt=key;
+  const c=canvas.getContext('2d');
+  if(!c)return;
+  try{c.drawImage(roleSheet,slot*ROLE_TILE,0,ROLE_TILE,ROLE_TILE,0,0,96,96);}
+  catch(_){return;}
+  badge.replaceChildren(canvas);
+ };
+ if(roleArtReady())paint();
+ else if(roleSheetLoading&&!roleSheet?.complete)roleSheetLoading.then(ok=>{
+  if(ok&&badge.isConnected)paint();
+ });
+}
+function drawDefaultRole(c,key,star,angle,ms){
+ if(!c||typeof c.drawImage!=='function'||!roleArtReady())return false;
+ const slot=ROLE_IDS.indexOf(key);
+ if(slot<0)return false;
+ const level=Math.min(5,Math.max(1,Number(star)||1));
+ const compact=level/2+25;
+ const t=(!reduceMotion?.matches&&!root.Fx?.settings?.()?.reduced&&Number.isFinite(ms))?ms*.001:0;
+ c.save();
+ try {
+  // Local drawing only: never changes flight radius or direction in the simulation.
+  const facing=Number.isFinite(angle)?angle:0;
+  const side=Math.cos(facing)<0?-1:1;
+  // Mirroring keeps the painted overhead light overhead rather than inverting
+  // the whole machine whenever it tracks something to its left.
+  c.rotate(Math.sin(facing)*.24*side);
+  c.scale(side,1);
+  c.drawImage(roleSheet,slot*ROLE_TILE,0,ROLE_TILE,ROLE_TILE,
+   -compact, -compact+Math.sin(t*2.6)*.55, compact*2, compact*2);
+ }catch(_){return false;}
+ finally{c.restore();}
+ return true;
+}
+
 function poly(c,points,fill,stroke=EDGE,width=1.2){
  c.beginPath();c.moveTo(points[0][0],points[0][1]);
  for(let i=1;i<points.length;i++)c.lineTo(points[i][0],points[i][1]);
@@ -213,7 +277,7 @@ function drawCompanion(c,skin,key,star,angle,ms){
  return true;
 }
 root.TowerCompanionSkinsV17=Object.freeze({
- drawCompanion,IDS,
+ drawCompanion,drawDefaultRole,mountRoleBadge,IDS,ROLE_IDS,roleArtReady,
  getState(){return {skinCount:IDS.length,styles:'lost-signal-industrial-v1.4',
   skins:IDS.slice()};}
 });
