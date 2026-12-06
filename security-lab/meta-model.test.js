@@ -403,3 +403,30 @@ test('Automatic wave payout honors Premium ownership, unlocks matching cosmetics
  assert.equal(A.earnSeasonWave(closed,gap),null);
  assert.equal(closed.season.xp,0);
 });
+
+test('Season 2 bundles only later same-kind Free rewards and retains the total payout',()=>{
+ const A=calendarModel(),total=(track,period)=>Array.from({length:100},(_,index)=>A.seasonRewardAt(track,index+1,false,period)).filter(Boolean).reduce((s,r)=>({...s,[r.kind]:(s[r.kind]||0)+r.amount}),{});
+ assert.equal(A.seasonRewardCount('free',1),33);
+ assert.equal(A.seasonRewardCount('free',2),30);
+ assert.equal(A.seasonRewardCount('premium',2),100);
+ assert.deepEqual(total('free',2),total('free',1));
+ assert.deepEqual(total('premium',2),total('premium',1));
+ for(const [from,target,kind,amount] of [[37,51,'crystals',60],[62,65,'boost',2],[92,100,'crate',2]]){
+  assert.ok(A.seasonRewardAt('free',from,false,1));
+  assert.equal(A.seasonRewardAt('free',from,false,2),null);
+  assert.deepEqual(json(A.seasonRewardAt('free',target,false,2)),{kind,amount});
+ }
+ const first=A.sanitizeMeta(null,closeFirst-1);
+ first.season.xp=37*18;first.season.claimed=36;
+ assert.equal(A.seasonSummary(first,closeFirst-1).rewards.crystals,25);
+ assert.equal(A.rollSeason(first,closeFirst),true);
+ assert.equal(first.currencies.kristal,25,'already earned S1 extra reward is banked, not bundled away');
+ assert.equal(A.rollSeason(first,closeFirst),false);
+ assert.equal(first.currencies.kristal,25);
+ const next=A.sanitizeMeta(null,startSecond);
+ next.season.xp=1800;
+ const paid=A.claimSeason(next,startSecond);
+ assert.deepEqual(json(paid.rewards),total('free',1));
+ assert.deepEqual(json(paid.skins),['pass_relay_ceramic']);
+ assert.equal(A.claimSeason(next,startSecond).ok,false);
+});

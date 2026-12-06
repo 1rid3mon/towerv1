@@ -95,7 +95,7 @@ function pendingSeason(s,owned,legacy=false){
   if(unlocked) {
    rewards.parts=track==='free'?s.legacyFreeCarry:s.legacyPremiumCarry;
    for(let t=claimed+1;t<=level;t++){
-    const r=seasonRewardAt(track,t,legacy);if(r)rewards[r.kind]+=r.amount;
+    const r=seasonRewardAt(track,t,legacy,s.period);if(r)rewards[r.kind]+=r.amount;
    }
   }
   const skins=unlocked?seasonCosmetics(s.period).filter(c=>c.track===track&&c.tier<=level&&!owned.includes(c.id)).map(c=>c.id):[];
@@ -155,13 +155,26 @@ function addSeasonXp(m,amount,now=Date.now()){
  m.season.xp=Math.min(C.limits.maxCounter,m.season.xp+integer(amount));
  return true;
 }
-function seasonRewardAt(track,tier,legacy=false){
+function seasonRewardAt(track,tier,legacy=false,period=1){
  if(!Number.isInteger(tier)||tier<1||tier>C.season.tiers)return null;
  const c=C.season;
- if(track==='free'&&!c.legacyFreeParts[tier]&&(legacy||!c.extraFreeTiers.includes(tier)))return null;
  if(track!=='free'&&track!=='premium')return null;
+ if(track==='free'&&!c.legacyFreeParts[tier]&&(legacy||period>1||!c.extraFreeTiers.includes(tier)))return null;
  const special=(track==='free'?c.freeSpecial:c.premiumSpecial)[tier];
- return special?{kind:special[0],amount:special[1]}:{kind:'parts',amount:track==='free'?c.legacyFreeParts[tier]:c.premiumPartsPerTier};
+ if(!special)return {kind:'parts',amount:track==='free'?c.legacyFreeParts[tier]:c.premiumPartsPerTier};
+ const [kind,value]=special;
+ let amount=value;
+ if(track==='free'&&!legacy&&period>1){
+  for(const [from,to] of Object.entries(c.bundledFreeTiers)){
+   if(to===tier&&c.freeSpecial[from]?.[0]===kind)amount+=c.freeSpecial[from][1];
+  }
+ }
+ return {kind,amount};
+}
+function seasonRewardCount(track,period){
+ let count=0;
+ for(let tier=1;tier<=C.season.tiers;tier++)if(seasonRewardAt(track,tier,false,period))count++;
+ return count;
 }
 function sanitizePassStock(raw){
  const s=object(raw),goldStarted=timestamp(s.goldStarted),goldUntil=timestamp(s.goldUntil);
@@ -403,5 +416,5 @@ function createNoticeQueue(seen = {},build=2) {
   get pending(){return pending.length;}
  });
 }
-return Object.freeze({earnSeasonWave,sanitizeFx,noticeEligible,createNoticeQueue,welcomeSignals,sanitizeMeta,migrateLegacy,transaction,summon,firstEquipmentCrateReady,fuse,fuseEquipment,equipmentFuseQuotes,equip,arsenalDamage,equippedItemDamage,weaponAttachment,localDay,claimFirstDuelSignal,starterOptions,claimStarterProtocol,claimDaily,accrueOffline,claimOffline,touchReturn,claimReturn,seasonCalendar,seasonPeriod,needsSeasonSync,rollSeason,addSeasonXp,settlePassCarry,seasonRewardAt,seasonCosmetics,seasonSummary,claimSeason,openPassCrate,activatePassGold,passGoldMultiplier});
+return Object.freeze({seasonRewardCount,earnSeasonWave,sanitizeFx,noticeEligible,createNoticeQueue,welcomeSignals,sanitizeMeta,migrateLegacy,transaction,summon,firstEquipmentCrateReady,fuse,fuseEquipment,equipmentFuseQuotes,equip,arsenalDamage,equippedItemDamage,weaponAttachment,localDay,claimFirstDuelSignal,starterOptions,claimStarterProtocol,claimDaily,accrueOffline,claimOffline,touchReturn,claimReturn,seasonCalendar,seasonPeriod,needsSeasonSync,rollSeason,addSeasonXp,settlePassCarry,seasonRewardAt,seasonCosmetics,seasonSummary,claimSeason,openPassCrate,activatePassGold,passGoldMultiplier});
 });

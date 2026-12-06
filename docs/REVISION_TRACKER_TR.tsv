@@ -68,9 +68,9 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 67	16:30	eşya/relik/yoldaş dengesi	Kısmen tamamlandı	Kör Röle’de dört relik ve takılı silah gerçek küçük etkiler, her etkiyi ilk kez gösteren HUD; genel yoldaş/ekonomi dengesi açık
 68	16:45	ana ilerleme senaryosu	Bekliyor	
 69	17:00	Sezon Geçidi UI	Bekliyor	
-70	17:15	ücretsiz ve premium	Kısmen tamamlandı	Gerçek dalga sonrası otomatik teslim; Premium yetki kapısı aynı, mevcut 33/100 ücretsiz takvim 30 ile uyumlu değil
+70	17:15	ücretsiz ve premium	Kısmen tamamlandı	Dalga sonrası otomatik; yayınlanmamış Sezon 2 ücretsiz 30/Premium 100, tam ödül miktarları aynı; eski Sezon 1 hakları korunur
 71	17:30	30/60/100 kozmetikleri	Bekliyor	
-72	17:45	sezon ve ödül testleri	Kısmen tamamlandı	İlk otomatik ödül, tekrar engeli ve sezon devri doğrulandı; 30/100 nihai ekonomi ve üretim ücretli doğrulaması açık
+72	17:45	sezon ve ödül testleri	Kısmen tamamlandı	Otomatik ödül, tek ödeme, ödül miktarı ve sezon devri doğrulandı; üretim Premium yetkisi ve fiziksel cihaz açık
 73	18:00	mağaza tasarımı	Bekliyor	
 74	18:15	ürün/test altyapısı	Bekliyor	
 75	18:30	ödüllü reklam test altyapısı	Bekliyor	

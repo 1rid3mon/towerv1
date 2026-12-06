@@ -210,3 +210,7 @@ Yeni yoldaş yalnız Kör Röle pilotunda. Kırıcı'nın eski 56 boss hasarın�
 ### 6 Aralık 17.00 — Dalga sonrası sezon ödülü, satın alım yok
 - `MetaModel.earnSeasonWave()` yalnız mevcut Sonsuz Mod dalga işleminin içinden çağrılır. Gerçek dalga +10 XP; eşik geçildiyse ödül ve ilgili haklar aynı hesap işleminde otomatik kaydolur. Depo doluysa kazanılan XP tutulur; ödül silinmez, yer açılınca manuel toplu işlem veya sonraki uygun dalga ile alınır. Premium etkin değilse Premium ödülü yok. Açılmamış tarih/sezon ve gerçek ödeme değişmedi.
 - Önceki katalogda 33 ücretsiz ödül basamağı var; son şartnamede 30 isteniyor. Mevcut kazanılmış/bekleyen ödülleri sessizce eksiltmeden sonraki takvime uyarlanmalı. 30/60/100 setleri ve geçişte kozmetik sahipliği mevcut testlerde regresyon olarak kontrol edilir; yeni çizimler/tam UI tasarımı bu turda yapılmadı. [Teknik davranış](SEASON_PASS.md).
+
+### 6 Aralık 17.30 — 30 ücretsiz Sezon 2 kademesi, eski haklar aynı
+- Hâlen önizlemedeki eski Sezon 1’in 33 kademesi ve unclaimed kazançları değişmedi. Yayın tarihi girilmemiş Sezon 2, 30 ücretsiz ve 100 Premium kademe: 37 kristali → 51 (60 kristal), 62 takviyesi → 65 (2 kullanım), 92 sandığı → 100 (2 sandık). Kaynak toplamları ve 30'daki ücretsiz kule aynı. 30/60/100'deki Premium setler ve önceki kozmetik sahipliği korunur. Tarih, ödeme veya yayın etkinleştirilmedi.
+- UI ve kayıt aynı katalogdan okur. Önceki Mobile meta acceptance hatası (11 px otomatik ödül metni) 12 px yapıldı; kontrolün eşiği değiştirilmedi. Mevcut önizleme grafikleri ve ödeme test kapıları bundan bağımsızdır.

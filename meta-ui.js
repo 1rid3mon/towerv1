@@ -1105,15 +1105,16 @@ const passSetWords={
  de:{name:['Aschelinie','Froststation','Verlorener Horizont'],kind:{theme:'Design',tower:'Turm',companion:'Begleiter'},equip:'Set anlegen',equipped:'Set angelegt',count:'Designs'}
 };
 const passRewardWords={
- tr:{crystals:'Kristal',crate:'Ekipman sandığı',boost:'2× Altın · 5 dk',partsHint:'Parça, Sektör Ekipmanını geliştirmek için harcanır.',gear:'Sektör ekipmanı',open:'Sandık aç',start:'2× altın başlat',back:'Savaşa gir ve',active:'2× altın etkin',effect:'Düşman ve dalga ödülü altınını ikiye katlar. Süre başlatınca işler.'},
- en:{crystals:'Crystals',crate:'Equipment crate',boost:'2× Gold · 5 min',partsHint:'Use parts to upgrade Sector Equipment.',gear:'Sector equipment',open:'Open crate',start:'Activate 2× gold',back:'Enter battle and',active:'2× gold active',effect:'Doubles gold from enemies and wave rewards. Time starts on activation.'},
- de:{crystals:'Kristalle',crate:'Ausrüstungskiste',boost:'2× Gold · 5 Min.',partsHint:'Verwende Teile zum Aufwerten von Sektorausrüstung.',gear:'Sektorausrüstung',open:'Kiste öffnen',start:'2× Gold aktivieren',back:'Kampf starten und',active:'2× Gold aktiv',effect:'Verdoppelt Gold von Gegnern und Wellenbelohnungen. Die Zeit beginnt bei Aktivierung.'},
- es:{crystals:'Cristales',crate:'Cofre de equipo',boost:'2× Oro · 5 min',partsHint:'Usa piezas para mejorar el equipo de sector.',gear:'Equipo de sector',open:'Abrir cofre',start:'Activar oro 2×',back:'Ir a la batalla y',active:'Oro 2× activo',effect:'Duplica el oro de enemigos y oleadas. El tiempo empieza al activarlo.'}
+ tr:{crystals:'Kristal',crate:'Ekipman sandığı',boost:'2× Altın · 5 dk',boostCount:'kullanım',partsHint:'Parça, Sektör Ekipmanını geliştirmek için harcanır.',gear:'Sektör ekipmanı',open:'Sandık aç',start:'2× altın başlat',back:'Savaşa gir ve',active:'2× altın etkin',effect:'Düşman ve dalga ödülü altınını ikiye katlar. Süre başlatınca işler.'},
+ en:{crystals:'Crystals',crate:'Equipment crate',boost:'2× Gold · 5 min',boostCount:'uses',partsHint:'Use parts to upgrade Sector Equipment.',gear:'Sector equipment',open:'Open crate',start:'Activate 2× gold',back:'Enter battle and',active:'2× gold active',effect:'Doubles gold from enemies and wave rewards. Time starts on activation.'},
+ de:{crystals:'Kristalle',crate:'Ausrüstungskiste',boost:'2× Gold · 5 Min.',boostCount:'Anwendungen',partsHint:'Verwende Teile zum Aufwerten von Sektorausrüstung.',gear:'Sektorausrüstung',open:'Kiste öffnen',start:'2× Gold aktivieren',back:'Kampf starten und',active:'2× Gold aktiv',effect:'Verdoppelt Gold von Gegnern und Wellenbelohnungen. Die Zeit beginnt bei Aktivierung.'},
+ es:{crystals:'Cristales',crate:'Cofre de equipo',boost:'2× Oro · 5 min',boostCount:'usos',partsHint:'Usa piezas para mejorar el equipo de sector.',gear:'Equipo de sector',open:'Abrir cofre',start:'Activar oro 2×',back:'Ir a la batalla y',active:'Oro 2× activo',effect:'Duplica el oro de enemigos y oleadas. El tiempo empieza al activarlo.'}
 };
 function passRewardText(r,words,rw,number){
  if(!r)return '';
  if(r.kind==='parts')return number(r.amount)+' '+words.parts;
  if(r.kind==='crystals')return number(r.amount)+' '+rw.crystals;
+ if(r.kind==='boost'&&r.amount>1)return number(r.amount)+' '+rw.boostCount+' · '+rw.boost;
  return (r.amount>1?number(r.amount)+' × ':'')+rw[r.kind];
 }
 function passRewardBreakdown(summary,words,rw,sets,number){
@@ -1180,10 +1181,10 @@ function showSeasonPreview(){
  const {words,sets,config,summary,number,calendar}=passInfo(state());
  const reward=el('article',null,'meta-season-feature');
  reward.append(seasonRewardArt('part','#e6b578','meta-season-emblem meta-painted-item'),el('h3',calendar.season+' '+number(summary.season.period)+' · '+number(config.tiers)));
- const table=el('dl',null,'meta-pass-preview-facts'),free=Object.keys(config.legacyFreeParts).length+config.extraFreeTiers.length;
+ const table=el('dl',null,'meta-pass-preview-facts');
  for(const track of ['free','premium']){
   const cell=el('div'),rewards=summary.cosmetics.filter(c=>c.track===track&&(track==='free'||c.kind==='theme'));
-  const count=track==='free'?free:config.tiers;
+  const count=window.MetaModel.seasonRewardCount(track,summary.season.period);
   cell.append(el('dt',words[track]),el('dd',number(count)+' / '+number(config.tiers)+' '+words.earned));
   for(const reward of rewards)cell.append(el('dd',words.tier+' '+reward.tier+' · '+(reward.set?passSetName(reward,sets):passCosmeticLabel(reward,words))));
   table.append(cell);
@@ -1214,7 +1215,7 @@ function renderSeason(m){
  body.append(header);
  for(const {track,claimed,unlocked} of (summary.valid?summary.tracks:[])){
   const color=track==='free'?'#70d9d5':'#e6b578',row=el('section',null,'meta-season-row'),rail=el('div',null,'meta-track');
-  const count=track==='free'?Object.keys(config.legacyFreeParts).length+config.extraFreeTiers.length:config.tiers;
+  const count=window.MetaModel.seasonRewardCount(track,s.period);
   const heading=el('div',null,'meta-pass-track-heading');
   heading.append(el('h3',words[track]),el('small',number(count)+' / '+number(config.tiers)));
   row.dataset.track=track;row.append(heading);
@@ -1226,7 +1227,7 @@ function renderSeason(m){
    byTier.get(cosmetic.tier).push(cosmetic);
   }
   for(let i=1;i<=config.tiers;i++){
-   const payout=window.MetaModel.seasonRewardAt(track,i),cosmetics=byTier.get(i)||[],set=cosmetics[0]?.set;
+   const payout=window.MetaModel.seasonRewardAt(track,i,false,s.period),cosmetics=byTier.get(i)||[],set=cosmetics[0]?.set;
    const owned=cosmetics.every(c=>m.passSkins?.includes(c.id)),reward=!!payout||cosmetics.length>0;
    const key=!reward?'empty':i<=claimed&&owned?'claimed':!unlocked?'passLock':i<=tier?'unclaimed':'tierLock';
    const cell=el('article',null,'meta-reward-cell');

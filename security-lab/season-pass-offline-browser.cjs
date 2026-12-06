@@ -156,7 +156,16 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
    await page.locator('#mode-menu-season-pass').tap();
    assert.equal(await pass.locator('.meta-season-copy strong').textContent(),'Sezon 2');
    assert.match(await pass.locator('[data-pass-calendar]').textContent(),/90 gün kaldı/);
-   assert.equal(await pass.locator('[data-track="free"] [data-reward="true"]').count(),33);
+   assert.equal(await pass.locator('[data-track="free"] [data-reward="true"]').count(),30);
+   assert.match(await pass.locator('[data-track="free"] .meta-pass-track-heading').innerText(),/30 \/ 100/);
+   for(const tier of [37,62,92])assert.equal(await pass.locator('[data-track="free"] [data-tier="'+tier+'"]').getAttribute('data-reward'),'false');
+   for(const [tier,label] of [[51,/60 Kristal/i],[65,/2 kullanım.*2× Altın/i],[100,/2 × Ekipman sandığı/]]){
+    assert.match(await pass.locator('[data-track="free"] [data-tier="'+tier+'"]').getAttribute('aria-label'),label);
+   }
+   if(process.env.SEASON_SCREEN_DIR){
+    await pass.locator('[data-track="free"] .meta-track').evaluate(n=>new Promise(ok=>requestAnimationFrame(()=>{n.scrollLeft=0;ok();})));
+    await pass.screenshot({path:path.join(process.env.SEASON_SCREEN_DIR,(web?'webkit':'chromium')+'-season2-'+width+'x'+height+'.png'),animations:'disabled'});
+   }
    assert.equal(await pass.locator('[data-track="premium"] [data-status="passLock"]').count(),100);
    assert.equal(await pass.locator('[data-pass-cosmetic="pass_theme_ash"]').count(),0);
    assert.equal(await pass.locator('[data-pass-cosmetic="pass_theme_salt"]').count(),1);
@@ -169,7 +178,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
    assert.equal(rolled.wave,old.wave);assert.equal(rolled.highest,old.highest);assert.equal(rolled.gold,old.gold);
    assert.equal(rolled.season.xp,0);assert.equal(rolled.season.premiumUnlocked,false);
    assert.deepEqual(await page.evaluate(()=>[activeOwnedTheme(),activeOwnedTowerSkin(),activeOwnedCompanionSkin()]),['pass_theme_horizon','pass_horizon_signal','pass_companion_horizon']);
-   console.log('PASS 33 free / 100 Premium / no purchase / claim once / equip / reload',web?'WebKit':'Chromium',width,height);
+   console.log('PASS 33 legacy / 30 next Free / 100 Premium / no purchase / claim once / equip / reload',web?'WebKit':'Chromium',width,height);
    await page.close();
   }
  }finally{await browser.close();}
