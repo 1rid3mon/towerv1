@@ -68,6 +68,22 @@
         camp.setAttribute('aria-haspopup','dialog');
         camp.onclick = () => close(false, () => window.MetaRuntime?.route('camp'));
         panel.append(camp);
+        const lesson = node('button','signal-settings-camp','Öğreticiyi tekrar oyna');
+        lesson.type='button';lesson.id='settings-lesson-replay';lesson.setAttribute('aria-haspopup','dialog');
+        lesson.setAttribute('data-no-i18n','');
+        // Keep Settings open underneath. It already owns the paused state.
+        lesson.onclick=()=>window.KumFeneriTutorial?.open(lesson);
+        panel.append(lesson);
+        if (window.LostSignalTerms?.enabled) {
+            for (const [name,id,label] of [['terms','settings-terms','Kullanım Koşulları'],['privacy','settings-privacy','Gizlilik Politikası']]) {
+                const button = node('button','signal-settings-camp',label);
+                button.type = 'button'; button.id = id; button.lang = 'tr';
+                button.setAttribute('aria-haspopup','dialog');
+                button.setAttribute('data-no-i18n','');
+                button.onclick = () => window.LostSignalTerms?.openPage(name, button);
+                panel.append(button);
+            }
+        }
         const feel = section('feelSection');
         toggle(feel,'vibration',()=>Fx.settings().vibration,()=>preference({vibration:!Fx.settings().vibration}));
         toggle(feel,'reduceMotion',()=>Fx.settings().reducedMotion,()=>preference({reducedMotion:!Fx.settings().reducedMotion}));
@@ -108,15 +124,23 @@
         if (camp) {
             const lang = typeof getGameLanguage === 'function' ? getGameLanguage() : 'tr';
             const [title, hint] = ({
-                tr:['AFK Modu','Savaşa ara ver. İkmal biriksin.'],
-                en:['AFK Mode','Pause combat. Let supplies build up.'],
-                de:['AFK-Modus','Kampf pausieren. Vorräte sammeln.'],
-                es:['Modo AFK','Pausa el combate y acumula suministros.']
-            })[lang] || ['AFK Mode','Pause combat. Let supplies build up.'];
+                tr:['AFK Modu','İkmal oyundan çıkınca birikir.'],
+                en:['AFK Mode','Take a break. Supply builds up when you leave.'],
+                de:['AFK-Modus','Mach eine Pause. Vorräte sammeln sich bei Abwesenheit.'],
+                es:['Modo AFK','Haz una pausa. Los suministros se acumulan al salir.']
+            })[lang] || ['AFK Mode','Take a break. Supply builds up when you leave.'];
             camp.setAttribute('aria-label',title);
-            camp.replaceChildren(node('strong','',title),node('small','',hint));
+            const art=node('img','signal-camp-art');
+            art.src='assets/station/workshop-visuals/season-parts-matte.webp';art.alt='';art.width=44;art.height=44;
+            art.addEventListener('error',()=>{art.hidden=true;},{once:true});
+            const copy=node('span','signal-camp-copy');copy.append(node('strong','',title),node('small','',hint));
+            const arrow=node('span','signal-camp-arrow','›');arrow.setAttribute('aria-hidden','true');
+            camp.replaceChildren(art,copy,arrow);
             camp.hidden = Boolean(window.GameModeRuntime?.isStoryActive() || document.body.dataset.gameMode==='story');
         }
+        const lesson=modal.querySelector('#settings-lesson-replay');
+        if(lesson)lesson.hidden=!window.KumFeneriTutorial||Boolean(window.GameModeRuntime?.isStoryActive()||document.body.dataset.gameMode==='story');
+        window.KumFeneriTutorial?.refreshCopy();
         modal.classList.remove('hidden'); document.body.classList.add('signal-settings-open');
         modal.querySelectorAll('.signal-switch').forEach(button=>button.sync());
         history.pushState({...history.state,signalSettings:true},'');pushing=true;
@@ -124,19 +148,19 @@
     }
     function close(fromHistory=false,after) {
         if(!modal||closing||modal.classList.contains('hidden'))return;
-        closing=true;modal.classList.add('signal-settings-closing');
-        const reduced=window.Fx?.settings().reduced;
-        setTimeout(()=>{
-            modal.classList.add('hidden');modal.classList.remove('signal-settings-closing');document.body.classList.remove('signal-settings-open');
-            if(resume&&isPaused&&!isDefeated&&document.getElementById('mode-main-menu')?.classList.contains('menu-hidden'))togglePause();
-            resume=false;closing=false;
-            if(pushing&&!fromHistory&&history.state?.signalSettings){
-                pushing=false;
-                if(after)addEventListener('popstate',after,{once:true});
-                history.back();
-            }else {pushing=false;if(after)after();}
-            if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});
-        },reduced?120:180);
+        // Dismiss synchronously; a decorative exit must not hold focus or
+        // consume the next tap. History navigation still owns its callback.
+        closing=true;
+        modal.classList.add('hidden');document.body.classList.remove('signal-settings-open');
+        if(resume&&isPaused&&!isDefeated&&document.getElementById('mode-main-menu')?.classList.contains('menu-hidden'))togglePause();
+        resume=false;
+        const unwind=pushing&&!fromHistory&&history.state?.signalSettings;
+        pushing=false;closing=false;
+        if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});
+        if(unwind){
+            if(after)addEventListener('popstate',after,{once:true});
+            history.back();
+        }else if(after)after();
     }
     window.SignalSettings={open,close};
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();

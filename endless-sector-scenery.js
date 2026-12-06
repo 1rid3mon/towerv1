@@ -139,5 +139,15 @@
         }
         c.restore();
     }
-    root.EndlessSectorScenery = Object.freeze({draw, foundry});
+    let terrainImage;
+    function openingTerrain() {
+        if (typeof Image !== 'function') return null;
+        if (!terrainImage) {
+            terrainImage = new Image();
+            terrainImage.decoding = 'async';
+            terrainImage.src = 'assets/station/arena/kor-kum-relay-apron.webp';
+        }
+        return terrainImage.complete && terrainImage.naturalWidth > 0 ? terrainImage : null;
+    }
+    root.EndlessSectorScenery = Object.freeze({draw, foundry, openingTerrain});
 })(typeof window !== 'undefined' ? window : globalThis);

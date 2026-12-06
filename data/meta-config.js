@@ -65,6 +65,9 @@ offline:{maxHours:12,maxCleared:30,maxPending:360,hourMs:3600000,popupMinutes:5}
 returnEvent:{absenceDays:7,durationDays:20,retriggerDays:30,warningHours:48,taskDays:7,tasks:[{id:'login',target:1,reward:10},{id:'waves',target:3,reward:10},{id:'bosses',target:1,reward:15},{id:'summons',target:1,reward:15},{id:'fusions',target:1,reward:20}]},
 season:{firstDays:200,days:90,releaseAt:null,secondReleaseAt:null,legacyDays:30,tiers:100,xpPerTier:18,
  extraFreeTiers:[37,62,92],
+ // First season preserves earned milestones. In subsequent unpublished
+ // schedules, each extra reward is bundled into a matching later milestone.
+ bundledFreeTiers:{37:51,62:65,92:100},
  legacyFreeParts:{1:8,2:6,4:6,6:6,9:5,12:6,15:6,18:6,21:6,24:6,27:6,30:10,33:5,36:5,39:5,42:5,45:5,48:5,51:5,54:5,57:5,60:12,65:5,70:5,75:5,80:5,85:5,90:5,95:5,100:16},
  legacyPremiumPartsPerTier:4,
  boostMs:5*60*1000,

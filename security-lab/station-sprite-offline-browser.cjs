@@ -14,6 +14,9 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('**/*',route=>{
      const url=new URL(route.request().url()),file=path.resolve(root,'.'+url.pathname);
+     // Force only the new terrain to fail; the zipped opening-arena test
+     // verifies the same path succeeds normally. All legacy sprites must still paint.
+     if(url.pathname.endsWith('/kor-kum-relay-apron.webp'))return route.abort();
      if(url.origin!==origin||!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();
      return route.fulfill({path:file,contentType:types[path.extname(file)]||'application/octet-stream'});
     });
@@ -49,9 +52,9 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
     await openSprite('camp','enkaz-yoldasi'); await close();
     await openSprite('streak','gunluk-odul-rozeti'); await close();
     await page.evaluate(()=>MetaUI.open('archive'));
-    await visibleSprite('#meta-center[open] .archive-crate-open','arsiv-sandik-mat-kapali');
+    await visibleSprite('#meta-center[open] .archive-crate-open','delivery-archive-closed');
     await page.getByRole('button',{name:'Sandık aç · 100',exact:true}).tap();
-    await visibleSprite('#meta-overlay[open] .meta-crate-ledger','arsiv-sandik-mat-acik');
+    await visibleSprite('#meta-overlay[open] .meta-crate-ledger','delivery-archive-open');
     await page.locator('#meta-overlay').getByRole('button',{name:'Devam',exact:true}).tap();
     await close();
     await page.evaluate(()=>MetaUI.open('season'));

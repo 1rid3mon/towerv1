@@ -618,34 +618,49 @@ function drawDuelBoulderWarning(ctx, boss, tx, ty, reduced) {
 function drawBattleImpact(ctx, enemy, tx, ty, intensity) {
     const life = Math.min(1, Math.max(0, enemy.hitFlash || 0));
     const boss = enemy.type === 'boss';
-    const heavy = enemy.impactCritical === true || boss;
+    const critical = enemy.impactCritical === true;
+    const plates = enemy.subType === 'tank_boss' || enemy.type === 'tank' || enemy.isElite;
+    const frost = enemy.subType === 'frost_boss';
     const progress = 1 - life;
-    const radius = enemy.radius + 2 + progress * (boss ? 12 : heavy ? 9 : 5);
+    const contact = enemy.radius * .86;
+    const lite = intensity === 'low';
     ctx.save();
     ctx.rotate(Math.atan2(ty - enemy.y, tx - enemy.x));
-    ctx.globalAlpha = life * (heavy ? .84 : .65);
-    ctx.strokeStyle = enemy.impactCritical ? '#ffe6a3' : boss ? '#ffd1b8' : '#e6f9ff';
+    ctx.globalAlpha = life * (critical ? .88 : .74);
     ctx.lineCap = 'round';
-    ctx.lineWidth = boss ? 2.8 : heavy ? 2.4 : 1.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, radius, -0.92, 0.92);
-    if (heavy && intensity !== 'low') {
-        ctx.moveTo(Math.cos(2.6) * radius, Math.sin(2.6) * radius);
-        ctx.arc(0, 0, radius, 2.6, 3.68);
-    }
-    ctx.stroke();
-    if (intensity !== 'low') {
+    ctx.lineWidth = critical ? 2.2 : boss || plates ? 1.8 : 1.35;
+    if (enemy.impactGuarded) {
+        // Only when the Titan's active armor actually reduced damage.
+        ctx.strokeStyle = '#b1d2c5';
         ctx.beginPath();
-        const count = heavy ? 5 : 3;
-        for (let i = 0; i < count; i++) {
-            const angle = (i - (count - 1) / 2) * .34;
-            const x = Math.cos(angle), y = Math.sin(angle);
-            const start = radius + 2 + progress * 4;
-            const end = start + (heavy ? 8 : 5) * life;
-            ctx.moveTo(x * start, y * start);
-            ctx.lineTo(x * end, y * end);
+        ctx.arc(0, 0, enemy.radius + 2 + progress * 3, -.57, .57);
+        if (!lite) {
+            const near = enemy.radius + 1;
+            ctx.moveTo(near, -2); ctx.lineTo(near + 4, 0); ctx.lineTo(near, 2);
         }
         ctx.stroke();
+    }
+    const colors = frost ? ['#d6ece9', '#8caaaa'] : plates ? ['#efddbb', '#be9068', '#845e4d'] :
+        boss ? ['#f2d8ae', '#bf846f'] : ['#e5ded1', '#a5a7a0'];
+    const count = lite ? (critical ? 3 : 1) : (critical ? 5 : boss ? 4 : plates ? 3 : 2);
+    // Face-local fragments and glancing streaks rather than full-target rings.
+    for (let i = 0; i < count; i++) {
+        const spread = (i - (count - 1) * .5) * (critical ? .27 : .34);
+        const dx = Math.cos(spread), dy = Math.sin(spread);
+        const reach = contact + progress * (6 + i * 1.4);
+        const x = dx * reach, y = dy * reach;
+        const tone = critical && i === 0 ? '#fff0bd' : colors[i % colors.length];
+        ctx.beginPath();
+        if (plates || frost) {
+            const size = (critical ? 4.8 : boss ? 4.1 : 3.2) * (.6 + life * .4);
+            ctx.fillStyle = tone;
+            ctx.moveTo(x - size, y - size * .25); ctx.lineTo(x + size, y - size * .62);
+            ctx.lineTo(x + size * .45, y + size * .55); ctx.closePath(); ctx.fill();
+        } else {
+            const length = (critical ? 8 : boss ? 6 : 3.5) * (.6 + life * .4);
+            ctx.strokeStyle = tone;
+            ctx.moveTo(x, y); ctx.lineTo(x + dx * length, y + dy * length); ctx.stroke();
+        }
     }
     ctx.restore();
 }
@@ -1529,7 +1544,25 @@ function drawCargoDrone(c, d, nowTime) {
 
 // Single bounded backing surface for the static backdrop of the active theme.
 const arenaBackdropCache = { surface: null, key: '' };
-function paintArenaBase(c, theme, width, height, tx, ty, maxDim) {
+function openingTerrain(theme) {
+    if (theme !== 'aurora' || typeof GameModeRuntime === 'undefined' ||
+        GameModeRuntime.isStoryActive() || GameModeRuntime.isIsolatedStoryRuntime() ||
+        typeof document === 'undefined' || document.body?.dataset?.gameMode !== 'endless' ||
+        !document.getElementById('mode-main-menu')?.classList.contains('menu-hidden') ||
+        !(game.wave >= 1 && game.wave <= 10)) return null;
+    return window.EndlessSectorScenery?.openingTerrain() || null;
+}
+function paintOpeningTerrain(c, image, width, height) {
+    // Cover about the playfield center, never about UI/drawer or tower movement coordinates.
+    const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+    const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
+    c.drawImage(image, (width - w) / 2, (height - h) / 2, w, h);
+    c.fillStyle = 'rgba(13,20,22,0.17)';
+    c.fillRect(0, 0, width, height);
+}
+
+function paintArenaBase(c, theme, width, height, tx, ty, maxDim, terrain) {
+    if (terrain) { paintOpeningTerrain(c, terrain, width, height); return; }
     if (theme === 'aurora') {
         const grad = c.createLinearGradient(0, 0, width, height);
         grad.addColorStop(0, '#272b28'); grad.addColorStop(0.48, '#1d2424'); grad.addColorStop(1, '#161b1c');
@@ -1546,21 +1579,21 @@ function paintArenaBase(c, theme, width, height, tx, ty, maxDim) {
         window.EndlessSectorScenery?.foundry(c, width, height, tx, ty);
     }
 }
-function drawArenaBase(c, theme, width, height, tx, ty, maxDim) {
+function drawArenaBase(c, theme, width, height, tx, ty, maxDim, terrain = null) {
     // Don't keep a large secondary backing store on unusually large canvases.
     if (width * height > 2_250_000 || typeof document === 'undefined' || typeof document.createElement !== 'function') {
-        paintArenaBase(c, theme, width, height, tx, ty, maxDim);
+        paintArenaBase(c, theme, width, height, tx, ty, maxDim, terrain);
         return;
     }
     const cache = arenaBackdropCache;
-    const key = theme === 'aurora' ? `aurora:${width}:${height}`
+    const key = theme === 'aurora' ? `aurora:${width}:${height}:${Boolean(terrain)}`
         : `cengiz:${width}:${height}:${tx}:${ty}:${Boolean(window.EndlessSectorScenery)}`;
     const surface = cache.surface || (cache.surface = document.createElement('canvas'));
     if (cache.key !== key) {
         surface.width = width; surface.height = height;
         const back = surface.getContext('2d', { alpha:false });
-        if (!back) { paintArenaBase(c, theme, width, height, tx, ty, maxDim); return; }
-        paintArenaBase(back, theme, width, height, tx, ty, maxDim);
+        if (!back) { paintArenaBase(c, theme, width, height, tx, ty, maxDim, terrain); return; }
+        paintArenaBase(back, theme, width, height, tx, ty, maxDim, terrain);
         cache.key = key;
     }
     c.drawImage(surface, 0, 0);
@@ -1589,6 +1622,22 @@ function healthBarInk(ctx, height, zone) {
     return palette.get(key);
 }
 
+// Decorative sand shares one path. Boss warnings and collision work stay separate.
+function paintSandDrift(c, grains, width, height, { crowded = false, reduced = false } = {}) {
+    if (!grains.length || width <= 0 || height <= 0) return;
+    const step = crowded || reduced ? 2 : 1;
+    c.strokeStyle = 'rgba(253, 230, 138, 0.22)';
+    c.lineWidth = 1.2;
+    c.beginPath();
+    for (let i = 0; i < grains.length; i++) {
+        const grain = grains[i];
+        if (!reduced) grain.x = (grain.x + grain.spd) % width;
+        if (i % step !== 0) continue;
+        const x = grain.x % width, y = grain.y % height;
+        c.moveTo(x, y); c.lineTo(x + grain.len, y + 1.5);
+    }
+    c.stroke();
+}
 function renderGame() {
     if (!canvas || !ctx) return;
 
@@ -1644,7 +1693,10 @@ function renderGame() {
     }
     const env = window._themeEnvData;
 
-    if (window.TowerPremiumThemes?.draw(ctx, theme, canvas.width, canvas.height)) {
+    const terrain = openingTerrain(theme);
+    if (terrain) {
+        drawArenaBase(ctx, theme, canvas.width, canvas.height, tx, ty, maxDim, terrain);
+    } else if (window.TowerPremiumThemes?.draw(ctx, theme, canvas.width, canvas.height)) {
         // Premium paint is a cosmetic only; combat remains in the shared passes below.
     } else if (theme === 'aurora') {
         drawArenaBase(ctx, theme, canvas.width, canvas.height, tx, ty, maxDim);
@@ -1800,11 +1852,9 @@ function renderGame() {
             ctx.restore();
         }
 
-        ctx.strokeStyle = 'rgba(253, 230, 138, 0.22)'; ctx.lineWidth = 1.2;
-        for (const sg of env.sandGrains) {
-            sg.x = (sg.x + sg.spd) % canvas.width;
-            ctx.beginPath(); ctx.moveTo(sg.x, sg.y % canvas.height); ctx.lineTo(sg.x + sg.len, (sg.y % canvas.height) + 1.5); ctx.stroke();
-        }
+        paintSandDrift(ctx, env.sandGrains, canvas.width, canvas.height, {
+            crowded: enemies.length >= 24 || projectiles.length >= 42, reduced: frameFx?.reduced === true
+        });
 
     } else if (theme === 'space') {
         const grad = ctx.createRadialGradient(tx, ty, 20, tx, ty, maxDim * 0.85);
@@ -1933,9 +1983,9 @@ function renderGame() {
         }
     }
 
-    if (window.LostSignalLivingSpace) window.LostSignalLivingSpace.draw(ctx, canvas.width, canvas.height, theme, game.wave, nowThemeTime);
-    if (window.LostSignalThemeAtmosphere) window.LostSignalThemeAtmosphere.draw(ctx, canvas.width, canvas.height, theme, game.wave, nowThemeTime);
-    if (typeof GameModeRuntime !== 'undefined' && !GameModeRuntime.isStoryActive()) {
+    if (!terrain && window.LostSignalLivingSpace) window.LostSignalLivingSpace.draw(ctx, canvas.width, canvas.height, theme, game.wave, nowThemeTime);
+    if (!terrain && window.LostSignalThemeAtmosphere) window.LostSignalThemeAtmosphere.draw(ctx, canvas.width, canvas.height, theme, game.wave, nowThemeTime);
+    if (!terrain && typeof GameModeRuntime !== 'undefined' && !GameModeRuntime.isStoryActive()) {
         window.EndlessSectorScenery?.draw(ctx, canvas.width, canvas.height, game.wave, theme);
     }
     // V2.4 visual polish: a restrained tactical frame and vignette unify all themes.
@@ -1964,7 +2014,7 @@ function renderGame() {
         ctx.moveTo(canvas.width - inset - mark, inset); ctx.lineTo(canvas.width - inset, inset); ctx.lineTo(canvas.width - inset, inset + mark);
         ctx.moveTo(inset, canvas.height - inset - mark); ctx.lineTo(inset, canvas.height - inset); ctx.lineTo(inset + mark, canvas.height - inset);
         ctx.moveTo(canvas.width - inset - mark, canvas.height - inset); ctx.lineTo(canvas.width - inset, canvas.height - inset); ctx.lineTo(canvas.width - inset, canvas.height - inset - mark);
-        ctx.stroke();
+        if (!terrain) ctx.stroke();
         ctx.restore();
     }
 
@@ -2173,8 +2223,26 @@ function renderGame() {
 
     if (tower.shield > 0) {
         ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)'; ctx.lineWidth = 2; ctx.setLineDash([10, 5]);
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.09)'; ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(156, 190, 179, 0.60)'; ctx.lineWidth = 1.4; ctx.setLineDash([10, 5]);
+        ctx.fillStyle = 'rgba(156, 190, 179, 0.055)'; ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+    }
+
+    const shieldStrike = Math.min(1, ((tower.shieldStrikeUntil || 0) - performance.now()) / 165);
+    if (!frameFx?.reduced && shieldStrike > 0) {
+        const angle = tower.shieldStrikeAngle;
+        ctx.save();
+        ctx.globalAlpha = shieldStrike * .76;
+        ctx.strokeStyle = '#bed6c6';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        if (Number.isFinite(angle)) ctx.arc(0, 0, 34, angle - .55, angle + .55);
+        else {
+            ctx.arc(0, 0, 34, .27, .76);
+            ctx.moveTo(Math.cos(3.41) * 34, Math.sin(3.41) * 34);
+            ctx.arc(0, 0, 34, 3.41, 3.90);
+        }
+        ctx.stroke();
+        ctx.restore();
     }
 
     if (tower.overdriveTimer && tower.overdriveTimer > 0) {
@@ -2234,8 +2302,12 @@ function renderGame() {
     const impactIntensity = impactFx?.effectiveIntensity ?? 'medium';
     let impactBudget = impactFx?.reduced ? 0 : impactIntensity === 'low' ? 4 : impactIntensity === 'high' ? 14 : 9;
     let bossImpactReserved = impactBudget > 0;
+    const enemyMotionLow = window.TowerEnemyMotionV17?.lowForFrame(frameFx?.reduced);
+    const soloBossHud = isEndlessBossDuel();
+    if (!GameModeRuntime.isStoryActive()) window.TowerEnemySpritesV17?.drawBossWreck?.(ctx, nowCompTime);
     for (const e of enemies) {
         if (isEnemyVisualFarOutsideCanvas(e, canvas.width, canvas.height)) continue;
+        const liveThreat = soloBossHud ? endlessBossThreatCue(e) : '';
         if (e.duelRockWindup > 0) drawDuelBoulderWarning(ctx,e,tx,ty,duelReduced);
         ctx.save();
         ctx.translate(e.x, e.y);
@@ -2264,19 +2336,23 @@ function renderGame() {
             ctx.restore();
         }
 
-        // v1.1.0: subtle aim telegraph warns players before artillery/Leviathan fan shots.
-        if (e.type === 'boss' &&
+        // In a duel the arena and HUD read the same live attack clock.
+        const legacyFan = !soloBossHud && e.type === 'boss' &&
             (e.subType === 'ranged_boss' || e.subType === 'leviathan') &&
-            e.attackCooldown > 0 && e.attackCooldown <= 0.48) {
+            e.attackCooldown > 0 && e.attackCooldown <= .48;
+        if (legacyFan || liveThreat === 'volley' || liveThreat === 'cannon' || liveThreat === 'frost') {
             const aim = Math.atan2(ty - e.y, tx - e.x);
-            const warnAlpha = 0.22 + (1 - e.attackCooldown / 0.48) * 0.42;
+            const frost = liveThreat === 'frost';
             const warnLen = Math.min(150, Math.hypot(tx - e.x, ty - e.y));
             ctx.save();
             ctx.lineCap = 'round';
-            ctx.strokeStyle = e.color || '#f0abfc';
-            ctx.globalAlpha = warnAlpha;
-            ctx.lineWidth = 1.5;
-            for (const offset of [-0.17, 0, 0.17]) {
+            ctx.strokeStyle = legacyFan ? (e.color || '#f0abfc') : frost ? '#a5e6ff' : '#ffcf96';
+            ctx.globalAlpha = legacyFan ? .22 + (1 - e.attackCooldown / .48) * .42 : .62;
+            ctx.lineWidth = frost ? 2 : 1.5;
+            if (frost) ctx.setLineDash([3, 4]);
+            const baseAngles = frost ? [0] : [-.17, 0, .17];
+            const angles = soloBossHud ? window.TowerCombatDirectorV12?.volley(e,baseAngles) ?? baseAngles : baseAngles;
+            for (const offset of angles) {
                 ctx.beginPath();
                 ctx.moveTo(0, 0);
                 ctx.lineTo(Math.cos(aim + offset) * warnLen, Math.sin(aim + offset) * warnLen);
@@ -2286,10 +2362,10 @@ function renderGame() {
         }
 
         // Red Vector dash wind-up: warn the player before the boss closes distance.
-        if (e.type === 'boss' && e.subType === 'speed_boss' &&
-            e.dashCooldown > 0 && e.dashCooldown <= 0.6 &&
-            Math.hypot(tower.x - e.x, tower.y - e.y) > 75) {
-            const dashProgress = 1 - e.dashCooldown / 0.6;
+        if (liveThreat === 'dash' || (!soloBossHud && e.type === 'boss' && e.subType === 'speed_boss' &&
+            e.dashCooldown > 0 && e.dashCooldown <= .6 &&
+            Math.hypot(tower.x - e.x, tower.y - e.y) > 75)) {
+            const dashProgress = duelReduced ? .55 : 1 - (soloBossHud ? e.duelDashWindup / .58 : e.dashCooldown / .6);
             const dashAngle = Math.atan2(ty - e.y, tx - e.x);
             const dashLength = Math.min(100, Math.hypot(tx - e.x, ty - e.y));
             ctx.save();
@@ -2309,10 +2385,8 @@ function renderGame() {
         }
 
         // Armored Titan wind-up: a ground warning ring marks its next heavy strike.
-        if (e.type === 'boss' && e.subType === 'tank_boss' &&
-            Math.hypot(tower.x - e.x, tower.y - e.y) <= (e.stopDistOverride || 38) &&
-            e.attackCooldown > 0 && e.attackCooldown <= 0.55 && !(e.duelRockWindup > 0)) {
-            const progress = 1 - e.attackCooldown / 0.55;
+        if (liveThreat === 'contact' || (!soloBossHud && typeof titanThreatCue === 'function' && titanThreatCue(e) === 'contact')) {
+            const progress = duelReduced ? .5 : 1 - e.attackCooldown / 0.55;
             ctx.save();
             ctx.globalAlpha = 0.25 + progress * 0.55;
             ctx.strokeStyle = '#fbbf24';
@@ -2338,7 +2412,7 @@ function renderGame() {
         }
         // Use the new textured body first. Old painted Canvas families remain
         // the fallback; health bars, warnings and projectiles are separate.
-        const texturedEnemyDrawn = window.TowerEnemySpritesV17?.renderPreferred(ctx, e, tx, ty, nowCompTime);
+        const texturedEnemyDrawn = window.TowerEnemySpritesV17?.renderPreferred(ctx, e, tx, ty, nowCompTime, enemyMotionLow);
         const bossFamilyDrawn = !texturedEnemyDrawn && window.TowerBossFamiliesV17 &&
             window.TowerBossFamiliesV17.drawEnemy(ctx, e, tx, ty, nowCompTime);
         const unifiedEnemyDrawn = !bossFamilyDrawn && !texturedEnemyDrawn && window.TowerUnifiedCharactersV17 &&
@@ -2346,7 +2420,7 @@ function renderGame() {
         const unifiedFamilyDrawn = !bossFamilyDrawn && !texturedEnemyDrawn && !unifiedEnemyDrawn && window.TowerUnifiedEnemyFamiliesV17 &&
             window.TowerUnifiedEnemyFamiliesV17.drawEnemy(ctx, e, tx, ty, nowCompTime);
         const v17SpriteDrawn = bossFamilyDrawn || texturedEnemyDrawn || unifiedEnemyDrawn || unifiedFamilyDrawn ||
-            (typeof TowerEnemySpritesV17 !== "undefined" && TowerEnemySpritesV17.render(ctx, e, tx, ty, nowCompTime));
+            (typeof TowerEnemySpritesV17 !== "undefined" && TowerEnemySpritesV17.render(ctx, e, tx, ty, nowCompTime, enemyMotionLow));
         if (!v17SpriteDrawn) {
             drawCustomEnemy(ctx, e, tx, ty, nowCompTime);
             if (typeof TowerEnemyVisualV4 !== "undefined") TowerEnemyVisualV4.draw(ctx, e, nowCompTime, "normal");
@@ -2404,7 +2478,8 @@ function renderGame() {
                 }
             }
 
-            if ((isBoss || e.isElite) && e.name) {
+            // The fixed duel HUD already names the boss; keep its silhouette unobstructed.
+            if (((isBoss && !soloBossHud) || e.isElite) && e.name) {
                 ctx.font = isBoss ? "bold 10.5px 'Rajdhani', sans-serif" : "bold 8.5px 'Rajdhani', sans-serif";
                 ctx.textAlign = 'center';
                 ctx.lineWidth = 2.5;
@@ -2422,7 +2497,27 @@ function renderGame() {
     window.Fx?.drawHalos(ctx);
     window.Fx?.drawChain(ctx, tower);
     if (window.TowerCombatV12) window.TowerCombatV12.render(ctx, Math.min(0.05, Math.max(0, (typeof dt !== 'undefined' ? dt : 1 / 60))));
-    for (const pt of particles) { if (window.Fx && !window.Fx.takeBudget()) break; ctx.save(); ctx.globalAlpha = pt.alpha * (pt.matte ? .56 : 1); ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2); ctx.fillStyle = pt.color; ctx.fill(); ctx.restore(); }
+    const lowMaterialFx = frameFx?.effectiveIntensity === 'low';
+    for (const pt of particles) {
+        if (window.Fx && !window.Fx.takeBudget()) break;
+        ctx.save();
+        ctx.beginPath();
+        if (pt.material === 'titanArmor' && !lowMaterialFx) {
+            ctx.translate(pt.x, pt.y);
+            ctx.rotate(Math.atan2(pt.vy, pt.vx) + pt.life * 4);
+            const r = pt.radius;
+            ctx.moveTo(-r, -r * .35); ctx.lineTo(r * .75, -r * .58);
+            ctx.lineTo(r, r * .24); ctx.lineTo(-r * .28, r * .65); ctx.closePath();
+            ctx.globalAlpha = Math.min(1, pt.alpha) * .9;
+            ctx.fillStyle = r > 2.75 ? '#dec39c' : '#8c624c';
+        } else {
+            ctx.globalAlpha = pt.alpha * (pt.matte ? .56 : 1);
+            ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+            ctx.fillStyle = pt.color;
+        }
+        ctx.fill();
+        ctx.restore();
+    }
     for (const ft of floatingTexts) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, ft.alpha);

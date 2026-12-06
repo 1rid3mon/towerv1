@@ -51,6 +51,10 @@ function write(relative, data) {
     copy(path.join(qa,'offline.css'),'qa/offline.css');
     copy(path.join(qa,'offline.js'),'qa/offline.js');
     let index = fs.readFileSync(path.join(root,'index.html'),'utf8');
+    if (process.env.QA_FIRST_ENTRY_TERMS_PREVIEW === '1') {
+        assert.match(index, /<html(?=[\s>])/);
+        index = index.replace(/<html(?=[\s>])/, '<html data-terms-preview="1"');
+    }
     const external = /    <script src="https:\/\/cdn\.tailwindcss\.com"[\s\S]*?firebase-firestore-compat\.js"><\/script>/;
     assert.match(index,external,'Web dependencies changed; review the offline allowlist');
     index = index.replace(external, `    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; frame-src 'self'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">

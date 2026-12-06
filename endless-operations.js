@@ -27,7 +27,7 @@
     function ownerKey() {
         return 'towerEndlessOperationsV1:' + (typeof currentUser !== 'undefined' && currentUser?.uid ? currentUser.uid : 'guest');
     }
-    let cachedKey = '', cached = null, committed = null, blocked = false, panel, tab = 'supply';
+    let cachedKey = '', cachedPayload = null, cached = null, committed = null, blocked = false, panel, tab = 'supply';
     function counter(value, fallback = 0) {
         return Number.isSafeInteger(value) && value >= 0 ? value : fallback;
     }
@@ -67,15 +67,19 @@
     function load() {
         const key = ownerKey();
         if (cachedKey === key && cached) return cached;
-        let saved;
-        try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
+        let saved, payload = null;
+        try { payload = localStorage.getItem(key); saved = JSON.parse(payload); } catch {}
         const now = Date.now();
         const defaults = { day:-1, stamps:0, parts:0, owned:{}, equipped:{}, cleared:0,
             daily:{}, weekly:{}, career:{}, xp:0, claimed:0, season:Math.floor(now/DAY/30),
             activeAt:now, offline:0 };
         cachedKey = key;
+        cachedPayload = payload;
         blocked = false;
         if (window._verifySaveSignature && ((saved?.meta && !saved._sig) || (saved?._sig && !window._verifySaveSignature(saved)))) blocked = true;
+        // An older build must never overwrite a save from a future inventory schema.
+        const stockVersion=saved?.meta?.archive?.stockVersion;
+        if(Number.isSafeInteger(stockVersion)&&stockVersion>1||window.RelicCatalog?.unsupported(saved?.meta?.permanentRelics)||window.DungeonProgress?.unsupported(saved?.meta?.dungeonProgress))blocked=true;
         cached = normalizeSave(blocked ? null : saved, defaults);
         if (window.MetaModel) {
             if (saved && !saved.meta && !blocked) {
@@ -83,6 +87,15 @@
                 catch { blocked = true; }
             }
             cached.meta = !blocked && saved?.meta ? window.MetaModel.sanitizeMeta(saved.meta, now) : window.MetaModel.migrateLegacy(cached, now);
+            // Keep the exact signed pre-stock envelope before the automatic
+            // load/write. If a full device cannot fit the backup, retain the
+            // original save and expose the migrated inventory read-only.
+            if(saved?.meta && !blocked && saved.meta.archive?.stockVersion!==1){
+                try{
+                    const backupKey=key+':before-equipment-stock-v1';
+                    if(localStorage.getItem(backupKey)===null)localStorage.setItem(backupKey,localStorage.getItem(key));
+                }catch{blocked=true;}
+            }
             cached.parts = cached.meta.currencies.parca;
         }
         committed = JSON.parse(JSON.stringify(cached));
@@ -98,6 +111,12 @@
     function persist() {
         if (blocked) return false;
         try {
+            // Recheck the last raw envelope so a cached account cannot
+            // overwrite a newer save or an externally updated schema.
+            if (cachedKey !== ownerKey() || localStorage.getItem(cachedKey) !== cachedPayload) {
+                cachedKey = '';
+                throw new Error('Kayıt başka bir oturumda değişti.');
+            }
             if (cached.meta && window.MetaModel) {
                 if (cached.parts !== cached.meta.currencies.parca) {
                     const result = window.MetaModel.transaction(cached.meta, 'operations:' + (counter(cached.revision) + 1), 'operations', draft => {
@@ -111,7 +130,9 @@
                 cached._sigVersion = 2;
                 if (window._generateSaveSignature) cached._sig = window._generateSaveSignature(cached);
             }
-            localStorage.setItem(cachedKey, JSON.stringify(cached));
+            const payload=JSON.stringify(cached);
+            localStorage.setItem(cachedKey, payload);
+            cachedPayload=payload;
             committed = JSON.parse(JSON.stringify(cached));
             return true;
         } catch {

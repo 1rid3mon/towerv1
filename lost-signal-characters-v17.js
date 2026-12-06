@@ -177,6 +177,7 @@ function drawEnemy(c,e,tx,ty,ms){
 }
 function drawCompanion(c,skinId,key,star,angle,ms){
  if(!c||!['default_tech','ghost_wisp'].includes(skinId)||!Object.prototype.hasOwnProperty.call(ACCENT,key))return false;
+ if(skinId==='default_tech' && root.TowerCompanionSkinsV17?.drawDefaultRole(c,key,star,angle,ms))return true;
  return echo(c,key,star,angle,ms,skinId==='ghost_wisp');
 }
 root.TowerUnifiedCharactersV17=Object.freeze({

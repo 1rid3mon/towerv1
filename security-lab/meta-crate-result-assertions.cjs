@@ -9,8 +9,8 @@ async function verifyCrateResults(page){
    d.currencies.kristal=4000;
    // Earlier scenarios can leave weapon_0 equipped. Keep the disposable seed internally valid.
    if(d.archive.equippedWeapon==='weapon_0')d.archive.equippedWeapon=null;
-   d.archive.equipment.weapon_0={level:0,copies:0,seen:false};
-   d.archive.equipment.weapon_1={level:1,copies:14,seen:true};
+   d.archive.equipment.weapon_0={level:0,copies:0,seen:false,stock:{}};
+   d.archive.equipment.weapon_1={level:1,copies:8,seen:true,stock:{1:9}};
    return {ok:true};
   });
   if(!fixture.ok)throw new Error(fixture.message);
@@ -36,17 +36,22 @@ async function verifyCrateResults(page){
  assert.equal(await overlay.locator('.meta-result[data-result="new"]').count(),1);
  assert.equal(await overlay.locator('.meta-result[data-result="duplicate"]').count(),9);
  const copyRows=await overlay.locator('[data-copy-before][data-copy-after]').evaluateAll(rows=>rows.map(row=>[+row.dataset.copyBefore,+row.dataset.copyAfter,row.textContent]));
- assert.deepEqual(copyRows,Array.from({length:9},(_,idx)=>[idx,idx+1,idx+' → '+(idx+1)+' / 15']),'each actual copy is credited once in draw order');
- assert.ok(await overlay.locator('.meta-crate-next').textContent().then(x=>x.includes('Tak')));
+ assert.deepEqual(copyRows,Array.from({length:9},(_,idx)=>[idx+1,idx+2,(idx+1)+' → '+(idx+2)+' / 10']),'each actual copy is credited once in draw order');
+ assert.ok(await overlay.locator('.meta-crate-next').textContent().then(x=>x.includes('Birleştirmeye hazır')));
  const first=await read();
  assert.deepEqual(first.currencies,expectedCurrency(before.currencies,900));
  assert.equal(first.weapons.weapon_0.level,1);
  assert.equal(first.weapons.weapon_0.copies,9);
+ assert.deepEqual(first.weapons.weapon_0.stock,{1:10});
  assert.equal(first.progress-before.progress,10);
- const skip=overlay.getByRole('button',{name:'Atla',exact:true});
- if(await skip.isVisible()){
-  await skip.click();assert.equal(await overlay.locator('.meta-crate.meta-skip').count(),1);
- }
+ // If the optional motion is still underway, exercise the real button in
+ // the same frame as the check; a slow engine can finish between round trips.
+ const skipped=await overlay.evaluate(dialog=>{
+  const skip=dialog.querySelector('.meta-crate-skip:not([hidden])');
+  if(!skip)return false;
+  skip.click();return true;
+ });
+ if(skipped)assert.equal(await overlay.locator('.meta-crate.meta-skip').count(),1);
  assert.deepEqual(await read(),first,'animation and skip never update purchase state');
  await overlay.getByRole('button',{name:'Arşivde incele',exact:true}).click();
  await page.waitForFunction(()=>!document.querySelector('#meta-overlay').open&&history.state?.metaUI==='main');
@@ -54,11 +59,12 @@ async function verifyCrateResults(page){
  assert.deepEqual(await read(),first,'inspecting is not equip or another purchase');
  await pull(false,'weapon_1');
  assert.equal(await overlay.locator('.meta-result[data-result="duplicate"]').count(),1);
- assert.match(await overlay.locator('.meta-crate-next').textContent(),/15\/15.*Birleştirmeye hazır/);
- assert.match(await overlay.locator('.meta-crate-copy-count').textContent(),/14 → 15 \/ 15/);
+ assert.match(await overlay.locator('.meta-crate-next').textContent(),/10\/10.*Birleştirmeye hazır/);
+ assert.match(await overlay.locator('.meta-crate-copy-count').textContent(),/9 → 10 \/ 10/);
  const second=await read();
  assert.deepEqual(second.currencies,expectedCurrency(first.currencies,100));
- assert.equal(second.weapons.weapon_1.copies,15);
+ assert.equal(second.weapons.weapon_1.copies,9);
+ assert.deepEqual(second.weapons.weapon_1.stock,{1:10});
  assert.equal(second.weapons.weapon_1.level,1);
  await overlay.getByRole('button',{name:'Arşivde incele',exact:true}).click();
  await page.waitForFunction(()=>!document.querySelector('#meta-overlay').open&&history.state?.metaUI==='main');
@@ -68,7 +74,7 @@ async function verifyCrateResults(page){
  await page.evaluate(()=>{
   const fixture=EndlessOperations.transactMeta('qa:comparison','disposable comparison fixture',d=>{
    d.archive.equippedWeapon='weapon_1';
-   d.archive.equipment.weapon_31={level:0,copies:0,seen:false};
+   d.archive.equipment.weapon_31={level:0,copies:0,seen:false,stock:{}};
    return {ok:true};
   });
   if(!fixture.ok)throw Error(fixture.message);
@@ -116,7 +122,7 @@ async function verifyCrateResults(page){
  // Swapping an equipped range mod for a fire-rate mod previews the loss and gain.
  await page.evaluate(()=>{
   const r=EndlessOperations.transactMeta('qa:copy-swap','disposable attachment test',d=>{
-   d.archive.equipment.weapon_18={level:2,copies:0,seen:true};
+   d.archive.equipment.weapon_18={level:2,copies:0,seen:true,stock:{2:1}};
    return {ok:true};
   });
   if(!r.ok)throw new Error(r.message);
@@ -140,8 +146,8 @@ async function verifyCrateResults(page){
  // At the same tier and level, the shorter unit favors fire rate over damage.
  await page.evaluate(()=>{
   const r=EndlessOperations.transactMeta('qa:fitted-sidegrade','disposable same-tier fixture',d=>{
-   d.archive.equipment.weapon_18={level:1,copies:0,seen:true};
-   d.archive.equipment.weapon_36={level:1,copies:0,seen:true};
+   d.archive.equipment.weapon_18={level:1,copies:0,seen:true,stock:{1:1}};
+   d.archive.equipment.weapon_36={level:1,copies:0,seen:true,stock:{1:1}};
    return {ok:true};
   });
   if(!r.ok)throw new Error(r.message);

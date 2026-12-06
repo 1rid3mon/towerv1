@@ -27,7 +27,7 @@ test('60 stable IDs, 28 new distinct sidegrades, unchanged per-tier odds and leg
  assert.ok(M.arsenalDamage(m).collection<5,'new collection cannot multiply late damage out of proportion');
 });
 test('all 28 new items can be earned from real draws, copied, equipped and reloaded',()=>{
- const m=blank();m.archive.equipment.weapon_9={level:7,copies:4,seen:true};m.archive.equippedWeapon='weapon_9';
+ const m=blank();m.archive.equipment.weapon_9={level:7,copies:4,seen:true,stock:{1:4,7:1}};m.archive.equippedWeapon='weapon_9';
  for(const item of C.equipment.slice(32)){
   const start=m.currencies.kristal;
   const got=draw(m,item);
@@ -48,7 +48,7 @@ test('all 28 new items can be earned from real draws, copied, equipped and reloa
  const loaded=M.sanitizeMeta(JSON.parse(JSON.stringify(m)));
  assert.deepEqual(loaded.archive,m.archive);
  const newest=C.equipment.at(-1);
- assert.equal(M.fuse(loaded,'equipment',newest.id).ok,true);
+ assert.equal(M.fuseEquipment(loaded,newest.id,1,M.equipmentFuseQuotes(loaded,newest.id)[0]).ok,true);
  assert.equal(loaded.archive.equipment[newest.id].level,2);
  assert.equal(M.arsenalDamage(loaded).equipped,newest.equippedPerLevel*2);
 });

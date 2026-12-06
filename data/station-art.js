@@ -208,13 +208,60 @@
         weapon_38: 'crescent-visor',
         weapon_50: 'leadglass-sight',
         weapon_54: 'steel-anvil',
-        weapon_56: 'ring-balancer'
+        weapon_56: 'ring-balancer',
+        weapon_22: 'triple-impact-paint',
+        weapon_27: 'copper-lash-paint',
+        weapon_31: 'ember-core-paint',
+        weapon_47: 'turret-spanner-paint',
+        weapon_49: 'inverse-grip-paint',
+        weapon_35: 'sheet-clamp-paint',
+        weapon_40: 'lock-wedge-paint',
+        weapon_44: 'rubber-base-paint',
+        weapon_51: 'porcelain-stopper-paint',
+        weapon_58: 'iron-rib-paint',
+        weapon_6: 'resonance-arch-paint',
+        weapon_12: 'anomaly-hook-paint',
+        weapon_14: 'lost-mark-paint',
+        weapon_21: 'twin-lens-paint',
+        weapon_24: 'interference-loop-paint',
+        weapon_7: 'copper-trident',
+        weapon_9: 'tread-buffer',
+        weapon_15: 'ceramic-crook',
+        weapon_25: 'slate-elbow',
+        weapon_29: 'lead-seal',
+        weapon_37: 'chalk-cowl',
+        weapon_23: 'twin-pistons',
+        weapon_26: 'axial-turbine',
+        weapon_30: 'survey-wing',
+        weapon_36: 'short-shuttle',
+        weapon_46: 'thrust-hub',
+        weapon_55: 'hourglass-valve',
+        weapon_28: 'horizon-piton',
+        weapon_10: 'nova-porcelain',
+        weapon_34: 'lantern-lens',
+        weapon_41: 'foundry-elbow',
+        weapon_42: 'threshold-prism',
+        weapon_45: 'seam-bridge',
+        weapon_48: 'rail-roller',
+        weapon_53: 'polar-mirror',
+        weapon_57: 'slit-lens',
+        weapon_39: 'helix-drum',
+        weapon_59: 'horizon-relay',
+        weapon_43: 'bellows-casing',
+        weapon_5: 'muted-muffler',
+        weapon_8: 'ridged-cradle',
+        weapon_11: 'star-shard',
+        weapon_13: 'timing-cam',
+        weapon_32: 'collar-axle',
+        weapon_52: 'hook-filter'
     });
 
+    const spriteUrl = key => Object.hasOwn(sprites, key) ? `assets/station/foundry/${sprites[key]}.webp` : null;
     function markup(key, options) {
-        if (!Object.hasOwn(sprites, key)) return svg(key, options);
-        return `<img class="station-sprite" data-station-art="${key}" src="assets/station/foundry/${sprites[key]}.webp" alt="" width="192" height="192" decoding="async" draggable="false">`;
+        const src = spriteUrl(key);
+        if (!src) return svg(key, options);
+        return `<img class="station-sprite" data-station-art="${key}" src="${src}" alt="" width="192" height="192" decoding="async" draggable="false">`;
     }
 
-    return Object.freeze({svg, keys, markup});
+    return Object.freeze({svg, keys, markup, spriteUrl});
 });

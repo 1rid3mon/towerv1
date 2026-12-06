@@ -55,9 +55,13 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'text/javascript','.sv
                     return [game.gold,game.crystals];
                 });
                 await entry.tap();
+                const ready=board.locator('#daily-missions-ready');
+                assert.match(await ready.innerText(),/^1 · Alınabilir ödül$/);
                 const claim = board.locator('[data-daily-claim=daily-kills]');
                 await claim.tap();
                 assert.equal(await board.locator('[data-mission=daily-kills]').getAttribute('data-state'),'claimed');
+                assert.equal(await ready.isHidden(),true);
+                assert.equal(await board.locator('[data-mission]').last().getAttribute('data-mission'),'daily-kills');
                 assert.equal(await board.locator('#daily-missions-count').evaluate(e=>e.value),1);
                 assert.match(await board.locator('#daily-missions-receipt').textContent(),/250.*4/);
                 await page.evaluate(()=>claimDailyMission('daily-kills'));
@@ -84,6 +88,7 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'text/javascript','.sv
                 const xpBefore=await page.evaluate(()=>MetaRuntime.getState().season.xp);
                 await entry.tap();
                 await board.locator('[data-daily-period="weekly"]').tap();
+                assert.match(await ready.innerText(),/^1 · Alınabilir ödül$/);
                 if (evidence) await page.screenshot({path:path.join(evidence,`${width}x${height}-weekly.png`)});
                 await board.locator('[data-ops-claim="weekly:waves"]').tap();
                 assert.equal(await board.locator('[data-ops-mission="weekly:waves"]').getAttribute('data-state'),'claimed');

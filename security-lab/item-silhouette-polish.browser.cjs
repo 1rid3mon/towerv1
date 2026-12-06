@@ -26,10 +26,56 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
     const archive=page.locator('#meta-center[open] .meta-archive');
     await archive.waitFor();
     assert.equal(await archive.locator('.meta-item[data-item-id^="weapon_"] .meta-painted-item [data-station-art]').count(),60);
-    for(const [item,file] of [['weapon_0','copper-echo-paint'],['weapon_1','dust-caster-paint'],['weapon_16','folding-scope-paint'],['weapon_17','riveted-hull-paint'],['weapon_2','current-fork-paint'],['weapon_18','relay-wheel-paint'],['weapon_3','relay-probe-paint'],['weapon_19','sand-mallet-paint'],['weapon_4','balance-barrel-paint'],['weapon_20','hull-collar-paint']]){
+    for(const [item,file] of [['weapon_0','copper-echo-paint'],['weapon_1','dust-caster-paint'],['weapon_16','folding-scope-paint'],['weapon_17','riveted-hull-paint'],['weapon_2','current-fork-paint'],['weapon_18','relay-wheel-paint'],['weapon_3','relay-probe-paint'],['weapon_19','sand-mallet-paint'],['weapon_4','balance-barrel-paint'],['weapon_20','hull-collar-paint'],
+     ['weapon_22','triple-impact-paint'],
+     ['weapon_27','copper-lash-paint'],
+     ['weapon_31','ember-core-paint'],
+     ['weapon_47','turret-spanner-paint'],
+     ['weapon_49','inverse-grip-paint'],
+     ['weapon_35','sheet-clamp-paint'],
+     ['weapon_40','lock-wedge-paint'],
+     ['weapon_44','rubber-base-paint'],
+     ['weapon_51','porcelain-stopper-paint'],
+     ['weapon_58','iron-rib-paint'],
+     ['weapon_6','resonance-arch-paint'],
+     ['weapon_12','anomaly-hook-paint'],
+     ['weapon_14','lost-mark-paint'],
+     ['weapon_21','twin-lens-paint'],
+     ['weapon_24','interference-loop-paint'],
+     ['weapon_7','copper-trident'],
+     ['weapon_9','tread-buffer'],
+     ['weapon_15','ceramic-crook'],
+     ['weapon_25','slate-elbow'],
+     ['weapon_29','lead-seal'],
+     ['weapon_37','chalk-cowl'],
+     ['weapon_23','twin-pistons'],
+     ['weapon_26','axial-turbine'],
+     ['weapon_30','survey-wing'],
+     ['weapon_36','short-shuttle'],
+     ['weapon_46','thrust-hub'],
+     ['weapon_55','hourglass-valve'],
+     ['weapon_28','horizon-piton'],
+     ['weapon_10','nova-porcelain'],
+     ['weapon_34','lantern-lens'],
+     ['weapon_41','foundry-elbow'],
+     ['weapon_42','threshold-prism'],
+     ['weapon_45','seam-bridge'],
+     ['weapon_48','rail-roller'],
+     ['weapon_53','polar-mirror'],
+     ['weapon_57','slit-lens'],
+     ['weapon_39','helix-drum'],
+     ['weapon_59','horizon-relay'],
+     ['weapon_43','bellows-casing'],
+     ['weapon_5','muted-muffler'],
+     ['weapon_8','ridged-cradle'],
+     ['weapon_11','star-shard'],
+     ['weapon_13','timing-cam'],
+     ['weapon_32','collar-axle'],
+     ['weapon_52','hook-filter']]){
      const art=archive.locator('[data-item-id="'+item+'"] .meta-painted-item img.station-sprite');
      assert.ok((await art.getAttribute('src')).endsWith('/'+file+'.webp'));
      await art.evaluate(img=>img.decode());
+     assert.equal(await art.evaluate(img=>img.naturalWidth+'x'+img.naturalHeight),'192x192');
     }
     const measured=await archive.evaluate(async el=>{
      const drawSize=32, canvas=document.createElement('canvas');
@@ -89,11 +135,16 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
     assert.ok(topOfList.filters.length>0&&topOfList.filters.every(h=>h>=44),'all filters remain touch targets');
     if(width===390)assert.ok(topOfList.visible>=2,'two full item cards visible without scrolling: '+JSON.stringify(topOfList));
     if(width===390){
-     const owned=archive.locator('[data-archive-filter="owned"]');
-     await owned.tap();
-     assert.equal(await owned.getAttribute('aria-pressed'),'true');
+     const compact=archive.locator('[data-archive-compact-filter]');
+     if(await compact.isVisible()){
+      await compact.selectOption('owned');assert.equal(await compact.inputValue(),'owned');
+     }else{
+      const owned=archive.locator('[data-archive-filter="owned"]');
+      await owned.tap();assert.equal(await owned.getAttribute('aria-pressed'),'true');
+     }
      assert.equal(await archive.locator('.meta-item[data-item-id^="weapon_"]').count(),0);
-     await archive.locator('[data-archive-filter="all"]').tap();
+     if(await compact.isVisible())await compact.selectOption('all');
+     else await archive.locator('[data-archive-filter="all"]').tap();
      assert.equal(await archive.locator('.meta-item[data-item-id^="weapon_"]').count(),60);
     }
     if(preview){

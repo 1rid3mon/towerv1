@@ -445,7 +445,8 @@ test('isolated Story runtime gets a separate browsing-context mode without claim
   assert.equal(topLevelWindow.GameModeRuntime.isIsolatedStoryRuntime(), false,
     'the query parameter alone must not turn a top-level Endless page into Story mode');
   assert.match(engineSource, /if \(!isolatedStory && !claimActiveTab\(\)\)/);
-  assert.match(engineSource, /if \(!isolatedStory\) \{[\s\S]*?gameSaveTimer = setInterval/);
+  assert.match(engineSource, /if \(!isolatedStory\) startEndlessTabTimers\(\)/);
+  assert.match(engineSource, /function startEndlessTabTimers\(\) \{\s*if \(GameModeRuntime\.isIsolatedStoryRuntime\(\) \|\| isDuplicateTab\) return;/);
   assert.match(engineSource, /if \(!GameModeRuntime\.isIsolatedStoryRuntime\(\) && now - lastTabCheckTime > 1000\)/);
   assert.match(engineSource, /if \(isolatedStory && typeof initializeIsolatedStoryRuntime === 'function'\)\s*\{\s*initializeIsolatedStoryRuntime\(\);/);
   assert.match(engineSource, /loadGame\(\);[\s\S]*?initializeIsolatedStoryRuntime\(\);/);

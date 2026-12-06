@@ -96,3 +96,14 @@ test('daily and weekly task rows settle an existing XP reward once and keep thei
  assert.equal(resumed.taskRows().find(t=>t.period==='weekly').status,'claimed');
  assert.equal(resumed.claimTask('weekly','waves').ok,false);
 });
+
+test('a cached account does not overwrite a changed storage envelope', () => {
+    const {storage,ops}=setup();
+    ops.record(10,true);
+    const incoming={...JSON.parse(storage.get(key)),parts:99};
+    const exact=JSON.stringify(incoming);
+    storage.set(key,exact);
+    ops.record(20,true);
+    assert.equal(storage.get(key),exact);
+    assert.equal(ops.read().parts,99);
+});

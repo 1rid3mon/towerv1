@@ -40,8 +40,8 @@ const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.png'
     for(const file of ['relayserif.woff2','relaysans.woff2','relaysanssemibold.woff2','relay-tools.png'])assert.ok(ink.has(file),file);
     if(out&&lang==='tr')await p.screenshot({path:path.join(out,w+'x'+h+'.png'),animations:'disabled'});
     await menu.locator('#mode-menu-more summary').tap();await menu.locator('#mode-menu-dungeon').waitFor();
-    await menu.locator('#mode-menu-dungeon').tap();await p.locator('#dungeon-trial[open]').waitFor();
-    await p.keyboard.press('Escape');await p.locator('#dungeon-trial[open]').waitFor({state:'hidden'});
+    await menu.locator('#mode-menu-dungeon').tap();await p.locator('#dungeon-route [data-act=inspect]').tap();await p.locator('#dungeon-route [data-act=start]').tap();await p.locator('#dungeon-trial[open]').waitFor();
+    await p.keyboard.press('Escape');await p.locator('#dungeon-trial[open]').waitFor({state:'hidden'});await p.locator('#dungeon-route [data-act=close]').tap();
     assert.deepEqual(errors,[]);
     console.log('PASS',engine,w,h,lang,'local type, raster icons, 44px actions, dungeon route');
    }finally{await p.close();}

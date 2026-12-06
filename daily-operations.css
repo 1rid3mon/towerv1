@@ -172,3 +172,137 @@
 #daily-missions-modal .daily-ops-step .daily-ops-state { color:#bdc3a7; white-space:nowrap; }
 #daily-missions-modal .daily-ops-footer { color:#d4cbb8; border-top-color:#48463b; }
 #daily-missions-modal .daily-ops-footer button { font-size:12px; }
+
+#daily-missions-modal #daily-missions-ready{
+ color:#31231a;background:#e8c889;padding:2px 7px;border-radius:3px;
+ font-size:12px;font-weight:750;font-variant-numeric:tabular-nums;
+}
+#daily-missions-modal #daily-missions-ready[hidden]{display:none}
+
+/* A compact next-delivery line separates today's deposited rewards from tomorrow. */
+#meta-center .streak-outlook{
+ display:flex;justify-content:space-between;gap:6px;align-items:center;
+ margin:6px 0 0;padding:5px 3px 0;border-top:1px solid #706449;
+ color:#ded0b4;font:550 12px/1.25 Inter,system-ui,sans-serif;
+}
+#meta-center .streak-outlook strong{color:#ead1a1;text-align:end;font-size:12px}
+#meta-center .streak-day[data-state=upcoming]{border-color:#b89a69}
+
+#meta-center .streak-outlook{margin:2px 0 5px;padding:0 3px 4px;border-top:0;border-bottom:1px solid #706449}
+@media(orientation:landscape) and (max-width:900px) and (max-height:430px){
+ #meta-center:has(.meta-streak,.meta-afk-camp) .meta-header .meta-wallet{display:none}
+ #meta-center .streak-transmission .streak-scene{height:51px}
+ #meta-center .streak-transmission .streak-crate{height:50px;width:50px}
+ #meta-center .streak-hero h3{font-size:21px}
+ #meta-center .streak-transmission{row-gap:4px}
+}
+@media(orientation:landscape) and (max-width:900px) and (max-height:430px){
+ #meta-center.meta-daily-supply:has(.meta-streak,.meta-afk-camp) > .meta-header > .meta-wallet+.meta-close{margin-inline-start:auto}
+ #meta-center .streak-transmission{
+  grid-template-columns:minmax(0,1fr) 52px minmax(0,1.04fr);gap:0 7px;padding:7px;
+ }
+ #meta-center .streak-transmission .streak-loot{
+  grid-column:3;grid-template-columns:1fr;margin:0;padding:1px 3px;gap:0;
+ }
+ #meta-center .streak-transmission .streak-loot li{
+  grid-template-columns:19px 41px minmax(0,1fr);min-height:24px;padding:1px 4px;
+ }
+ #meta-center .streak-transmission .streak-loot-art{width:19px;height:19px;grid-row:auto}
+ #meta-center .streak-transmission .streak-loot strong{font-size:16px}
+}
+
+/* Mission orders: a light dispatch sheet with the claim action as its only accent. */
+html body #daily-missions-modal .daily-ops-panel {
+    background:#e9e8df;color:#252d2c;border-color:#6a7470;
+}
+html body #daily-missions-modal .daily-ops-panel .daily-ops-hero {
+    background:#e3e6dc!important;border-color:#a6afaa!important;
+}
+html body #daily-missions-modal .daily-ops-panel :is(.daily-ops-hero h2,.daily-ops-hero p,.daily-ops-objective h3,
+.daily-ops-amount,.daily-ops-payout,.daily-ops-payout span,.daily-ops-meter,.daily-ops-state,.daily-ops-footer,.daily-ops-group h3) {
+    color:#252d2c!important;
+}
+html body #daily-missions-modal .daily-ops-panel :is(.daily-ops-periods,.daily-ops-footer) { border-color:#a6afaa; }
+html body #daily-missions-modal .daily-ops-panel .daily-ops-periods button {color:#384542;}
+html body #daily-missions-modal .daily-ops-panel .daily-ops-periods button[aria-pressed=true] {
+    background:#2e4743;color:#f0f3eb;border-color:#2e4743;
+}
+html body #daily-missions-modal .daily-ops-panel .daily-ops-card {
+    background:#f2f1ea;border-color:#b7beb6;border-radius:4px;box-shadow:none;
+}
+html body #daily-missions-modal .daily-ops-panel .daily-ops-card[data-state=ready] {
+    border-color:#527669;border-inline-start-width:3px;background:#edf1e9;
+}
+html body #daily-missions-modal .daily-ops-panel .daily-ops-card[data-state=claimed] {
+    background:#e8ece5;border-color:#a4b3a8;
+}
+html body #daily-missions-modal .daily-ops-panel .daily-ops-card[data-state=ready] .daily-ops-step button {
+    background:#31564b;color:#fff;border-color:#31564b;
+}
+html body #daily-missions-modal .daily-ops-panel .daily-ops-step .daily-ops-go {
+    background:#fffdf6;color:#2d3c38;border-color:#889790;
+}
+html body #daily-missions-modal .daily-ops-panel #daily-missions-ready {
+    background:#d8e8db;color:#24493d;border-color:#809e8b;
+}
+html body #daily-missions-modal .daily-ops-panel #daily-missions-receipt { color:#264638; }
+html body #daily-missions-modal .daily-ops-panel progress {
+    background:#cbd1c8;color:#527769;border-radius:3px;
+}
+html body #daily-missions-modal .daily-ops-panel progress::-webkit-progress-bar {background:#cbd1c8}
+html body #daily-missions-modal .daily-ops-panel progress::-webkit-progress-value {background:#527769}
+html body #daily-missions-modal .daily-ops-panel progress::-moz-progress-bar {background:#527769}
+html body #daily-missions-modal .daily-ops-panel .daily-ops-group > h3 {
+    display:flex;justify-content:space-between;align-items:center;gap:8px;border-block-end:1px solid #b4bdb4;
+}
+html body #daily-missions-modal .daily-ops-panel .daily-ops-group > h3 small {
+    color:#43524e;background:#dce2d8;padding:2px 6px;border-radius:4px;font-variant-numeric:tabular-nums;
+}
+html body #daily-missions-modal .daily-ops-panel button:focus-visible {outline:2px solid #162e28;outline-offset:2px}
+
+/* Supply receipt: one consistent vault plate and an explicit delivered day. */
+html body #meta-center.meta-daily-supply .streak-transmission {
+    border-color:#62706b;border-radius:6px;background:#283331;box-shadow:none;
+}
+html body #meta-center.meta-daily-supply .streak-transmission[data-delivery=delivered] {
+    border-inline-start:3px solid #8dac9c;
+}
+html body #meta-center.meta-daily-supply .streak-transmission .streak-hero h3 {
+    color:#eef0e7;font-size:clamp(21px,3.7vw,33px);line-height:1.08;
+}
+html body #meta-center.meta-daily-supply .streak-kicker { color:#b9cec2;letter-spacing:.08em; }
+html body #meta-center.meta-daily-supply .streak-scene::before { background:#85958c;opacity:.46; }
+html body #meta-center.meta-daily-supply .streak-loot li {
+    border-color:#526360;background:#202a29;
+}
+html body #meta-center.meta-daily-supply .streak-loot strong { color:#f0f3eb;font-variant-numeric:tabular-nums; }
+html body #meta-center.meta-daily-supply .streak-schedule-header { color:#e2eae0; }
+html body #meta-center.meta-daily-supply .streak-schedule-header .streak-counter { margin-inline-start:auto;color:#cadbd0; }
+html body #meta-center.meta-daily-supply .streak-cycle-title { font-weight:700; }
+html body #meta-center.meta-daily-supply .streak-day {border-color:#52625b;background:#202927;color:#d5dfd6}
+html body #meta-center.meta-daily-supply .streak-day[data-state=past] {background:#263831;color:#c1d7c9}
+html body #meta-center.meta-daily-supply .streak-day[data-state=current] {
+    background:#3b5148;border-color:#add1bb;color:#f2f6ed;
+}
+html body #meta-center.meta-daily-supply .streak-day[data-state=upcoming] {border-style:dashed;border-color:#839f90}
+html body #meta-center.meta-daily-supply .streak-outlook {border-color:#586b5f;color:#d4e1d8}
+html body #meta-center.meta-daily-supply .streak-outlook strong {color:#e5f0e5}
+@media (orientation:landscape) and (max-height:430px) {
+    html body #meta-center.meta-daily-supply .streak-transmission .streak-hero h3 {font-size:21px}
+}
+
+/* Short landscape keeps the whole receipt and seven-day strip visible above the footer. */
+@media (orientation:landscape) and (max-height:350px) {
+    html body #meta-center.meta-daily-supply .meta-streak {padding:4px 7px}
+    html body #meta-center.meta-daily-supply .streak-transmission {padding-block:4px}
+    html body #meta-center.meta-daily-supply .streak-loot li {min-height:21px}
+    html body #meta-center.meta-daily-supply .streak-schedule {margin-block-start:3px}
+    html body #meta-center.meta-daily-supply .streak-schedule-header {
+        margin:0 0 3px;line-height:1.1;flex-wrap:nowrap;
+    }
+    html body #meta-center.meta-daily-supply .streak-cycle-title {
+        min-width:0;overflow-wrap:anywhere;
+    }
+    html body #meta-center.meta-daily-supply .streak-outlook {margin-block:1px 3px;padding-block-end:2px}
+    html body #meta-center.meta-daily-supply .streak-day {padding-block:2px}
+}

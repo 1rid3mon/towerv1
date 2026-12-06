@@ -31,8 +31,10 @@ assert.ok(fs.existsSync(path.join(root,'qa/offline.js')),'Pass staged APK assets
                 },lang);
                 const list=page.locator('#companions-list');
                 assert.equal(await list.locator('article').count(),5);
-                const svgPaths=await list.locator('.companion-console-art svg').evaluateAll(nodes=>nodes.map(e=>Array.from(e.querySelectorAll('path')).map(p=>p.getAttribute('d')).join('|')));
-                assert.equal(new Set(svgPaths).size,5,'The role silhouettes differ');
+                await page.waitForFunction(()=>document.querySelectorAll('.companion-console-art canvas').length===5);
+                const sprites=await list.locator('.companion-console-art canvas').evaluateAll(nodes=>nodes.map(c=>[c.dataset.companionRoleArt,c.toDataURL()]));
+                assert.equal(new Set(sprites.map(s=>s[0])).size,5,'The five role identities still appear');
+                assert.equal(new Set(sprites.map(s=>s[1])).size,5,'Painted role silhouettes differ');
                 const laser=list.locator('[data-companion=laserDrone]');
                 assert.equal(await laser.getAttribute('data-active'),'false');
                 assert.match(await laser.innerText(),/30\s*%/);

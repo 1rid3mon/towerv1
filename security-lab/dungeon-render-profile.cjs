@@ -28,7 +28,7 @@ const instrumented=file.replace(point, '  const mark=performance.now();paint();w
     return r.fulfill({path:f,contentType:mime[path.extname(f)]||'application/octet-stream'});
    });
    await p.goto(origin+'/index.html');await p.bringToFront();
-   await p.locator('#mode-menu-more>summary').tap();await p.locator('#mode-menu-dungeon').tap();
+   await p.locator('#mode-menu-more>summary').tap();await p.locator('#mode-menu-dungeon').tap();await p.locator('#dungeon-route [data-act=inspect]').tap();await p.locator('#dungeon-route [data-act=start]').tap();
    await p.evaluate(()=>new MutationObserver(rows=>{window.dungeonPerf.mutations+=rows.length;})
     .observe(document.querySelector('#dungeon-trial [data-mode=battle]'),{subtree:true,childList:true,attributes:true}));
    await p.locator('#dungeon-trial [data-action=start]').tap();

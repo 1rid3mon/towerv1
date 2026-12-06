@@ -29,7 +29,22 @@ try{
    const frame=await (await iframe.elementHandle()).contentFrame();
    await frame.waitForFunction(()=>typeof window.__qaFinish==='function',{timeout:4500});
    await frame.evaluate(()=>window.__qaFinish());
-   await frame.locator('#done').click({timeout:4500});
+   const done=frame.locator('#done');
+   if(process.env.BROWSER_ENGINE==='webkit'){
+     // The WebKit viewport here emulates a touch tablet. Check the hit target
+     // in both documents before dispatching a real input event in page space;
+     // iframe locator.click can hang after scrolling in this context.
+     await done.waitFor({state:'visible',timeout:4500});
+     assert.ok(await done.isEnabled(),'completion button is disabled');
+     const b=await done.boundingBox();
+     assert.ok(b&&b.width>=44&&b.height>=44,'completion button has no valid touch target');
+     assert.equal(await done.evaluate(el=>{const r=el.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el}),true,'completion button obstructed in frame');
+     const x=b.x+b.width/2,y=b.y+b.height/2;
+     assert.equal(await iframe.evaluate((el,p)=>document.elementFromPoint(p.x,p.y)===el,{x,y}),true,'completion frame obstructed in parent');
+     await page.touchscreen.tap(x,y);
+   }else{
+     await done.click({timeout:4500});
+   }
    if ([10,13,16,19,22,25].includes(mission)) {
      // Episode starts 10 and 13 checkpoint instead of unmounting the whole session.
      await page.locator('#story-episode-transition').waitFor({state:'visible',timeout:4500});

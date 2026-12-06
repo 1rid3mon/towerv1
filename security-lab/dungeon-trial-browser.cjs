@@ -35,7 +35,7 @@ try{if(proof)fs.mkdirSync(proof,{recursive:true});for(const [w,h] of viewports){
   return {wave:game.wave,highest:game.highestWave,gold:game.gold,crystals:game.crystals,activeSkin:game.activeSkin,real,story:getStoryProgress(),meta:MetaRuntime.getState().currencies};
  });
  const before=await save();
- await page.locator('#mode-menu-more > summary').tap();const entry=page.locator('#mode-menu-dungeon');await entry.tap();
+ await page.locator('#mode-menu-more > summary').tap();const entry=page.locator('#mode-menu-dungeon');await entry.tap();await page.locator('#dungeon-route [data-act=inspect]').tap();await page.locator('#dungeon-route [data-act=start]').tap();
  const ui=page.locator('#dungeon-trial[open]');
  await ui.waitFor();const shot=async n=>{if(proof)await page.screenshot({path:path.join(proof,w+'-'+n+'.png')});};
  a.match(await ui.locator('[data-copy=desc]').textContent(),/Kum Nöbetçisi/);
@@ -102,7 +102,7 @@ try{if(proof)fs.mkdirSync(proof,{recursive:true});for(const [w,h] of viewports){
   }
  }
  await page.evaluate(()=>qaBack());
- await page.locator('#dungeon-trial').waitFor({state:'hidden'});
+ await page.locator('#dungeon-trial').waitFor({state:'hidden'});await page.locator('#dungeon-route [data-act=close]').tap();
  await page.waitForFunction(()=>document.activeElement?.id==='mode-menu-dungeon');
  a.deepEqual(await save(),before,'dungeon never writes money, wave or campaign progress');a.deepEqual(errors,[]);
  console.log('PASS',engine,w,h,'menu / native Back / unchanged save'+(w===390?' / real fight, final boss and win':w===568?(changeRelic?' / real defeat, alternate relic and fresh shield':' / real defeat and same-relic retry'):''));

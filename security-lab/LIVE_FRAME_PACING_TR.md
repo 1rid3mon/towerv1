@@ -43,3 +43,52 @@ Süreler milisaniye. WebKit çizim çağrısı kısa olsa da headless kare aral�
 | WebKit 844×390 | 3–6 | 4–6 |
 
 Bu yüzden üretim kodu, render hedefi, oyun mekanikleri ve saydam katmanlar değişmedi. Gelecek güvenilir adım fiziksel cihazda uzun savaş + ısınma ölçümü; tek turluk headless hızını garanti etmemek.
+
+## 6 Aralık, 20.03 turu: 32 canlı düşman, gömülü Cengiz teması
+
+844×390 ve 2× ölçekli headless tarayıcı, 101. dalga, 90 kare × 2 tekrar.
+Her turda 32 düşman fiilen hareket etti ve mermi üretildi; yenilgi yok.
+Süreler ms, aynı makinede ardışık çalıştırıldı; gerçek cihaz testi değil.
+
+| Tarayıcı | Draw P95 önce → sonra (iki tekrar) | RAF P95 önce → sonra |
+| --- | --- | --- |
+| Chromium | 10,0 / 10,1 → 9,9 / 11,5 | 16,7 / 16,7 → 16,8 / 16,7 |
+| WebKit | 2 / 3 → 2 / 3 | 20 / 18 → 22 / 20 |
+
+Ölçüm hız kazancını doğrulamadı. Kodun gerçek kazanımı, hareket tercihini
+düşman başına değil kare başına okuyarak geçici nesneleri azaltması ve
+oyun içi azaltılmış hareketi boyalı düşman yürüyüşünde de uygulaması.
+Uyarı çizimleri, hitbox ve simülasyon değişmedi. Gerçek mobil cihazda
+uzun oturum, termal davranış ve daha yoğun dalgalar açık.
+
+## 6 Aralık, 20.42 sonrası: 48 düşman ve iki biyom
+
+Aynı gerçek oyun döngüsünde örnekleme 48 düşmana çıkarılabilir:
+`FRAME_DENSE_COUNT=48 FRAME_ROUNDS=1 FRAME_SAMPLES=110 FRAME_LIVE_SCENES=dense`.
+Cengiz ve Çöl, 390×780 ve 844×390, Chromium/WebKit. Ölçüm boyunca
+düşmanların çoğu canlı kalmalı, gerçek düşman hareketi ve mermi üretimi
+görülmeli, yenilgi olmamalı. Tek tarayıcıda aralıklı gecikmeler gerçek
+telefon FPS garantisi değildir.
+
+Boyalı düşman siluetinin geçici kömür katmanı artık her yeni tür için
+ayrı ayrı oluşturulmuyor; tek sıfırlanıp yeniden kullanılan tuvalden
+kopyalanıyor. Hazır boyalı bitimler ayrı kalıyor. Bir varlık yeniden
+kaydedilirse eski bitim bellekten bırakılır. Görsel ve atlas kesim alanı
+değişmiyor. Ölçülen şey geçici tahsis sayısıdır, cihaz RAM kullanımı değil.
+
+48 düşmanlı ilk WebKit denemesinde, 32 için kullanılan test kulesi örnekleme
+bitmeden yenildi; bu yüzden o ölçüm geçersiz sayıldı. Yenilgi beklentisi
+gevşetilmedi: sadece 48'lik test kulesinin dayanıklılığı yükseltildi.
+Geçerli karşılaştırmada sekiz sahnenin tamamında medyan 48 canlı düşman,
+hareket ve mermi, 110 kare ve 0 yenilgi adımı vardı. Eşzamanlı tarayıcı
+testleri sırasında ölçülen WebKit P95 kare aralığı yaklaşık 184–286 ms;
+Chromium örnekleri de dalgalı. Bu sayılar cihazın kendisine genellenemez,
+fakat takılmaları göz ardı ederek FPS'i onaylamak doğru olmaz.
+
+### Çöl animasyonu
+
+Aynı saydamlıktaki 45 dekoratif kum çizgisi ayrı ayrı gönderilmek yerine tek
+Canvas path/stroke çağrısına gidiyor. Kalabalıkta yarısı çizilir ama parçacıkların
+ilerleyişi kesilmez; azaltılmış harekette dekor sabit. Düşman, mermi, uyarılar
+ve hasar döngüsü değişmedi. Birim test çizim çağrısı sayısını ve sabit modu
+ölçer; bu tek başına gerçek cihaz FPS iddiası değildir.
