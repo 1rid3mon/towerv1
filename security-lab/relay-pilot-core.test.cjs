@@ -53,7 +53,18 @@ test('Skill timing is bounded, no uncharged lance can damage a closed boss',()=>
  const s=g.create();a.equal(g.action(s,'break'),false);a.equal(g.action(s,'guard'),true);a.equal(g.action(s,'guard'),false);
  s.phase='boss';s.boss={state:'closed',hp:500};s.charge=2;
  a.equal(g.action(s,'break'),false);a.equal(s.boss.hp,500);a.equal(s.charge,2);
- s.boss.state='open';a.equal(g.action(s,'break'),true);a.equal(s.boss.hp,444);a.equal(s.charge,1);
+ s.boss.state='open';a.equal(g.action(s,'break'),true);a.equal(s.boss.hp,456);a.equal(s.charge,1);
+});
+test('Mekik fires only after a legal unarmored follow-up; split boss hit stays at 56',()=>{
+ const s=g.create();s.phase='boss';s.nextShot=999;s.boss={state:'open',hp:500,max:500,until:99};s.charge=0;
+ a.equal(g.action(s,'break'),false);a.equal(s.support,null);
+ s.charge=1;a.equal(g.action(s,'break'),true);a.equal(s.boss.hp,456);
+ for(let i=0;i<7;i++)g.step(s);
+ a.equal(s.boss.hp,456);
+ g.step(s);a.equal(s.boss.hp,444);
+ a.equal(s.events.filter(e=>e.type==='support-pulse').length,1);
+ for(let i=0;i<60;i++)g.step(s,'break');
+ a.equal(s.boss.hp,444);a.equal(s.events.filter(e=>e.type==='support-pulse').length,1);
 });
 test('Terminal is immutable and grants no account or inventory state',()=>{
  const {s}=play(),before=JSON.stringify(s);

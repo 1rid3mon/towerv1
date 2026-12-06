@@ -22,9 +22,22 @@
  function create(){
   return {phase:'waves',time:0,frames:0,s:0,id:0,hp:100,targets:[],foesDown:0,nextShot:.3,aim:null,
    guardUntil:0,guardReady:0,breakReady:0,charge:0,boss:null,introAt:0,endingAt:0,killAt:null,
-   enemyLastHit:null,events:[]};
+   enemyLastHit:null,support:null,events:[]};
  }
  function log(s,type,data={}){if(s.events.length>=64)s.events.shift();s.events.push({type,time:s.time,...data});}
+ function link(s,target){
+  s.support={target,at:s.time+.16};
+  log(s,'support-aim',{target});
+ }
+ function supportBeat(s){
+  const turn=s.support;
+  if(!turn||s.time+.00001<turn.at)return;
+  s.support=null;
+  const target=turn.target==='relay'?(s.boss?.state==='open'?s.boss:null):s.targets.find(e=>e.id===turn.target&&!e.shield);
+  if(!target||target.hp<=0)return;
+  const damage=turn.target==='relay'?12:8;
+  target.hp-=damage;log(s,'support-pulse',{target:turn.target,damage});
+ }
  function action(s,key){
   if(!s||!['waves','boss'].includes(s.phase))return false;
   if(key==='guard'&&s.time>=s.guardReady){
@@ -32,9 +45,9 @@
   }
   if(key==='break'&&s.time>=s.breakReady){
    const b=s.boss;
-   if(b&&b.state==='open'&&s.charge>0){s.charge--;b.hp-=56;s.breakReady=s.time+5.4;log(s,'lance',{target:'relay',damage:56});return true;}
+   if(b&&b.state==='open'&&s.charge>0){s.charge--;b.hp-=44;s.breakReady=s.time+5.4;log(s,'lance',{target:'relay',damage:44});link(s,'relay');return true;}
    const t=s.targets.find(e=>e.kind==='bulwark'&&e.shield&&e.range<=.88);
-   if(t){t.shield=false;t.stunUntil=s.time+2.3;s.breakReady=s.time+5.4;log(s,'shatter',{target:t.id});return true;}
+   if(t){t.shield=false;t.stunUntil=s.time+2.3;s.breakReady=s.time+5.4;log(s,'shatter',{target:t.id});link(s,t.id);return true;}
   }
   return false;
  }
@@ -87,6 +100,7 @@
   s.frames++;s.time=Number((s.frames*tick).toFixed(4));
   if(s.frames>=length){s.phase='lost';s.enemyLastHit='timeout';log(s,'lost',{source:'timeout'});return false;}
   if(input)action(s,input);
+  if(s.phase==='waves'||s.phase==='boss')supportBeat(s);
   if(s.phase==='waves'){
    while(s.s<waves.length&&waves[s.s][0]<=s.time)minion(s,waves[s.s++]);
    autofire(s);

@@ -18,6 +18,22 @@ async function run(b,scenario){
    requestAnimationFrame=fn=>{map.set(++id,fn);return id;};cancelAnimationFrame=i=>map.delete(i);
    window.advance=t=>{const keys=[...map];map.clear();keys.forEach(([,fn])=>fn(t));};
   });
+  if(record)await page.addInitScript(()=>{
+   if(window===parent)return;
+   const native=AudioNode.prototype.connect;
+   AudioNode.prototype.connect=function(dest,...params){
+    const out=native.call(this,dest,...params);
+    if(!window.__relayCapture&&this instanceof GainNode&&dest===this.context.destination&&window.MediaRecorder){
+     const bus=this.context.createMediaStreamDestination();
+     native.call(this,bus);
+     const recorder=new MediaRecorder(bus.stream,{mimeType:'audio/webm;codecs=opus'});
+     const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+     window.__relayCapture={recorder,chunks,clock:Date.now()};
+     recorder.start();
+    }
+    return out;
+   };
+  });
   const boot=async()=>{
    await page.goto(base+'/index.html?relay-preview=1');
    await page.waitForFunction(()=>!!window.RelayRewardPreview&&!!window.EndlessOperations);
@@ -103,6 +119,20 @@ async function run(b,scenario){
    if(stream){
     await new Promise(r=>setTimeout(r,1800));await stream.send('Page.stopScreencast');
     a.ok(frames.length>150);
+    const audio=await shell.locator('main').evaluate(async()=>{
+     const capture=window.__relayCapture;
+     if(!capture)return null;
+     await new Promise(resolve=>{capture.recorder.onstop=resolve;capture.recorder.stop();});
+     const encoded=await new Promise(resolve=>{
+      const file=new FileReader();file.onload=()=>resolve(file.result.split(',')[1]);
+      file.readAsDataURL(new Blob(capture.chunks,{type:'audio/webm'}));
+     });
+     return {encoded,clock:capture.clock};
+    });
+    if(audio?.encoded){
+     fs.writeFileSync(p.join(record,'audio.webm'),Buffer.from(audio.encoded,'base64'));
+     fs.writeFileSync(p.join(record,'audio-offset.json'),JSON.stringify({offset:Math.max(0,audio.clock/1000-frames[0][1])}));
+    }
     const list=frames.map(([f,t],i)=>"file '"+f+"'\nduration "+(i+1<frames.length?Math.max(.012,frames[i+1][1]-t):1).toFixed(3)+'\n').join('');
     fs.writeFileSync(p.join(record,'frames.ffconcat'),list+"file '"+frames.at(-1)[0]+"'\n");
    }

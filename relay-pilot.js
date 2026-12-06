@@ -2,7 +2,7 @@
  'use strict';
  const m=document.querySelector('main'),cv=m.querySelector('canvas'),ctx=cv.getContext('2d'),g=window.RelayPilotCore;
  const q=s=>m.querySelector(s),W=cv.width,H=cv.height, tm=window.matchMedia('(prefers-reduced-motion: reduce)');
- const files={scene:'field/blind-relay-arena',idle:'pilot/sentinel-idle',charge:'pilot/sentinel-charge',fire:'pilot/sentinel-fire',guard:'pilot/sentinel-guard',track:'pilot/sentinel-track',hit:'pilot/sentinel-hit',down:'pilot/sentinel-down',clear:'pilot/sentinel-clear',cutter:'pilot/cutter',cutterStrike:'pilot/cutter-strike',bulwark:'pilot/bulwark',bulwarkOpen:'pilot/bulwark-open',relay:'pilot/relay-closed',relayCharge:'pilot/relay-charge',relayOpen:'pilot/relay-open',relayCollapse:'pilot/relay-collapse'};
+ const files={scene:'field/blind-relay-arena',idle:'pilot/sentinel-idle',charge:'pilot/sentinel-charge',fire:'pilot/sentinel-fire',guard:'pilot/sentinel-guard',track:'pilot/sentinel-track',hit:'pilot/sentinel-hit',down:'pilot/sentinel-down',clear:'pilot/sentinel-clear',mekik:'pilot/mekik-idle',mekikAim:'pilot/mekik-aim',mekikManeuver:'pilot/mekik-maneuver',mekikVent:'pilot/mekik-vent',cutter:'pilot/cutter',cutterStrike:'pilot/cutter-strike',bulwark:'pilot/bulwark',bulwarkOpen:'pilot/bulwark-open',relay:'pilot/relay-closed',relayCharge:'pilot/relay-charge',relayOpen:'pilot/relay-open',relayCollapse:'pilot/relay-collapse'};
  let bridge=null, claim=null;
  try{if(parent!==window)bridge=parent.RelayRewardPreview?.connect(window)||null;}catch{}
  const imgs={};let state=null,raf=0,prior=null,budget=0,input=null;
@@ -11,7 +11,7 @@
   try{const A=window.AudioContext||window.webkitAudioContext;if(!audio&&A){audio=new A();mix=audio.createGain();mix.gain.value=muted?0:.68;mix.connect(audio.destination);}if(audio?.state==='suspended')audio.resume().catch(()=>{});}catch{}
  }
  const featuredSounds=new Set(['release','collapse','intro','won','lost']);
- const sounds={bolt:'shot',ricochet:'impact','weak-hit':'shot',lance:'critical',shatter:'critical',deflect:'upgrade',intro:'boss',tell:'consoleWarning',release:'criticalWave',collapse:'bossKill',won:'clear',lost:'towerHit'};
+ const sounds={bolt:'shot',ricochet:'impact','weak-hit':'shot',lance:'critical','support-pulse':'crystal',shatter:'critical',deflect:'upgrade',intro:'boss',tell:'consoleWarning',release:'criticalWave',collapse:'bossKill',won:'clear',lost:'towerHit'};
  function soundEvents(s){
   const i=s.events.indexOf(lastCue), fresh=s.events.slice(i+1);
   lastCue=s.events.at(-1)||null;if(!mix||muted||audio.state!=='running')return;
@@ -87,6 +87,24 @@
    (phase==='waves'||phase==='boss')&&s.nextShot>t&&s.nextShot-t<.14?'charge':
    (s.targets.length||phase==='boss')?'track':'idle';
   sprite(imgs[pose],x,y,258);
+  const pulse=ev.findLast(e=>e.type==='support-pulse'&&t-e.time<.46);
+  const lock=s.support, glide=tm.matches?0:Math.sin(t*2.5)*3;
+  const mx=x+112+(lock?19:0),my=y-190+glide;
+  const drone=lock?'mekikAim':pulse?'mekikVent':tell?'mekikManeuver':'mekik';
+  if(phase!=='lost'){
+   ctx.save();ctx.globalAlpha=.34;ground(mx,my+92,55);ctx.restore();
+   const image=imgs[drone];ctx.drawImage(image,mx-61,my-60,122,122);
+  }
+  if(pulse){
+   const e=s.targets.find(e=>e.id===pulse.target)||ev.findLast(e=>e.type==='wreck'&&e.id===pulse.target);
+   const dst=e?mob(e):pulse.target==='relay'?[752,380]:null;
+   if(dst){
+    const age=t-pulse.time,f=Math.min(1,age/.18),a=course([mx+28,my],[dst[0]-16,dst[1]-70],f,49);
+    ctx.save();ctx.globalAlpha=Math.max(0,1-age*2.4);ctx.strokeStyle='#a3d2bc';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(a[0],a[1],6+4*f,-1.6,1.3);ctx.stroke();ctx.restore();
+    if(f===1)sparks(dst[0]-16,dst[1]-70,age-.17,2,8,'#b9ddc7');
+   }
+  }
   const deflect=recent('deflect'),shatter=recent('shatter');
   if(deflect)sparks(x+42,y-68,t-deflect.time,deflect.time,16,'#e8ca9a');
   if(shatter){const e=s.targets.find(o=>o.id===shatter.target);if(e){const [ex,ey]=mob(e);sparks(ex-16,ey-32,t-shatter.time,shatter.time,18,'#f3c797');}}
