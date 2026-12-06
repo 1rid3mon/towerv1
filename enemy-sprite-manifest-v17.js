@@ -104,8 +104,8 @@
    sprites.preload(['scout','circuit','drone','shield','raider','amber','redrunner',
                     ...atlasIds,'tank_boss',...bossVariants.map(([id])=>id)]);
  }else{
-   // Avoid loading every late-area creature while a phone opens the game.
-   // Unseen families load on first use; their vector still draws that frame.
-   sprites.preload(['scout','circuit','drone','shield','raider','amber','tank_boss']);
+   // Only prefetch opening-wave bodies. A boss warms its own assets near
+   // the encounter; late-area enemies draw a fallback until the body arrives.
+   sprites.preload(['scout','circuit','drone','shield']);
  }
 })(typeof window!=='undefined'?window:globalThis);

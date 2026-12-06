@@ -250,10 +250,12 @@ function renderPreferred(ctx,enemy,tx,ty,timeMs,low){
  const def=registry.get(id);
  return def?.preferred===true && renderSprite(ctx,enemy,tx,ty,timeMs,low,id,def);
 }
-function preload(idsToLoad){
+function preload(idsToLoad,poses=false){
+ if(!enabled)return;
  for(const id of idsToLoad||[]){
   const def=registry.get(id);
   if(def?.body)imageFor(def.body);
+  if(poses&&def?.windup)imageFor(def.windup);
  }
 }
 root.TowerEnemySpritesV17=Object.freeze({

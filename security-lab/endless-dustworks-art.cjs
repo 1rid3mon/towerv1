@@ -19,7 +19,9 @@ fs.mkdirSync(output, { recursive:true });
         const page = await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});
         const pageErrors = [];
         const okArt = new Set();
+        const coldEnemyArt = new Set();
         page.on('response', response => {
+          if (response.ok() && response.url().includes('/assets/enemies/v17/')) coldEnemyArt.add(new URL(response.url()).pathname);
           if (response.ok() && (response.url().includes('/dustworks/') || response.url().includes('/dustworks-ceramic-receiver.webp'))) okArt.add(path.basename(response.url(), '.webp'));
         });
         page.on('pageerror', e => pageErrors.push(e.message));
@@ -30,6 +32,13 @@ fs.mkdirSync(output, { recursive:true });
             await route.fulfill({path:file, contentType:mime[path.extname(file)] || 'application/octet-stream'});
           });
           await page.goto(origin + '/index.html' + (baseline ? '?enemyArt=baseline' : ''));
+          if (!baseline) {
+            await page.waitForFunction(() => TowerEnemySpritesV17.getState().cacheSize === 4);
+            await page.waitForLoadState('networkidle');
+            const painted=[...coldEnemyArt].filter(src=>!src.endsWith('/fallback/industrial.webp'));
+            assert.deepEqual(painted.map(src=>path.basename(src,'.webp')).sort(),['circuit','drone','scout','shield'],
+              'cold mobile menu downloads only four painted bodies; the shared fallback atlas is independent');
+          }
           await page.locator('#mode-endless-button').tap();
           const proof = await page.evaluate(async ({ids,variants}) => {
             resizeCanvas();
@@ -63,10 +72,8 @@ fs.mkdirSync(output, { recursive:true });
             } catch(e) { enemies=original.enemies; projectiles=original.projectiles;game.wave=original.wave; throw e; }
           },{ids,variants});
           assert.deepEqual(proof,[true,true,true,true]);
-          // The upcoming Titan can preload independently; this fixture asserts
-          // first-wave art, and the separate boss browser test checks Titan.
-          const openingArt=[...okArt].filter(id=>id!=='tank_boss'&&id!=='titan-charge');
-          assert.deepEqual(openingArt.sort(),baseline?[]:[...ids,'dustworks-ceramic-receiver'].sort());
+          assert.deepEqual([...okArt].sort(),baseline?[]:[...ids,'dustworks-ceramic-receiver'].sort(),
+            'the opening fixture loads opening art without loading Titan early');
           const data = await page.evaluate(()=>({url:canvas.toDataURL('image/png'),dims:[canvas.width,canvas.height], rect:canvas.getBoundingClientRect().toJSON()}));
           assert.ok(data.rect.height <= height && data.rect.height > height / 2, JSON.stringify(data.rect));
           fs.writeFileSync(path.join(output, engine+'-'+width+'-'+(baseline?'before':'after')+'-canvas.png'),Buffer.from(data.url.split(',')[1],'base64'));

@@ -309,10 +309,26 @@ kayıt ve model aynı. Düşman başına geçici aday dizisi ve adım geçmişin
 sürekli nesne oluşturulması kaldırıldı. Son performans kararı gerçek
 oynanıştan; bu ölçüm fiziksel cihaz FPS sonucu değildir.
 
-**Son zamanlama:** ses ve 20.03 performans turu elle yapıldı. Son çalışma
-alarmları TSİ 20.25, 20.55 (hedef kontrolü), 21.25 ve 21.55 (son
-regresyon/devir dahil). Alarmları asıl çizelgeyle eşlemek için saate 65 dakika
-ekle. Final **6 Aralık 23.00 TSİ**, ayrı. O saatten sonra başka alarm yok.
+**Son zamanlama:** ses, 20.03 performans ve önceki 20.25 varlık turu
+erken elle yapıldı. Kalan üç çalışma alarmı TSİ **20.25** (kayıt ve durum),
+**20.55**, **21.25** (son regresyon/devir). Asıl çizelgeye eşlemek için 95 dk
+ekle. Final ayrı, **6 Aralık 23.00 TSİ**; o saatten sonra başka alarm yok.
 
 20.03 ölçüm ayrıntısı: [canlı savaş kare süreleri](security-lab/LIVE_FRAME_PACING_TR.md).
 32 hareketli düşmanla örnekleme tamamlandı; düzenli FPS artışı doğrulanmadı.
+
+### Önceki 20.25 turu (elle) — Menü yükü ve eski envanter kaydı
+
+- Soğuk açılışta 7 yerine 4 boyalı düşman gövdesi istenir. Raider, Amber ve
+  Titan gövdesi menüde alınmaz: kaynak dosyaları toplam 51.786 bayt
+  (~50,6 KiB) daha az açılış aktarımı; hiçbir varlık paketten silinmedi.
+  Titan gövdesi ve kaya pozu dalga 4'te, doğrudan dalga 5'e girilirse
+  boss doğarken ısınır. Yüklenene kadar mevcut çizim var; savaş bekletilmez.
+- Sentetik eski, imzalı misafir envanteri açılırken ham kayıt aynen
+  yedeklenir. Common/Legendary Fuse, iptal, çift dokunuş, takılı eşya,
+  kalan kopyalar ve yeniden açılış doğrulanır. Veri şeması bu tur değişmedi.
+  568×320, 390×780, 844×390, 1180×820 tarayıcı görünümü;
+  Android/iPad donanımı, üretim hesabı, bellek ve ısınma ölçümü açık.
+- Testler: `security-lab/equipment-fuse-browser.cjs`,
+  `security-lab/endless-dustworks-art.cjs`,
+  `security-lab/dustworks-boss-visual.cjs`.

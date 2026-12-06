@@ -5,7 +5,7 @@ const origin='https://appassets.androidplatform.net',type={'.html':'text/html','
 (async()=>{
  const b=await ({chromium,webkit})[engine].launch({headless:true,executablePath:engine==='chromium'?process.env.CHROMIUM_PATH:undefined});
  if(out)fs.mkdirSync(out,{recursive:true});
- try{for(const [width,height] of [[568,320],[390,780],[844,390]]){
+ try{for(const [width,height] of [[568,320],[390,780],[844,390],[1180,820]]){
   const reduce=width!==844;
   const page=await b.newPage({viewport:{width,height},hasTouch:true,locale:'tr-TR',reducedMotion:reduce?'reduce':'no-preference',timezoneId:'Europe/Istanbul'}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));

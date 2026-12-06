@@ -181,7 +181,10 @@ vm.runInNewContext(source,{window:modern,globalThis:modern});
 vm.runInNewContext(manifest,{window:modern,globalThis:modern});
 const painted=modern.TowerEnemySpritesV17;
 assert.equal(painted.getState().registered,26);
-assert.equal(painted.getState().cacheSize,7,'first screen only preloads early art');
+assert.equal(painted.getState().cacheSize,4,'first screen only preloads four early bodies');
+assert.ok(!art.slice(oldCount).some(a=>/(tank_boss|titan-charge|raider|amber)\.webp$/.test(a.src)), 'no deferred bodies on cold boot');
+painted.preload(['tank_boss'],true);
+assert.equal(painted.getState().cacheSize,6,'only the Titan body and windup warm before its duel');
 let total=0;
 for(const id of [...painted.VARIANTS,...painted.BOSSES]){
  const boss=painted.BOSSES.includes(id);

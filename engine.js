@@ -266,7 +266,11 @@ function ensureSectorBoss() {
     const key = JSON.stringify([sectorBossOwner(), game.stats.prestiges, game.wave]);
     if (sectorBossWaveKey === key) return;
     sectorBossWaveKey = key;
-    if (!duel) return;
+    if (!duel) {
+        // Warm the first boss on approach, including when Wave 4 was resumed.
+        if (game.wave === 4) window.TowerEnemySpritesV17?.preload?.(['tank_boss'],true);
+        return;
+    }
     // A lone boss starts without a leftover normal-enemy frost debuff.
     if (tower.normalFrostCooldown > 0) {
         tower.freezeTimer = 0; tower.freezeImmunityTimer = 0;
@@ -490,6 +494,8 @@ function spawnEnemy(isBoss = false) {
     }
     if (isBoss && window.TowerFourSystemsV12) window.TowerFourSystemsV12.bossCue({type:'boss',subType});
     if (isBoss) {
+        // This is art IO only. Boss mechanics and arrival don't wait for decoding.
+        window.TowerEnemySpritesV17?.preload?.([subType],true);
         // A short, original arrival burst gives each boss a physical entrance without changing combat stats.
         rings.push({ x, y, radius: Math.max(18, radius * .82), color: '#cbb187', life: .82, bossArrival: true });
         createParticles(x, y, '#978670', 16, 61, true);
