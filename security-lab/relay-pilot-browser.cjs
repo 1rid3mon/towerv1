@@ -62,18 +62,22 @@ async function run(b,width,height,policy){
    await sound.tap();a.equal(await sound.getAttribute('aria-pressed'),'false');
    await sound.tap();a.equal(await sound.getAttribute('aria-pressed'),'true');
   }
-  const saved=await page.evaluate(()=>Object.entries(localStorage));let seenW=false,seenB=false,seenOpen=false,seenWreck=false,seenHeavy=false,seenIncoming=false,seenOpening=false,seenStrike=false,seenBreakdown=false,seenCharge=false,seenFormation=false,seenPulse=false,ticks=[];
+  const saved=await page.evaluate(()=>Object.entries(localStorage));let seenW=false,seenB=false,seenOpen=false,seenWreck=false,seenHeavy=false,seenIncoming=false,seenOpening=false,seenStrike=false,seenBreakdown=false,seenCharge=false,seenFormation=false,seenPulse=false,seenRush=false,ticks=[];
   const clock=Date.now();
   for(let t=0;t<=90000;t=record?Date.now()-clock:t+100){
    if(record)await new Promise(r=>setTimeout(r,64));
    const info=await page.evaluate(i=>{
     if(i!==null)advance(i);
     const m=document.querySelector('main'),get=k=>m.querySelector('[data-skill='+k+']').dataset.ready==='now';
-    return [m.dataset.state,get('guard'),get('break'),!m.querySelector('.enemy').hidden,m.querySelector('.call').textContent,m.querySelector('.enemy').dataset.exposed==='yes',relayPainted.has('bulwark-open-down.webp'),window.relaySentinelPaint==='sentinel-heavy.webp',m.querySelector('.signal').dataset.window,parseFloat(m.querySelector('.signal').style.getPropertyValue('--window')),m.querySelector('[data-threat]').textContent,m.querySelector('.approach').hidden,window.relayBossPaint,relayPainted.has('bulwark-pulse.webp')];
+    return [m.dataset.state,get('guard'),get('break'),!m.querySelector('.enemy').hidden,m.querySelector('.call').textContent,m.querySelector('.enemy').dataset.exposed==='yes',relayPainted.has('bulwark-open-down.webp'),window.relaySentinelPaint==='sentinel-heavy.webp',m.querySelector('.signal').dataset.window,parseFloat(m.querySelector('.signal').style.getPropertyValue('--window')),m.querySelector('[data-threat]').textContent,m.querySelector('.approach').hidden,window.relayBossPaint,relayPainted.has('bulwark-pulse.webp'),relayPainted.has('cutter-lunge.webp')];
    },record?null:t);
    if(/Kalkan arkayı koruyor|Kesici kalkanın arkasında/.test(info[4])&&!seenFormation){
     seenFormation=true;
     if(out&&policy==='play')await page.screenshot({path:p.join(out,engine+'-'+width+'-escort.png')});
+   }
+   if(!seenRush&&info[14]){
+    seenRush=true;
+    if(out&&policy==='play')await page.screenshot({path:p.join(out,engine+'-'+width+'-cutter-lunge.png')});
    }
    if(!seenPulse&&info[13]){
     seenPulse=true;
@@ -113,11 +117,12 @@ async function run(b,width,height,policy){
    a.ok(seenCharge,'successful guard never explained earned charge');
    a.ok(seenFormation,'real pair formation never appeared');
    a.ok(seenPulse,'screen pressure attack never rendered');
+   a.ok(seenRush,'formation escape never showed a real sprint pose');
    a.ok(await page.evaluate(()=>window.relayEntryMasks>8),'shared arena edge never masked the incoming enemies');
    a.ok(seenIncoming&&seenOpening&&ticks.some((v,i)=>i>0&&v<ticks[i-1]),'real attack and vulnerability windows must update');
    const drawn=await page.evaluate(()=>[...relayPainted]);
    a.equal(await page.evaluate(()=>window.relayBossPaint),'relay-breakdown.webp');
-   for(const f of ['cutter-walk-a','cutter-walk-b','cutter-down','bulwark-walk-a','bulwark-walk-b','bulwark-brace','bulwark-pulse','bulwark-open-down','sentinel-step-a','sentinel-step-b','sentinel-heavy','sentinel-precision','relay-sweep-strike','relay-surge-brace','relay-collapse','relay-breakdown'])
+   for(const f of ['cutter-walk-a','cutter-walk-b','cutter-down','cutter-brace','cutter-lunge','bulwark-walk-a','bulwark-walk-b','bulwark-brace','bulwark-pulse','bulwark-open-down','sentinel-step-a','sentinel-step-b','sentinel-heavy','sentinel-precision','relay-sweep-strike','relay-surge-brace','relay-collapse','relay-breakdown'])
     a.ok(drawn.includes(f+'.webp'),'never rendered '+f);
   }
   a.deepEqual(await page.evaluate(()=>Object.entries(localStorage)),saved);a.deepEqual(errors,[]);

@@ -193,3 +193,6 @@ Yeni yoldaş yalnız Kör Röle pilotunda. Kırıcı'nın eski 56 boss hasarın�
 
 ### 6 Aralık 14.30 turu — Siperli’nin baskı darbesi
 - Siperli koruma rolünü sürdürürken önden okunabilir tek darbe atar; Siper/Kırıcı iki farklı savunma sağlar. İki boyalı kare, birim/simülasyon ve gerçek tarayıcı kanıtı [Kör Röle pilot notlarında](docs/visual-preview/dungeon/pilot/README.md). Kayıt ve ödeme işlemi yok; sıradaki ayrım hızlı Kesici’nin hareket ve saldırı rolü.
+
+### 6 Aralık 15.00 turu — Kesici’nin sıyrılması
+- Kırıcı sonrası korunan Kesici aynı hat içinde yana açılıp özgün iki pozla hızlanıyor. Ek otomatik hasar yok; [iki oyun karesi ve denge rakamları](docs/visual-preview/dungeon/pilot/README.md). Siperli’nin telegraph duruşuyla karışmaz. Sıradaki iş, parçacık sayısını artırmadan Nöbetçi ve Mekik’in bu hamleye verdiği fiziksel ve işitsel tepkiyi ayırmak.

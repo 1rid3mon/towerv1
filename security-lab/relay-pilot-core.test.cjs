@@ -151,9 +151,17 @@ test('Only the designated cutter is screened, and opening its shield lets it sur
  a.ok(s.events.some(e=>e.type==='ricochet'&&e.target===1&&e.covered===2));
  a.equal(follower.hp,100);a.equal(lead.hp,97);
  a.equal(g.action(s,'break'),true);a.equal(g.covering(s,follower),null);
- const relative=lead.range-follower.range;
- s.nextShot=0;g.step(s);
- a.ok(lead.range-follower.range<relative,'cutter does not break from formation');
+ const prior=follower.range,tell=s.events.find(e=>e.type==='cutter-brace');
+ a.equal(tell.id,follower.id);a.ok(!other.rushStart&&!unlinked.rushStart);
+ s.nextShot=999;
+ while(s.time+.03<tell.until)g.step(s);
+ a.equal(follower.range,prior,'brace must plant feet');
+ const start=s.time;
+ while(s.time<start+.40)g.step(s);
+ a.ok(follower.range-prior>.135,'formation release must move faster than a normal Cutter');
+ a.equal(follower.lane,1);a.equal(follower.side,47);
+ a.ok(s.events.some(e=>e.type==='cutter-lunge'&&e.id===follower.id));
+ a.equal(s.hp,100,'movement is not an invisible damage proc');
 });
 
 

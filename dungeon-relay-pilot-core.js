@@ -28,6 +28,7 @@
   2:Object.freeze({depth:2,count:buried.length,guardCue:.54,bossHp:662,minMs:36000,maxMs:88000})
  });
  const screenPulse=Object.freeze({range:.29,windup:.82,damage:6});
+ const cutterRush=Object.freeze({windup:.24,run:.48,multiplier:2.65});
  const spec=depth=>Number.isInteger(depth)&&Object.hasOwn(modes,depth)?modes[depth]:null;
  const tracks=[
   Object.freeze({id:'sweep',prepare:1.32,recover:1.45,damage:25}),
@@ -87,7 +88,15 @@
    const b=s.boss;
    if(b&&b.state==='open'&&s.charge>0){s.charge--;b.hp-=44;s.breakReady=s.time+5.4;log(s,'lance',{target:'relay',damage:44,stance:s.stance});link(s,'relay');return true;}
    const t=s.targets.find(e=>e.kind==='bulwark'&&e.shield&&e.range<=.88);
-   if(t){if(t.pulseAt>s.time){log(s,'screen-cancel',{id:t.id});t.pulseAt=0;}t.shield=false;t.stunUntil=s.time+2.3;s.breakReady=s.time+5.4;log(s,'shatter',{target:t.id});link(s,t.id);return true;}
+   if(t){
+    for(const e of s.targets){
+     if(e.hp<=0||e.rushStart||e.range<.17||covering(s,e)!==t)continue;
+     e.rushStart=s.time+cutterRush.windup;e.rushUntil=e.rushStart+cutterRush.run;
+     log(s,'cutter-brace',{id:e.id,lane:e.lane,until:e.rushStart});
+    }
+    if(t.pulseAt>s.time){log(s,'screen-cancel',{id:t.id});t.pulseAt=0;}
+    t.shield=false;t.stunUntil=s.time+2.3;s.breakReady=s.time+5.4;log(s,'shatter',{target:t.id});link(s,t.id);return true;
+   }
   }
   return false;
  }
@@ -168,12 +177,21 @@
    while(s.s<lead.length&&lead[s.s][0]<=s.time)minion(s,lead[s.s++]);
    autofire(s);
    for(const e of s.targets){
-    if(e.hp<=0){s.foesDown++;log(s,'wreck',{id:e.id,kind:e.kind,lane:e.lane,range:e.range,shield:e.shield,formation:e.formation});continue;}
+    if(e.hp<=0){s.foesDown++;log(s,'wreck',{id:e.id,kind:e.kind,lane:e.lane,range:e.range,shield:e.shield,formation:e.formation,side:e.side});continue;}
     const n=normal[e.kind];
     if(e.stunUntil>s.time)continue;
     const pace=screenLead(s,e);
     const limit=pace?Math.max(e.range,pace.range-.14):1;
-    e.range=Math.min(limit,e.range+n.speed*tick);
+    const coiled=e.rushStart>s.time,lunging=!coiled&&e.rushUntil>s.time;
+    if(lunging&&!e.rushLogged){e.rushLogged=true;log(s,'cutter-lunge',{id:e.id,lane:e.lane,range:e.range});}
+    if(e.rushStart){
+     // Within-lane sidestep clears the exposed carrier without changing lane identity.
+     const off=coiled?Math.min(1,1-(e.rushStart-s.time)/cutterRush.windup):
+      lunging?1:Math.max(0,1-(s.time-e.rushUntil)/.34);
+     e.side=(e.lane===0?-1:1)*Math.round(47*off);
+    }
+    const speed=coiled?0:lunging?n.speed*cutterRush.multiplier:n.speed;
+    e.range=Math.min(limit,e.range+speed*tick);
     if(e.kind==='bulwark'&&e.formation&&e.shield&&!e.pulseUsed&&e.range>=screenPulse.range){
      e.pulseUsed=true;e.pulseAt=s.time+screenPulse.windup;
      log(s,'screen-tell',{id:e.id,until:e.pulseAt,lane:e.lane});
@@ -184,7 +202,7 @@
      hurt(s,screenPulse.damage,'bulwark',true,false,2);
      if(s.phase==='lost')return false;
     }
-    if(e.range>=.96&&s.time>=e.next){e.next=s.time+n.interval;log(s,'enemy-strike',{id:e.id,kind:e.kind,lane:e.lane,range:e.range});hurt(s,n.damage,e.kind);if(s.phase==='lost')return false;}
+    if(e.range>=.96&&s.time>=e.next){e.next=s.time+n.interval;log(s,'enemy-strike',{id:e.id,kind:e.kind,lane:e.lane,range:e.range,side:e.side});hurt(s,n.damage,e.kind);if(s.phase==='lost')return false;}
    }
    s.targets=s.targets.filter(e=>e.hp>0);
    if(s.s===lead.length&&!s.targets.length){s.phase='intro';s.introAt=s.time;track(s,null);log(s,'intro');}

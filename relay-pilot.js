@@ -2,7 +2,7 @@
  'use strict';
  const m=document.querySelector('main'),cv=m.querySelector('canvas'),ctx=cv.getContext('2d'),g=window.RelayPilotCore;
  const q=s=>m.querySelector(s),W=cv.width,H=cv.height, tm=window.matchMedia('(prefers-reduced-motion: reduce)');
- const files={scene:'field/blind-relay-arena',idle:'pilot/sentinel-idle',charge:'pilot/sentinel-charge',fire:'pilot/sentinel-fire',guard:'pilot/sentinel-guard',track:'pilot/sentinel-track',stepA:'pilot/sentinel-step-a',stepB:'pilot/sentinel-step-b',heavy:'pilot/sentinel-heavy',precision:'pilot/sentinel-precision',hit:'pilot/sentinel-hit',down:'pilot/sentinel-down',clear:'pilot/sentinel-clear',mekik:'pilot/mekik-idle',mekikAim:'pilot/mekik-aim',mekikManeuver:'pilot/mekik-maneuver',mekikVent:'pilot/mekik-vent',cutter:'pilot/cutter',cutterStrike:'pilot/cutter-strike',bulwark:'pilot/bulwark',bulwarkBrace:'pilot/bulwark-brace',bulwarkPulse:'pilot/bulwark-pulse',bulwarkOpen:'pilot/bulwark-open',cutterWalkA:'pilot/cutter-walk-a',cutterWalkB:'pilot/cutter-walk-b',cutterHit:'pilot/cutter-hit',cutterDown:'pilot/cutter-down',bulwarkWalkA:'pilot/bulwark-walk-a',bulwarkWalkB:'pilot/bulwark-walk-b',bulwarkHit:'pilot/bulwark-hit',bulwarkDown:'pilot/bulwark-down',bulwarkOpenWalkA:'pilot/bulwark-open-walk-a',bulwarkOpenWalkB:'pilot/bulwark-open-walk-b',bulwarkOpenHit:'pilot/bulwark-open-hit',bulwarkOpenDown:'pilot/bulwark-open-down',relay:'pilot/relay-closed',relayCharge:'pilot/relay-charge',relaySweep:'pilot/relay-sweep-strike',relaySurge:'pilot/relay-surge-brace',relayBreakdown:'pilot/relay-breakdown',relayOpen:'pilot/relay-open',relayCollapse:'pilot/relay-collapse'};
+ const files={scene:'field/blind-relay-arena',idle:'pilot/sentinel-idle',charge:'pilot/sentinel-charge',fire:'pilot/sentinel-fire',guard:'pilot/sentinel-guard',track:'pilot/sentinel-track',stepA:'pilot/sentinel-step-a',stepB:'pilot/sentinel-step-b',heavy:'pilot/sentinel-heavy',precision:'pilot/sentinel-precision',hit:'pilot/sentinel-hit',down:'pilot/sentinel-down',clear:'pilot/sentinel-clear',mekik:'pilot/mekik-idle',mekikAim:'pilot/mekik-aim',mekikManeuver:'pilot/mekik-maneuver',mekikVent:'pilot/mekik-vent',cutter:'pilot/cutter',cutterStrike:'pilot/cutter-strike',cutterBrace:'pilot/cutter-brace',cutterLunge:'pilot/cutter-lunge',bulwark:'pilot/bulwark',bulwarkBrace:'pilot/bulwark-brace',bulwarkPulse:'pilot/bulwark-pulse',bulwarkOpen:'pilot/bulwark-open',cutterWalkA:'pilot/cutter-walk-a',cutterWalkB:'pilot/cutter-walk-b',cutterHit:'pilot/cutter-hit',cutterDown:'pilot/cutter-down',bulwarkWalkA:'pilot/bulwark-walk-a',bulwarkWalkB:'pilot/bulwark-walk-b',bulwarkHit:'pilot/bulwark-hit',bulwarkDown:'pilot/bulwark-down',bulwarkOpenWalkA:'pilot/bulwark-open-walk-a',bulwarkOpenWalkB:'pilot/bulwark-open-walk-b',bulwarkOpenHit:'pilot/bulwark-open-hit',bulwarkOpenDown:'pilot/bulwark-open-down',relay:'pilot/relay-closed',relayCharge:'pilot/relay-charge',relaySweep:'pilot/relay-sweep-strike',relaySurge:'pilot/relay-surge-brace',relayBreakdown:'pilot/relay-breakdown',relayOpen:'pilot/relay-open',relayCollapse:'pilot/relay-collapse'};
  let bridge=null, claim=null;
  try{if(parent!==window)bridge=parent.RelayRewardPreview?.connect(window)||null;}catch{}
  const imgs={};let state=null,raf=0,prior=null,budget=0,input=null,depth=1;
@@ -11,7 +11,7 @@
   try{const A=window.AudioContext||window.webkitAudioContext;if(!audio&&A){audio=new A();mix=audio.createGain();mix.gain.value=muted?0:.68;mix.connect(audio.destination);}if(audio?.state==='suspended')audio.resume().catch(()=>{});}catch{}
  }
  const featuredSounds=new Set(['release','collapse','intro','won','lost']);
- const sounds={bolt:'shot',ricochet:'impact','weak-hit':'critical',lance:'critical','support-pulse':'crystal',shatter:'critical',deflect:'upgrade',intro:'boss',tell:'consoleWarning',release:'criticalWave',collapse:'bossKill',won:'clear',lost:'towerHit','enemy-strike':'towerHit',wreck:'impact','relic-echo':'crystal','guard-relief':'crystal','screen-tell':'consoleWarning','screen-impact':'criticalWave'};
+ const sounds={bolt:'shot',ricochet:'impact','weak-hit':'critical',lance:'critical','support-pulse':'crystal',shatter:'critical',deflect:'upgrade',intro:'boss',tell:'consoleWarning',release:'criticalWave',collapse:'bossKill',won:'clear',lost:'towerHit','enemy-strike':'towerHit',wreck:'impact','relic-echo':'crystal','guard-relief':'crystal','screen-tell':'consoleWarning','screen-impact':'criticalWave','cutter-lunge':'impact'};
  function soundEvents(s){
   const i=s.events.indexOf(lastCue), fresh=s.events.slice(i+1);
   lastCue=s.events.at(-1)||null;if(!mix||muted||audio.state!=='running')return;
@@ -35,7 +35,7 @@
  function mob(e){
   const reveal=Math.max(0,1-e.range/entryEnd);
   return [870-e.range*550+112*reveal*reveal,
-   (e.lane===0?300+e.range*48-33*reveal:410-e.range*26+20*reveal)-(e.formation&&e.kind==='cutter'?24:0)];
+   (e.lane===0?300+e.range*48-33*reveal:410-e.range*26+20*reveal)-(e.formation&&e.kind==='cutter'?24:0)+(e.side||0)];
  }
  function entryMask(){
   ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(856,0);ctx.lineTo(856,201);
@@ -104,6 +104,8 @@
   const armored=e.kind==='bulwark',prefix=armored?(e.shield?'bulwark':'bulwarkOpen'):'cutter';
   const struck=ev.findLast(v=>v.type==='enemy-strike'&&v.id===e.id);
   const took=ev.findLast(v=>v.target===e.id&&(v.type==='bolt'||v.type==='shatter'||v.type==='support-pulse'));
+  if(e.kind==='cutter'&&e.rushStart>t)return 'cutterBrace';
+  if(e.kind==='cutter'&&e.rushUntil>t)return 'cutterLunge';
   if(took&&t-took.time<.12&&!e.shield)return prefix+'Hit';
   if(armored&&e.shield&&ev.some(v=>v.type==='screen-impact'&&v.id===e.id&&t-v.time<.27))return 'bulwarkPulse';
   if(armored&&e.shield&&e.pulseAt>t)return 'bulwarkBrace';
@@ -163,6 +165,13 @@
    const crossing=e.range<entryEnd;
    if(crossing){ctx.save();entryMask();}
    floorSigns(e,ex,ey);
+   if(e.rushUntil>t&&e.rushStart<=t&&!tm.matches){
+    ctx.save();ctx.fillStyle='#c6b58c';const p=(t-e.rushStart)/.48;
+    for(let n=0;n<3;n++){
+     ctx.globalAlpha=Math.max(0,(1-p)*(.33-.07*n));ctx.beginPath();
+     ctx.ellipse(ex+45+17*n+p*30,ey+3+n*3,12+n*2+p*17,2+n,p*.1,0,Math.PI*2);ctx.fill();
+    }ctx.restore();
+   }
    sprite(imgs[walkPose(e,t,ev)],ex,ey,e.kind==='cutter'?160:205);
    if(crossing)ctx.restore();
    const strike=ev.findLast(v=>v.type==='enemy-strike'&&v.id===e.id&&t-v.time<.25);
@@ -313,6 +322,8 @@
   }else if(screen)cue='Kalkan baskısı'+(actGuard?' · Şimdi siper':s.guardUntil>=screen.pulseAt?' · Siper açık':' · Hazırlan');
   else if(actGuard)cue='Şimdi siper al';
   else if(actBreak)cue=screened?'Kalkan arkayı koruyor · Kırıcı':'Zırhlı hedef · Kırıcı';
+  else if(s.targets.some(e=>e.rushStart>s.time))cue='Kesici atılmaya hazırlanıyor';
+  else if(s.targets.some(e=>e.rushUntil>s.time))cue='Kesici öne atıldı';
   else if(broke)cue='Kalkan düştü · Mekik takipte';
   else if(absorb?.chargeGained)cue='Siper tuttu · Şarj +1';
   else if(absorb)cue='Siper tuttu';
