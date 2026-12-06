@@ -208,7 +208,17 @@
         weapon_38: 'crescent-visor',
         weapon_50: 'leadglass-sight',
         weapon_54: 'steel-anvil',
-        weapon_56: 'ring-balancer'
+        weapon_56: 'ring-balancer',
+        weapon_22: 'triple-impact-paint',
+        weapon_27: 'copper-lash-paint',
+        weapon_31: 'ember-core-paint',
+        weapon_47: 'turret-spanner-paint',
+        weapon_49: 'inverse-grip-paint',
+        weapon_35: 'sheet-clamp-paint',
+        weapon_40: 'lock-wedge-paint',
+        weapon_44: 'rubber-base-paint',
+        weapon_51: 'porcelain-stopper-paint',
+        weapon_58: 'iron-rib-paint'
     });
 
     function markup(key, options) {

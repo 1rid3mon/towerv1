@@ -25,3 +25,9 @@ Test boyutları: 360×760, 390×780, 844×390 ve 1180×820. TR ana matris; 390×
 - [Takmadan önce mevcut donanımla karşılaştırma](detail-equip-390.webp) · [Takılı eşyayı çıkarmadan önce sonuç](detail-remove-390.webp).
 - Vuruş ve destek istatistikleri gerçek oyun hesaplamasından gelir. Sadece takılı katkısı kalkar; sahiplik bonusu ve envanter aynı. Çıkar → tekrar tak sonrası aktif kimlik ve menzil test edildi. Eylemden sonra klavye odağı aynı kontrolü izler.
 - Uçtan uca komut: `node security-lab/archive-item-detail-browser.cjs "$STAGE"` (aynı komut `BROWSER_ENGINE=webkit` ile çalışır). 568×320, 390×780, 1180×820. Android CI aynı provayı APK'nın içinden çıkan varlıklarla yürütür.
+
+## Boyalı eşya güncellemesi
+- Üç Uçlu Darbe, gerçek eşya ekranı: [önce](paint-before-390.webp) · [sonra](paint-after-390.webp).
+- [844×390 gerçek Arşiv, yeni ikonlardan örnekler](painted-catalogue-844.webp). Görüntü geçici profilin mevcut Arşiv filtresinden. Açıklama: 25/60 boyalı; kalan 35 eski. Bu turda hasar odaklı beş eksik ikon ile beş savunma ikonu eklendi.
+- İki aday küçük ölçekte benzer kontur verdiği için elendi. 60 eşyanın gerçek tarayıcı varlıkları 32px'de, aynı eşiklerle kontrol edildi (Chromium/WebKit 6/6). Yeni rastgele ödül yok; aynı 60 eşya, fiyat, kayıt ve nadirlik kaldı.
+- Aynı ekranı yeniden almak için: `node docs/visual-preview/archive/painted-evidence.cjs "$STAGE" /tmp/ls-archive-paint`.
