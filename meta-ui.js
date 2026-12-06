@@ -20,7 +20,7 @@ const archiveLabelsEn=Object.freeze({
  close:'Close',back:'Back',archive:'Archive',menu:'Station',equipment:'Equipment',skills:'Protocols',
  companion:'Companions',relic:'Relics',trait:'Traits',kredi:'Credits',kristal:'Signal crystals',parca:'Parts',
  probability:'Drop rates',equip:'Equip',equipped:'EQUIPPED',remove:'Unequip',
- fuse:'Fuse',level:'LV',copies:'Copies',locked:'Locked',done:'Continue'
+ fuse:'Fuse',level:'LV',copies:'Copies',locked:'Locked',done:'Continue',radioView:'View'
 });
 const t=k=>((typeof getGameLanguage==='function'&&getGameLanguage()==='en'&&Object.hasOwn(archiveLabelsEn,k))
  ?archiveLabelsEn[k]:S()[k])||k;

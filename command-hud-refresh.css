@@ -162,11 +162,14 @@ body[data-game-mode="endless"] #battle-moment[data-kind="clear"][data-duel-victo
     bottom:max(68px,calc(env(safe-area-inset-bottom) + 62px));
     max-width:min(264px,calc(100vw - 24px));
     padding:6px 10px;
-    border:1px solid #7ecbb27d;
+    border:1px solid #8c7952;
     border-radius:7px;
-    color:#d9fff2;
-    background:#102832f2;
+    color:#f3ead7;
+    background:#252721f5;
     font:600 12px/1.3 Inter,system-ui,sans-serif;
+}
+body.meta-command-active #battle-first-upgrade {
+    bottom:calc(var(--field-shelf-bottom,84px) + var(--field-shelf-row,56px) + 8px);
 }
 #battle-first-upgrade[hidden],body:not([data-game-mode="endless"]) #battle-first-upgrade,
 body:has(#mode-main-menu:not(.menu-hidden),#upgrade-drawer:not(.-translate-x-full),#meta-command-upgrades:not([hidden]),dialog[open],#settings-modal:not(.hidden)) #battle-first-upgrade {display:none}

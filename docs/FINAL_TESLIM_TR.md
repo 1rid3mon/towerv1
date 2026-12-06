@@ -101,3 +101,40 @@ Web sürümü ilk hedef. QA Android APK çevrimdışı, ayrı kayıt alanı ve i
   mantığı değişmedi. İki boyalı kulenin parlaklığı mat tona dengelendi.
 - Aynı test, beklentileri gevşetilmeden Chromium ve WebKit'te üçer boyutta
   6/6 geçti. Son düzeltmenin yeni GitHub çalıştırması ayrı doğrulanmalıdır.
+
+### RT8: ilk savaşta yönlendirme ve İngilizce komuta şeridi
+- 960×540 boyutunda “ilk altınla Hasar'ı artır” notu yükseltme sırasının
+  **72 px içine düşüyordu**. Not ve sıra artık aynı kenar boşluğunu
+  kullanıyor; üç yatay ölçüde boşluk 8–10 px, ekran dışına taşma yok.
+  Not eylemi engellemiyor ve ilk başarılı yükseltmede kayboluyor.
+- Komuta şeridinde İngilizce Arşiv, İstasyon, Sezon, Depo, Protokol,
+  Hull ve tek hedef etiketleri de çevrildi. Değişiklik yalnız görünen
+  metin ve yerleşim; fiyat, kayıt, düşman ve güç değerleri aynı.
+- Yeniden üretim: `node security-lab/starter-guide-layout-browser.cjs
+  <staged-web> <screens>`. `BROWSER_ENGINE=webkit` ikinci motoru,
+  `GUIDE_BASELINE=1` ile eski `68d8a10` build 960×540 hatasını doğrular.
+
+### RT9: son paketten ilk boss ve rövanş
+- İlk boss ve sektör bossu normal düşman/mermi kalıntısı olmadan tek başına
+  açılır. Yenilgi oyunu iki dalga geriye alır; altın, kristal ve yükseltme
+  korunur. Hazırlık dalgası, kaydedip tekrar açtıktan sonra da otomatik
+  olarak bossa geçmez. Oyuncu düğmeye dokunup iki dalgayı bitirdiğinde
+  rövanş başlar; boss bitince normal düşman kotası beklenmeden ilerler.
+- Bunu son APK'nın çıkartılan çevrimdışı varlıkları üzerinde Chromium ve
+  WebKit ile ayrı test ettik. Test, daha hızlı tekrar için atıl misafir
+  kaydında başlangıç dalgasını kurar ve zaman kontrollü motor adımları
+  kullanır; fiziksel cihaz veya gerçek oyuncu kaydı kullanılmadı.
+- Tekrar çalıştırma: `QA_OFFLINE_BOSS_ROOT=/path/to/extracted/assets/web
+  node security-lab/boss-readout-browser.cjs` ve
+  `node security-lab/starter-protocol-browser.cjs /path/to/extracted/assets/web`.
+  İkinci motor için `BROWSER_ENGINE=webkit` ekleyin.
+
+- Yoğun savaş provasının dört emüle tarayıcı koşusunda her ölçülen karede
+  48 canlı düşman vardı; toplam 2.084 kare. Ayarlar, hareket azaltma,
+  ekran dönüşü ve kayıt yükleme kontrol edildi. WebKit kare araları
+  daha uzundu; fiziksel cihaz FPS sonucu yok.
+- Satın alma ve iptal işlemlerinde yerel Firestore emülatörü 6/6:
+  aynı satın alma iki kere işlenmedi; yarım yazma geri alındı ve
+  eski belge iptal edilen hakkı geri getirmedi. Bir sentetik imzalı reklam
+  tamamlaması da çevrimdışı dönüşte bir kez ödül verdi. Gerçek Play/AdMob
+  entegrasyonu değildir.

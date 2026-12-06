@@ -88,3 +88,18 @@ for engine in chromium webkit; do
     node security-lab/touch-viewport-matrix.cjs /tmp/ls-qa-unique/web
 done
 ```
+
+### RT8 long dense-touch sweep (f5a1b49 offline delivery)
+
+Run `node security-lab/dense-touch-qa.cjs /path/to/extracted/assets/web /path/to/proof` with `BROWSER_ENGINE=chromium` and then `BROWSER_ENGINE=webkit`. This validates the **extracted APK web payload**, including the run's exact engine/render SHA-256, without claiming a native WebView/device test. Two phone-sized viewports (568×320 and 844×390, DPR 2) enter live Cengiz wave 101 with 48 genuinely spawned/moving enemies and extra durability for the disposable test tower. A real Settings tap opens the pause, a touch toggles reduced motion, and rotating in portrait preserves all relative combat units and projectiles exactly to sub-pixel precision before closing Settings and resuming. Rotate back live and continue until at least 515 actual rendered frames contain 32 or more live enemies. A browser instrumentation shim identifies enemy WebP sources through matte-cache canvases. The checked timer must consume exactly the simulated time; visual pacing may neither change the simulation scale nor allow a step above 100 ms. Final reload verifies a newly signed wave save and the changed preference.
+
+Rendered frame gaps in this instrumentation have extra browser overhead and omit pause boundaries and ≥250 ms gaps; use them only as diagnostic context, not as an FPS claim or a direct comparison to the old 32-enemy run. The stress fixture's artificially high tower health is not a balance test. Android/iPad hardware and native Android WebView remain separate checks.
+
+| Engine / viewport | Painted frames with ≥32 live actors | Min. actors | Painted enemy WebPs | Diagnostic paint gap p95 |
+| :--- | ---: | ---: | ---: | ---: |
+| Chromium 568×320 | 525 | 48 | 30 | 25.1 ms |
+| Chromium 844×390 | 524 | 48 | 26 | 27.3 ms |
+| WebKit 568×320 | 518 | 48 | 28 | 45 ms |
+| WebKit 844×390 | 517 | 48 | 29 | 55 ms |
+
+All four cases passed. Shots peaked at 7–8, cooldown error was below 1 ns in simulation seconds, and no runtime crash, defeat, or external request occurred. WebKit frame gaps are still larger in this host fixture; no rendering patch or device-level performance improvement is claimed.

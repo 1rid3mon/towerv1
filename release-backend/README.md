@@ -110,3 +110,14 @@ hiçbir test dış ağa, gerçek oyuncuya veya para hesabına dokunmaz.
   sunucu doğrulaması göründüğünde kullanılabilir olur. İstemcinin kendi
   saati, reklam mesajı veya hatalı tekrar yanıtı ödül sayılmaz. Gerçek
   UI, SDK ve sunucu uç noktası yoktur.
+
+### Yerel uçtan uca prova
+- Ödüllü reklam akışındaki sentetik imza, onay, yeniden açılma, bağlantı
+  kesintisi, tek seferlik hak ve 30 saniye aktif savaş şartı aynı yeni
+  testte birlikte sınanır. Gerçek reklam izlenmez.
+- Satın alma/iptal işlem birlikte çalışmasını gerçek **yerel Firestore
+  emülatöründe** sınamak için `security-lab/purchase-ledger-emulator.cjs`
+  başındaki ayrı demo proje/loopback yönergesini izleyin. Bu test
+  6/6 geçti; üretim Firestore kurallarını veya Google Play'i temsil etmez.
+  Paralel yazma, kısmi kaydın geri alınması ve iptalden sonra eski
+  onayın yeniden hak verememesi kontrol edilir.

@@ -72,9 +72,9 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 71	17:30	30/60/100 kozmetikleri	Tamamlandı	30/60/100 setlerinde tema, kule, yoldaş; sahiplik yoksa önizleme, varsa üçü birlikte takılır ve takılı set işaretlenir. Stat/para değişmez, seçim yeniden açılışta korunur.
 72	17:45	sezon ve ödül testleri	Tamamlandı	Çevrimdışı iki tarayıcıda otomatik tek ödeme, Sezon 1→bekleme→Sezon 2, haklar, XP ve kayıt. Gerçek Premium ödeme ve üretim doğrulaması ayrı iş.
 73	18:00	mağaza tasarımı	Tamamlandı	Oyun içi mağaza tasarımı: kristalle sandık rotası, kristal ve Premium satış kapalı ibaresi, kozmetik önizlemesi. Gerçek satın alma ayrı #74. Küçük telefon ve tablet kontrolleri.
-74	18:15	ürün/test altyapısı	Kısmen tamamlandı	71 yerel Play satın alma/iade/onay testi. Sınırlı, kimlik ve sahiplik doğrulayan onay kuyruğu denemesi hazır; gerçek Play lisansı, sağlayıcı, saklama ve zamanlanmış iş kuyruğu yok.
-75	18:30	ödüllü reklam test altyapısı	Kısmen tamamlandı	27 yerel ödüllü reklam testi. İptal, ağ kesintisi ve yeniden açılışta sunucu doğrulaması şart; SDK, canlı oyun saati ve sunucu uç noktası yok.
-76	18:45	güvenlik ve yayın engelleri	Kısmen tamamlandı	98/98 yerel ödeme/reklam testi. Gizlilik/Veri Güvenliği ve TR/EN mağaza taslağı hazır; Play/AdMob, üretim kimliği, fiziksel cihaz ve yayın onayı yok.
+74	18:15	ürün/test altyapısı	Kısmen tamamlandı	71 yerel Play testi + Firestore emülatörü 6/6: eşzamanlı tek hak, kısmi yazma rollback, iptal sonrası eski makbuz engeli. Gerçek Play, Admin/depo ve cihaz entegrasyonu yok.
+75	18:30	ödüllü reklam test altyapısı	Kısmen tamamlandı	28 yerel reklam testi; çevrimdışı yeniden açılma, imzalı tamamlanma, tek hak ve 30 saniye aktif savaş uçtan uca. Gerçek reklam sağlayıcısı ve Android SDK bağlı değil.
+76	18:45	güvenlik ve yayın engelleri	Kısmen tamamlandı	99 ticari test + 6 yerel Firestore işlem testi. Gerçek Play/AdMob ve fiziksel cihaz, imzalı yayın adayı ve dağıtım onayı açık.
 77	19:00	menü animasyonları	Tamamlandı	İkincil menü, Ayarlar, İstasyon ve Hikâye geçişleri kısa ve sabit hedefli; sistem ve oyun ayarında azaltılmış hareket, geri/fokus. Chromium/WebKit.
 78	19:15	savaş efektleri	Tamamlandı	Normal, kritik, zırh, kalkan ve boss farkı malzemeli kısa efekt. Mevcut bütçe ve hareket azaltma; gerçek hasar olayı ve ekran kanıtı. Sonraki stil/cihaz işi ayrı.
 79	19:30	ödül animasyonları	Tamamlandı	İlk dalga ödülü bir kez damgalanır; kısa takip, kasa ve Fuse sonuçları ve atlama/az hareket tarayıcı kontrolleri. Kayıt ve ödeme aynıdır.
@@ -93,5 +93,5 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 92	22:45	çevrimdışı ve yeniden açılış	Tamamlandı	Gerçek tarayıcı offline/reconnect, oyun içi yükseltme, yeni browser süreci ve eski oturum kilidiyle son kayıt korunur. Native süreç ve canlı senkron ayrı.
 93	23:00	yeni oyuncu	Tamamlandı	Yeni misafir menü → ilk yükseltme → sandık/takma → gerçek ilk dalga ve tek +3 ödül → yeniden açılış: 8/8, Chromium ve WebKit. Gerçek telefon ayrı yayın kapısı.
 94	23:15	ilerlemiş oyuncu	Tamamlandı	İlerlemiş test kaydı: Dalga 210 rövanş kaydı, prestij ve kota, bozuk eski kota onarımı, eski dolu ödül defteri ve tekrar engeli; iki tarayıcı ve tablet boyutu.
-95	23:30	son hata ve regresyonlar	Kısmen tamamlandı	573/573 yerel Node (98 ticari dahil). Android CI kule önizleme kenar hatası aynı testle tekrar üretildi ve düzeltildi; Chromium/WebKit 6/6, son GitHub koşuları ve fiziksel cihaz açık.
+95	23:30	son hata ve regresyonlar	Kısmen tamamlandı	574/574 yerel Node, 6 yerel Firestore ticari test; son paket HUD ve ilk boss/rövanş kontrolleri. Son kaynak SHA için GitHub ve fiziksel cihaz sonuçları ayrı.
 96	23:45	nihai rapor, video, teslim	Kısmen tamamlandı	Devir, APK/web, imzasız AAB, gerçek oyun kayıtları ve 8 yerel TR/EN tanıtım karesi. Nihai toplu teslim ve gerçek cihaz/mağaza engelleri ayrı.

@@ -5,7 +5,12 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const playwright = require('playwright');
-const root = path.resolve(__dirname, '..');
+const root = process.env.QA_OFFLINE_BOSS_ROOT
+    ? path.resolve(process.env.QA_OFFLINE_BOSS_ROOT)
+    : path.resolve(__dirname, '..');
+if (process.env.QA_OFFLINE_BOSS_ROOT) {
+    assert.ok(fs.existsSync(path.join(root, 'qa/offline.js')), 'use the extracted offline release files');
+}
 const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp'};
 const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
@@ -168,6 +173,7 @@ async function main() {
                 await c.route('**/*', route => {
                     const request = route.request().url();
                     if (request.startsWith(url)) return route.continue();
+                    if (process.env.QA_OFFLINE_BOSS_ROOT) return route.abort();
                     if (!request.startsWith('https://cdn.tailwindcss.com')) return route.abort();
                     return process.env.DECK_TAILWIND_PATH
                         ? route.fulfill({contentType:'text/javascript',path:process.env.DECK_TAILWIND_PATH})

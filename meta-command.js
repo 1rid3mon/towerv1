@@ -2,6 +2,22 @@
 (function(){'use strict';
 let bar,rail,skills,shelf,drawer,prestigePane,opened=false,holdTimer=0,heldAt=0,heldKey=null,lastStamp='',lastSeasonTier=null,workshopCategory='attack',workshopOpener=null;
 const workshopRows=new Map();
+const dockEnglish={archive:'Archive',station:'Station',season:'Season',supply:'Depot',protocols:'Protocols',
+ equip:'Equip a protocol',equipped:n=>n+' equipped',ready:'Ready',seconds:'s',target:'Single target'};
+const dockTurkish={archive:'Arşiv',station:'İstasyon',season:'Sezon',supply:'Depo',protocols:'Protokoller',
+ equip:'Protokol tak',equipped:n=>n+' takılı',ready:'Hazır',seconds:'sn',target:'Tek hedef'};
+const englishQuick=Object.freeze({damage:'Damage',maxHp:'Hull',attackSpeed:'Fire rate',range:'Range',
+ critChance:'Crit chance',critMult:'Crit power',multishot:'Multishot',bounce:'Ricochet',knockback:'Shockwave',
+ hpRegen:'Repair',armor:'Armor',shield:'Shield',lifesteal:'Life steal',thorns:'Thorns',
+ goldBonus:'Loot',waveGold:'Wave reward',crystalChance:'Drilling',interest:'Interest'});
+const dockCopies={
+ tr:dockTurkish,en:dockEnglish,
+ de:{archive:'Archiv',station:'Station',season:'Saison',supply:'Depot',protocols:'Protokolle',
+  equip:'Protokoll ausrüsten',equipped:n=>n+' aktiv',ready:'Bereit',seconds:'s',target:'Einzelziel'},
+ es:{archive:'Archivo',station:'Estación',season:'Temporada',supply:'Depósito',protocols:'Protocolos',
+  equip:'Equipar protocolo',equipped:n=>n+' equipados',ready:'Listo',seconds:'s',target:'Objetivo único'}
+};
+const isEnglish=()=>typeof getGameLanguage==='function'&&getGameLanguage()==='en';
 const R=()=>window.MetaRuntime, fmt=v=>formatNumber(v), message=m=>window.MetaUI?.notify(m), t=k=>window.MetaStrings[k]||k;
 const iconPaths={
  archive:'M5 4h14v16H5z M8 8h8 M8 12h6 M8 16h4 M3 7h2 M3 17h2',
@@ -31,9 +47,10 @@ const iconPaths={
 };
 function icon(name){if(['gold','credit','crystal'].includes(name))return '<i class="material-mark material-mark--'+name+'" aria-hidden="true"></i>';if(name==='camp')return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 20h18L12 5 3 20Zm9-8 4 8m-4-8-4 8M5 7h3M6.5 5.5v3M18 7h3M19.5 5.5v3"/></svg>';return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+(iconPaths[name]||iconPaths.pulse)+'"/></svg>';}
 function upgradeMarkup(button,key,info){
- const label=UPGRADE_DEFS[key].name,price=info.maxed?'MAKS':fmt(info.totalCost),onShelf=button.closest('#meta-command-shelf');
- const stamp=key+':'+price+':'+!!onShelf+':'+!!info.maxed+':'+!!info.lockedReason;
- if(button.dataset.surface!==stamp){button.dataset.surface=stamp;button.innerHTML='<span class="command-upgrade-icon">'+(window.StationArt?.markup(key)||icon('upgrade'))+'</span><span class="command-upgrade-copy">'+(onShelf?'<span class="command-upgrade-name"></span>':'')+'<strong class="command-upgrade-price"></strong></span><span class="command-upgrade-arrow">'+icon(info.maxed?'check':info.lockedReason?'lock':'plus')+'</span>';if(onShelf)button.querySelector('.command-upgrade-name').textContent=window.MetaStrings.quickUpgradeNames[key]||label;const cost=button.querySelector('.command-upgrade-price');cost.innerHTML=(info.maxed?'':icon('gold'))+'<span></span>';cost.querySelector('span').textContent=price;}
+ const en=isEnglish(),label=(en&&englishQuick[key])||UPGRADE_DEFS[key].name;
+ const price=info.maxed?(en?'MAX':'MAKS'):fmt(info.totalCost),onShelf=button.closest('#meta-command-shelf');
+ const stamp=key+':'+price+':'+!!onShelf+':'+!!info.maxed+':'+!!info.lockedReason+':'+en;
+ if(button.dataset.surface!==stamp){button.dataset.surface=stamp;button.innerHTML='<span class="command-upgrade-icon">'+(window.StationArt?.markup(key)||icon('upgrade'))+'</span><span class="command-upgrade-copy">'+(onShelf?'<span class="command-upgrade-name"></span>':'')+'<strong class="command-upgrade-price"></strong></span><span class="command-upgrade-arrow">'+icon(info.maxed?'check':info.lockedReason?'lock':'plus')+'</span>';if(onShelf)button.querySelector('.command-upgrade-name').textContent=(en&&englishQuick[key])||window.MetaStrings.quickUpgradeNames[key]||label;const cost=button.querySelector('.command-upgrade-price');cost.innerHTML=(info.maxed?'':icon('gold'))+'<span></span>';cost.querySelector('span').textContent=price;}
  button.dataset.affordable=String(info.canAfford);button.disabled=!!(info.maxed||info.lockedReason);button.dataset.maxed=String(!!info.maxed);button.setAttribute('aria-label',label+' · '+price+' '+t('battleGold'));button.title=label+' · '+price;
 }
 function sectorBossState(descriptor,active){
@@ -237,7 +254,7 @@ function mount(){
  skills.setAttribute('aria-label', 'Savaş protokolleri');
  const configure = btn('', () => R().route('skills'));
  configure.className = 'command-protocols';
- configure.innerHTML = icon('settings') + '<span>Protokoller <small></small></span>';
+ configure.innerHTML = icon('settings') + '<span><span data-dock-protocols>Protokoller</span> <small></small></span>';
  skills.append(configure);
  for (let i = 0; i < 6; i++) {
   const use = btn('', () => message(R().useSkill(i).message));
@@ -295,6 +312,16 @@ function refresh(force=false){
  const wave=game.wave,sector=Math.ceil(wave/10),step=(wave-1)%10+1;
  const descriptor=EndlessSectors.describe(wave), boss=typeof enemies==='undefined' ? null : enemies.find(e=>e.type==='boss'&&e.hp>0), bossActive=Boolean(boss);
  const lang=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ const words=dockCopies[lang]||dockTurkish;
+ if(rail.dataset.dockLanguage!==lang){
+  rail.dataset.dockLanguage=lang;
+  for(const id of ['archive','station','season','supply']){
+   const button=rail.querySelector('[data-view="'+id+'"]');
+   if(button){put(button.lastElementChild,words[id]);button.setAttribute('aria-label',words[id]);}
+  }
+  const d=skills.querySelector('.command-protocols [data-dock-protocols]');
+  if(d)put(d,words.protocols);
+ }
  const regionName=EndlessSectors.label(descriptor,lang);
  const sectorLabel=document.getElementById('signal-sector-label');
  put(document.getElementById('signal-wave-title'),combatHudCopy().wave+' '+fmt(wave));
@@ -309,7 +336,7 @@ function refresh(force=false){
  const target=duel?1:Math.max(1,Number(game.waveTargetKills)||1);
  const kills=duel?0:Math.min(target,Math.max(0,Number(game.waveKills)||0));
  const percent=Math.floor(kills/target*100);
- const waveLabel=duel?'Tek hedef':kills+'/'+target;
+ const waveLabel=duel?words.target:kills+'/'+target;
  if(waveMeter.querySelector('[data-wave-count]').textContent!==waveLabel){
   waveMeter.style.setProperty('--wave-fill',percent+'%');
   waveMeter.setAttribute('aria-valuenow',String(kills));
@@ -378,7 +405,7 @@ function refresh(force=false){
  // Keep Hasar and Gövde where the player learned them for the entire
  // first sector. Veterans still get the cheapest available upgrades.
  const starterShelf=(game.highestWave||wave)<=10&&!game.stats?.prestiges;
- const stamp=game.gold+':'+JSON.stringify(game.upgrades)+':'+buyMultiplier+':'+starterShelf;
+ const stamp=game.gold+':'+JSON.stringify(game.upgrades)+':'+buyMultiplier+':'+starterShelf+':'+lang;
  if(force===true||stamp!==lastStamp){lastStamp=stamp;
   const offers=new Map(Object.keys(UPGRADE_DEFS).map(k=>[k,getBulkUpgradeInfo(k)]));
   const available=k=>!offers.get(k)?.maxed&&!offers.get(k)?.lockedReason;
@@ -399,7 +426,7 @@ function refresh(force=false){
   if (button.hidden) return;
   equipped++;
   const left = Math.ceil(R().cooldown(i));
-  const status = left > 0 ? left + ' sn' : 'Hazır';
+  const status = left > 0 ? left + ' ' + words.seconds : words.ready;
   if (button.dataset.surface !== item.id + ':' + status) {
    button.dataset.surface = item.id + ':' + status;
    button.innerHTML = (window.StationArt?.markup(item.id) || icon('pulse')) + '<span></span>';
@@ -409,7 +436,7 @@ function refresh(force=false){
   button.dataset.state = left > 0 ? 'cooldown' : 'ready';
   button.style.setProperty('--ready', Math.max(0, 1 - left / item.cooldown) * 100 + '%');
  });
- skills.querySelector('.command-protocols small').textContent = equipped ? equipped + ' takılı' : 'Protokol tak';
+ put(skills.querySelector('.command-protocols small'),equipped ? words.equipped(equipped) : words.equip);
  const auto = skills.lastElementChild;
  auto.hidden = !equipped;
  auto.setAttribute('aria-pressed', String(m.autoSkills));

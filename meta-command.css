@@ -37,7 +37,9 @@ body.meta-command-active #meta-command-skills{display:flex;left:88px;bottom:max(
 #meta-command-skills button[data-state=ready]{border-color:#74d5d25c;background:radial-gradient(ellipse at 50% 20%,#23515b,#102331 75%)}#meta-command-skills button[data-state=ready] .command-skill-art{color:#96e9e3}
 #meta-command-skills button[data-state=cooldown]{background:linear-gradient(0deg,#19414b var(--ready,0%),#0b1828 0);border-color:#5c879b44}.command-skill-detail:not(:empty){z-index:1}
 #meta-command-skills button:last-child{width:44px;min-width:44px;gap:2px;align-content:center;border:0;background:transparent;box-shadow:none;color:#7d9bac}#meta-command-skills button:last-child::before{display:none}#meta-command-skills button:last-child svg{width:21px;height:21px}#meta-command-skills button:last-child span{font-size:12px}#meta-command-skills button[aria-pressed=true]{color:#8be1d0}
-body.meta-command-active #meta-command-shelf{display:flex;right:max(10px,env(safe-area-inset-right));bottom:84px;gap:6px;max-width:384px}
+/* The first-upgrade guide and dock share the same clearance at all breakpoints. */
+body.meta-command-active{--field-shelf-bottom:max(84px,env(safe-area-inset-bottom));--field-shelf-row:56px}
+body.meta-command-active #meta-command-shelf{display:flex;right:max(10px,env(safe-area-inset-right));bottom:var(--field-shelf-bottom);gap:6px;max-width:384px}
 #meta-command-shelf button[data-upgrade]{display:flex;align-items:center;gap:9px;width:152px;min-height:56px;padding:7px 10px;text-align:left;background:linear-gradient(145deg,#2b3036,#182431 70%);border:1px solid #d7b17a47;border-radius:12px;box-shadow:inset 0 1px #f6d8b51a,inset 0 -2px #050c1666,0 6px 20px #0005}
 .command-upgrade-icon{display:grid;place-items:center;width:30px;flex:none;color:#cfb38f}.command-upgrade-icon svg{width:25px;height:25px}.command-upgrade-copy{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}.command-upgrade-name{font-size:12px;font-weight:500;color:#bcc8d1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.command-upgrade-price{font-size:14px;font-weight:700;color:#eed0a5;white-space:nowrap;font-variant-numeric:tabular-nums}.command-upgrade-arrow{width:12px;height:12px;display:flex;align-self:flex-end;margin-bottom:3px;color:#c5a77d}.command-upgrade-arrow svg{width:12px;height:12px}
 #meta-command-shelf button[data-affordable=false]{border-color:#a9b6c31f;background:linear-gradient(145deg,#1c2a38,#101d2a);opacity:.8}#meta-command-shelf button[data-affordable=false] .command-upgrade-price{color:#a1aab8}#meta-command-shelf button[data-affordable=false] .command-upgrade-arrow{display:none}
@@ -48,7 +50,7 @@ body.meta-command-active #meta-command-upgrades:not([hidden]){display:flex;flex-
 body.meta-command-active>header,body.meta-command-active #main-body>header{display:none!important}body.meta-command-active #canvas-container{top:52px!important}body.meta-command-active :is(#hud-top-bar,#hud-quick-stats,#hud-bottom-controls,#battle-sfx-toggle,#game-mascot,#game-mascot-bubble,#mobilePanelToggleBtn){display:none!important}
 body.meta-command-active:has(#defeat-overlay:not(.hidden)) :is(#meta-command-rail,#meta-command-shortcuts,#meta-command-skills,#meta-command-shelf,#meta-command-upgrades){visibility:hidden}
 @media(max-width:800px){#meta-command-status{gap:4px}.signal-sector{width:86px;gap:1px}.signal-health{width:80px}.signal-pill{padding:0 5px;gap:4px;min-width:45px}.signal-pill b{font-size:13px}.signal-pill svg{width:16px;height:16px}.signal-sector strong{font-size:12px}}
-@media(min-width:1050px){body.meta-command-active #meta-command-shelf{bottom:12px}body.meta-command-active #meta-command-upgrades:not([hidden]){bottom:82px;max-height:min(290px,calc(100dvh - 170px))}.signal-pill{min-width:65px}}
+@media(min-width:1050px){body.meta-command-active{--field-shelf-bottom:max(12px,env(safe-area-inset-bottom))}body.meta-command-active #meta-command-upgrades:not([hidden]){bottom:82px;max-height:min(290px,calc(100dvh - 170px))}.signal-pill{min-width:65px}}
 @keyframes signal-boss-ready{50%{box-shadow:0 0 12px #e6a47233,inset 0 1px #ffdbbc18}}
 body[data-health-low=true] #canvas-container::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:20;box-shadow:inset 0 0 40px #c34b3d;animation:signal-low-health 1.2s ease-in-out infinite}@keyframes signal-low-health{0%,100%{opacity:.08}50%{opacity:.25}}
 @media(prefers-reduced-motion:reduce){#meta-command-upgrades,#signal-sector-boss[data-ready=true]{animation:none;transition:none}body[data-health-low=true] #canvas-container::after{animation:none;opacity:.18}}
@@ -365,6 +367,8 @@ body.meta-command-active #meta-command-upgrades:not([hidden]) {
     --field-dock-left:max(76px,calc(env(safe-area-inset-left) + 76px));
     --field-dock-right:max(8px,env(safe-area-inset-right));
     --field-quick-width:clamp(80px,13vw,122px);
+    --field-shelf-bottom:max(8px,env(safe-area-inset-bottom));
+    --field-shelf-row:54px;
     --field-shelf-span:calc(2 * var(--field-quick-width) + 59px);
     --workshop-width:min(clamp(325px,54vw,440px),calc(100vw - var(--field-dock-left) - var(--field-dock-right) - 12px));
   }
@@ -374,7 +378,6 @@ body.meta-command-active #meta-command-upgrades:not([hidden]) {
   body.meta-command-active #upgrade-drawer:not(.-translate-x-full) { left:var(--field-dock-left); }
   body.meta-command-active #meta-command-shelf {
     gap:4px; right:var(--field-dock-right);
-    bottom:max(8px,env(safe-area-inset-bottom));
     max-width:var(--field-shelf-span);
   }
   #meta-command-shelf button[data-upgrade] {
@@ -575,4 +578,16 @@ body[data-game-mode="endless"].meta-command-active #signal-sector-boss:not([data
 .boss-live-readout .boss-live-detail[data-threat]::before {
     content:"";display:inline-block;inline-size:5px;block-size:5px;margin-inline-end:.45em;
     border:1px solid currentColor;transform:translateY(-.15em) rotate(45deg);
+}
+
+/* A 390px landscape viewport can fit all seven rail actions at full touch size.
+   Shorter viewports keep the existing scroll rail rather than tiny targets. */
+@media (orientation:landscape) and (min-height:380px) and (max-height:440px) {
+ body.meta-command-active > #meta-command-rail {gap:0;padding-block:2px}
+ body.meta-command-active > #meta-command-rail > button {
+  height:44px;min-height:44px;padding-block:0;gap:1px;
+ }
+ #meta-command-rail .command-nav-icon {height:17px}
+ #meta-command-rail .command-nav-icon svg {width:17px;height:17px}
+ #meta-command-rail > button > span:last-child {line-height:1.04;font-size:11px}
 }
