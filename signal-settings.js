@@ -108,7 +108,7 @@
         if (camp) {
             const lang = typeof getGameLanguage === 'function' ? getGameLanguage() : 'tr';
             const [title, hint] = ({
-                tr:['AFK Modu','Ara ver. Oyundan çıkınca ikmal birikir.'],
+                tr:['AFK Modu','İkmal oyundan çıkınca birikir.'],
                 en:['AFK Mode','Take a break. Supply builds up when you leave.'],
                 de:['AFK-Modus','Mach eine Pause. Vorräte sammeln sich bei Abwesenheit.'],
                 es:['Modo AFK','Haz una pausa. Los suministros se acumulan al salir.']
