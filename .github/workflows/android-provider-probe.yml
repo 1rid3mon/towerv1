@@ -13,14 +13,30 @@ jobs:
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
-      - run: sdkmanager 'platforms;android-36'
+      - name: Install pinned Android SDK 36 and build tools
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/lost-signal-android-sdk"
+          mkdir -p "$sdk"/{platforms,build-tools}
+          curl --fail --silent --show-error --location --retry 3 https://dl.google.com/android/repository/platform-36_r02.zip -o "$sdk/platform.zip"
+          curl --fail --silent --show-error --location --retry 3 https://dl.google.com/android/repository/build-tools_r36_linux.zip -o "$sdk/build-tools.zip"
+          (cd "$sdk" && sha256sum -c <<'SHA'
+          37607369a28c5b640b3a7998868d45898ebcb777565a0e85f9acf36f29631d2e  platform.zip
+          5d9ac77fb6ff43d9da518a337b4fcf8f9097113df531d99ccefe80ef7ce8250b  build-tools.zip
+          SHA
+          )
+          unzip -q "$sdk/platform.zip" -d "$sdk/platforms"
+          unzip -q "$sdk/build-tools.zip" -d "$sdk/build-tools"
+          mv "$sdk/build-tools/android-16" "$sdk/build-tools/36.0.0"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
       - name: Build demo APK without any accounts or provider calls
         run: gradle -p android-provider-probe :app:assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
