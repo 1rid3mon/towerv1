@@ -10,7 +10,17 @@ const out = path.resolve(process.argv[3]||'/tmp/dustworks-poses');
 const engine = process.env.BROWSER_ENGINE||'chromium';
 const origin = 'https://appassets.androidplatform.net';
 const types = {'.js':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png'};
-const groups = [['shield','drone','sand'],['scout','circuit','raider'],['amber','scorpion','cactus']];
+// Explicit matrix; when a group is added it must run in both phone geometries.
+const groups = [
+ ['shield','drone','sand'],['scout','circuit','raider'],['amber','scorpion','cactus'],
+ ['redrunner','ice','glacier'],['snowghost','violet','prism'],['void','nebula','pulse'],
+ ['bubble','butterfly','candy']
+];
+if(process.env.POSE_GROUPS) {
+ const selected=process.env.POSE_GROUPS.split(';').map(part=>part.split(','));
+ assert(selected.every(ids=>ids.length>=1&&ids.length<=3&&ids.every(id=>/^[a-z]+$/.test(id))));
+ groups.splice(0,groups.length,...selected);
+}
 fs.mkdirSync(out,{recursive:true});
 
 ;(async()=>{
@@ -38,7 +48,7 @@ fs.mkdirSync(out,{recursive:true});
      const sprites=new Set();
      const draw=CanvasRenderingContext2D.prototype.drawImage;
      CanvasRenderingContext2D.prototype.drawImage=function(img,...args){
-      const id=(img?.src||img?.dataset?.enemySpriteSource)?.match(/\/(?:gemini|dustworks|regular-poses)\/([a-z_-]+)\.webp$/)?.[1];
+      const id=(img?.src||img?.dataset?.enemySpriteSource)?.match(/\/(?:gemini|dustworks|regular-poses|repaint|studio)\/([a-z_-]+)\.webp$/)?.[1];
       if(id&&this.canvas===canvas)sprites.add(id);
       return draw.call(this,img,...args);
      };

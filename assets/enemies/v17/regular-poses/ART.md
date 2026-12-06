@@ -25,3 +25,11 @@ Run the touch-size staged renderer verification at 568×320 and 844×390:
 `node security-lab/enemy-dustworks-motion-browser.cjs /path/to/staged/web /path/to/evidence`.
 The fixture drives known movement distance and attack timer values in the actual
 renderer; it is not recorded natural gameplay or physical-device evidence.
+
+### Sonsuz Mod kadrosunun tamamlanması
+Redrunner, Ice, Glacier, Snowghost; Violet, Prism, Void, Nebula;
+Pulse, Bubble, Butterfly ve Candy için hareket ve saldırı pozları da eklendi.
+Yeni çizimler yalnız bu projenin mevcut gövdelerine referansla üretildi:
+konum ve boya tonu korundu, ayrı eklem/kanat/zırh konumu çizildi.
+160×160 saydam WebP; her çift küçük savaş boyutunda kontrol edildi.
+[Geç stüdyo grubu](LATE-STUDIO-POSES.md) için özel poz notları ayrı.

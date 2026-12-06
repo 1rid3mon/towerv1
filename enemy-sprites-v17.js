@@ -20,7 +20,8 @@ const MAX_BOSS_POSES=32;
 const bossReleaseUntil = new WeakMap();
 const bossEnterUntil = new WeakMap();
 let recentWreck = null;
-const MAX_CACHE=64;
+const MAX_CACHE=64; // 21 regular bodies × three matte states, plus one spare.
+const MAX_BODY_IMAGES=72; // 63 regular states + five boss bodies and the Titan charge.
 // Bake each painted body once with matte edges, keeping one scene draw per
 // creature; no live shadow, filter or pixel read.
 const paintedBodies=new Map();
@@ -115,7 +116,7 @@ function imageFor(src){
  const isBossPose=src.startsWith('assets/enemies/v17/boss-poses/');
  const cache=isBossPose?bossPoseImages:images;
  if(cache.has(src))return cache.get(src);
- if(cache.size>=(isBossPose?MAX_BOSS_POSES:MAX_CACHE))return null;
+ if(cache.size>=(isBossPose?MAX_BOSS_POSES:MAX_BODY_IMAGES))return null;
  const entry={src,status:'loading',img:null};
  cache.set(src,entry);
  try{

@@ -1,6 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const {createHash}=require('node:crypto');
 const path=require('node:path');
 const repoFile=(p)=>path.join(__dirname,'..',p);
 const vm=require('node:vm');
@@ -218,17 +219,40 @@ const configured=new Map();
 const capture={TowerEnemySpritesV17:{register:d=>configured.set(d.id,d),preload(){}}};
 vm.runInNewContext(manifest,{window:capture});
 const motionSprites=painted.VARIANTS.map(id=>configured.get(id)).filter(d=>d.step&&d.attack);
-assert.equal(motionSprites.length,9,'count only variants with distinct authored travel and strike');
+assert.equal(motionSprites.length,21,'count only variants with distinct authored travel and strike');
 const motionAssets=motionSprites.flatMap(d=>[d.step,d.attack]);
-assert.equal(new Set(motionAssets).size,18);
+assert.equal(new Set(motionAssets).size,42);
 let motionBytes=0;
+const poseHashes=new Set();
 for(const file of motionAssets){
  const raster=fs.readFileSync(repoFile(file));
  assert.equal(raster.toString('ascii',8,16),'WEBPVP8X',file+' is extended WebP');
  assert(raster[20]&0x10,file+' has transparent background');
+ assert(raster.length<20*1024,file+' uses a bounded WebP budget');
+ poseHashes.add(createHash('sha256').update(raster).digest('hex'));
  motionBytes+=raster.length;
 }
-assert(motionBytes<192*1024,'all authored regular motion poses are under 192 KiB');
+assert.equal(poseHashes.size,motionAssets.length,'no two movement/strike frames share the same bytes');
+assert(motionBytes<400*1024,'all authored regular motion poses are under 400 KiB');
+// Exercise lazy loading over the whole roster in one context, not one clean
+// scene per family. Prevent the final families silently falling back after the
+// image cache fills; the opening/menu preload asserted above remains small.
+const beforeRoster=art.length;
+let simulateStrike=false;
+modern.TowerEnemyMotionV17={stepPose:()=>!simulateStrike,attackPose:()=>simulateStrike};
+for(const wantsStrike of [false,true]){
+ simulateStrike=wantsStrike;
+ for(const d of motionSprites){
+  const unit={type:'green',variantId:d.id,radius:13};
+  painted.renderPreferred(tileCtx,unit);
+  const src=wantsStrike?d.attack:d.step;
+  const image=art.slice(oldCount).find(a=>a.src===src);
+  assert(image,src+' did not load after other families filled the cache');
+  image.naturalWidth=image.naturalHeight=160;image.onload();
+  assert(painted.renderPreferred(tileCtx,unit),src+' now draws');
+ }
+}
+assert.equal(art.length-beforeRoster,motionAssets.length);
 
 // Preferred ordinary sprites bake the matte contour once and keep their
 // original bitmap, rotation and game radius. A boss never draws this layer.

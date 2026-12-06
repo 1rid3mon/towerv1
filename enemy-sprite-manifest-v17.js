@@ -6,7 +6,11 @@
  if(!sprites)return;
  const query=root.location?.search||'';
  const artMode=/(?:[?&])enemyArt=(classic|legacy|baseline)(?:&|$)/.exec(query)?.[1];
- const additionalPoses=new Set(['amber','cactus','circuit','raider','scorpion']);
+ const additionalPoses=new Set([
+  'amber','cactus','circuit','raider','scorpion',
+  'redrunner','ice','glacier','snowghost','violet','prism',
+  'void','nebula','pulse','bubble','butterfly','candy'
+ ]);
  const regularPose=id=>!artMode&&additionalPoses.has(id)?{
    step:'assets/enemies/v17/regular-poses/'+id+'-step.webp',
    attack:'assets/enemies/v17/regular-poses/'+id+'-strike.webp'

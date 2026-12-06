@@ -90,7 +90,7 @@ fs.mkdirSync(output,{recursive:true});
     dealDamageToEnemy(b,b.maxHp*30);
     const now=performance.now(),wreck=probeLifecycle('wreck',now);
     MetaCommand.refresh(true);renderGame();
-    return {wave:game.wave,kills:game.stats.bossKills-before,wreck,expired:probeLifecycle('wreck',now+800),stillAlive:enemies.includes(b)};
+    return {wave:game.wave,kills:game.stats.bossKills-before,wreck,canvas:canvas.toDataURL('image/png'),expired:probeLifecycle('wreck',now+800),stillAlive:enemies.includes(b)};
    },spec);
    assert.deepEqual([defeat.wave,defeat.kills,defeat.expired,defeat.stillAlive],[spec.wave+1,1,'',false]);
    matches(defeat.wreck,spec.down);

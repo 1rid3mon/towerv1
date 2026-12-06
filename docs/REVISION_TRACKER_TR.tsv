@@ -57,7 +57,7 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 56	13:45	ekonomi/ilerleme	Bekliyor	
 57	14:00	kule çizimleri	Tamamlandı	Ana kule Nöbetçi ve Seramik Röle: 6 özgün boyalı WebP gövde/başlık/namlu, gerçek dönüş, geri tepme ve çoklu atış. İki tarayıcı/telefon+tablet. Diğer koleksiyon skinleri mevcut sanatta.
 58	14:15	düşman çizimleri	Tamamlandı	21/21 düzenli düşmanda farklı boyalı raster gövde, her biri gerçek Canvas, ID/hash ayrımı. Ana oyun çizimlerinin tamamının yeni veya stüdyo onaylı olduğu iddia edilmez.
-59	14:30	hareket/saldırı animasyonu	Kısmen tamamlandı	21 normal düşmandan 9/21 özgün hareket ve 9/21 saldırı karesi; Chromium/WebKit 12/12 telefon boyutu senaryosu; 12 türde boyalı hareket/saldırı eksik.
+59	14:30	hareket/saldırı animasyonu	Tamamlandı	21/21 normal düşman, ayrı 42 boyalı hareket/saldırı pozu. Canlı Canvas 568×320 Chromium/WebKit ve 844×390 Chromium; tüm varlıklar tek oturum yükleme sınırında sınandı. Tam kare dizisi veya fiziksel cihaz değil.
 60	14:45	savaş okunurluğu	Tamamlandı	Dar yatay HUD’da okunur boss tehdidi, can ve Görevler/Akın çakışmaz; aktifte alanı örten tekrar kaldırıldı. İki motor, üç boyut ve son dar ekran kanıtı; fiziksel cihaz ayrı.
 61	15:00	boss çizimi	Tamamlandı	Sonsuz Mod beş boss ailesinin taban rasterleri tümü farklı; Titan boyalı, Hiperiyon ve Kryos yeni şarj/release çizimleri. Yerel oyun kanıtı; diğer giriş/ölüm pozları #63.
 62	15:15	boss saldırısı/uyarı	Tamamlandı	Beş boss ailesinin 7 canlı saldırı uyarısı, gerçek mesafe/şarj ve faz vuruşundan ortak HUD+zemin. Çizim koordinatı, uyarı var/yok ve hasar ritmi ayrı test.
@@ -94,4 +94,4 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 93	23:00	yeni oyuncu	Tamamlandı	Yeni misafir menü → ilk yükseltme → sandık/takma → gerçek ilk dalga ve tek +3 ödül → yeniden açılış: 8/8, Chromium ve WebKit. Gerçek telefon ayrı yayın kapısı.
 94	23:15	ilerlemiş oyuncu	Tamamlandı	İlerlemiş test kaydı: Dalga 210 rövanş kaydı, prestij ve kota, bozuk eski kota onarımı, eski dolu ödül defteri ve tekrar engeli; iki tarayıcı ve tablet boyutu.
 95	23:30	son hata ve regresyonlar	Kısmen tamamlandı	Güncel yerel regresyonlar ve tam paket provası yürütüldü; son kaynak SHA için GitHub Actions ve gerçek cihaz denetimi eksik.
-96	23:45	nihai rapor, video, teslim	Kısmen tamamlandı	Devir ve 96 iş tablosu güncelleniyor; oyun içinden tekli/10’lu sandık, relik ve Fuse test kayıtları hazırlandı. Nihai teslim, son SHA ve eksik video kontrolü finalde.
+96	23:45	nihai rapor, video, teslim	Kısmen tamamlandı	Devir ve 96 iş tablosu güncel; tekli/10’lu sandık, relik, Fuse ve 56 sn Sonsuz Mod boss kayıtları hazır. Nihai teslim ve ertelenen zindan kabulü ayrı.

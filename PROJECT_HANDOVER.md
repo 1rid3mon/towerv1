@@ -5,8 +5,8 @@
 - Öncelik Sonsuz Mod. Kör Röle'nin 44 ve 46–56 numaralı işleri ertelendi;
   deneme ve varlıkları silinmedi. Savaş görseli kısmi: varsayılan kulenin
   özgün boyalı başlığı ve alternatif kule, 21 ayrı normal düşman, beş boss
-  ve beş yoldaş savaş varlığı. Boyalı hareket/saldırı kareleri tüm türleri
-  kapsamıyor; fiziksel cihazın görsel kabulü yapılmadı.
+  ve beş yoldaş savaş varlığı. 21 normal düşman için 42 özgün hareket/saldırı
+  pozu var; fiziksel cihazın görsel kabulü yapılmadı.
 - [Arşiv kanıtı](docs/visual-preview/archive/README.md): 60 eşya kimliğinin
   60'ı ayrı raster ikon kullanıyor. Eski 15 sayısı, tamamlanmadan önceki
   ara durum. Bu kanıt bütün oyun çizimlerinin bittiği anlamına gelmez.
@@ -486,3 +486,13 @@ live-frame-pacing.cjs (security-lab dizininde).
   ile sınandı. SDK/gerçek sağlayıcı, Firebase canlı erişimi ve ödeme/reklam
   yayını yok. QA APK/AAB yalnız çevrimdışı prova; hiçbir QA imzasını Play'e
   gönderme. Üretim erişim ve hesap kurulumunu yukarıdaki rehberden tamamla.
+
+### 6 Aralık 21.09: Sonsuz Mod normal düşman hareketi
+- 21/21 türün ayrı hareket ve saldırı pozları var (42 saydam WebP, iki
+  boyalı alt poz; uzun kare-kare döngü değil). Kayıt şeması, hasar, sahiplik,
+  çarpışma, hareket hızı ve saldırı aralığı değiştirilmedi.
+- Ortak boyalı kayıtlar normal yükleme bütçesini aşmasın diye imge ile
+  işlenmiş tuval sınırları ayrıldı. Açılış hâlâ dört gövdeyi önden okuyor.
+- `node --test` 540/540 (FireStore emülatörü ayrı; 65 ticari test bu 540'a
+  dahildir). 568×320 iki motor, 844×390 Chromium, ve tüm türler tek
+  oturumda yükleme testi geçti. [Teslim dizini](docs/FINAL_TESLIM_TR.md).
