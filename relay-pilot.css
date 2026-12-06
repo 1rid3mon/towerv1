@@ -38,3 +38,35 @@ button{font:inherit;color:#fff1d4;cursor:pointer;border:1px solid #cbb085;border
 [data-state=won] .cover{background:radial-gradient(ellipse at 50% 50%,#211b14ec,#17130daa)}
 .field-kit:not([hidden]){display:inline-block;padding:3px 8px;border-bottom:1px solid #806844;color:#f2dbb8;font-size:12px;margin:2px 9px 10px 0}
 [data-state=won] .field-kit,[data-state=lost] .field-kit{display:none}
+
+/* Edge HUD: keep the ground plane clear and use one central, timed threat cue. */
+.rail{top:max(8px,env(safe-area-inset-top));gap:9px;pointer-events:none;grid-template-columns:1fr minmax(114px,42%) 1fr}
+.approach,.enemy{grid-area:1/2;min-width:0}
+.approach{display:grid;justify-items:stretch;gap:4px;text-align:center;font-weight:700}
+.approach span,.integrity span{white-space:nowrap;font-size:clamp(10px,2.1vw,13px)}
+.approach b,.integrity b{font-variant-numeric:tabular-nums}
+.approach b{color:#ecd9a8;margin-left:4px}
+.approach progress{width:min(100%,134px);justify-self:center}
+.rail [hidden]{display:none}
+.integrity[data-low=yes] b{color:#ffac86}
+.integrity[data-low=yes] progress::-webkit-progress-value{background:#da9677}
+.integrity[data-low=yes] progress::-moz-progress-bar{background:#da9677}
+.signal{position:absolute;bottom:max(17px,env(safe-area-inset-bottom));left:max(75px,env(safe-area-inset-left));right:max(133px,env(safe-area-inset-right));display:grid;justify-items:center;gap:4px;pointer-events:none;text-align:center}
+.call{position:static;font-size:clamp(12px,2.35vw,18px);line-height:1.2}
+.signal-window{width:min(100%,154px);height:4px;background:#201911c9;border-radius:4px;visibility:hidden;overflow:hidden}
+.signal[data-window=incoming] .signal-window,.signal[data-window=opening] .signal-window{visibility:visible}
+.signal-window i{display:block;height:100%;width:var(--window,0%);background:#ebb080;border-radius:4px}
+.signal[data-window=opening] .signal-window i{background:#c5d7ac}
+.audio{top:auto;right:auto;left:max(12px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));background:#221d1776;min-width:58px}
+#relay-pilot:not([data-state=fight]) .audio{visibility:hidden}
+.cover{overflow:auto;place-items:safe center;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.cover>div{min-width:0}
+@media (orientation:portrait){
+ #relay-pilot[data-state=fight]{background:radial-gradient(ellipse at center,#393126,#181912 65%)}
+ .rail{grid-template-columns:1fr 1fr}
+ .approach,.enemy{grid-column:1/-1;grid-row:2}
+ .enemy progress{width:min(100%,270px);justify-self:center}
+ .integrity{grid-column:2}
+ .signal{left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:23%}
+ .dock{bottom:max(10%,env(safe-area-inset-bottom))}
+}

@@ -4,6 +4,7 @@ const stage=p.resolve(process.argv[2]),engine=process.env.BROWSER_ENGINE==='webk
 const known={'.html':'text/html','.css':'text/css','.js':'text/javascript','.webp':'image/webp'},base='https://relay.example.test';
 async function run(b,width,height,policy){
  const page=await b.newPage({viewport:{width,height},hasTouch:true});
+ if(policy==='portrait')await page.emulateMedia({reducedMotion:'reduce'});
  const errors=[];page.on('pageerror',x=>errors.push(x.message));
  try{
   await page.route('**/*',r=>{
@@ -41,23 +42,36 @@ async function run(b,width,height,policy){
   const main=page.locator('main');await page.locator('main[data-state=fight]').waitFor();
   const bounds=await page.locator('canvas').boundingBox();
   a.ok(Math.abs(bounds.width-width)<1&&Math.abs(bounds.height-height)<1);
-  for(const btn of await page.locator('[data-skill]').all()){const box=await btn.boundingBox();a.ok(box.width>=44&&box.height>=44&&box.y+box.height<=height);}
+  const takeBox=async sel=>{const box=await page.locator(sel).boundingBox();a.ok(box&&box.width>=44&&box.height>=44&&box.x>=0&&box.x+box.width<=width&&box.y>=0&&box.y+box.height<=height,sel+' target outside viewport');return box;};
+  const aBox=await takeBox('[data-audio]'),gBox=await takeBox('[data-skill=guard]'),bBox=await takeBox('[data-skill=break]');
+  a.ok(aBox.x+aBox.width<=gBox.x&&gBox.x+gBox.width<=bBox.x,'controls overlap');
+  a.equal(await page.locator('[data-threat]').textContent(),'0/9');
+  if(policy==='portrait'){
+   await page.evaluate(()=>{advance(0);for(let i=100;i<=8500;i+=100)advance(i);});
+   a.match(await page.locator('[data-threat]').textContent(),/^[1-8]\/9$/);
+   a.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+   if(out)await page.screenshot({path:p.join(out,engine+'-'+width+'-portrait.png')});
+   a.deepEqual(errors,[]);console.log(engine,width,height,policy,'PASS');return;
+  }
   if(!record){
    const sound=page.locator('[data-audio]');
    await sound.tap();a.equal(await sound.getAttribute('aria-pressed'),'false');
    await sound.tap();a.equal(await sound.getAttribute('aria-pressed'),'true');
   }
-  const saved=await page.evaluate(()=>Object.entries(localStorage));let seenW=false,seenB=false,seenOpen=false,seenWreck=false,seenHeavy=false;
+  const saved=await page.evaluate(()=>Object.entries(localStorage));let seenW=false,seenB=false,seenOpen=false,seenWreck=false,seenHeavy=false,seenIncoming=false,seenOpening=false,ticks=[];
   const clock=Date.now();
   for(let t=0;t<=90000;t=record?Date.now()-clock:t+100){
    if(record)await new Promise(r=>setTimeout(r,64));
    const info=await page.evaluate(i=>{
     if(i!==null)advance(i);
     const m=document.querySelector('main'),get=k=>m.querySelector('[data-skill='+k+']').dataset.ready==='now';
-    return [m.dataset.state,get('guard'),get('break'),!m.querySelector('.enemy').hidden,m.querySelector('.call').textContent,m.querySelector('.enemy').dataset.exposed==='yes',relayPainted.has('bulwark-open-down.webp'),window.relaySentinelPaint==='sentinel-heavy.webp'];
+    return [m.dataset.state,get('guard'),get('break'),!m.querySelector('.enemy').hidden,m.querySelector('.call').textContent,m.querySelector('.enemy').dataset.exposed==='yes',relayPainted.has('bulwark-open-down.webp'),window.relaySentinelPaint==='sentinel-heavy.webp',m.querySelector('.signal').dataset.window,parseFloat(m.querySelector('.signal').style.getPropertyValue('--window')),m.querySelector('[data-threat]').textContent,m.querySelector('.approach').hidden];
    },record?null:t);
+   if(info[8]==='incoming'&&info[9]>0){seenIncoming=true;ticks.push(info[9]);}
+   if(info[8]==='opening'&&info[9]>0)seenOpening=true;
+   if(info[3])a.equal(info[11],true,'regular threat meter remains in boss fight');
    if(out&&policy==='play'){
-    if(t===8500&&!seenW){seenW=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-waves.png')});}
+    if(t===8500&&!seenW){a.match(info[10],/^[1-8]\/9$/);seenW=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-waves.png')});}
     if(info[3]&&info[1]&&!seenB){seenB=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-boss.png')});}
    }
    if(out&&policy==='play'&&info[5]&&!seenOpen){seenOpen=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-open.png')});}
@@ -74,6 +88,7 @@ async function run(b,width,height,policy){
    fs.writeFileSync(p.join(record,'frames.ffconcat'),list+"file '"+captured.at(-1)[0]+"'\n");
   }
   if(policy==='play'){
+   a.ok(seenIncoming&&seenOpening&&ticks.some((v,i)=>i>0&&v<ticks[i-1]),'real attack and vulnerability windows must update');
    const drawn=await page.evaluate(()=>[...relayPainted]);
    a.equal(await page.evaluate(()=>window.relayBossPaint),'relay-collapse.webp');
    for(const f of ['cutter-walk-a','cutter-walk-b','cutter-down','bulwark-walk-a','bulwark-walk-b','bulwark-open-down','sentinel-step-a','sentinel-step-b','sentinel-heavy','sentinel-precision'])
@@ -85,5 +100,5 @@ async function run(b,width,height,policy){
 }
 (async()=>{
  if(out)fs.mkdirSync(out,{recursive:true});const b=await({chromium,webkit})[engine].launch({headless:true,executablePath:engine==='chromium'?process.env.CHROMIUM_PATH:undefined});
- try{await run(b,568,320,'play');if(!record){await run(b,844,390,'play');await run(b,568,320,'idle');}}finally{await b.close();}
+ try{await run(b,568,320,'play');if(!record){await run(b,844,390,'play');await run(b,568,320,'idle');await run(b,390,660,'portrait');}}finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

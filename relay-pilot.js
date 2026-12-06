@@ -186,21 +186,38 @@
 
   }
  }
- const cues={sweep:'Tarama geliyor · Siper al',rupture:'Zemin çatlıyor · Siper al',surge:'Çift darbe · Siper al'};
+ const cues={sweep:'Tarama',rupture:'Zemin çatlağı',surge:'Çift darbe'};
+ const progress={threat:q('.approach progress'),enemy:q('.enemy progress'),hp:q('.integrity progress')};
+ progress.threat.max=g.threatCount;
+ let meterStep=-1;
+ function gauge(n,v){if(n.value!==v)n.value=v;}
+ function statusWindow(b,t){
+  const kind=b?.state, signal=q('.signal');
+  const mode=kind==='tell'||kind==='pulse'?'incoming':kind==='open'?'opening':'';
+  if(signal.dataset.window!==mode){signal.dataset.window=mode;meterStep=-1;}
+  if(!mode)return;
+  const span=kind==='tell'?b.current.prepare:kind==='pulse'?.32:b.current.recover;
+  const fill=Math.max(0,Math.min(100,Math.ceil((b.until-t)*100/span)));
+  if(meterStep!==fill){meterStep=fill;signal.style.setProperty('--window',fill+'%');}
+ }
  function hud(){
   const s=state,b=s.boss,f=s.phase;
+  q('.approach').hidden=f!=='waves';
+  gauge(progress.threat,s.foesDown);updateText('[data-threat]',s.foesDown+'/'+g.threatCount);
   q('.enemy').hidden=!b;
-  if(b)q('.enemy progress').value=Math.max(0,b.hp);
+  if(b)gauge(progress.enemy,Math.max(0,b.hp));
   q('.enemy').dataset.exposed=b?.state==='open'?'yes':'';
   q('[data-boss-phase]').hidden=!b?.rage;
   q('[data-charge]').hidden=s.charge===0;updateText('[data-charge]',s.charge);
-  q('.integrity progress').value=s.hp;updateText('[data-hp]',s.hp+'%');
-  const tell=b?.state==='tell',breakNow=(b?.state==='open'&&s.charge>0)||s.targets.some(e=>e.shield&&e.range>=.42);
+  gauge(progress.hp,s.hp);updateText('[data-hp]',s.hp+'%');
+  q('.integrity').dataset.low=s.hp<=29?'yes':'';
+  const tell=b?.state==='tell',breakNow=(b?.state==='open'&&s.charge>0)||s.targets.some(e=>e.shield&&e.range>=.42&&e.range<=.88);
   const guardNow=(tell&&b.until-s.time<=.54&&s.guardUntil<b.until)||s.targets.some(e=>e.range>.925&&e.next<=s.time+.22);
   const active=['waves','boss'].includes(f);
   const actGuard=active&&guardNow&&s.guardReady<=s.time,actBreak=active&&breakNow&&s.breakReady<=s.time;
-  const cue=f==='intro'?'Röle uyanıyor':f==='collapse'?'Çekirdek sönüyor':b?.state==='pulse'?'İkinci darbe':actGuard?'Şimdi siper al':tell?cues[b.current.id].replace(' · Siper al',' · Hazırlan'):b?.state==='open'?(s.charge?'Savunma açık · Kırıcı':'Savunma açık'):actBreak?'Zırhlı hedef · Kırıcı':'';
+  const cue=f==='intro'?'Röle uyanıyor':f==='collapse'?'Çekirdek sönüyor':b?.state==='pulse'?'İkinci darbe':tell?cues[b.current.id]+(actGuard?' · Şimdi siper':' · Hazırlan'):b?.state==='open'?(s.charge?'Çekirdek açık · Kırıcı':'Çekirdek açık'):actGuard?'Şimdi siper al':actBreak?'Zırhlı hedef · Kırıcı':'';
   updateText('.call',cue);
+  statusWindow(f==='boss'?b:null,s.time);
   q('[data-skill=guard]').dataset.ready=actGuard?'now':'';
   q('[data-skill=break]').dataset.ready=actBreak?'now':'';
   for(const key of ['guard','break']){

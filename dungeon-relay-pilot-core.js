@@ -144,5 +144,5 @@
   const delta=s.goal-s.stance;s.stance+=Math.sign(delta)*Math.min(Math.abs(delta),.16);
   return !['won','lost'].includes(s.phase);
  }
- return Object.freeze({create,step,action,tick});
+ return Object.freeze({create,step,action,tick,threatCount:waves.length});
 });
