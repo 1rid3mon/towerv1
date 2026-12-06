@@ -108,13 +108,18 @@
         if (camp) {
             const lang = typeof getGameLanguage === 'function' ? getGameLanguage() : 'tr';
             const [title, hint] = ({
-                tr:['AFK Modu','Savaşa ara ver. İkmal biriksin.'],
-                en:['AFK Mode','Pause combat. Let supplies build up.'],
-                de:['AFK-Modus','Kampf pausieren. Vorräte sammeln.'],
-                es:['Modo AFK','Pausa el combate y acumula suministros.']
-            })[lang] || ['AFK Mode','Pause combat. Let supplies build up.'];
+                tr:['AFK Modu','Ara ver. Oyundan çıkınca ikmal birikir.'],
+                en:['AFK Mode','Take a break. Supply builds up when you leave.'],
+                de:['AFK-Modus','Mach eine Pause. Vorräte sammeln sich bei Abwesenheit.'],
+                es:['Modo AFK','Haz una pausa. Los suministros se acumulan al salir.']
+            })[lang] || ['AFK Mode','Take a break. Supply builds up when you leave.'];
             camp.setAttribute('aria-label',title);
-            camp.replaceChildren(node('strong','',title),node('small','',hint));
+            const art=node('img','signal-camp-art');
+            art.src='assets/station/workshop-visuals/season-parts-matte.webp';art.alt='';art.width=44;art.height=44;
+            art.addEventListener('error',()=>{art.hidden=true;},{once:true});
+            const copy=node('span','signal-camp-copy');copy.append(node('strong','',title),node('small','',hint));
+            const arrow=node('span','signal-camp-arrow','›');arrow.setAttribute('aria-hidden','true');
+            camp.replaceChildren(art,copy,arrow);
             camp.hidden = Boolean(window.GameModeRuntime?.isStoryActive() || document.body.dataset.gameMode==='story');
         }
         modal.classList.remove('hidden'); document.body.classList.add('signal-settings-open');

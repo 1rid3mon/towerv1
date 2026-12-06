@@ -68,7 +68,19 @@ window.addEventListener('resize', resizeCanvas);
 // Responsive HUD and safe areas can settle after the window resize event.
 if (typeof ResizeObserver === 'function') {
     const canvasContainer = document.getElementById('canvas-container');
-    if (canvasContainer) new ResizeObserver(resizeCanvas).observe(canvasContainer);
+    if (canvasContainer) {
+        let pendingFrame = null;
+        new ResizeObserver(() => {
+            // Canvas intrinsic-size writes can alter its container. Defer the
+            // write past this delivery so it cannot resize an observed element
+            // within the browser's ResizeObserver delivery loop.
+            if (pendingFrame !== null) return;
+            pendingFrame = requestAnimationFrame(() => {
+                pendingFrame = null;
+                resizeCanvas();
+            });
+        }).observe(canvasContainer);
+    }
 }
 
 

@@ -759,6 +759,7 @@
     <link rel="stylesheet" href="station-materials.css">
     <link rel="stylesheet" href="signal-settings.css">
     <link rel="stylesheet" href="station-world-palette.css">
+    <link rel="stylesheet" href="relic-afk-presentation.css">
     <link rel="stylesheet" href="dungeon-trial.css">
     <link rel="stylesheet" href="dungeon-route.css">
     <link rel="stylesheet" href="dungeon-field.css">
@@ -1144,14 +1145,14 @@
                 <div id="tab-companions" class="hidden space-y-2.5">
                     <div class="premium-card p-2.5 flex items-center justify-between">
                         <div class="flex items-center gap-2">
-                            <i class="fa-solid fa-wand-magic-sparkles text-cyan-400 text-xs"></i>
+                            <canvas id="comp-tab-skin-preview" width="72" height="72" aria-hidden="true"></canvas>
                             <div>
                                 <div class="text-[10px] text-slate-400 leading-tight">Aktif Yoldaş Görünümü:</div>
                                 <div id="comp-tab-active-skin" class="font-tech font-bold text-xs text-cyan-300">Siber Dron</div>
                             </div>
                         </div>
-                        <button onclick="switchTab('items'); switchInventorySubTab('compskins');" class="px-2.5 py-1 rounded-lg bg-cyan-600/25 hover:bg-cyan-600/40 border border-cyan-500/40 text-cyan-300 font-tech font-bold text-[11px] transition">
-                            Skin Değiştir
+                        <button id="comp-tab-open-skins" type="button" onclick="switchTab('items'); switchInventorySubTab('compskins');" class="px-2.5 py-1 rounded-lg bg-cyan-600/25 hover:bg-cyan-600/40 border border-cyan-500/40 text-cyan-300 font-tech font-bold text-[11px] transition">
+                            Görünüm seç
                         </button>
                     </div>
                     <div id="companions-list" class="space-y-2.5"></div>

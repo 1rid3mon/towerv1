@@ -478,3 +478,97 @@ body[data-game-mode=endless] #meta-command-upgrades [data-workshop-cost][hidden]
 #upgrade-drawer .legacy-upgrade-next strong{color:#e9d4a9;font-size:11px}
 #upgrade-drawer .legacy-upgrade-stat[hidden],#upgrade-drawer .legacy-upgrade-cost[hidden],
 body[data-game-mode=story] #upgrade-drawer :is(.legacy-upgrade-tag,.legacy-upgrade-next,.legacy-upgrade-cost){display:none!important}
+
+/* Achievement ledger: utility cards, quiet marks and clear completion. */
+#achievements-modal > div {
+  background: #1b2225 !important;
+  border: 1px solid #5b6668 !important;
+  border-radius: 12px;
+  color: #f0f1ec;
+}
+#achievements-modal #achievements-title { color: #f4f5ee; }
+#achievements-modal [data-achievements-close] {
+  background: #252f33;
+  border-color: #616f72;
+  color: #f0f1ec;
+}
+#achievements-modal .achievement-summary {
+  color: #dde4df;
+  font-variant-numeric: tabular-nums;
+  border-block-end: 1px solid #434f52;
+  padding-block-end: 7px;
+}
+#achievement-categories { border-color: #434f52; }
+#achievement-categories button {
+  background: #242d30;
+  border-color: #59676a;
+  color: #e4e9e4;
+}
+#achievement-categories button small { color: #bbcac5; }
+#achievement-categories button[aria-pressed=true] {
+  color: #f1f5ec;
+  background: #334143;
+  border-color: #9bb2a9;
+}
+#achievements-list .achievement-group-heading {
+  display: grid;
+  grid-template-columns: 18px minmax(0,1fr) minmax(20px,44px) auto;
+  align-items: center;
+  gap: 7px;
+  margin: 12px 0 6px;
+  padding: 3px 0;
+  color: #e5ebe5;
+}
+#achievements-list .achievement-group-heading h4 {
+  margin: 0;
+  font-size: .9rem;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+#achievements-list .achievement-group-heading progress { margin: 0; height: 4px; }
+#achievements-list .achievement-group-heading small {
+  color: #bdcac5;
+  font-size: .73rem;
+  font-variant-numeric: tabular-nums;
+}
+.achievement-category-mark, .achievement-card-mark {
+  width: 16px;
+  height: 16px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#achievements-list .achievement-card {
+  border-color: #4b5759;
+  background: #252d30;
+}
+#achievements-list .achievement-card[data-earned=true] {
+  border-color: #78877a;
+  background: #2b3634;
+}
+#achievements-list .achievement-icon {
+  background: #20282a;
+  border-color: #525f62;
+  color: #b1c2bc;
+}
+#achievements-list .achievement-card[data-earned=true] .achievement-icon {
+  color: #d9e8cd;
+  background: #38483d;
+  border-color: #7d9177;
+}
+#achievements-list .achievement-card-copy h5 { color: #f0f2ec; }
+#achievements-list .achievement-card-copy p,
+#achievements-list .achievement-card-progress { color: #c3cec8; }
+#achievements-list .achievement-card-progress strong { color: #d9e8cd; }
+#achievements-list progress { background: #171e20; accent-color: #a9c4b8; }
+#achievements-list progress::-webkit-progress-bar { background: #171e20; }
+#achievements-list progress::-webkit-progress-value { background: #a9c4b8; }
+#achievements-list progress::-moz-progress-bar { background: #a9c4b8; }
+#achievements-modal .achievement-profile { border-color: #495659; }
+#achievements-modal .achievement-profile summary { color: #dbe5df; }
+#achievements-modal .achievement-profile [class*="bg-"],
+#achievements-modal > div > button { background: #252f33; border-color: #607176; }
+#achievements-modal .achievement-profile [class*="text-"]:not([class*="text-["]) { color: #d6e1db; }

@@ -660,7 +660,14 @@ function buildCompanionsUI() {
     const skinLabel = document.getElementById('comp-tab-active-skin');
     if (skinLabel && typeof COMPANION_SKIN_DATABASE !== 'undefined') {
         const skin = COMPANION_SKIN_DATABASE[activeOwnedCompanionSkin()] || COMPANION_SKIN_DATABASE.default_tech;
-        if (skin) skinLabel.textContent = skin.emoji + ' ' + localizeGameContent(skin.name);
+        if (skin) {
+            skinLabel.textContent = cosmeticName(skin);
+            paintInventoryCompanionPreview(document.getElementById('comp-tab-skin-preview'), skin.id);
+        }
+        const appearanceButton = document.getElementById('comp-tab-open-skins');
+        if (appearanceButton) appearanceButton.textContent = ({
+            tr:'Görünüm seç', en:'Choose appearance', de:'Aussehen wählen', es:'Elegir aspecto'
+        })[lang] || 'Choose appearance';
         const heading = skinLabel.previousElementSibling;
         if (heading) heading.textContent = l[23];
     }
@@ -1422,12 +1429,14 @@ function renderInventoryCosmetic(skin, owned, active, companion) {
     const lock = !owned && skin.passOnly ? seasonSkinLock(skin) : '';
     const notes = escapeHtml(localizeGameContent(skin.desc));
     const detailLabel = ({ tr: 'Görünüm notu', en: 'Appearance notes', de: 'Designnotiz', es: 'Nota de aspecto' })[language] || 'Appearance notes';
+    const equip = ({tr:'Kuşan',en:'Equip',de:'Anlegen',es:'Equipar'})[language] || 'Equip';
+    const equipAction = owned && !active ? equip : '';
     const interaction = owned ? ` type="button" aria-pressed="${active}" onclick="${control}('${skin.id}')"` : '';
     return `<${tag} id="${prefix}-card-${skin.id}"${interaction} class="cosmetic-inventory-card" data-cosmetic-state="${state}">
         <canvas id="${prefix}-preview-${skin.id}" width="52" height="52" class="cosmetic-thumbnail" aria-hidden="true"></canvas>
         <span class="cosmetic-card-copy">
             <strong>${escapeHtml(cosmeticName(skin))}</strong>
-            <span class="cosmetic-card-meta"><span>${getRarityBadge(skin.rarity).text}</span><span>${active ? labels[0] : owned ? labels[1] : labels[2]}</span></span>
+            <span class="cosmetic-card-meta"><span>${getRarityBadge(skin.rarity).text}</span><span${equipAction ? ' class="tower-equip-tag"' : ''}>${equipAction || (active ? labels[0] : owned ? labels[1] : labels[2])}</span></span>
             ${lock ? `<small class="cosmetic-lock-source">${lock}</small>` : ''}
             ${owned ? `<small>${notes}</small>` : ''}
         </span>
@@ -1680,27 +1689,27 @@ function buildInventoryUI() {
                 compSkinsListEl._cosmeticMarkup = markup;
             }
 
-            allCompSkins.forEach(cSkin => {
-                const pCanvas = document.getElementById(`compskin-preview-${cSkin.id}`);
-                if (pCanvas && typeof drawCustomCompanionSkin === 'function') {
-                    const pCtx = pCanvas.getContext('2d');
-                    pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
-                    pCtx.save();
-                    pCtx.translate(pCanvas.width / 2, pCanvas.height / 2);
-                    // Native 52px inventory thumbnail: same Stage 1.4 drawing as battle
-                    // and lootbox, scaled down so no wings/masks clip at the corners.
-                    pCtx.scale(0.91, 0.91);
-                    const refDrawn = window.TowerUnifiedCharactersV17 &&
-                        window.TowerUnifiedCharactersV17.drawCompanion(pCtx, cSkin.id, 'laserDrone', 5, -Math.PI / 2, 0);
-                    const altDrawn = !refDrawn && window.TowerCompanionSkinsV17 &&
-                        window.TowerCompanionSkinsV17.drawCompanion(pCtx, cSkin.id, 'laserDrone', 5, -Math.PI / 2, 0);
-                    if (!refDrawn && !altDrawn)
-                        drawCustomCompanionSkin(pCtx, cSkin.id, 'laserDrone', 5, -Math.PI / 2, 0);
-                    pCtx.restore();
-                }
-            });
+            allCompSkins.forEach(cSkin => paintInventoryCompanionPreview(
+                document.getElementById(`compskin-preview-${cSkin.id}`), cSkin.id
+            ));
         }
     }
+}
+
+// Cosmetics use their on-field artwork, without the battle animation or stat context.
+function paintInventoryCompanionPreview(canvas, skinId) {
+    if (!canvas || typeof drawCustomCompanionSkin !== 'function') return;
+    const c = canvas.getContext('2d');
+    if (!c) return;
+    c.clearRect(0, 0, canvas.width, canvas.height);
+    c.save();
+    c.translate(canvas.width / 2, canvas.height / 2);
+    const scale = .91 * Math.min(canvas.width, canvas.height) / 52;
+    c.scale(scale, scale);
+    const drawn = window.TowerUnifiedCharactersV17?.drawCompanion(c, skinId, 'laserDrone', 5, -Math.PI / 2, 0)
+        || window.TowerCompanionSkinsV17?.drawCompanion(c, skinId, 'laserDrone', 5, -Math.PI / 2, 0);
+    if (!drawn) drawCustomCompanionSkin(c, skinId, 'laserDrone', 5, -Math.PI / 2, 0);
+    c.restore();
 }
 
 // Shared by the portrait and landscape Endless HUDs. Never changes the fight.
@@ -2002,8 +2011,11 @@ function openThemeModal(opener = document.activeElement) {
         es: ['ACTIVO', 'ELEGIR', 'Oleada'],
         de: ['AKTIV', 'WÄHLEN', 'Welle']
     })[getGameLanguage()] || ['AKTİF', 'SEÇ', 'Dalga'];
-    const choices = Object.values(THEME_DEFS).map(theme => {
-        const active = activeOwnedTheme() === theme.id;
+    const equippedTheme = activeOwnedTheme();
+    // Keep selectable scenes together and put the worn map at the first scroll position.
+    const compare = theme => theme.id === equippedTheme ? 0 : canSelectTheme(theme.id) ? 1 : theme.passOnly ? 3 : 2;
+    const choices = Object.values(THEME_DEFS).sort((a,b)=>compare(a)-compare(b)).map(theme => {
+        const active = equippedTheme === theme.id;
         const unlocked = canSelectTheme(theme.id);
         const button = document.createElement('button');
         button.type = 'button';
@@ -2021,7 +2033,15 @@ function openThemeModal(opener = document.activeElement) {
         const use = document.createElementNS(svgNS, 'use');
         use.setAttribute('href', 'assets/station/materials/theme-swatches.svg#' + theme.id);
         thumb.append(use);
-        swatch.replaceChildren(thumb);
+        const fieldArt = theme.id === 'aurora' && typeof openingTerrain === 'function' ? openingTerrain(theme.id) : null;
+        if (fieldArt) {
+            const image = document.createElement('img');
+            image.src = fieldArt.src;
+            image.alt = '';
+            image.decoding = 'async';
+            swatch.replaceChildren(image,thumb);
+            swatch.dataset.liveScene = 'true';
+        } else swatch.replaceChildren(thumb);
         button.querySelector('.theme-choice-name').textContent = cosmeticName(theme);
         button.querySelector('.theme-choice-desc').textContent = theme.localizedDescriptions?.[getGameLanguage()]||localizeGameContent(theme.desc);
         button.querySelector('.theme-choice-state').textContent = active ? labels[0] : unlocked ? labels[1] : theme.passOnly ? seasonSkinLock(theme) : labels[2] + ' ' + theme.reqWave;
@@ -3495,6 +3515,24 @@ function renderAchievementCollection(achievements) {
         if (className) node.className = className;
         return node;
     };
+    const paths = {
+        sectors: 'M2 3h5v5H2zm9 0h5v5h-5zM2 12h5v5H2zm9 0h5v5h-5z',
+        combat: 'M9 2v15M2 9h15M5 5h8v8H5z',
+        arsenal: 'M2 6h14v10H2zM4 3h10l2 3M2 6l2-3m3 7h4',
+        hangar: 'M2 9l7-6 7 6-7 6zm3 1 4-3 4 3',
+        service: 'M4 2h11v15H4zM6 6h7M6 9h7M6 12h4',
+        story: 'M9 3v13M9 5C6 3 4 3 2 4v10c2-1 4-1 7 1 3-2 5-2 7-1V4c-2-1-4-1-7 1z'
+    };
+    const stamp = (key, className) => {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+        svg.setAttribute('class',className);
+        svg.setAttribute('viewBox','0 0 18 18');
+        svg.setAttribute('aria-hidden','true');
+        const outline = document.createElementNS('http://www.w3.org/2000/svg','path');
+        outline.setAttribute('d',paths[key] || 'M5 9l3 3 6-7');
+        svg.append(outline);
+        return svg;
+    };
     const groupItems = key => key === 'all' ? achievements : achievements.filter(item=>item.category===key);
     categories.setAttribute('aria-label',achievementWords(['Başarım temaları','Achievement categories','Erfolgskategorien','Categorías de logros']));
     categories.replaceChildren(...Object.entries(ACHIEVEMENT_GROUPS).map(([key,label])=>{
@@ -3517,17 +3555,27 @@ function renderAchievementCollection(achievements) {
     const doneLabel = achievementWords(['Tamamlandı','Complete','Abgeschlossen','Completado']);
     const number = new Intl.NumberFormat(getGameLanguage(), {maximumFractionDigits:1});
     list.replaceChildren(...Object.keys(ACHIEVEMENT_GROUPS).slice(1).filter(key=>achievementCategory==='all'||achievementCategory===key).map(key=>{
+        const items = groupItems(key);
+        const completed = items.filter(item=>item.done).length;
         const group = build('section',undefined,'achievement-group');
+        const heading = build('div',undefined,'achievement-group-heading');
         const label = build('h4',achievementWords(ACHIEVEMENT_GROUPS[key]));
         label.id = 'achievement-group-'+key;
         group.setAttribute('aria-labelledby',label.id);
+        const groupMeter = build('progress');
+        groupMeter.max = items.length || 1;
+        groupMeter.value = completed;
+        groupMeter.setAttribute('aria-label',label.textContent+' · '+progressLabel);
+        heading.append(stamp(key,'achievement-category-mark'),label,groupMeter,build('small',number.format(completed)+' / '+number.format(items.length)));
         const cards = build('div',undefined,'achievement-cards');
-        for (const a of groupItems(key)) {
+        for (const a of items) {
             const current = Math.min(a.target,achievementStat(a.value));
             const card = build('article',undefined,'achievement-card');
             card.dataset.achievementId = a.id;
             card.dataset.earned = String(a.done);
-            const icon = build('span',a.icon,'achievement-icon');
+            card.dataset.started = String(current>0);
+            const icon = build('span',undefined,'achievement-icon');
+            icon.append(stamp(a.done ? 'done' : key,'achievement-card-mark'));
             icon.setAttribute('aria-hidden','true');
             const copy = build('div',undefined,'achievement-card-copy');
             const title = build('h5',a.name);
@@ -3544,7 +3592,7 @@ function renderAchievementCollection(achievements) {
             card.append(icon,copy);
             cards.append(card);
         }
-        group.append(label,cards);
+        group.append(heading,cards);
         return group;
     }));
 }
@@ -3791,7 +3839,9 @@ function renderDailyMissions() {
     const xp = operations.slice().sort(byState).map(m => taskRow({id:m.period+':'+m.stat,operation:true,icon:m.stat==='bosses'?'damage':m.stat==='sectors'?'signal':'range',
         title:m.title,note:'',value:m.count,target:m.target,amount:m.count+' / '+m.target,reward:`<span>+${m.xp} ${words.xp}</span>`,status:m.status,
         claim:`<button type="button" data-ops-claim="${m.period}:${m.stat}" onclick="claimMissionBoardOperation('${m.period}','${m.stat}')">${words.claim}</button>`}));
-    const group = (title,items) => items.length?`<section class="daily-ops-group"><h3>${title}</h3>${items.join('')}</section>`:'';
+    const group = (title,items) => items.length
+        ? `<section class="daily-ops-group"><h3><span>${title}</span><small>${items.length}</small></h3>${items.join('')}</section>`
+        : '';
     list.innerHTML = group(words.battle,battle)+group(words.ops,xp);
 
 }

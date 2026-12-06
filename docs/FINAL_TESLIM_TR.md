@@ -13,7 +13,7 @@ Web sürümü ilk hedef. QA Android APK çevrimdışı, ayrı kayıt alanı ve i
 | 5. Fuse videosu | Ortak ve efsanevi birleştirme, sentetik kayıtla gerçek arayüz. |
 | 6. Tekli ve 10’lu Sandık | Sessiz Chromium kaydı; açma ve ödüller oyun akışından. |
 | 7. Relik koleksiyon/geliştirme | Sessiz Chromium kaydı; haklar önceden hazırlanmış yerel kayıtla sunuluyor. |
-| 8. Zindan baştan sona | Kör Röle ertelendi. Eski prototip kabul videosu yerine geçmez. |
+| 8. Zindan baştan sona | Kör Röle açık; ana oyunun görsellerinden sonra ele alınacak. Eski prototip kabul videosu yerine geçmez. |
 | 9. Boss oynanışı | 55,93 sn, Dalga 19→20→21 doğal gerçek zaman, başlangıcı QA yükseltilmiş misafir kayıt. Ödül sayaçları artıyor; ayrı tam ekran ödül kartı yok. |
 | 10. Sezon | Daha önce teslim edilen önizleme; gerçek satışı veya sezon saatini başlatmaz. |
 | 11. Mağaza/reklam | Önizleme var; 65 sunucu yerel senaryosu. Gerçek AdMob/Play akışı yok. |

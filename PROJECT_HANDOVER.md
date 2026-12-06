@@ -1,8 +1,8 @@
 # Lost Signal / TowerV1 — proje devir dosyası
 
-**Güncel durum (6 Aralık 2026 TSİ): [#162 taslak revizyon](https://github.com/1rid3mon/towerv1/pull/162), mağazaya hazır değil.** Ana dal/canlı site bu revizyonu içermiyor. Aşağıdaki zamanlı notlar tarihsel; en güncel numaralı durum [96 iş tablosunda](docs/REVISION_TRACKER_TR.tsv).
+**Güncel durum (6 Aralık 2026 TSİ): [#162 taslak revizyon](https://github.com/1rid3mon/towerv1/pull/162), mağazaya hazır değil.** #161 ana dala birleşti; #162 ana dala birleşmedi. Canlı dağıtım ayrı doğrulanmalıdır. Aşağıdaki zamanlı notlar tarihsel; en güncel numaralı durum [96 iş tablosunda](docs/REVISION_TRACKER_TR.tsv).
 
-- Öncelik Sonsuz Mod. Kör Röle'nin 44 ve 46–56 numaralı işleri ertelendi;
+- Öncelik Sonsuz Mod. Kör Röle iptal edilmedi: 44 ve 46–56 numaralı işleri açık;
   deneme ve varlıkları silinmedi. Savaş görseli kısmi: varsayılan kulenin
   özgün boyalı başlığı ve alternatif kule, 21 ayrı normal düşman, beş boss
   ve beş yoldaş savaş varlığı. 21 normal düşman için 42 özgün hareket/saldırı
@@ -17,15 +17,20 @@
   web deneyini öyle etiketleyin. Doğrulanmamış bir canlı veya önizleme
   bağlantısını bu taslakla aynı sürüm kabul etmeyin.
 
+### Son görsel tur
+- Ganimet/Diken/Yükselt yatayda alt kenara alındı; 960×540 Chromium ve WebKit’te atölye açma, yükseltme işlemi ve boss kartı kontrolü geçti. Bu gerçek cihaz testi değildir.
+- İkinci sekizli: görevler, giriş ödülü, AFK, yoldaş, tema, relik, sezon/etkinlik/mağaza ve Kör Röle sonuç görünümü güncellendi. Kayıt, ödül, ekonomi ve yayın anahtarları değişmedi. Yüzeylerin tamamı cihazda doğrulanmadı; numaralı kabul durumları şişirilmedi.
+- #162, #161 birleştikten sonra main’i hedefliyor. Önceki #162 WebKit CI’da Hikâye’nin bölüm tamamlama düğmesinde zaman aşımı vardı. Başarısız kontrolü zayıflatmayın veya draft’ı zorla birleştirmeyin.
+
 ## 1. Nereden devam edilir?
 - Repo: [1rid3mon/towerv1](https://github.com/1rid3mon/towerv1).
-- Ana dalın doğrulanan başlangıcı: `b6004b0f4489e2602477e74846744ead243bd6cd` (#160). Önceki çalışma [#161](https://github.com/1rid3mon/towerv1/pull/161), açık taslak, head `3df044635ef1a2c294a3e1993facc12dfa04fde4`. Yeni çalışma dalı `dot/lost-signal-24h` bu head'den açıldı. Ana dal veya #161 değişikliklerini ezmeyin.
+- Ana dalın doğrulanan başlangıcı: `b6004b0f4489e2602477e74846744ead243bd6cd` (#160). Önceki çalışma [#161](https://github.com/1rid3mon/towerv1/pull/161), main’e alındı (birleştirme: `a6ffd0a`), head `3df044635ef1a2c294a3e1993facc12dfa04fde4`. Yeni çalışma dalı `dot/lost-signal-24h` bu head'den açıldı. Ana dal veya #161 değişikliklerini ezmeyin.
 - `git clone https://github.com/1rid3mon/towerv1.git`, ardından `git switch dot/lost-signal-24h`. Repoyu yetkili GitHub hesabıyla açın. Temiz iş ağacında `python3 -m http.server 8000` ile temel web önizlemesini deneyin; güvenli test için misafir/ayrı tarayıcı profili kullanın, üretim hesabını kullanmayın. Paketle birebir çevrimdışı doğrulama için Android QA akışı aşağıda.
 - Dosyalar: `index.html` giriş/HTML; `engine.js`, `render.js`, `ui.js` ana savaş; `meta-model.js`, `meta-runtime.js`, `meta-ui.js`, `endless-operations.js` envanter ve meta; `dungeon-trial.js/.css` önceki zindan prototipi; `android-qa/` izole Android QA; `security-lab/` regresyon testleri; `.github/workflows/` CI.
 
 ## 2. Korunacaklar ve açık işler
 - Kayıtları sıfırlamayın. Misafir, Firebase UID ve farklı oyun modlarının kayıtlarını ayrı tutun; şema değişikliğinde eski örnek kaydı, tekrar yükleme ve geçişin iki kez çalışması test edilir. [Veri mimarisi](DATA_STORAGE_ARCHITECTURE.md) · [Firebase mevcut durum](FIREBASE_RELEASE_READINESS.md) · [Staging kılavuzu](FIREBASE_STAGING_RUNBOOK.md). Üretim kimlik bilgisi veya gerçek oyuncu verisi repoya eklenmez.
-- **Güncel öncelik Sonsuz Mod.** Kör Röle taslağı rafa alındı; yayına hazır değil. Kalıcı relik koleksiyonunu geçici zindan bonuslarından ayrı tutun.
+- **Güncel öncelik Sonsuz Mod.** Kör Röle açık; ana oyunun görsellerinden sonra ele alınacak ve henüz yayına hazır değil. Kalıcı relik koleksiyonunu geçici zindan bonuslarından ayrı tutun.
 - Fuse gereksinimi: aynı kimlik ve aynı seviyeden elle birleştirme; Common **10**, Legendary **2**; 8/6/4 ara değerler yapılandırılabilir/simülasyonla test edilir. Fazla kopya ve takılı yuva korunur, max seviye yanlışlıkla tüketilemez, çift işlem ve kayıt bozulması engellenir. Sandıkta 1/10 gerçek ödül, tek harcama, atlama sonucu değiştirmez. Hiçbiri bu başlangıç dosyasıyla tamamlanmış sayılmaz.
 - Arşivde 60 eşya ve 60 ayrı raster ikon var; dal değiştikçe kapsama ve küçük ekranda okunabilirliğe tekrar bakın. Geçici şekil, emoji, neon, sırf renk değiştirme kalite onayı değildir. Lisanslı/özgün görselleri gerçek oyun içinde, özellikle küçük yatay ekranda kontrol edin.
 - Önceki #161'de 34 tarayıcı senaryosu ve 3 GitHub kontrolü geçti; kapsamı yeni dala otomatik taşımayın. Fiziksel Android/iPad denemesi yapılmadı. Yoğun savaşta başsız WebKit'te seyrek kısa takılmalar görüldü. 40 düşmanla eşleşen senaryo ve gerçek cihaz ölçümüyle yeniden inceleyin. Sorunları SHA, cihaz, adımlar ve çözüm adayıyla bu dosyaya veya bağlantılı issue'ya yazın.

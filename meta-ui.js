@@ -331,7 +331,9 @@ function renderRelics(m){
  const owned=m.permanentRelics?.owned||{},root=el('section',null,'relic-collection');
  const header=el('header',null,'relic-heading'),head=el('div');
  head.append(el('small',w.tag),el('h3',w.sub));
- header.append(head,el('span',Object.keys(owned).length+' / '+catalog.length+' · '+w.hint,'relic-summary'));
+ const tally=el('div',null,'relic-tally'),count=el('strong',Object.keys(owned).length+' / '+catalog.length);
+ tally.append(count,el('span',w.hint));
+ header.append(head,tally);
  const shelf=el('nav',null,'relic-shelf');
  shelf.setAttribute('aria-label',w.shelf);
  const preview=catalog.find(x=>x.id===relicSelected)||catalog.find(x=>x.id===m.permanentRelics?.active)||catalog[0];
@@ -342,6 +344,7 @@ function renderRelics(m){
    relicSelected=id;refresh();body.querySelector('[data-relic-record="'+id+'"]')?.focus({preventScroll:true});
   },'relic-record');
   pick.dataset.relicRecord=id;pick.dataset.unlocked=String(!!q.level);
+  pick.dataset.relicState=q.active?'active':q.level?'owned':q.canUnlock?'ready':'locked';
   pick.setAttribute('aria-pressed',String(id===preview.id));
   const meta=el('span',null,'relic-record-meta');
   meta.append(el('strong',w.names[i]),el('small',q.active?w.equipped:q.level?w.lv+' '+q.level:q.canUnlock?w.ready:w.locked));
@@ -351,7 +354,13 @@ function renderRelics(m){
  }
  const q=R().relicQuote(preview.id),index=catalog.indexOf(preview),detail=el('article',null,'relic-detail');
  detail.dataset.relicDetail=q.id;
+ detail.dataset.relicState=q.active?'active':q.level?'owned':q.canUnlock?'ready':'locked';
  const hero=el('div',null,'relic-pedestal');hero.append(relicPicture(q.id));
+ if(q.level){
+  const pips=el('div',null,'relic-level-pips');pips.setAttribute('aria-label',w.lv+' '+q.level+' / '+window.RelicCatalog.maxLevel);
+  for(let i=1;i<=window.RelicCatalog.maxLevel;i++){const pip=el('span');pip.dataset.lit=String(i<=q.level);pips.append(pip);}
+  hero.append(pips);
+ }
  const info=el('div',null,'relic-info');
  const idline=el('div',null,'relic-title');
  idline.append(el('h4',w.names[index]),tierTag(q.tier));
@@ -365,7 +374,10 @@ function renderRelics(m){
  };
  if(q.level)stats.append(previewStat(w.old,percent(q.value),'current'));
  if(q.next!==q.level)stats.append(previewStat((q.level?w.next:w.lv)+' '+q.next,percent(q.nextValue),'next'));
- if(q.cost)stats.append(previewStat(w.parts+' · '+w.need,n(q.cost)+' / '+n(q.parts),'cost'));
+ if(q.cost){
+  const cost=previewStat(w.parts+' · '+w.need,n(q.cost)+' / '+n(q.parts),'cost');
+  cost.dataset.affordable=String(q.parts>=q.cost);stats.append(cost);
+ }
  info.append(stats);
  const actions=el('div',null,'relic-actions');
  function choose(name,fn,mark,primary=false,off=false){
@@ -909,7 +921,9 @@ function renderAfkCamp(m){
  for(const [key,label,value] of [['pending',copy.available,n(pending)],['rate',copy.rate,n(rate)],['limit',copy.limit,n(cfg.maxHours||12)+' '+copy.hour]]){
   const item=el('div',null,key==='pending'?'afk-depot-balance':'afk-depot-rule');
   const output=el('dd',value);output.dataset.afkValue=key;
-  item.append(el('dt',label),output);readout.append(item);
+  item.append(el('dt',label),output);
+  if(key==='pending')item.prepend(stationSprite('season-parts-matte','afk-depot-part-art',()=>itemArt('part','#d4bf91')));
+  readout.append(item);
  }
  const note=el('div',null,'afk-camp-note');
  note.append(el('p',copy.note),el('p',lastCampClaim?copy.collected+': +'+n(lastCampClaim)+' '+t('parca'):pending?copy.ready:rate?copy.empty:copy.first,'afk-camp-state'));
@@ -963,7 +977,9 @@ function shopWords(){
 function renderShop(){
  const w=shopWords(),head=el('section',null,'meta-shop-intro'),grid=el('div',null,'meta-shop-grid');
  body.classList.add('meta-shop');
- head.append(el('h3',w.line),el('p',w.intro));
+ const shopHeading=el('div',null,'meta-shop-heading');
+ shopHeading.append(el('h3',w.line),el('p',w.intro));
+ head.append(shopHeading);
  const offerings=[
   ['archive','delivery-archive-closed','archive',true],
   ['crystals','season-crystal-matte',null,false],
@@ -973,14 +989,18 @@ function renderShop(){
  for(const [id,asset,route,available] of offerings){
   const [name,desc,cta]=w[id],tile=el('article',null,'meta-shop-card'),copy=el('div',null,'meta-shop-copy');
   tile.dataset.shopOffer=id;tile.dataset.shopState=available?'in-game':'unavailable';
-  const badge=el('span',available?w.available:w.locked,'meta-shop-badge');
+  const preview=route==='season'||route==='sets';
+  const previewLabel={tr:'Önizleme',en:'Preview',de:'Vorschau',es:'Vista previa'}[getGameLanguage()]||'Preview';
+  const badge=el('span',available?w.available:preview?previewLabel:w.locked,'meta-shop-badge');
+  if(available)tile.classList.add('meta-shop-feature');
+  else if(preview)tile.classList.add('meta-shop-preview');
   copy.append(badge,el('h4',name),el('p',desc));
   if(route){
    const link=button(cta,()=>{open(route==='sets'?'season':route);body.scrollTop=0;if(route==='sets')showSeasonPreview();},available?'meta-primary':'');
    link.dataset.shopRoute=route;copy.append(link);
   }
   tile.append(stationSprite(asset,'meta-shop-art',()=>outlineGlyph({id,rarity:0},'equipment')),copy);
-  grid.append(tile);
+  if(available)head.append(tile);else grid.append(tile);
  }
  body.append(head,grid);
 }
@@ -988,6 +1008,8 @@ function renderSupply(m){
  body.classList.add('meta-cards');
  const pending=m.offline?.pending||0;
  const c=card(body,t('offlineTitle'),n(pending)+' '+t('parca'));
+ c.classList.add('afk-supply-entry');
+ c.prepend(stationSprite('delivery-archive-closed','afk-supply-crate-art',()=>itemArt('crate','#d4bb98')));
  c.append(el('p',t('offlineNote')));
  progress(c,pending,C().offline?.maxPending||360,t('offlineTitle'));
  const camp=button(campCopy().supply,()=>open('camp'));camp.dataset.openAfkCamp='';c.append(camp);
@@ -1032,6 +1054,7 @@ function renderStreak(m){
   de:['Heute automatisch hinzugefügt.','Nächster Vorrat'],es:['Añadido hoy automáticamente.','Próximo suministro']
  })[lang]||['Added automatically today.','Next supply'];
  const transmission=el('section',null,'streak-transmission');
+ transmission.dataset.delivery=received?'delivered':'pending';
  if(celebrate)transmission.classList.add('is-new');
  const scene=el('div',null,'streak-scene');
  scene.setAttribute('aria-hidden','true');
@@ -1050,7 +1073,7 @@ function renderStreak(m){
  const schedule=el('section',null,'streak-schedule');
  schedule.setAttribute('aria-label',cycle);
  const header=el('div',null,'streak-schedule-header');
- header.append(el('strong',total+' '+days,'streak-counter'));
+ header.append(el('span',cycle,'streak-cycle-title'),el('strong',total+' '+days,'streak-counter'));
  if([3,7,14,30].includes(total))header.append(el('span',t('milestone'),'streak-milestone'));
  const rail=el('ol',null,'streak-rail');
  rewards.forEach((count,index)=>{
@@ -1288,7 +1311,11 @@ function renderSeason(m){
    const text=reward.payout?passRewardText(reward.payout,words,rw,number):passCosmeticLabel(reward.cosmetic,words);
    const upcoming=el('small',label+' · '+words.tier+' '+number(reward.index)+' · '+text,'meta-pass-next-reward');
    upcoming.dataset.passNextReward=String(reward.index);
-   next.append(upcoming);
+   const rewardKind={parts:'part',crystals:'crystal',crate:'crate',boost:'overload'}[reward.payout?.kind]||'shield';
+   const reveal=el('div',null,'meta-pass-featured-reward');
+   const icon=seasonRewardArt(rewardKind,'#ecd39b','meta-pass-featured-art');
+   icon.setAttribute('aria-hidden','true');
+   reveal.append(icon,upcoming);next.append(reveal);
   }
   const information=el('small',calendar.auto,'meta-pass-auto');
   information.dataset.passAuto='';next.append(information);
@@ -1354,6 +1381,7 @@ function renderSeason(m){
     const name=el('span',names[0],'meta-pass-cosmetic');name.dataset.passCosmetic=cosmetics[0].id;cell.append(name);
    }
    cell.append(el('small',key==='empty'?'—':words[key],'meta-reward-state'));
+   if(i===tier)cell.dataset.current='true';
    if(key==='unclaimed'&&!anchor)anchor=cell;
    if(i>tier&&!upcoming&&reward)upcoming=cell;
    last=cell;rail.append(cell);
@@ -1451,26 +1479,36 @@ function renderEvent(){
  briefing.prepend(el('small',event.result?words[3]:event.fight?words[2]:words[1],'meta-event-status'));
  const reward=el('div',null,'meta-boss-reward');
  const rewardLine=el('p',(locale==='tr'?'Kazanırsan: ':t('eventReward')+' · ')+event.reward);
- const rewardMark=itemArt('part','#d5b684');rewardMark.classList.add('meta-event-reward-mark');reward.append(rewardMark,rewardLine);
+ const rewardMark=seasonRewardArt('part','#d5b684','meta-event-reward-mark');rewardMark.setAttribute('aria-hidden','true');
+ reward.append(rewardMark,rewardLine);
  if (!event.result) briefing.append(reward);
  if (phase!=='fighting') briefing.append(schedule);
  if (event.result) {
-  briefing.querySelector('.meta-event-schedule').before(el('p',t(event.result==='won'?'eventWon':'eventLost')));
+  const recap=el('p',t(event.result==='won'?'eventWon':'eventLost'),'meta-event-recap');
+  recap.dataset.result=event.result;
+  briefing.querySelector('.meta-event-schedule').before(recap);
   footerAction(R().inEndlessBattle()?words[8]:words[7], close, true);
  } else if (event.fight) {
   const {hp, step, feedback} = event.fight;
   const cue = el('div', null, 'meta-raid-cue');
   cue.dataset.cue = event.cue;
   cue.setAttribute('role', 'status');
+  const cues=({
+   tr:['Gövde','Hamle','Boss saldırıya hazırlanıyor','Boss’un zırhı açık','Hasarı engellemek için kalkan kur.','Açıklıktan yararlanmak için ateş et.','Kalkan kur','Ateş et'],
+   en:['Hull','Move','The boss is preparing an attack','The boss’s armor is open','Raise your shield to block the hit.','Fire while the armor is open.','Raise shield','Fire'],
+   de:['Hülle','Zug','Der Boss bereitet einen Angriff vor','Die Panzerung ist offen','Hebe den Schild, um den Treffer zu blocken.','Feuere, solange die Panzerung offen ist.','Schild heben','Feuern'],
+   es:['Casco','Turno','El jefe prepara un ataque','El blindaje del jefe está abierto','Levanta el escudo para bloquear el golpe.','Dispara mientras el blindaje esté abierto.','Levantar escudo','Disparar']
+  })[locale]||['Hull','Move','The boss is preparing an attack','The boss’s armor is open','Raise your shield to block the hit.','Fire while the armor is open.','Raise shield','Fire'];
+  const guarding=event.cue==='guard';
   cue.append(
-   el('small', 'Gövde ' + hp + '/2 · Hamle ' + (step + 1) + '/' + event.turns),
-   el('strong', event.cue === 'guard' ? 'Boss saldırıya hazırlanıyor' : 'Boss’un zırhı açık'),
-   el('span', event.cue === 'guard' ? 'Hasarı engellemek için kalkan kur.' : 'Açıklıktan yararlanmak için ateş et.')
+   el('small', cues[0]+' '+hp+'/2 · '+cues[1]+' '+(step+1)+'/'+event.turns),
+   el('strong', cues[guarding?2:3]),
+   el('span', cues[guarding?4:5])
   );
   body.classList.add('meta-raid-active');
   reward.before(cue);
   if (feedback) briefing.append(el('p', feedback));
-  for (const [move, label] of [['guard','Kalkan kur'],['strike','Ateş et']]) {
+  for (const [move, label] of [['guard',cues[6]],['strike',cues[7]]]) {
    const action = button(label, () => {
     const result = window.EndlessOperations.raidMove(event.day, move);
     refresh();

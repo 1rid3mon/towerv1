@@ -271,3 +271,102 @@
  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
 }
 #tab-items :is(#skins-inventory-list,#compskins-inventory-list){margin-top:0}
+
+/* Tower hangar only: thumb-readable hardware plates, not a table of rewards. */
+#tab-items #skins-inventory-list {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,166px),1fr));
+    gap:8px 9px;
+}
+#tab-items #skins-inventory-list .cosmetic-inventory-card {
+    grid-template-columns:54px minmax(0,1fr);
+    column-gap:9px;
+    min-height:66px;
+    border:0;
+    border-block-start:1px solid #726758;
+    border-radius:3px;
+    background:#37342e;
+    color:#e9dfca;
+}
+#tab-items #skins-inventory-list .cosmetic-thumbnail {
+    width:52px;
+    height:52px;
+    box-sizing:border-box;
+    border:1px solid #696253;
+    border-radius:3px 8px 3px 3px;
+    background:#2d2d27;
+    box-shadow:inset 0 -3px 0 #292820;
+}
+#tab-items #skins-inventory-list [data-cosmetic-state=active] {
+    grid-template-columns:72px minmax(0,1fr);
+    min-height:84px;
+    padding:8px 11px;
+    background:#424034;
+    border-block-start:1px solid #a89568;
+    border-inline-start:3px solid #a89568;
+}
+#tab-items #skins-inventory-list [data-cosmetic-state=active] .cosmetic-thumbnail {
+    width:68px;
+    height:68px;
+    background:#302f28;
+}
+#tab-items #skins-inventory-list [data-cosmetic-state=active] strong {
+    font-size:clamp(.9rem, 2.5vw, 1.1rem);
+    line-height:1.2;
+}
+#tab-items #skins-inventory-list [data-cosmetic-state=locked] {
+    background:#322f2a;
+    align-content:start;
+}
+#tab-items #skins-inventory-list .cosmetic-card-meta {
+    align-items:center;
+    color:#d5c8ae;
+}
+#tab-items #skins-inventory-list .tower-equip-tag {
+    padding:1px 5px;
+    border-radius:3px;
+    background:#d0bc8b;
+    color:#30291c;
+    font-weight:750;
+}
+#tab-items #skins-inventory-list .tower-equip-tag::before { content:none; }
+#tab-items #skins-inventory-list button[data-cosmetic-state=owned]:hover {
+    border-block-start-color:#d0bc8b;
+    background:#454035;
+}
+#tab-items #skins-inventory-list .cosmetic-card-details summary {
+    color:#d5c8ae;
+}
+
+/* Companion bay: the cosmetic readout is separate from the roster's power comparisons. */
+#tab-companions .premium-card:has(#comp-tab-skin-preview) {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;
+    padding:6px 3px 9px;
+}
+#comp-tab-skin-preview {
+    width:64px;height:64px;flex:none;
+    background:#50483a;border-radius:4px 11px 4px 4px;
+    box-shadow:inset 0 -3px #312b21;
+}
+#tab-companions #comp-tab-active-skin {font-size:.9rem;line-height:1.2;overflow-wrap:anywhere;}
+#tab-companions #comp-tab-open-skins {min-height:44px;margin:0;max-width:124px;}
+#companions-list .companion-console-art {
+    width:56px;height:56px;border-radius:5px 9px 5px 5px;
+    background:#4a4538;box-shadow:inset 0 -2px #332e23;
+}
+#tab-items #compskins-inventory-list .cosmetic-inventory-card {
+    grid-template-columns:54px minmax(0,1fr);column-gap:8px;
+}
+#tab-items #compskins-inventory-list .cosmetic-thumbnail {
+    width:50px;height:50px;
+    background:#3b382e;border:1px solid #766953;border-radius:4px 9px 4px 4px;
+}
+#tab-items #compskins-inventory-list [data-cosmetic-state=active] {
+    grid-template-columns:70px minmax(0,1fr);min-height:76px;
+}
+#tab-items #compskins-inventory-list [data-cosmetic-state=active] .cosmetic-thumbnail {
+    width:64px;height:64px;
+}
+#tab-items #compskins-inventory-list .tower-equip-tag {
+    padding:1px 4px;border-radius:3px;background:#d0bc8b;color:#30291c;font-weight:750;
+}
+#tab-items #compskins-inventory-list .tower-equip-tag::before {content:none;}

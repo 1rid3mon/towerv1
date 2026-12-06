@@ -1610,3 +1610,72 @@ html:not([data-meta-reduced=true]) #meta-overlay .equipment-fuse-result:not(.is-
  #meta-center .meta-shop-intro {padding:1px 0 6px;margin-bottom:7px}
  #meta-center .meta-shop-card p {font-size:12px;line-height:1.3}
 }
+
+/* Sector journal: one illustrated entrance, separate non-sale previews. */
+#meta-center .meta-shop {background:#262923}
+#meta-center .meta-shop-intro {
+ display:grid;grid-template-columns:minmax(0,.83fr) minmax(0,1.17fr);align-items:stretch;
+ gap:10px;border:0;padding:0;margin:0 0 8px;
+}
+#meta-center .meta-shop-heading {
+ display:grid;align-content:end;min-height:128px;padding:12px;
+ background:linear-gradient(0deg,#252a24 1%,#302b2099 58%,#24282022),
+ url("assets/operations/salt-relay-painted.webp") center 56%/cover no-repeat;
+ border-radius:6px;box-shadow:0 1px 0 #d4bd8760 inset;
+}
+#meta-center .meta-shop-heading h3 {font:700 clamp(19px,4vw,28px)/1 Georgia,serif;color:#fff1cf}
+#meta-center .meta-shop-heading p {color:#f2e5c9;font-size:12px;max-width:32ch}
+#meta-center .meta-shop-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#meta-center .meta-shop-card {
+ grid-template-columns:minmax(26px,42px) minmax(0,1fr);padding:7px;
+ border:0;border-left:1px solid #95815a66;border-radius:0;background:none;
+}
+#meta-center .meta-shop-card.meta-shop-feature {
+ grid-template-columns:minmax(38px,90px) minmax(0,1fr);align-items:center;
+ border:1px solid #bab0846e;border-radius:6px;background:#383b2c;
+}
+#meta-center .meta-shop-feature .meta-shop-art {max-width:90px;align-self:center}
+#meta-center .meta-shop-preview .meta-shop-badge {color:#e9d79c;border-color:#ad96736e}
+#meta-center .meta-shop-copy button {width:auto;min-width:44px;padding-inline:8px}
+#meta-center .meta-shop-copy p {font-size:12px;line-height:1.32}
+#meta-center .meta-shop-copy h4 {font-size:14px}
+@media(max-width:535px){
+ #meta-center .meta-shop-grid {grid-template-columns:1fr}
+ #meta-center .meta-shop-intro {grid-template-columns:1fr}
+ #meta-center .meta-shop-heading {min-height:88px}
+}
+@media(orientation:landscape) and (max-height:390px){
+ #meta-center .meta-shop-heading {min-height:96px;padding:8px}
+ #meta-center .meta-shop-card {gap:6px;padding:5px}
+}
+
+/* Leave negative space between tracks; narrow empty marks instead of filler cards. */
+#meta-center .meta-season-page .meta-pass-featured-reward {
+ display:flex;align-items:center;justify-content:inherit;gap:6px;min-width:0;
+ padding:2px 5px;background:#292720d9;border-left:2px solid #d4b075;
+}
+#meta-center .meta-season-page .meta-pass-featured-art {width:24px;height:24px;flex:0 0 24px}
+#meta-center .meta-season-page .meta-pass-featured-art :is(svg,img){display:block;width:100%;height:100%;object-fit:contain}
+#meta-center .meta-season-page .meta-pass-featured-reward .meta-pass-next-reward {max-width:none;overflow-wrap:anywhere;color:#f4dbaf}
+#meta-center .meta-season-page .meta-reward-cell[data-status=empty] {
+ min-width:40px;width:40px;background:transparent;border-color:transparent;border-bottom-color:#91806672;
+ border-radius:0;justify-content:center;
+}
+#meta-center .meta-season-page .meta-reward-cell[data-status=empty] .meta-reward-state {opacity:.6}
+#meta-center .meta-season-page .meta-reward-cell[data-current=true] {border-bottom:2px solid #eee0a6}
+#meta-center .meta-season-page .meta-reward-cell[data-status=passLock] .meta-reward-state {color:#ead0a6}
+@media(max-width:540px){
+ #meta-center .meta-season-page .meta-pass-featured-reward {flex-basis:100%;justify-content:flex-start}
+}
+
+/* The raid result belongs to the illustrated field briefing, not a second panel. */
+#meta-center .meta-event-sheet .meta-event-recap {
+ padding:4px 0 4px 8px;border-left:2px solid #c78e78;color:#f1dcd1;
+}
+#meta-center .meta-event-sheet .meta-event-recap[data-result=won] {
+ border-inline-start-color:#b8c289;color:#e6edc9;
+}
+#meta-center .meta-event-sheet .meta-event-reward-mark :is(img,svg) {display:block;width:100%;height:100%;object-fit:contain}
+#meta-center .meta-event-sheet:not([data-phase=fighting]) .meta-event-status {
+ display:inline-block;line-height:1.15;padding:0 0 3px;border-bottom:1px solid #b7a3796e;
+}
