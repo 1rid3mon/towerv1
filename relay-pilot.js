@@ -2,7 +2,7 @@
  'use strict';
  const m=document.querySelector('main'),cv=m.querySelector('canvas'),ctx=cv.getContext('2d'),g=window.RelayPilotCore;
  const q=s=>m.querySelector(s),W=cv.width,H=cv.height, tm=window.matchMedia('(prefers-reduced-motion: reduce)');
- const files={scene:'field/blind-relay-arena',idle:'pilot/sentinel-idle',charge:'pilot/sentinel-charge',fire:'pilot/sentinel-fire',guard:'pilot/sentinel-guard',track:'pilot/sentinel-track',stepA:'pilot/sentinel-step-a',stepB:'pilot/sentinel-step-b',heavy:'pilot/sentinel-heavy',precision:'pilot/sentinel-precision',hit:'pilot/sentinel-hit',down:'pilot/sentinel-down',clear:'pilot/sentinel-clear',mekik:'pilot/mekik-idle',mekikAim:'pilot/mekik-aim',mekikManeuver:'pilot/mekik-maneuver',mekikVent:'pilot/mekik-vent',cutter:'pilot/cutter',cutterStrike:'pilot/cutter-strike',bulwark:'pilot/bulwark',bulwarkOpen:'pilot/bulwark-open',cutterWalkA:'pilot/cutter-walk-a',cutterWalkB:'pilot/cutter-walk-b',cutterHit:'pilot/cutter-hit',cutterDown:'pilot/cutter-down',bulwarkWalkA:'pilot/bulwark-walk-a',bulwarkWalkB:'pilot/bulwark-walk-b',bulwarkHit:'pilot/bulwark-hit',bulwarkDown:'pilot/bulwark-down',bulwarkOpenWalkA:'pilot/bulwark-open-walk-a',bulwarkOpenWalkB:'pilot/bulwark-open-walk-b',bulwarkOpenHit:'pilot/bulwark-open-hit',bulwarkOpenDown:'pilot/bulwark-open-down',relay:'pilot/relay-closed',relayCharge:'pilot/relay-charge',relaySweep:'pilot/relay-sweep-strike',relaySurge:'pilot/relay-surge-brace',relayBreakdown:'pilot/relay-breakdown',relayOpen:'pilot/relay-open',relayCollapse:'pilot/relay-collapse'};
+ const files={scene:'field/blind-relay-arena',idle:'pilot/sentinel-idle',charge:'pilot/sentinel-charge',fire:'pilot/sentinel-fire',guard:'pilot/sentinel-guard',track:'pilot/sentinel-track',stepA:'pilot/sentinel-step-a',stepB:'pilot/sentinel-step-b',heavy:'pilot/sentinel-heavy',precision:'pilot/sentinel-precision',hit:'pilot/sentinel-hit',down:'pilot/sentinel-down',clear:'pilot/sentinel-clear',mekik:'pilot/mekik-idle',mekikAim:'pilot/mekik-aim',mekikManeuver:'pilot/mekik-maneuver',mekikVent:'pilot/mekik-vent',cutter:'pilot/cutter',cutterStrike:'pilot/cutter-strike',bulwark:'pilot/bulwark',bulwarkBrace:'pilot/bulwark-brace',bulwarkPulse:'pilot/bulwark-pulse',bulwarkOpen:'pilot/bulwark-open',cutterWalkA:'pilot/cutter-walk-a',cutterWalkB:'pilot/cutter-walk-b',cutterHit:'pilot/cutter-hit',cutterDown:'pilot/cutter-down',bulwarkWalkA:'pilot/bulwark-walk-a',bulwarkWalkB:'pilot/bulwark-walk-b',bulwarkHit:'pilot/bulwark-hit',bulwarkDown:'pilot/bulwark-down',bulwarkOpenWalkA:'pilot/bulwark-open-walk-a',bulwarkOpenWalkB:'pilot/bulwark-open-walk-b',bulwarkOpenHit:'pilot/bulwark-open-hit',bulwarkOpenDown:'pilot/bulwark-open-down',relay:'pilot/relay-closed',relayCharge:'pilot/relay-charge',relaySweep:'pilot/relay-sweep-strike',relaySurge:'pilot/relay-surge-brace',relayBreakdown:'pilot/relay-breakdown',relayOpen:'pilot/relay-open',relayCollapse:'pilot/relay-collapse'};
  let bridge=null, claim=null;
  try{if(parent!==window)bridge=parent.RelayRewardPreview?.connect(window)||null;}catch{}
  const imgs={};let state=null,raf=0,prior=null,budget=0,input=null,depth=1;
@@ -11,7 +11,7 @@
   try{const A=window.AudioContext||window.webkitAudioContext;if(!audio&&A){audio=new A();mix=audio.createGain();mix.gain.value=muted?0:.68;mix.connect(audio.destination);}if(audio?.state==='suspended')audio.resume().catch(()=>{});}catch{}
  }
  const featuredSounds=new Set(['release','collapse','intro','won','lost']);
- const sounds={bolt:'shot',ricochet:'impact','weak-hit':'critical',lance:'critical','support-pulse':'crystal',shatter:'critical',deflect:'upgrade',intro:'boss',tell:'consoleWarning',release:'criticalWave',collapse:'bossKill',won:'clear',lost:'towerHit','enemy-strike':'towerHit',wreck:'impact','relic-echo':'crystal','guard-relief':'crystal'};
+ const sounds={bolt:'shot',ricochet:'impact','weak-hit':'critical',lance:'critical','support-pulse':'crystal',shatter:'critical',deflect:'upgrade',intro:'boss',tell:'consoleWarning',release:'criticalWave',collapse:'bossKill',won:'clear',lost:'towerHit','enemy-strike':'towerHit',wreck:'impact','relic-echo':'crystal','guard-relief':'crystal','screen-tell':'consoleWarning','screen-impact':'criticalWave'};
  function soundEvents(s){
   const i=s.events.indexOf(lastCue), fresh=s.events.slice(i+1);
   lastCue=s.events.at(-1)||null;if(!mix||muted||audio.state!=='running')return;
@@ -105,6 +105,8 @@
   const struck=ev.findLast(v=>v.type==='enemy-strike'&&v.id===e.id);
   const took=ev.findLast(v=>v.target===e.id&&(v.type==='bolt'||v.type==='shatter'||v.type==='support-pulse'));
   if(took&&t-took.time<.12&&!e.shield)return prefix+'Hit';
+  if(armored&&e.shield&&ev.some(v=>v.type==='screen-impact'&&v.id===e.id&&t-v.time<.27))return 'bulwarkPulse';
+  if(armored&&e.shield&&e.pulseAt>t)return 'bulwarkBrace';
   if(e.range>=.94){
    const attacking=(struck&&t-struck.time<.28)||(e.next>t&&e.next-t<.22);
    if(attacking&&!tm.matches)return armored?prefix+'WalkB':'cutterStrike';
@@ -172,6 +174,29 @@
      ctx.strokeStyle='#e2c49a';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(ex-18,ey-30,37,48,-.32,2.0,4.5);ctx.stroke();ctx.restore();
     }
    }
+  }
+  // A quiet, sand-colored projected pressure path. Drawn from actual attack
+  // state, so a destroyed/opened shield cannot keep warning or fire it.
+  const screen=s.targets.find(e=>e.shield&&e.pulseAt>t);
+  const screenHit=ev.findLast(e=>e.type==='screen-impact'&&t-e.time<.34);
+  if(screen||screenHit){
+   const [sx,sy]=mob(screen||screenHit),from=[sx-62,sy-23],to=[x+34,y-45];
+   ctx.save();
+   if(screen){
+    const left=screen.pulseAt-t;
+    ctx.globalAlpha=.44;ctx.fillStyle='#ba9d6f';ctx.beginPath();
+    ctx.moveTo(from[0],from[1]);ctx.lineTo(to[0],to[1]-13);ctx.lineTo(to[0],to[1]+9);ctx.closePath();ctx.fill();
+    ctx.globalAlpha=.89;ctx.strokeStyle='#eed2a0';ctx.setLineDash([7,8]);ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(...from);ctx.lineTo(...to);ctx.stroke();
+    ctx.setLineDash([]);ctx.lineWidth=5;ctx.beginPath();ctx.arc(from[0]+4,from[1]-12,8,0,(1-Math.max(0,left/.82))*Math.PI*2);ctx.stroke();
+   }else {
+    const age=t-screenHit.time,shift=tm.matches?1:Math.max(0,1-age/.22);
+    const [fx,fy]=course(to,from,shift);
+    ctx.globalAlpha=Math.max(0,1-age/.34);ctx.strokeStyle='#d7bb88';ctx.lineWidth=5;
+    ctx.beginPath();ctx.ellipse(fx,fy,12+age*24,23+age*22,.23,1.1,4.6);ctx.stroke();
+    sparks(to[0],to[1],age,3,7,'#e8d2a1');
+   }
+   ctx.restore();
   }
   const evt=recent('lance')||recent('bolt')||recent('weak-hit')||recent('ricochet');
   const impact=recent('hurt');
@@ -276,7 +301,7 @@
   const readEvent=(kind,span)=>s.events.findLast(e=>e.type===kind&&s.time-e.time<span);
   const absorb=readEvent('deflect',.92),broke=readEvent('shatter',.75);
   const screened=f==='waves'&&s.targets.some(r=>r.range>=.17&&g.covering(s,r));
-  const raised=s.guardUntil>s.time;
+  const raised=s.guardUntil>s.time,screen=s.targets.find(e=>e.shield&&e.pulseAt>s.time);
   let cue='';
   if(f==='intro')cue='Röle uyanıyor';
   else if(f==='collapse')cue='Çekirdek sönüyor';
@@ -285,7 +310,8 @@
   else if(b?.state==='open'){
    cue=actBreak?(absorb?.chargeGained?'Şarj +1 · Kırıcı!':'Çekirdek açık · Kırıcı'):
     s.charge?'Çekirdek açık · Kırıcı doluyor':'Çekirdek açık · Nöbetçi ateşte';
-  }else if(actGuard)cue='Şimdi siper al';
+  }else if(screen)cue='Kalkan baskısı'+(actGuard?' · Şimdi siper':s.guardUntil>=screen.pulseAt?' · Siper açık':' · Hazırlan');
+  else if(actGuard)cue='Şimdi siper al';
   else if(actBreak)cue=screened?'Kalkan arkayı koruyor · Kırıcı':'Zırhlı hedef · Kırıcı';
   else if(broke)cue='Kalkan düştü · Mekik takipte';
   else if(absorb?.chargeGained)cue='Siper tuttu · Şarj +1';

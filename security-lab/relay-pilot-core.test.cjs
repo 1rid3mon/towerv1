@@ -174,3 +174,29 @@ test('The first watch reads the lone Cutter and then adds real cross-lane pressu
  a.deepEqual(peak,{count:3,lanes:2});
  a.equal(g.spec(1).count,9);a.equal(g.spec(2).count,11);
 });
+
+test('The screen unit warns before a real pulse; guard reduces it, break interrupts it',()=>{
+ const trial=mode=>{
+  const s=g.create();s.s=1;s.nextShot=999;
+  s.targets=[{kind:'bulwark',id:71,hp:72,lane:1,range:.30,shield:true,formation:'test',next:0,stunUntil:0}];
+  g.step(s);
+  const tell=s.events.find(e=>e.type==='screen-tell');
+  a.ok(tell&&tell.until-tell.time>=.8);
+  a.equal(g.prompts(s).guard,false);
+  while(s.time<tell.until-.4)g.step(s);
+  a.equal(g.prompts(s).guard,true);
+  if(mode)g.step(s,mode);
+  while(s.time<tell.until+.2)g.step(s);
+  a.equal(s.events.filter(e=>e.type==='screen-tell').length,1);
+  a.equal(s.charge,0);
+  return s;
+ };
+ const hit=trial();
+ a.equal(hit.hp,94);
+ a.equal(hit.events.filter(e=>e.type==='screen-impact').length,1);
+ a.equal(trial('guard').hp,98);
+ const cancelled=trial('break');
+ a.equal(cancelled.hp,100);
+ a.ok(cancelled.events.some(e=>e.type==='screen-cancel'));
+ a.ok(!cancelled.events.some(e=>e.type==='screen-impact'));
+});

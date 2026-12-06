@@ -190,3 +190,6 @@ Yeni yoldaş yalnız Kör Röle pilotunda. Kırıcı'nın eski 56 boss hasarın�
 
 ### 6 Aralık 14.00 turu — İlk dalganın iki hattı
 - İlk tanıtım vuruşu 0,78 sn öne; erken alt koridor kalkanlı çift + üst koridor korumasız Kesici. Son dalga ve ödüller korunur, Gömülü Kat aynı. [Önce/sonra, ölçüm ve teknik ayrım](docs/visual-preview/dungeon/pilot/README.md). Sonraki iyileştirme: Siperli ve Kesici'nin kendi saldırı duruşları gerçek sonuçlardan ayırt edilsin.
+
+### 6 Aralık 14.30 turu — Siperli’nin baskı darbesi
+- Siperli koruma rolünü sürdürürken önden okunabilir tek darbe atar; Siper/Kırıcı iki farklı savunma sağlar. İki boyalı kare, birim/simülasyon ve gerçek tarayıcı kanıtı [Kör Röle pilot notlarında](docs/visual-preview/dungeon/pilot/README.md). Kayıt ve ödeme işlemi yok; sıradaki ayrım hızlı Kesici’nin hareket ve saldırı rolü.

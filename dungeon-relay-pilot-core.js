@@ -27,6 +27,7 @@
   1:Object.freeze({depth:1,count:waves.length,guardCue:.72,bossHp:615,minMs:36000,maxMs:88000}),
   2:Object.freeze({depth:2,count:buried.length,guardCue:.54,bossHp:662,minMs:36000,maxMs:88000})
  });
+ const screenPulse=Object.freeze({range:.29,windup:.82,damage:6});
  const spec=depth=>Number.isInteger(depth)&&Object.hasOwn(modes,depth)?modes[depth]:null;
  const tracks=[
   Object.freeze({id:'sweep',prepare:1.32,recover:1.45,damage:25}),
@@ -71,7 +72,8 @@
   if(!active)return {guard:false,break:false};
   return {
    guard:s.guardReady<=t&&((b?.state==='tell'&&b.until-t<=s.mode.guardCue&&s.guardUntil<b.until)||
-    s.targets.some(e=>e.range>.925&&e.next<=t+.22)),
+    s.targets.some(e=>(e.hp>0&&e.shield&&e.pulseAt>t&&e.pulseAt-t<=.64&&s.guardUntil<e.pulseAt)||
+     (e.range>.925&&e.next<=t+.22))),
    break:s.breakReady<=t&&((b?.state==='open'&&s.charge>0)||
     s.targets.some(e=>e.shield&&e.range>=.42&&e.range<=.88))
   };
@@ -85,15 +87,15 @@
    const b=s.boss;
    if(b&&b.state==='open'&&s.charge>0){s.charge--;b.hp-=44;s.breakReady=s.time+5.4;log(s,'lance',{target:'relay',damage:44,stance:s.stance});link(s,'relay');return true;}
    const t=s.targets.find(e=>e.kind==='bulwark'&&e.shield&&e.range<=.88);
-   if(t){t.shield=false;t.stunUntil=s.time+2.3;s.breakReady=s.time+5.4;log(s,'shatter',{target:t.id});link(s,t.id);return true;}
+   if(t){if(t.pulseAt>s.time){log(s,'screen-cancel',{id:t.id});t.pulseAt=0;}t.shield=false;t.stunUntil=s.time+2.3;s.breakReady=s.time+5.4;log(s,'shatter',{target:t.id});link(s,t.id);return true;}
   }
   return false;
  }
- function hurt(s,damage,source,braceable=true,recharge=true){
+ function hurt(s,damage,source,braceable=true,recharge=true,guardCap=4){
   const saved=braceable&&s.time<=s.guardUntil;
   if(saved){const prior=s.charge;if(recharge)s.charge=Math.min(2,s.charge+1);log(s,'deflect',{source,chargeGained:s.charge-prior});}
   const shield=gearPower(s,'impactGuard');
-  const dealt=saved?Math.max(1,Math.min(4,damage)-shield):damage;
+  const dealt=saved?Math.max(1,Math.min(guardCap,damage)-shield):damage;
   if(saved&&shield)log(s,'guard-relief',{source});
   s.hp=Math.max(0,s.hp-dealt);s.enemyLastHit=source;log(s,'hurt',{dealt,source});
   if(!s.hp){s.phase='lost';log(s,'lost',{source});}
@@ -172,6 +174,16 @@
     const pace=screenLead(s,e);
     const limit=pace?Math.max(e.range,pace.range-.14):1;
     e.range=Math.min(limit,e.range+n.speed*tick);
+    if(e.kind==='bulwark'&&e.formation&&e.shield&&!e.pulseUsed&&e.range>=screenPulse.range){
+     e.pulseUsed=true;e.pulseAt=s.time+screenPulse.windup;
+     log(s,'screen-tell',{id:e.id,until:e.pulseAt,lane:e.lane});
+    }
+    if(e.shield&&e.pulseAt>0&&s.time>=e.pulseAt){
+     e.pulseAt=0;log(s,'screen-impact',{id:e.id,lane:e.lane,range:e.range});
+     // Only district boss and direct melee supply stored counter-charge.
+     hurt(s,screenPulse.damage,'bulwark',true,false,2);
+     if(s.phase==='lost')return false;
+    }
     if(e.range>=.96&&s.time>=e.next){e.next=s.time+n.interval;log(s,'enemy-strike',{id:e.id,kind:e.kind,lane:e.lane,range:e.range});hurt(s,n.damage,e.kind);if(s.phase==='lost')return false;}
    }
    s.targets=s.targets.filter(e=>e.hp>0);
