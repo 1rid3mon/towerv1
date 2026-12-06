@@ -760,6 +760,7 @@
     <link rel="stylesheet" href="signal-settings.css">
     <link rel="stylesheet" href="station-world-palette.css">
     <link rel="stylesheet" href="dungeon-trial.css">
+    <link rel="stylesheet" href="dungeon-route.css">
     <link rel="stylesheet" href="station-transitions.css">
     <link rel="stylesheet" href="station-menu-print.css">
     <link rel="stylesheet" href="lost-signal-arrival.css">
@@ -783,7 +784,7 @@
             </button>
         </div>
         <nav class="mode-menu-tools" aria-label="Hesap ve oyun seçenekleri">
-            <button type="button" id="mode-menu-dungeon" class="mode-menu-tool" aria-haspopup="dialog" onclick="DungeonTrial.open(this)"><i class="fa-solid fa-door-closed ls-menu-stamp stamp-shield" aria-hidden="true"></i><span data-no-i18n class="mode-menu-tool-label">Zindan</span></button>
+            <button type="button" id="mode-menu-dungeon" class="mode-menu-tool" aria-haspopup="dialog" onclick="DungeonRoute.open(this)"><i class="fa-solid fa-door-closed ls-menu-stamp stamp-shield" aria-hidden="true"></i><span data-no-i18n class="mode-menu-tool-label">Zindan</span></button>
             <button type="button" id="mode-menu-archive" class="mode-menu-tool" aria-haspopup="dialog" aria-controls="meta-center" onclick="MetaRuntime.route('archive')"><i class="fa-solid fa-box-archive ls-menu-stamp stamp-map" aria-hidden="true"></i><span data-no-i18n class="mode-menu-tool-label">Arşiv</span></button>
             <button id="mode-menu-settings" type="button" class="mode-menu-tool" onclick="openSettingsModal(this)">
                 <i class="fa-solid fa-gear text-slate-300 ls-menu-stamp stamp-gear" aria-hidden="true"></i><span class="mode-menu-tool-label">Ayarlar</span>
@@ -1826,6 +1827,7 @@
 <script src="engine.js"></script>
 <script src="meta-runtime.js"></script>
 <script src="dungeon-trial.js"></script>
+<script src="dungeon-route.js"></script>
 <script src="meta-ui.js"></script>
 <script src="meta-command.js"></script>
 <script src="lost-signal-art.js"></script>

@@ -42,8 +42,8 @@ for(const [width,height] of viewports){
    await geometry();
   }
  }
- await p('#mode-menu-dungeon').tap();await p('#dungeon-trial[open]').waitFor();
- await p('#dungeon-trial [data-action=close]').tap();await p('#dungeon-trial').waitFor({state:'hidden'});
+ await p('#mode-menu-dungeon').tap();await p('#dungeon-route [data-act=inspect]').tap();await p('#dungeon-route [data-act=start]').tap();await p('#dungeon-trial[open]').waitFor();
+ await p('#dungeon-trial [data-action=close]').tap();await p('#dungeon-trial').waitFor({state:'hidden'});await p('#dungeon-route [data-act=close]').tap();
  await p('#mode-menu-archive').tap();await p('#meta-center[open]').waitFor();
  await p('#meta-center .meta-close').tap();await p('#meta-center').waitFor({state:'hidden'});
  await p('#mode-menu-season-pass').tap();await p('#meta-center[open]').waitFor();

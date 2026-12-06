@@ -39,10 +39,10 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 38	09:15	relik çizimleri	Tamamlandı	Dört farklı boyalı 192px varlık, 32/37px oyun içinde doğrulandı
 39	09:30	koleksiyon/geliştirme	Tamamlandı	Arşiv Relikler: kilitli/kazanılmış, kaynak, mevcut ve sonraki bedel
 40	09:45	denge ve kayıt testleri	Tamamlandı	Altı paket senaryosu; dört etki, Hikâye izolasyonu, stale ve yeniden açma
-41	10:00	eski zindan denetimi	Bekliyor	
-42	10:15	izole tam ekran mimari	Bekliyor	
-43	10:30	zindan seçimi/giriş	Bekliyor	
-44	10:45	zorluk/ödül modeli	Bekliyor	
+41	10:00	eski zindan denetimi	Tamamlandı	Eski prova, üç oda/tek itki, route ve kayıt sınırı denetlendi; referans kesitleri tekrar incelendi
+42	10:15	izole tam ekran mimari	Kısmen tamamlandı	Tam ekran rota ve geri zinciri bağlı; bağımsız tam ekran savaş ve terminal henüz yok
+43	10:30	zindan seçimi/giriş	Tamamlandı	Telefon boyutunda özgün boyalı tek rota ve açıkça ödülsüz prova dosyası
+44	10:45	zorluk/ödül modeli	Kısmen tamamlandı	Üç zorluk ve tek ilk zafer ödülü saf modelde testli; UI ve kalıcı kayıt bağlantısı yok
 45	11:00	özgün ilk zindan ortamı	Bekliyor	
 46	11:15	düşman rolleri	Bekliyor	
 47	11:30	savaş etkileşimi	Bekliyor	
