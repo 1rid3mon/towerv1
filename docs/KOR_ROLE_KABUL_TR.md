@@ -18,3 +18,9 @@ Yerel çalıştırma:
 - Pure: `node --test security-lab/dungeon*test.cjs security-lab/relay*test.cjs`.
 - Staged: `node android-qa/stage-web.cjs /tmp/relay-stage` (boş yol); `BROWSER_ENGINE=webkit RELAY_REWARD_CASES=win,lose,exit,depth node security-lab/relay-reward-browser.cjs /tmp/relay-stage`. Chromium için aynı komutu ilgili tarayıcı ile tekrarla.
 - Kabul, en azından gerçek Android/iPad dokunma ve düşük donanım ölçümü gerektirir; emülasyon o boşluğu kapatmaz.
+
+## İkinci kabul turu
+- #46–51, kendi yerel ürün kapsamlarında kapatıldı. Bu karar gerçek Android/iPad (#88), gerçek cihaz FPS (#85) veya yayın onayı (#76) yerine geçmez.
+- #53 açıktır. Yeni brifing, tek arena ve iki katı anlatır; ödülsüz eski provayı özel yerel hesap önizlemesinden ayırır. Çekilmede duraklatır, geri tuşu ile kontrolü sürdürür ve sonuçtan rotaya döner. Fakat kullanıcının oynadığı fiziksel cihazda son kabul ve normal menüde yayın kararı yapılmadı. Bu yüzden #54/#55 kalite eşiği atlanarak açılmadı.
+- Kırıcı hedef vurgusu, canlı kalkan baskısının gerçek kaynağını ve bekleme süresini kullanır. Erken basılan Siper ikinci darbeye yetmediğinde gönderilen uyarı ile bekleme durumu uyuşur.
+- CI’ye gerçek klavye/dokunma sırası ve normal/azaltılmış hareket savaş efektleri senaryoları eklendi.

@@ -285,3 +285,23 @@ button{font:inherit;color:#fff1d4;cursor:pointer;border:1px solid #cbb085;border
 #relay-pilot .relay-exit-confirm p{margin:0 0 14px;line-height:1.4}
 #relay-pilot .relay-exit-confirm div{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 #relay-pilot .relay-exit-confirm [data-stay]{background:#496151}
+
+/* Active combat preserves a small exit button; results spell out its destination. */
+.depart-result {display:none;}
+#relay-pilot:is([data-state=won],[data-state=lost]) .depart-short {display:none;}
+#relay-pilot:is([data-state=won],[data-state=lost]) .depart-result {display:inline;}
+#relay-pilot:is([data-state=won],[data-state=lost]) .depart:not([hidden]) {
+  background:#202a26eb;color:#f4e6c5;
+  border:1px solid #91896a;border-radius:5px;
+  font-size:12px;font-weight:750;
+}
+/* Wider landscape has room for intact result and reward phrases, not a narrow column wrap. */
+@media (orientation:landscape) and (min-width:700px) {
+  #relay-pilot:is([data-state=won],[data-state=lost]) .cover>div:has(:is(.trophy,.field-report):not([hidden])) {
+    width:min(100%,635px);max-width:none;grid-template-columns:minmax(0,1.34fr) minmax(208px,1fr);
+  }
+  #relay-pilot:is([data-state=won],[data-state=lost]) .cover h1 {
+    font-size:clamp(34px,5.05vw,49px);
+  }
+  #relay-pilot[data-state=won] .trophy img {width:clamp(58px,8.6vw,78px);}
+}

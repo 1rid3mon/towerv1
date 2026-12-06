@@ -141,7 +141,7 @@
  // A brace joins only the pair that actually shares a shield.
  function roleSigns(s){
   if(s.phase!=='waves')return;
-  const target=g.breakTarget(s);
+  const target=s.breakReady<=s.time?g.breakTarget(s):null;
   for(const unit of s.targets){
    if(unit.hp<=0||unit.range<.17)continue;
    const [x,y]=mob(unit),lead=g.covering(s,unit);
@@ -268,7 +268,7 @@
   }
   // A quiet, sand-colored projected pressure path. Drawn from actual attack
   // state, so a destroyed/opened shield cannot keep warning or fire it.
-  const screen=s.targets.find(e=>e.shield&&e.pulseAt>t);
+  const screen=g.screenThreat(s);
   const screenHit=ev.findLast(e=>e.type==='screen-impact'&&t-e.time<.34);
   if(screen||screenHit){
    const [sx,sy]=mob(screen||screenHit),from=[sx-62,sy-23],to=[x+34,y-45];
@@ -406,8 +406,9 @@
   q('.enemy').dataset.exposed=b?.state==='open'?'yes':'';
   q('[data-boss-phase]').hidden=!b?.rage;
   q('[data-charge]').hidden=s.charge===0;updateText('[data-charge]',s.charge);
-  const breaker=q('[data-skill=break]'),hint='Karşılık şarjı: '+s.charge+' / 2';
-  if(breaker.getAttribute('aria-description')!==hint)breaker.setAttribute('aria-description',hint);
+  const chosen=f==='waves'?g.breakTarget(s):null;
+  const breakHint=f==='waves'?(chosen?'Hedef kalkanı açar; şarj gerekmez.':'Siperli yaklaşınca kalkanını açar; şarj gerekmez.'):
+   'Röle çekirdeği açıkken karşılık şarjı kullanır: '+s.charge+' / 2.';
   gauge(progress.hp,s.hp);updateText('[data-hp]',s.hp+'%');
   q('.integrity').dataset.low=s.hp<=29?'yes':'';
   const warning=g.bossWarning(s),active=f==='waves'||f==='boss';
@@ -415,16 +416,16 @@
   const prompt=g.prompts(s),actGuard=prompt.guard,actBreak=prompt.break;
   const readEvent=(kind,span)=>s.events.findLast(e=>e.type===kind&&s.time-e.time<span);
   const absorb=readEvent('deflect',.92),broke=readEvent('shatter',.75);
-  const target=f==='waves'?g.breakTarget(s):null;
+  const target=chosen;
   const screened=f==='waves'&&s.targets.some(r=>r.range>=.17&&g.covering(s,r));
   const targetsProtector=target&&s.targets.some(r=>r.range>=.17&&g.covering(s,r)===target);
-  const raised=s.guardUntil>s.time,screen=s.targets.find(e=>e.shield&&e.pulseAt>s.time);
+  const raised=s.guardUntil>s.time,screen=g.screenThreat(s);
   let cue='';
   if(f==='intro')cue='Röle uyanıyor';
   else if(f==='collapse')cue='Çekirdek sönüyor';
-  else if(warning?.beat===2)cue=warning.coversAll?'İkinci darbeye siper açık':warning.now?'İkinci darbe · Şimdi siper':'İkinci darbe geliyor';
+  else if(warning?.beat===2)cue=warning.coversAll?'İkinci darbeye siper açık':warning.now?'İkinci darbe · Şimdi siper':warning.locked?'İkinci darbe · Siper doluyor':'İkinci darbe geliyor';
   else if(warning)cue=cues[warning.kind]+(warning.now?' · Şimdi siper':warning.coversAll?' · Siper açık':
-   warning.coversFirst?' · Siper yalnız ilk darbeye':' · Hazırlan');
+   warning.coversFirst?' · Siper yalnız ilk darbeye':warning.locked?' · Siper doluyor':' · Hazırlan');
   else if(b?.state==='open'){
    cue=actBreak?(absorb?.chargeGained?'Şarj +1 · Kırıcı!':'Çekirdek açık · Kırıcı'):
     s.charge?'Çekirdek açık · Kırıcı doluyor':'Çekirdek açık · Nöbetçi ateşte';
@@ -447,6 +448,9 @@
   for(const key of ['guard','break']){
    const btn=q('[data-skill='+key+']'),left=Math.max(0,(key==='guard'?s.guardReady:s.breakReady)-s.time);
    btn.disabled=!active||left>0;
+   const stateLabel=!active?'Henüz kullanılamıyor':left>0?Math.ceil(left)+' saniye bekleme':'Hazır';
+   const hint=(key==='guard'?'Siper, S tuşu. ':('Kırıcı, K tuşu. '+breakHint+' '))+stateLabel;
+   if(btn.getAttribute('aria-description')!==hint)btn.setAttribute('aria-description',hint);
    const meter=Math.floor(100-100*Math.min(1,left/(key==='guard'?5.6:5.4)));
    if(btn.dataset.meter!==String(meter)){btn.dataset.meter=meter;btn.style.setProperty('--ready-fill',meter+'%');}
   }
@@ -531,8 +535,15 @@
  }
  q('[data-start]').addEventListener('click',()=>start(depth));
  q('[data-next]').addEventListener('click',()=>start(depth+1));
- for(const k of ['guard','break'])q('[data-skill='+k+']').addEventListener('click',()=>{if(m.dataset.state==='fight'&&!exitConfirm.open)input.push(k);});
- document.addEventListener('keydown',e=>{if(m.dataset.state==='fight'&&!exitConfirm.open&&!e.repeat&&['KeyS','KeyK'].includes(e.code)){e.preventDefault();input.push(e.code==='KeyS'?'guard':'break');}});
+ function queueAction(key){
+  if(m.dataset.state!=='fight'||exitConfirm.open||q('[data-skill='+key+']').disabled)return false;
+  return input.push(key);
+ }
+ for(const k of ['guard','break'])q('[data-skill='+k+']').addEventListener('click',()=>queueAction(k));
+ document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.repeat||e.altKey||e.ctrlKey||e.metaKey||!['KeyS','KeyK'].includes(e.code))return;
+  if(queueAction(e.code==='KeyS'?'guard':'break'))e.preventDefault();
+ });
  q('[data-audio]').addEventListener('click',()=>{muted=!muted;enableSound();if(mix)mix.gain.value=muted?0:.68;q('[data-audio]').setAttribute('aria-pressed',String(!muted));updateText('[data-audio]',muted?'Ses kapalı':'Ses açık');});
  document.addEventListener('visibilitychange',()=>{clearTiming();if(document.hidden)audio?.suspend().catch(()=>{});else if(audio&&!muted)enableSound();});
 })();

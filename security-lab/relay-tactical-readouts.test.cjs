@@ -29,7 +29,7 @@ test('the first and second Surge protection indicators reflect real contact time
  const s=g.create();s.phase='boss';s.time=3;
  s.boss={state:'tell',current:{id:'surge'},until:3.3};
  s.guardUntil=3.48;s.guardReady=6;
- a.deepEqual(g.bossWarning(s),{kind:'surge',beat:1,beats:2,first:3.3,last:3.6199999999999997,coversFirst:true,coversAll:false,now:false});
+ a.deepEqual(g.bossWarning(s),{kind:'surge',beat:1,beats:2,first:3.3,last:3.6199999999999997,coversFirst:true,coversAll:false,now:false,locked:false});
  a.equal(g.prompts(s).guard,false);
  s.boss.state='pulse';s.boss.until=3.62;s.time=3.31;s.guardReady=3.2;
  const pulse=g.bossWarning(s);
@@ -46,4 +46,34 @@ test('a staged escort cannot be broken before its protected Cutter becomes reada
  a.equal(g.breakTarget(s),null);
  lead.range=.33;cutter.range=.18;
  a.equal(g.breakTarget(s),lead);a.equal(g.prompts(s).break,true);
+});
+
+
+test('overlapping shield warnings select the same earliest emitter as the interruption',()=>{
+ const s=g.create(null,2); s.time=12;
+ const far = unit({id:1,lane:0,range:.65,pulseAt:12.77}),
+  near = unit({id:2,lane:1,range:.59,pulseAt:12.24}),
+  dead = unit({id:3,lane:1,range:.68,pulseAt:12.08,hp:0}),
+  disabled = unit({id:4,lane:1,range:.71,pulseAt:12.05,shield:false});
+ s.targets=[far,dead,disabled,near];
+ a.equal(g.screenThreat(s),near);
+ a.equal(g.breakTarget(s),near);
+ a.equal(g.action(s,'break'),true);
+ a.equal(g.screenThreat(s),far);
+ a.equal(s.events.find(e=>e.type==='screen-cancel').id,near.id);
+ far.pulseAt=s.time;
+ a.equal(g.screenThreat(s),null);
+});
+test('an early spent guard is not advised when cooldown outlasts the contact',()=>{
+ const s=g.create(null,2); s.phase='boss';s.nextShot=999;s.time=15;
+ s.boss={state:'tell',current:{id:'surge'},until:15.3};
+ s.guardReady=18.2;s.guardUntil=15.04;
+ a.equal(g.bossWarning(s).locked,true);
+ a.equal(g.bossWarning(s).now,false);
+ a.equal(g.prompts(s).guard,false);
+ s.guardReady=15.12;
+ a.equal(g.bossWarning(s).locked,false,'guard becomes available ahead of first contact');
+ a.equal(g.bossWarning(s).now,false,'button is still cooling at the present tick');
+ s.time=15.18;
+ a.equal(g.bossWarning(s).now,true);
 });

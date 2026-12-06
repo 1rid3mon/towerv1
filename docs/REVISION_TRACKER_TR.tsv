@@ -44,14 +44,14 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 43	10:30	zindan seçimi/giriş	Tamamlandı	Telefon boyutunda özgün boyalı tek rota ve açıkça ödülsüz prova dosyası
 44	10:45	zorluk/ödül modeli	Tamamlandı	Oynanabilir iki derinliğe 22/34 yalnız ilk zafer; üçüncü derinlik teklifi yok, eski kayıt korunur. Yerel dengeleme ve Chromium/WebKit derinlik senaryoları.
 45	11:00	özgün ilk zindan ortamı	Tamamlandı	Üç özgün boyalı ortam gerçek savaşta, 568×320 kanıt
-46	11:15	düşman rolleri	Kısmen tamamlandı	Siperli–Kesici bağı sahada çizilir; Kırıcı gerçekten gösterilen kalkanı hedefler. Oyuncu/donanım kabulü açık.
-47	11:30	savaş etkileşimi	Kısmen tamamlandı	Aynı karedeki farklı hamleler sıralı; tekrarlı/eski input taşınmaz. Dört yeni davranış testi; fiziksel cihaz açık.
-48	11:45	boss karşılaşması	Kısmen tamamlandı	Üç tip uyarı, çift faz vuruşu ve iki özgün boyalı saldırı pozu. Kullanıcı ve fiziksel mobil kabulü açık.
-49	12:00	tam ekran HUD	Kısmen tamamlandı	Savaş HUD’u ve 44px hamleler kısa yatay düzen için yeniden yerleşti; Chromium/WebKit önizlemesi. Fiziksel ekranlar açık.
-50	12:15	özel saldırı ve animasyon	Kısmen tamamlandı	Gerçek vuruşlardan beslenen etkiler ayrı çizilir; parçacık üst sınırı ve azaltılmış hareket. Cihaz performansı açık.
-51	12:30	zafer/yenilgi/ödül	Kısmen tamamlandı	Zafer/yenilgi ayrı; ilk zafer 22/34 makbuzu ve kilit açma, güvenli yerel çekilme. Kullanıcı/fiziksel kabul açık.
+46	11:15	düşman rolleri	Tamamlandı	Gösterilen Siperli ve Kesici bağı, en yakın gerçek baskı kaynağı ve kalkan hedefi eşleşiyor. İki motorda savaş + 21 hedefli çekirdek testi.
+47	11:30	savaş etkileşimi	Tamamlandı	Siper/Kırıcı klavye-dokunma aynı bekleme kurallarını kullanır. Aynı anda hızlı girdi ve eski girdi senaryoları iki motorda geçti.
+48	11:45	boss karşılaşması	Tamamlandı	Tarama, zemin çatlağı ve iki darbeli evre; ayrı boyalı pozlar ve gerçek temas penceresi. Siper yetişemiyorsa oyuncuya söyler. İki tarayıcı.
+49	12:00	tam ekran HUD	Tamamlandı	568 ve 844 yatay savaş HUD’u, okunur uyarı/sağlık ve 44 px kontrol; iki tarayıcı. Fiziksel cihaz kabulü #88 altında.
+50	12:15	özel saldırı ve animasyon	Tamamlandı	Gerçek dört saldırı anında efektler iki tarayıcı × iki hareket tercihi ile doğrulandı. Fiziksel performans #85/#88 altında.
+51	12:30	zafer/yenilgi/ödül	Tamamlandı	Zafer/yenilgi ekranı, 22/34 yerel makbuzu ve açılan derinlik; iki tarayıcıda zafer ve kayıp. Yeni Rotaya dön ve yatay sığma.
 52	12:45	baştan sona tarayıcı testi	Tamamlandı	Son pozlarla tam zafer Chromium ve WebKit’te geçti; 55,63 sn kesintisiz oynanış/ödül kaydı. Önceki bütünleşik revizyonda zafer, yenilgi, güvenli çıkış, derin kat 8/8. Fiziksel cihaz #88 altında ayrı.
-53	13:00	ilk zindan eksiklerini kapat	Kısmen tamamlandı	Yanlış çıkışa karşı duraklatılan çekilme teyidi eklendi. Tek karşılaşma yeniden oynandı; yayın ve fiziksel cihaz kabulü açık.
+53	13:00	ilk zindan eksiklerini kapat	Kısmen tamamlandı	Giriş bilgisi düzeltildi; yanlışlıkla çıkışta savaş durur, onay ve rota odağı korunur. Önizlemenin dışına açmadan önce gerçek cihaz ve son görsel kabul gerekli.
 54	13:15	yalnız eşiği geçerse ikinci ortam	Bekliyor	
 55	13:30	yalnız eşiği geçerse ikinci mekanik	Bekliyor	
 56	13:45	ekonomi/ilerleme	Bekliyor	

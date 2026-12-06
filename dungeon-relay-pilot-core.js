@@ -66,6 +66,17 @@
   const damage=(turn.target==='relay'?12:8)+power;
   target.hp-=damage;log(s,'support-pulse',{target:turn.target,damage,enchanted:power>0,bonus:power});
  }
+ // Earliest live emitter, regardless of spawn/array order. A shield whose
+ // caster died or whose pulse was cancelled must never retain a warning.
+ function screenThreat(s){
+  if(s?.phase!=='waves')return null;
+  let nearest=null;
+  for(const e of s.targets){
+   if(e.hp<=0||!e.shield||!(e.pulseAt>s.time))continue;
+   if(!nearest||e.pulseAt<nearest.pulseAt||(e.pulseAt===nearest.pulseAt&&e.id<nearest.id))nearest=e;
+  }
+  return nearest;
+ }
  // The same visible shield is selected for the readout and for the action.
  // Pulse first, then the actual protector, then the nearest exposed target.
  function breakTarget(s){
@@ -94,7 +105,7 @@
   const first=b.until,last=double&&!second?first+.32:first;
   const coversFirst=s.guardUntil+.00001>=first,coversAll=s.guardUntil+.00001>=last;
   const now=s.guardReady<=s.time&&!coversFirst&&first-s.time<=s.mode.guardCue;
-  return {kind:b.current.id,beat:second?2:1,beats:double?2:1,first,last,coversFirst,coversAll,now};
+  return {kind:b.current.id,beat:second?2:1,beats:double?2:1,first,last,coversFirst,coversAll,now,locked:!coversFirst&&s.guardReady>first};
  }
  // Input hints, not automated actions. First-time players get .18 s more
  // warning; this stays inside one legal guard even for the second surge hit.
@@ -245,5 +256,5 @@
   const delta=s.goal-s.stance;s.stance+=Math.sign(delta)*Math.min(Math.abs(delta),.16);
   return !['won','lost'].includes(s.phase);
  }
- return Object.freeze({create,step,action,prompts,covering,breakTarget,bossWarning,tick,spec,threatCount:waves.length});
+ return Object.freeze({create,step,action,prompts,covering,breakTarget,screenThreat,bossWarning,tick,spec,threatCount:waves.length});
 });
