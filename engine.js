@@ -862,6 +862,7 @@ function updateGame(dt) {
 
         const dist = Math.hypot(tower.x - e.x, tower.y - e.y);
         const ang = Math.atan2(tower.y - e.y, tower.x - e.x);
+        if (e.type === 'boss' && e.isRanged) e.duelAttackInRange = bossDuel && dist <= targetStopDist;
         if (bossDuel && e.type === 'boss' && e.subType === 'tank_boss' &&
             tickTitanBoulder(e,simDt,dist,currentTowerRange)) continue;
 
@@ -1018,9 +1019,10 @@ function updateCompanions(simDt) {
         const star = Math.min(5, Math.max(0, st.unlocked ? (st.level || 1) : 0));
         if (star <= 0) continue;
         const def = COMPANION_DEFS[key];
+        if (!def || !Number.isInteger(star)) continue;
         const idx = star - 1;
 
-        if (!st.angle) st.angle = Math.random() * Math.PI * 2;
+        if (!Number.isFinite(st.angle)) st.angle = Math.random() * Math.PI * 2;
         st.angle += def.orbitSpeed * simDt;
         st.x = tower.x + Math.cos(st.angle) * def.orbitRadius;
         st.y = tower.y + Math.sin(st.angle) * def.orbitRadius;
@@ -1044,7 +1046,6 @@ function updateCompanions(simDt) {
                 lightningBeams.push({ x1: st.x, y1: st.y, x2: target.x, y2: target.y, color: isCrit ? '#facc15' : '#ef4444', life: 0.11 });
             }
         } else if (key === 'frostOrb' && enemies.length > 0) {
-            st.cooldown = Math.max(1.1, 1.8 - star * 0.12);
             const frostRadius = 135 + star * 18;
             const slowRatio = 1 - (def.slowPcts[idx] / 100);
             const frostDmg = Math.max(1, Math.round(towerDmg * def.damageMults[idx] * compBoost));
@@ -1052,14 +1053,22 @@ function updateCompanions(simDt) {
             for (let i = enemies.length - 1; i >= 0; i--) {
                 const e = enemies[i];
                 if (Math.hypot(e.x - st.x, e.y - st.y) <= frostRadius) {
-                    e.slowFactor = Math.min(e.slowFactor, slowRatio);
-                    e.slowTimer = 2.2 + star * 0.25;
+                    const currentSlow = e.slowTimer > 0 ? e.slowFactor : 1;
+                    // Frost must not consume or refresh a stronger active protocol (e.g. EMP).
+                    if (slowRatio <= currentSlow) {
+                        const duration = 2.2 + star * 0.25;
+                        e.slowFactor = slowRatio;
+                        e.slowTimer = slowRatio === currentSlow ? Math.max(e.slowTimer, duration) : duration;
+                    }
                     dealDamageToEnemy(e, frostDmg, false, '#38bdf8', false, 'frost');
                     if (enemies !== companionEnemies || isPaused || isDefeated) return;
                     hitAny = true;
                 }
             }
-            if (hitAny) rings.push({ x: st.x, y: st.y, radius: 15, color: '#38bdf8', life: 0.65 });
+            if (hitAny) {
+                st.cooldown = Math.max(1.1, 1.8 - star * 0.12);
+                rings.push({ x: st.x, y: st.y, radius: 15, color: '#38bdf8', life: 0.65 });
+            }
         } else if (key === 'missileBot' && enemies.length > 0) {
             const target = getClosestEnemy(st.x, st.y, 260);
             if (target) {
@@ -1073,17 +1082,15 @@ function updateCompanions(simDt) {
                 });
             }
         } else if (key === 'repairDrone') {
-            st.cooldown = 2.0;
             const healPct = def.healPcts[idx] / 100;
-            if (tower.hp < tower.maxHp) {
-                const heal = Math.max(1, Math.round(tower.maxHp * healPct));
-                tower.hp = Math.min(tower.maxHp, tower.hp + heal);
-                addFloatingText(tower.x, tower.y - 18, `+${formatNumber(heal)} HP`, '#10b981', 12);
+            const heal = Math.min(tower.maxHp - tower.hp, Math.max(1, Math.round(tower.maxHp * healPct)));
+            const shieldHeal = Math.min(tower.maxShield - tower.shield, Math.max(1, Math.round(tower.maxShield * healPct)));
+            if (heal > 0 || shieldHeal > 0) st.cooldown = 2.0;
+            if (heal > 0) {
+                tower.hp += heal;
+                addFloatingText(tower.x, tower.y - 18, `+${formatNumber(Math.round(heal))} HP`, '#10b981', 12);
             }
-            if (tower.maxShield > 0 && tower.shield < tower.maxShield) {
-                const sHeal = Math.max(1, Math.round(tower.maxShield * healPct));
-                tower.shield = Math.min(tower.maxShield, tower.shield + sHeal);
-            }
+            if (shieldHeal > 0) tower.shield += shieldHeal;
         } else if (key === 'plasmaSatellite' && enemies.length > 0) {
             const chainCount = def.chainCounts[idx];
             // Both the satellite's own range and the visible tower radar are hard limits.
@@ -1126,7 +1133,10 @@ function signalBossBeat(enemy,key,color,lifetime) {
         de:{aim:'KANONE LÄDT',cool:'KANONE KÜHLT',dash:'ANSTURM BEREIT'},
         es:{aim:'CARGANDO CAÑÓN',cool:'CAÑÓN ENFRIÁNDOSE',dash:'EMBESTIDA EN PREPARACIÓN'}
     };
-    addFloatingText(enemy.x,enemy.y-enemy.radius-8,(copy[language]||copy.tr)[key],color,12);
+    // Charging attacks are named in the HUD; keep the arena clear around the sprite.
+    if (key === 'cool' || !isEndlessBossDuel()) {
+        addFloatingText(enemy.x,enemy.y-enemy.radius-8,(copy[language]||copy.tr)[key],color,12);
+    }
     rings.push({x:enemy.x,y:enemy.y,radius:enemy.radius+5,color,life:lifetime,duelTell:true});
 }
 
@@ -1184,6 +1194,24 @@ function titanThreatCue(boss) {
     return '';
 }
 
+// Read existing combat state; warnings never start or delay an attack.
+function endlessBossThreatCue(boss) {
+    if (boss?.type !== 'boss' || boss.hp <= 0 || isDefeated) return '';
+    switch (boss.subType) {
+        case 'tank_boss': return titanThreatCue(boss);
+        case 'speed_boss':
+            return boss.duelDashWindup > 0 && Math.hypot(tower.x-boss.x,tower.y-boss.y) > 75 ? 'dash' : '';
+        case 'ranged_boss':
+        case 'leviathan':
+        case 'frost_boss':
+            if (!boss.duelAttackInRange) return '';
+            if (boss.subType === 'ranged_boss' && boss.v12Combat?.artilleryWindup > 0) return 'cannon';
+            if (!(boss.attackCooldown > 0 && boss.attackCooldown <= .48)) return '';
+            return boss.subType === 'frost_boss' ? 'frost' : 'volley';
+        default: return '';
+    }
+}
+
 // Titan trades a normal attack beat for a clearly telegraphed heavy projectile.
 function tickTitanBoulder(boss, dt, distance, range) {
     if (boss.duelRockWindup > 0) {
@@ -1210,15 +1238,21 @@ function tickTitanBoulder(boss, dt, distance, range) {
 
 function dealDamageToEnemy(enemy, amount, isCrit = false, color = '#ffffff', applyLS = false, source = null) {
     if (!enemies.includes(enemy)) return;
+    let armorReduced = false;
     if (window.TowerCombatDirectorV12) {
         const combo = window.TowerCombatDirectorV12.bonus(enemy, amount, source, game.companions);
         if (combo.bonus > 0) { amount += combo.bonus; addFloatingText(enemy.x, enemy.y - (enemy.radius || 12) - 8, combo.label + ' +' + formatNumber(combo.bonus), '#e5b36b', 9); }
-        amount = window.TowerCombatDirectorV12.mitigation(enemy, amount);
+        const mitigated = window.TowerCombatDirectorV12.mitigation(enemy, amount);
+        armorReduced = mitigated < amount;
+        amount = mitigated;
     }
-    enemy.hp -= amount; enemy.hitFlash = 1; enemy.impactCritical = isCrit;
+    enemy.hp -= amount; enemy.hitFlash = 1; enemy.impactCritical = isCrit; enemy.impactGuarded = armorReduced;
     if (window.TowerCombatV12) window.TowerCombatV12.hit(enemy.x, enemy.y, color, isCrit, enemy.type === 'boss');
     if (isCrit) window.Fx?.emit('critical');
-    if (typeof playBattleCue === 'function') playBattleCue(isCrit ? 'critical' : 'impact');
+    if ((enemy.hp > 0 || enemy.type === 'boss') && typeof playBattleCue === 'function') {
+        playBattleCue(isCrit ? 'critical' : armorReduced ? 'guardImpact' :
+            (enemy.type === 'boss' || enemy.type === 'tank' || enemy.isElite ? 'armorImpact' : 'impact'));
+    }
     addFloatingText(enemy.x, enemy.y, formatNumber(amount) + (isCrit ? '!' : ''), color, isCrit ? 14 : 11);
 
     if (applyLS) { const ls = getTowerLifesteal(); if (ls > 0 && tower.hp < tower.maxHp) tower.hp = Math.min(tower.maxHp, tower.hp + amount * ls); }
@@ -1228,6 +1262,7 @@ function dealDamageToEnemy(enemy, amount, isCrit = false, color = '#ffffff', app
 function killEnemy(enemy) {
     const idx = enemies.indexOf(enemy); if (idx === -1) return;
     enemies.splice(idx, 1);
+    if (enemy.type !== 'boss' && typeof playBattleCue === 'function') playBattleCue('enemyDown');
     if (window.TowerCombatV12) window.TowerCombatV12.death(enemy.x, enemy.y, enemy.color, enemy.type === 'boss');
 
     const sectorBossLoot = enemy.type === 'boss' && isEndlessBossDuel() && game.wave % 10 === 0;
@@ -1299,9 +1334,15 @@ function damageTower(rawDamage, attacker, hitKind = '') {
     }
 
     let rem = window.MetaRuntime ? window.MetaRuntime.absorb(reduced) : reduced;
+    const shielded = rem > 0 && tower.shield > 0;
+    if (shielded) {
+        tower.shieldStrikeUntil = performance.now() + 165;
+        tower.shieldStrikeAngle = attacker ? Math.atan2(attacker.y - tower.y, attacker.x - tower.x) : null;
+    }
     if (tower.shield > 0) { if (tower.shield >= rem) { tower.shield -= rem; rem = 0; } else { rem -= tower.shield; tower.shield = 0; } }
     if (hitKind === 'boulder' && typeof playBattleCue === 'function') playBattleCue('titanImpact');
     if (rem > 0) { tower.hp -= rem; if (window.TowerCombatV12) window.TowerCombatV12.incoming(tower.x, tower.y, '#e5b36b'); createParticles(tower.x, tower.y, '#ef4444', 5, 50); if (hitKind !== 'boulder' && typeof playBattleCue === 'function') playBattleCue('towerHit'); }
+    else if (shielded && hitKind !== 'boulder' && typeof playBattleCue === 'function') playBattleCue('guardImpact');
     if (tower.hp <= 0) { tower.hp = 0; triggerTowerDefeat(hitKind || (attacker?.type === 'boss' ? 'contact' : '')); }
 }
 

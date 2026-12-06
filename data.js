@@ -442,7 +442,12 @@ function getCrystalDropMult(lvl = (game.upgrades.crystalChance || 0)) {
 
 function getCompanionBoost() {
     if (typeof document !== 'undefined' && document.body?.dataset?.gameMode === 'story') return 1;
-    return (1 + game.prestigeUpgrades.companionBoost * 0.25) * (1 + Math.floor(game.wave / 25) * 0.10);
+    // Keep the original curve through wave 274. Beyond that, the automatic wave
+    // multiplier approaches 2.5x without erasing upgrades, equipment or relics.
+    const bands = Math.floor(game.wave / 25);
+    const overflow = Math.max(0, bands - 10);
+    const waveBonus = 0.10 * Math.min(bands, 10) + 0.5 * (overflow / (overflow + 5));
+    return (1 + game.prestigeUpgrades.companionBoost * 0.25) * (1 + waveBonus);
 }
 
 function calculatePendingSouls() {

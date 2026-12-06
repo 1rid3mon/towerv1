@@ -90,6 +90,69 @@ async function assertEarlyBossRecovery(page, portrait, wave) {
     assert.deepEqual(won.after,[wave+1,0,false,4,0]);
 }
 
+async function assertThreats(page, card, width, height, engine) {
+    const cases = [
+        [5,'boulder','Kaya atışı hazırlanıyor'],
+        [5,'contact','Yakın darbe hazırlanıyor'],
+        [15,'cannon','Top şarj oluyor'],
+        [15,'volley','Yaylım ateşi geliyor'],
+        [25,'dash','Atılım geliyor'],
+        [35,'frost','Dondurucu atış geliyor'],
+        [45,'volley','Yaylım ateşi geliyor']
+    ];
+    for (const [wave, cue, copy] of cases) {
+        const state = await page.evaluate(({wave,cue}) => {
+            game.wave=wave;game.highestWave=wave;game.bossRetryWave=0;game.holdWave=false;
+            gameSpeed=1;isDefeated=false;isPaused=false;_syncShadow();
+            tower.hp=tower.maxHp;tower.fireCooldown=9999;tower.frostSlowTimer=0;
+            enemies=[];projectiles=[];rings=[];floatingTexts=[];resetSectorBoss();ensureSectorBoss();
+            const boss=enemies[0];
+            boss.x=tower.x+Math.min(70,boss.stopDistOverride??70);boss.y=tower.y;
+            boss.attackCooldown=.4;
+            if(cue==='boulder') {boss.x=tower.x+75;boss.duelRockCooldown=0;}
+            if(cue==='contact') {boss.x=tower.x+30;boss.duelRockCooldown=999;}
+            if(cue==='dash') {boss.x=tower.x+100;boss.dashCooldown=.01;}
+            if(cue==='cannon') {boss.attackCooldown=0;boss.v12Combat.artilleryShots=2;}
+            updateGame(.02);
+            isPaused=true;updateHUD();MetaCommand.refresh(true);
+            return {cue:endlessBossThreatCue(boss),boss:boss.subType,projectiles:projectiles.filter(p=>p.fromEnemy).length};
+        }, {wave,cue});
+        assert.equal(state.cue,cue,JSON.stringify(state));
+        assert.equal(state.projectiles,0,'warning precedes the attack');
+        const actual=card.locator('.boss-live-detail');
+        assert.equal(await actual.getAttribute('data-threat'),cue);
+        assert.equal(await actual.innerText(),copy);
+        assert.equal(await actual.evaluate(el=>getComputedStyle(el).animationName),'none');
+        const bounds=await actual.boundingBox();
+        assert.ok(bounds && bounds.height>0&&bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=width+1&&bounds.y+bounds.height<=height+1,JSON.stringify({cue,bounds,width,height}));
+        if(cue==='frost' && width===568) {
+            const elements=await page.evaluate(()=>{
+                const frame=document.querySelector('#battle-moment[data-duel-opening="true"] .battle-frame').getBoundingClientRect();
+                const tasks=document.querySelector('#meta-command-shortcuts .command-tasks').getBoundingClientRect();
+                return {introTop:frame.top,tasksBottom:tasks.bottom,warningTakesPriority:getComputedStyle(document.querySelector('#battle-moment')).visibility==='hidden'};
+            });
+            assert.ok(elements.introTop>=elements.tasksBottom && elements.warningTakesPriority,JSON.stringify(elements));
+        }
+        if(cue==='frost' && process.env.BOSS_SCREEN_DIR) {
+            await page.screenshot({path:path.join(process.env.BOSS_SCREEN_DIR,`boss-cue-${engine}-${width}x${height}.png`)});
+        }
+        const noStale=await page.evaluate(()=>{
+            const boss=enemies.find(e=>e.type==='boss');
+            // Stand far beyond effective firing range; ranged cooldown pauses there.
+            if (boss.isRanged) {
+                boss.x=tower.x+500;
+                isPaused=false;
+                updateGame(.02);
+                isPaused=true;
+                if(endlessBossThreatCue(boss)!=='')return false;
+            }
+            isDefeated=true;
+            return endlessBossThreatCue(boss)==='';
+        });
+        assert.ok(noStale,'never advertise an out-of-range or defeated boss attack');
+    }
+}
+
 async function main() {
     const engine = process.env.BROWSER_ENGINE || 'chromium';
     await new Promise((resolve,reject) => server.once('error',reject).listen(0,'127.0.0.1',resolve));
@@ -98,6 +161,7 @@ async function main() {
     try {
         browser = await playwright[engine].launch({headless:true,executablePath:engine === 'chromium' ? process.env.CHROMIUM_PATH : undefined});
         for (const [width,height] of [[568,320],[390,780],[1376,975]]) {
+            if (process.env.BOSS_VIEWPORT && process.env.BOSS_VIEWPORT !== width+'x'+height) continue;
             const c = await browser.newContext({viewport:{width,height},hasTouch:true,
                 reducedMotion: process.env.BOSS_REDUCED_MOTION === '1' ? 'reduce' : 'no-preference'});
             try {
@@ -311,8 +375,9 @@ async function main() {
                 await meter.waitFor();
                 assert.equal(await meter.getAttribute('aria-valuenow'),'100');
                 for (const wave of [5,10]) await assertEarlyBossRecovery(page, portrait, wave);
+                await assertThreats(page,card,width,height,engine);
                 assert.deepEqual(errors,[]);
-                console.log('PASS',engine,width+'x'+height,'solo boss matchup, boulder telegraph, no kill quota, health and retry');
+                console.log('PASS',engine,width+'x'+height,'solo boss matchup, all five live boss families, no kill quota, health and retry');
             } finally { await c.close(); }
         }
     } finally {

@@ -42,3 +42,17 @@ A landed rock uses the heavy cue instead of the generic tower hit, including
 when a shield absorbs it. Neither cue is necessary for play: the visual tell
 and caption remain. Playback respects the battle mute, needs a gesture, and
 makes temporary space in the mix without affecting gameplay timing.
+
+## Endless material feedback
+
+Armored impacts use the recorded `hit` and `plate` excerpts; guard impacts
+use `plate` and `latch`. Their dry peaks are 0.106 and 0.128, respectively.
+They share the existing combat mute, gesture requirement and voice ceiling.
+The guarded cue is reserved for real mitigation or shield absorption; the
+Titan rock and critical cues keep their own priority and are never layered
+with the guarded cue at the same hit.
+
+Normal takedowns use one short 118 ms debris/metal-release cue from
+`drag` and `snap`, peak .074. It replaces the otherwise stacked lethal
+impact on ordinary enemies, shares the combat mute and never plays on a
+boss defeat. Identical source archive and CC0 license above.

@@ -35,6 +35,9 @@
  const recordings=Object.freeze({
   shot:[0+.044,0.085,[['snap',0,1.31,1],['plate',0.01,1.23,0.2]]],
   impact:[0+.066,0.095,[['hit',0,1.09,1]]],
+  enemyDown:[.118,.074,[['drag',0,1.69,.54],['snap',.047,1.08,.52]]],
+  armorImpact:[.086,.106,[['hit',0,.91,.8],['plate',.012,1.53,.4]]],
+  guardImpact:[.142,.128,[['plate',0,1.59,.85],['latch',.041,1.62,.35]]],
   critical:[.003+.103,0.154,[['plate',0,1.1,1],['snap',0.031,1.1,0.35]]],
   towerHit:[0+.16,0.17,[['hull',0,1.0,1],['hit',0.031,0.83,0.44]]],
   wave:[.075+.109,0.073,[['snap',0,1.08,0.6],['latch',0.053,1.22,1]]],
@@ -60,7 +63,7 @@
   forge:[.29,0.090,[['drag',0,1.3,0.24],['latch',0.119,1.08,0.85],['plate',0.176,1.16,0.42]]],
   crateRare:[.24+.30,0.194,[['snap',0,1.01,0.59],['drag',0.071,1.0,0.83],['latch',0.22,0.88,1],['plate',0.35,1.07,0.38]]],
  });
- const weight={impact:0,shot:0,collect:0,crystal:0,mekikPulse:2,ui:0,wave:1,clear:1,reward:1,upgrade:1,
+ const weight={impact:0,shot:0,enemyDown:1,armorImpact:0,guardImpact:1,collect:0,crystal:0,mekikPulse:2,ui:0,wave:1,clear:1,reward:1,upgrade:1,
   consoleConfirm:1,consoleWarning:2,radioTap:0,radioDiscover:1,radioBoss:2,radioClear:1,
   forge:2,towerHit:2,titanLoad:2,titanImpact:3,critical:2,criticalWave:2,boss:3,bossKill:3,lootbox:3,crate:3,crateRare:3};
  const materials=new WeakMap(), foleyVoices=new Set();

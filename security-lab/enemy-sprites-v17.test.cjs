@@ -216,8 +216,9 @@ assert.match(render,/bossFamilyDrawn = !texturedEnemyDrawn && window.TowerBossFa
 const layers=[];
 root.document={createElement(tag){
  assert.equal(tag,'canvas');
- const layer={dataset:{},stamps:[],getContext(){return {
+ const layer={dataset:{},stamps:[],clears:0,getContext(){return {
   drawImage(...args){layer.stamps.push(args);},
+  clearRect(){layer.clears++;},
   fillRect(){}
  };}};
  layers.push(layer);
@@ -253,6 +254,9 @@ assert.equal(layers.length,2,'no boss canvas allocation');
 const withAlternateHit={...paintedEnemy,hitFlash:1};
 assert.equal(sprites.register({id:'circuit',body:'assets/enemies/v17/test/edge.webp',hit:'assets/enemies/v17/test/hit.webp',preferred:true}),true);
 assert.equal(sprites.renderPreferred(battle,withAlternateHit),true,'base body still available while alternate hit bitmap loads');
+assert.equal(layers.length,3,'new paint definition adds only one finished tile; charcoal scratch is reused');
+assert.equal(layers[1].clears,1,'scratch is reset before re-use so silhouettes cannot bleed together');
+assert.equal(tracedActions.at(-1)[0],layers[2],'re-registered art does not retain the old baked tile');
 const alternateHit=markArtReady('/test/hit.webp');
 const preHitDraws=tracedActions.length;
 assert.equal(sprites.renderPreferred(battle,withAlternateHit),true);

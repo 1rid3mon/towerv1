@@ -198,6 +198,13 @@ body[data-game-mode="endless"] #battle-moment[data-kind="boss"][data-duel-openin
 }
 body[data-game-mode="endless"] #battle-moment[data-kind="boss"][data-duel-opening="true"] .battle-kicker {font-size:9px}
 body[data-game-mode="endless"] #battle-moment[data-kind="boss"][data-duel-opening="true"] .battle-title {font-size:clamp(13px,2.4vw,18px)}
+.boss-live-readout .boss-live-detail[data-threat="boulder"],
+.boss-live-readout .boss-live-detail[data-threat="cannon"],
+body[data-game-mode="endless"].meta-command-active #signal-sector-boss .boss-live-detail:is([data-threat="boulder"],[data-threat="cannon"]) {color:#ffe0a4}
+.boss-live-readout .boss-live-detail:is([data-threat="contact"],[data-threat="dash"],[data-threat="volley"]),
+body[data-game-mode="endless"].meta-command-active #signal-sector-boss .boss-live-detail:is([data-threat="contact"],[data-threat="dash"],[data-threat="volley"]) {color:#ffc9b5}
+.boss-live-readout .boss-live-detail[data-threat="frost"],
+body[data-game-mode="endless"].meta-command-active #signal-sector-boss .boss-live-detail[data-threat="frost"] {color:#c6edff}
 body[data-game-mode="endless"] #battle-moment[data-kind="boss"][data-duel-opening="true"] .battle-subtitle {font-size:10px;line-height:1.3}
 body[data-game-mode="endless"] #battle-moment[data-kind="boss"][data-duel-opening="true"] .battle-rewards {display:none}
 @media(orientation:portrait) {
@@ -294,6 +301,13 @@ body[data-game-mode="endless"] #battle-moment[data-kind="boss"][data-duel-openin
     background:#2b2724!important;
 }
 @media (orientation:landscape) and (max-height:500px) and (max-width:660px) {
+    /* The intro card must never paint over the permanent Tasks/raid row. */
+    body[data-game-mode="endless"].meta-command-active #battle-moment[data-kind="boss"][data-duel-opening="true"] {
+        top:max(114px,calc(env(safe-area-inset-top) + 108px));
+    }
+    body[data-game-mode="endless"].meta-command-active:has(#signal-sector-boss .boss-live-detail[data-threat]) #battle-moment[data-kind="boss"][data-duel-opening="true"] {
+        visibility:hidden;
+    }
     body[data-game-mode="endless"].meta-command-active .command-sector-caption {display:none}
     body[data-game-mode="endless"].meta-command-active #signal-sector-label {
         display:-webkit-box;

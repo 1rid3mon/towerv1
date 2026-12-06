@@ -423,3 +423,25 @@ tarayıcı regresyonları; gerçek cihaz, ödeme, reklam ve oyun yayını ayrı.
 - Çevrimdışı QA: araçla ağ kesme, aynı yerel profili tarayıcı kapanıp
   yeniden açılınca yükleme, eski oturum kilidinin temizlenmesi ve bağlantı
   gelince kayıt değişmezliği. Fiziksel Android süreç öldürme testi değil.
+
+### 20.42 sonrası — Üçüncü sekiz ana iş: savaş, denge, yoğun sahne
+
+- Beş boss ailesinin uyarısı gerçek saldırı durumundan okunuyor:
+  Titan kaya/yakın, Vector atılma, topçu şarj/seri, Leviathan seri,
+  Kryos dondurucu atış. Boşta ve menzil dışında yanlış tehdit yok.
+  Dar yatayda uyarı aktifken giriş yazısı yer açar; Akın/Görevler açık kalır.
+- Beş yoldaş rolü doğrulandı. Buzul Küresi hedefsizken ve daha güçlü EMP'yi
+  bastıramayacağı anda beklemeye girmez; onarım dronu yararsız tetiklemez,
+  gerçek iyileştirmeyi gösterir. 274'e kadar çarpan aynı. Sonrasında
+  otomatik yoldaş çarpanı 2,5× sınırına oturur; 40/150/1000 dalga ve
+  ekipman/relik etkileri test edildi. Tüm oyun ekonomisine sertifika değil.
+- Normal isabet, kritik, zırh, gerçek kalkan ve frost ayrı malzeme
+  geri bildirimi. Düşük harekette ve kalabalıkta bütçe korunur. Doğal CC0
+  kayıtlar (hafif, zırh, emilim ve normal düşüş), boss ölümüyle üst üste
+  bindirilmez. Bkz. AUDIO_PROVENANCE.md. Gerçek hoparlör/miks testi ayrı.
+- 48 canlı düşmanlı iki tema ve iki telefon boyutunda iki motor test edildi.
+  Dalga 101 test sahnesi gerçek hareket/mermi çalıştırır, sentetik dayanıklılık
+  ayarı oyuncu dengesine yazılmaz. Yoğun WebKit örneklerinde takılma var;
+  kayıpsız FPS veya fiziksel cihaz sonucu iddia edilmez. Geçici boya tuvali
+  tür başına yeniden ayrılmıyor; bitmiş görsel değişmez. Ayrıntı:
+  [kare ve varlık testi](security-lab/LIVE_FRAME_PACING_TR.md).

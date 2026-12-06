@@ -55,11 +55,11 @@ document.addEventListener('pointerdown', unlockBattleAudio, { once: true, passiv
 document.addEventListener('keydown', unlockBattleAudio, { once: true });
 
 const BATTLE_FOLEY_GAPS = Object.freeze({
-    shot: .14, impact: .104, critical: .20, criticalWave: .72, ui: .11,
+    shot: .14, impact: .104, enemyDown: .26, armorImpact: .125, guardImpact: .23, critical: .20, criticalWave: .72, ui: .11,
     towerHit: .21, wave: .34, clear: .36, reward: .39, boss: .85,
     bossKill: .55, titanLoad: .45, titanImpact: .30, upgrade: .16, lootbox: .56
 });
-const BATTLE_TEXTURE_HEADROOM = Object.freeze({critical:.10,towerHit:.14,boss:.33,bossKill:.26,titanLoad:.17,titanImpact:.19,criticalWave:.18});
+const BATTLE_TEXTURE_HEADROOM = Object.freeze({critical:.10,enemyDown:.065,guardImpact:.08,towerHit:.14,boss:.33,bossKill:.26,titanLoad:.17,titanImpact:.19,criticalWave:.18});
 function playBattleCue(kind) {
     if (!battleSfxEnabled || !battleAudioUnlocked || !battleAudioContext || !battleMasterGain || document.hidden) return;
     if (!Object.hasOwn(BATTLE_FOLEY_GAPS, kind)) return;
@@ -71,8 +71,11 @@ function playBattleCue(kind) {
     const now = audio.currentTime;
     if (now - (battleCueLastAt[kind] ?? -Infinity) < BATTLE_FOLEY_GAPS[kind]) return;
     // A hit or boss cue should cut through clustered volleys rather than pile on top.
-    if ((kind === 'shot' || kind === 'impact') && now < battleTextureQuietUntil) return;
-    if (kind === 'shot' && now - (battleCueLastAt.impact ?? -Infinity) < .075) return;
+    if ((kind === 'shot' || kind === 'impact' || kind === 'armorImpact' || kind === 'guardImpact' || kind === 'enemyDown') && now < battleTextureQuietUntil) return;
+    const lastStrike = Math.max(battleCueLastAt.impact ?? -Infinity, battleCueLastAt.armorImpact ?? -Infinity);
+    if (kind === 'shot' && now - lastStrike < .075) return;
+    // A mix of armored and light targets must still share one impact lane.
+    if ((kind === 'impact' || kind === 'armorImpact') && now - lastStrike < .104) return;
     if (window.TowerCommandSounds?.playFoley?.(audio, battleMasterGain, kind, true)) {
         battleCueLastAt[kind] = now;
         if (Object.hasOwn(BATTLE_TEXTURE_HEADROOM, kind))
@@ -1721,7 +1724,7 @@ function syncEndlessBossReadout(card, boss, preparing, wave, returning = false, 
         ? Math.min(1, Math.max(0, boss.hp / boss.maxHp)) : 0;
     const percent = Math.ceil(ratio * 100);
     const phase = Math.max(1, Number(boss?.v12Combat?.phase) || 1);
-    const threat = typeof titanThreatCue === 'function' ? titanThreatCue(boss) : '';
+    const threat = endlessBossThreatCue(boss);
     const decreasedMotion = Boolean(window.Fx?.settings?.().reduced);
     const stamp = JSON.stringify([mode,boss ? title : null,boss ? percent : null,boss ? phase : null,preparing || returning || practice ? wave : null,decreasedMotion,threat,getGameLanguage()]);
     if (card.dataset.stamp === stamp) return;
@@ -1732,15 +1735,15 @@ function syncEndlessBossReadout(card, boss, preparing, wave, returning = false, 
     if (card.childElementCount === 0) {
         card.innerHTML = '<div class="boss-live-heading"><strong></strong><span></span></div>' +
             '<div class="boss-live-track" role="progressbar" aria-label="Boss canı" aria-valuemin="0" aria-valuemax="100"><i></i></div>' +
-            '<small class="boss-live-detail"></small>';
+            '<small class="boss-live-detail" role="status"></small>';
     }
     const detail = card.querySelector('.boss-live-detail');
     const threatCopy = ({
-        tr:{boulder:'Kaya atışı hazırlanıyor',contact:'Yakın darbe hazırlanıyor'},
-        en:{boulder:'Boulder winding up',contact:'Close strike winding up'},
-        de:{boulder:'Felswurf lädt',contact:'Nahschlag lädt'},
-        es:{boulder:'Preparando lanzamiento',contact:'Preparando golpe cercano'}
-    })[getGameLanguage()] || {boulder:'Boulder winding up',contact:'Close strike winding up'};
+        tr:{boulder:'Kaya atışı hazırlanıyor',contact:'Yakın darbe hazırlanıyor',dash:'Atılım geliyor',cannon:'Top şarj oluyor',volley:'Yaylım ateşi geliyor',frost:'Dondurucu atış geliyor'},
+        en:{boulder:'Boulder winding up',contact:'Close strike winding up',dash:'Dash incoming',cannon:'Cannon charging',volley:'Volley incoming',frost:'Frost shot incoming'},
+        de:{boulder:'Felswurf lädt',contact:'Nahschlag lädt',dash:'Ansturm naht',cannon:'Kanone lädt',volley:'Salve naht',frost:'Frostschuss naht'},
+        es:{boulder:'Preparando lanzamiento',contact:'Preparando golpe cercano',dash:'Embestida inminente',cannon:'Cargando cañón',volley:'Ráfaga inminente',frost:'Disparo helado inminente'}
+    })[getGameLanguage()] || {};
     if (threat) detail.dataset.threat = threat;
     else delete detail.dataset.threat;
     const practiceCopy = ({
@@ -1752,9 +1755,10 @@ function syncEndlessBossReadout(card, boss, preparing, wave, returning = false, 
     card.querySelector('strong').textContent = boss ? title : preparing ? 'Rövanş hazırlığı' : practice ? practiceCopy[0] : 'Boss’a dönüş';
     card.querySelector('.boss-live-heading span').textContent = boss ? '%' + percent : (practice ? practiceCopy[2] : 'Dalga ') + wave;
     const rematch = preparing || returning ? bossRematchTarget(wave) : 0;
-    detail.textContent = boss ? (threat ? threatCopy[threat] : phase > 1 ? 'Faz ' + phase : '') : preparing
+    const detailText = boss ? (threat && threatCopy[threat] ? threatCopy[threat] : phase > 1 ? 'Faz ' + phase : '') : preparing
         ? 'Acele yok · Boss dalgası ' + rematch + ' · Gücün korunur'
         : practice ? practiceCopy[1] : rematch - wave === 2 ? 'İki dalga kaldı · Boss dalgası ' + rematch : 'Bu dalgayı bitir · Sırada boss';
+    if (detail.textContent !== detailText) detail.textContent = detailText;
     detail.hidden = boss ? phase <= 1 && !threat : false;
     const track = card.querySelector('.boss-live-track');
     track.hidden = !boss;

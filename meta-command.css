@@ -568,6 +568,11 @@ body[data-game-mode="endless"].meta-command-active #signal-sector-boss:not([data
   top:max(118px,calc(env(safe-area-inset-top) + 112px));
  }
 }
-.boss-live-detail[data-threat] {font-weight:700}
-.boss-live-detail[data-threat="boulder"] {color:#f5d099}
-.boss-live-detail[data-threat="contact"] {color:#ffb8a5}
+/* Reserve one hint line: charging attacks do not shift health or upgrade targets. */
+.boss-live-readout[data-mode="active"] .boss-live-detail {min-block-size:1.25em;line-height:1.25}
+.boss-live-readout[data-mode="active"] .boss-live-detail[hidden] {display:block!important;visibility:hidden}
+.boss-live-readout .boss-live-detail[data-threat] {font-weight:750;overflow-wrap:anywhere}
+.boss-live-readout .boss-live-detail[data-threat]::before {
+    content:"";display:inline-block;inline-size:5px;block-size:5px;margin-inline-end:.45em;
+    border:1px solid currentColor;transform:translateY(-.15em) rotate(45deg);
+}

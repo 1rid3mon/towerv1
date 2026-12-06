@@ -6,7 +6,9 @@ const {chromium,webkit}=require('playwright');
 const root=path.resolve(process.argv[2]),origin='https://appassets.androidplatform.net';
 const wk=process.env.BROWSER_ENGINE==='webkit', samples=Number(process.env.FRAME_SAMPLES)||130;
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'};
-const cases={ordinary:{wave:11,count:7,theme:'aurora'},dense:{wave:101,count:32,theme:process.env.FRAME_DENSE_THEME||'cengiz'},boss:{wave:35,count:1,theme:'aurora'}};
+const denseCount=Number(process.env.FRAME_DENSE_COUNT||32);
+assert.ok(Number.isInteger(denseCount)&&denseCount>=16&&denseCount<=64,'bounded dense count');
+const cases={ordinary:{wave:11,count:7,theme:'aurora'},dense:{wave:101,count:denseCount,theme:process.env.FRAME_DENSE_THEME||'cengiz'},boss:{wave:35,count:1,theme:'aurora'}};
 async function scenario(browser,viewport,name,run){
  const config=cases[name];
  const c=await browser.newContext({viewport,hasTouch:true,locale:'tr-TR',deviceScaleFactor:2});
@@ -27,12 +29,11 @@ async function scenario(browser,viewport,name,run){
    if(!isPaused)togglePause();
    game.wave=game.highestWave=config.wave;game.holdWave=false;game.waveKills=0;game.settings.activeTheme=config.theme;
    // Seed normal late-game durability instead of timing the intentional defeat/24 Hz overlay.
-   game.upgrades.maxHp=name==='dense'?185:name==='boss'?75:18;
+   game.upgrades.maxHp=name==='dense'?(config.count>32?450:185):name==='boss'?75:18;
    tower.hp=tower.maxHp=getTowerMaxHp();
    window._syncShadow?.();enemies=[];projectiles=[];particles=[];rings=[];resetSectorBoss();clearBattleNotices();
    const cols=[.81,.7,.36,.05,.49,.91];
    const rng=Math.random;
-   const ra=[];
    const originalUpdate=updateGame, originalDraw=renderGame;
    let initial=[];
    try{
@@ -103,6 +104,7 @@ async function scenario(browser,viewport,name,run){
   },{name,config,samples});
   assert.equal(result.theme,config.theme);
   assert.equal(result.countStart,config.count);
+  if(name==='dense')assert.ok(result.count50>=Math.floor(config.count*.7),'dense actors remain live for the sample');
   assert.ok(result.moved && result.madeSteps>=samples*.8 && result.madeDraws>samples*.2,JSON.stringify(result));
   assert.equal(result.defeatSteps,0,'active combat must fill the sample');
   assert.ok(result.maxShots>0,'runtime produced real projectiles');

@@ -156,7 +156,7 @@ test('console and radio cues are short quiet material buffers, not pitched seque
 });
 
 test('the recorded foley pack has bounded finite peaks and clean ends at device sample rates',()=>{
- const cues=['shot','impact','critical','towerHit','wave','criticalWave','clear','reward','boss','bossKill','upgrade','ui',
+ const cues=['shot','impact','enemyDown','armorImpact','guardImpact','critical','towerHit','wave','criticalWave','clear','reward','boss','bossKill','upgrade','ui',
   'collect','crystal','titanLoad','titanImpact','consoleConfirm','consoleWarning','radioTap','radioDiscover','radioBoss','radioClear','crate','crateRare'];
  for(const rate of [44100,48000]){
   const starts=new Set();

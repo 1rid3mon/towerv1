@@ -1,4 +1,4 @@
-// Exercise the actual offline game and synth schedule with a disposable guest.
+// Exercise the actual offline game and recorded foley schedule with a disposable guest.
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const {chromium,webkit}=require('playwright');
@@ -27,7 +27,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
         const pcm=src.buffer.getChannelData(0);
         const energy=pcm.subarray(0,Math.min(2048,pcm.length)).reduce((sum,x)=>sum+x*x,0);
         const peak=pcm.reduce((p,x)=>Math.max(p,Math.abs(x)),0);
-        scheduledTextures.push({length:pcm.length,rate:src.buffer.sampleRate,energy,peak});
+        scheduledTextures.push({length:pcm.length,rate:src.buffer.sampleRate,energy,peak,at:this.currentTime});
         return start(...args);
        };
        return src;
@@ -81,9 +81,51 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
      }
     });
     const dense=await textures('shot','impact');
-    assert.ok(dense.length>=2&&dense.length<=10,'automatic cue storm is sparse: '+dense.length);
+    // Timers stretch on a loaded runner. Measure the density over the actual
+    // audio clock (the original 45×8 ms burst is 360 ms), not the whole run.
+    const peakBurst=Math.max(0,...dense.map(first=>dense.filter(e=>e.at>=first.at&&e.at-first.at<.36).length));
+    assert.ok(dense.length>=2&&peakBurst<=10,'automatic cue storm is sparse: '+peakBurst+' in 360 ms');
     assert.ok(dense.every(x=>x.peak<.15),'dense raw cue headroom');
 
+    await resetNotes();
+    await page.evaluate(async()=>{
+     const plain={type:'normal',x:tower.x+45,y:tower.y,radius:9,hp:100,maxHp:100};
+     const elite={...plain,isElite:true};
+     const titan={...plain,type:'boss',subType:'tank_boss',v12Combat:{phase:3}};
+     const oldEnemies=enemies, oldWave=game.wave, oldHp=tower.hp, oldShield=tower.shield;
+     const wait=()=>new Promise(r=>setTimeout(r,160));
+     try {
+      await wait();
+      enemies=[plain,elite,titan]; game.wave=10;
+      dealDamageToEnemy(plain,3);
+      dealDamageToEnemy(elite,3); // same moment shares the dry texture lane
+      await wait();
+      dealDamageToEnemy(elite,3);
+      await wait();
+      dealDamageToEnemy(plain,3,true);
+      await wait();
+      tower.shield=10000; damageTower(5,plain);
+      if(!(tower.shield<10000&&tower.hp===oldHp&&tower.shieldStrikeUntil>performance.now())) throw Error('shield feedback without HP loss');
+      await new Promise(r=>setTimeout(r,300));
+      dealDamageToEnemy(titan,40);
+      if(!(titan.impactGuarded&&titan.hp===64)) throw Error('armor feedback must match actual mitigation');
+     } finally {enemies=oldEnemies;game.wave=oldWave;tower.hp=oldHp;tower.shield=oldShield;}
+    });
+    assert.equal((await textures('impact')).length,1,'normal hit retains one dry cue');
+    assert.equal((await textures('armorImpact')).length,1,'elite armor has a distinct cue without doubling simultaneous impacts');
+    assert.equal((await textures('critical')).length,1,'critical hit retains its own cue');
+    assert.equal((await textures('guardImpact')).length,2,'tower shield and active Titan plates both produce one guard cue');
+    assert.ok((await textures('armorImpact','guardImpact')).every(x=>x.peak<.14));
+    await page.waitForTimeout(180);
+    await resetNotes();
+    await page.evaluate(()=>{
+     game.wave=2;game.waveKills=0;enemies=[];
+     spawnEnemy(false);const enemy=enemies[0];
+     dealDamageToEnemy(enemy,enemy.maxHp*5);
+     dealDamageToEnemy(enemy,enemy.maxHp*5);
+    });
+    assert.equal((await textures('enemyDown')).length,1,'ordinary takedown has one distinct recorded cue');
+    assert.equal((await textures('impact','armorImpact','guardImpact')).length,0,'no dry impact stacked onto normal death');
     await resetNotes();
     const firstClear=await page.evaluate(()=>{
      game.wave=1;game.highestWave=1;game.holdWave=false;enemies=[];projectiles=[];resetSectorBoss();
@@ -207,6 +249,8 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
     assert.equal(await page.evaluate(()=>TowerCommandSounds.play('crate')),false,'battle mute silences crate');
     await page.waitForTimeout(660);
     await resetNotes();
+    await page.evaluate(()=>{playBattleCue('armorImpact');playBattleCue('guardImpact');});
+    assert.equal((await textures('armorImpact','guardImpact')).length,0,'battle mute also silences new material cues');
     await page.evaluate(()=>{LostSignalAtmosphereV5.handleMoment('boss');LostSignalAtmosphereV5.handleMoment('boss');});
     assert.equal((await textures('radioBoss')).length,1,'opted-in radio works independently without repeating');
     assert.deepEqual(await notes(),[],'no oscillator fallback');

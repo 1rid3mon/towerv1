@@ -618,48 +618,49 @@ function drawDuelBoulderWarning(ctx, boss, tx, ty, reduced) {
 function drawBattleImpact(ctx, enemy, tx, ty, intensity) {
     const life = Math.min(1, Math.max(0, enemy.hitFlash || 0));
     const boss = enemy.type === 'boss';
-    const heavy = enemy.impactCritical === true || boss;
+    const critical = enemy.impactCritical === true;
+    const plates = enemy.subType === 'tank_boss' || enemy.type === 'tank' || enemy.isElite;
+    const frost = enemy.subType === 'frost_boss';
     const progress = 1 - life;
-    const radius = enemy.radius + 2 + progress * (boss ? 12 : heavy ? 9 : 5);
+    const contact = enemy.radius * .86;
+    const lite = intensity === 'low';
     ctx.save();
     ctx.rotate(Math.atan2(ty - enemy.y, tx - enemy.x));
-    if (boss && enemy.subType === 'tank_boss' && intensity !== 'low') {
-        // A close splash of ceramic on the struck face, not a second warning ring.
-        ctx.globalAlpha = life * .8;
-        for (let i = 0; i < (heavy && enemy.impactCritical ? 5 : 3); i++) {
-            const angle = (i - 1) * .31;
-            const reach = enemy.radius * .78 + progress * (10 + i * 3);
-            const x = Math.cos(angle) * reach, y = Math.sin(angle) * reach;
-            ctx.fillStyle = ['#fff2cf', '#d5a269', '#9e6d52'][i % 3];
-            ctx.beginPath(); ctx.moveTo(x - 4, y - 1); ctx.lineTo(x + 3, y - 2);
-            ctx.lineTo(x + 1, y + 2); ctx.closePath(); ctx.fill();
-        }
-        ctx.restore();
-        return;
-    }
-    ctx.globalAlpha = life * (heavy ? .84 : .65);
-    ctx.strokeStyle = enemy.impactCritical ? '#ffe6a3' : boss ? '#ffd1b8' : '#e6f9ff';
+    ctx.globalAlpha = life * (critical ? .88 : .74);
     ctx.lineCap = 'round';
-    ctx.lineWidth = boss ? 2.8 : heavy ? 2.4 : 1.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, radius, -0.92, 0.92);
-    if (heavy && intensity !== 'low') {
-        ctx.moveTo(Math.cos(2.6) * radius, Math.sin(2.6) * radius);
-        ctx.arc(0, 0, radius, 2.6, 3.68);
-    }
-    ctx.stroke();
-    if (intensity !== 'low') {
+    ctx.lineWidth = critical ? 2.2 : boss || plates ? 1.8 : 1.35;
+    if (enemy.impactGuarded) {
+        // Only when the Titan's active armor actually reduced damage.
+        ctx.strokeStyle = '#b1d2c5';
         ctx.beginPath();
-        const count = heavy ? 5 : 3;
-        for (let i = 0; i < count; i++) {
-            const angle = (i - (count - 1) / 2) * .34;
-            const x = Math.cos(angle), y = Math.sin(angle);
-            const start = radius + 2 + progress * 4;
-            const end = start + (heavy ? 8 : 5) * life;
-            ctx.moveTo(x * start, y * start);
-            ctx.lineTo(x * end, y * end);
+        ctx.arc(0, 0, enemy.radius + 2 + progress * 3, -.57, .57);
+        if (!lite) {
+            const near = enemy.radius + 1;
+            ctx.moveTo(near, -2); ctx.lineTo(near + 4, 0); ctx.lineTo(near, 2);
         }
         ctx.stroke();
+    }
+    const colors = frost ? ['#d6ece9', '#8caaaa'] : plates ? ['#efddbb', '#be9068', '#845e4d'] :
+        boss ? ['#f2d8ae', '#bf846f'] : ['#e5ded1', '#a5a7a0'];
+    const count = lite ? (critical ? 3 : 1) : (critical ? 5 : boss ? 4 : plates ? 3 : 2);
+    // Face-local fragments and glancing streaks rather than full-target rings.
+    for (let i = 0; i < count; i++) {
+        const spread = (i - (count - 1) * .5) * (critical ? .27 : .34);
+        const dx = Math.cos(spread), dy = Math.sin(spread);
+        const reach = contact + progress * (6 + i * 1.4);
+        const x = dx * reach, y = dy * reach;
+        const tone = critical && i === 0 ? '#fff0bd' : colors[i % colors.length];
+        ctx.beginPath();
+        if (plates || frost) {
+            const size = (critical ? 4.8 : boss ? 4.1 : 3.2) * (.6 + life * .4);
+            ctx.fillStyle = tone;
+            ctx.moveTo(x - size, y - size * .25); ctx.lineTo(x + size, y - size * .62);
+            ctx.lineTo(x + size * .45, y + size * .55); ctx.closePath(); ctx.fill();
+        } else {
+            const length = (critical ? 8 : boss ? 6 : 3.5) * (.6 + life * .4);
+            ctx.strokeStyle = tone;
+            ctx.moveTo(x, y); ctx.lineTo(x + dx * length, y + dy * length); ctx.stroke();
+        }
     }
     ctx.restore();
 }
@@ -2208,8 +2209,26 @@ function renderGame() {
 
     if (tower.shield > 0) {
         ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)'; ctx.lineWidth = 2; ctx.setLineDash([10, 5]);
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.09)'; ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(156, 190, 179, 0.60)'; ctx.lineWidth = 1.4; ctx.setLineDash([10, 5]);
+        ctx.fillStyle = 'rgba(156, 190, 179, 0.055)'; ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+    }
+
+    const shieldStrike = Math.min(1, ((tower.shieldStrikeUntil || 0) - performance.now()) / 165);
+    if (!frameFx?.reduced && shieldStrike > 0) {
+        const angle = tower.shieldStrikeAngle;
+        ctx.save();
+        ctx.globalAlpha = shieldStrike * .76;
+        ctx.strokeStyle = '#bed6c6';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        if (Number.isFinite(angle)) ctx.arc(0, 0, 34, angle - .55, angle + .55);
+        else {
+            ctx.arc(0, 0, 34, .27, .76);
+            ctx.moveTo(Math.cos(3.41) * 34, Math.sin(3.41) * 34);
+            ctx.arc(0, 0, 34, 3.41, 3.90);
+        }
+        ctx.stroke();
+        ctx.restore();
     }
 
     if (tower.overdriveTimer && tower.overdriveTimer > 0) {
@@ -2270,8 +2289,10 @@ function renderGame() {
     let impactBudget = impactFx?.reduced ? 0 : impactIntensity === 'low' ? 4 : impactIntensity === 'high' ? 14 : 9;
     let bossImpactReserved = impactBudget > 0;
     const enemyMotionLow = window.TowerEnemyMotionV17?.lowForFrame(frameFx?.reduced);
+    const soloBossHud = isEndlessBossDuel();
     for (const e of enemies) {
         if (isEnemyVisualFarOutsideCanvas(e, canvas.width, canvas.height)) continue;
+        const liveThreat = soloBossHud ? endlessBossThreatCue(e) : '';
         if (e.duelRockWindup > 0) drawDuelBoulderWarning(ctx,e,tx,ty,duelReduced);
         ctx.save();
         ctx.translate(e.x, e.y);
@@ -2300,19 +2321,23 @@ function renderGame() {
             ctx.restore();
         }
 
-        // v1.1.0: subtle aim telegraph warns players before artillery/Leviathan fan shots.
-        if (e.type === 'boss' &&
+        // In a duel the arena and HUD read the same live attack clock.
+        const legacyFan = !soloBossHud && e.type === 'boss' &&
             (e.subType === 'ranged_boss' || e.subType === 'leviathan') &&
-            e.attackCooldown > 0 && e.attackCooldown <= 0.48) {
+            e.attackCooldown > 0 && e.attackCooldown <= .48;
+        if (legacyFan || liveThreat === 'volley' || liveThreat === 'cannon' || liveThreat === 'frost') {
             const aim = Math.atan2(ty - e.y, tx - e.x);
-            const warnAlpha = 0.22 + (1 - e.attackCooldown / 0.48) * 0.42;
+            const frost = liveThreat === 'frost';
             const warnLen = Math.min(150, Math.hypot(tx - e.x, ty - e.y));
             ctx.save();
             ctx.lineCap = 'round';
-            ctx.strokeStyle = e.color || '#f0abfc';
-            ctx.globalAlpha = warnAlpha;
-            ctx.lineWidth = 1.5;
-            for (const offset of [-0.17, 0, 0.17]) {
+            ctx.strokeStyle = legacyFan ? (e.color || '#f0abfc') : frost ? '#a5e6ff' : '#ffcf96';
+            ctx.globalAlpha = legacyFan ? .22 + (1 - e.attackCooldown / .48) * .42 : .62;
+            ctx.lineWidth = frost ? 2 : 1.5;
+            if (frost) ctx.setLineDash([3, 4]);
+            const baseAngles = frost ? [0] : [-.17, 0, .17];
+            const angles = soloBossHud ? window.TowerCombatDirectorV12?.volley(e,baseAngles) ?? baseAngles : baseAngles;
+            for (const offset of angles) {
                 ctx.beginPath();
                 ctx.moveTo(0, 0);
                 ctx.lineTo(Math.cos(aim + offset) * warnLen, Math.sin(aim + offset) * warnLen);
@@ -2322,10 +2347,10 @@ function renderGame() {
         }
 
         // Red Vector dash wind-up: warn the player before the boss closes distance.
-        if (e.type === 'boss' && e.subType === 'speed_boss' &&
-            e.dashCooldown > 0 && e.dashCooldown <= 0.6 &&
-            Math.hypot(tower.x - e.x, tower.y - e.y) > 75) {
-            const dashProgress = 1 - e.dashCooldown / 0.6;
+        if (liveThreat === 'dash' || (!soloBossHud && e.type === 'boss' && e.subType === 'speed_boss' &&
+            e.dashCooldown > 0 && e.dashCooldown <= .6 &&
+            Math.hypot(tower.x - e.x, tower.y - e.y) > 75)) {
+            const dashProgress = duelReduced ? .55 : 1 - (soloBossHud ? e.duelDashWindup / .58 : e.dashCooldown / .6);
             const dashAngle = Math.atan2(ty - e.y, tx - e.x);
             const dashLength = Math.min(100, Math.hypot(tx - e.x, ty - e.y));
             ctx.save();
@@ -2345,7 +2370,7 @@ function renderGame() {
         }
 
         // Armored Titan wind-up: a ground warning ring marks its next heavy strike.
-        if (typeof titanThreatCue === 'function' && titanThreatCue(e) === 'contact') {
+        if (liveThreat === 'contact' || (!soloBossHud && typeof titanThreatCue === 'function' && titanThreatCue(e) === 'contact')) {
             const progress = duelReduced ? .5 : 1 - e.attackCooldown / 0.55;
             ctx.save();
             ctx.globalAlpha = 0.25 + progress * 0.55;
@@ -2438,7 +2463,8 @@ function renderGame() {
                 }
             }
 
-            if ((isBoss || e.isElite) && e.name) {
+            // The fixed duel HUD already names the boss; keep its silhouette unobstructed.
+            if (((isBoss && !soloBossHud) || e.isElite) && e.name) {
                 ctx.font = isBoss ? "bold 10.5px 'Rajdhani', sans-serif" : "bold 8.5px 'Rajdhani', sans-serif";
                 ctx.textAlign = 'center';
                 ctx.lineWidth = 2.5;

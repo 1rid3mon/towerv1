@@ -58,14 +58,14 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 57	14:00	kule çizimleri	Kısmen tamamlandı	Varsayılan kulenin boyalı seramik döner başlığı takıldı; diğer görünümler ve fiziksel cihaz açık.
 58	14:15	düşman çizimleri	Kısmen tamamlandı	Scout/Shield/Drone/Sand için dört boyalı WebP; diğer düşmanlar ve fiziksel cihaz açık.
 59	14:30	hareket/saldırı animasyonu	Kısmen tamamlandı	Keşifçi için gerçek mesafeye bağlı iki boyalı yürüme karesi; diğer düşmanlar, saldırılar ve fiziksel cihaz açık.
-60	14:45	savaş okunurluğu	Kısmen tamamlandı	Yatay boss/Akın/Görevler tek şerit, boş alan geçirgen, geniş ekran telsiz çakışması giderildi; 8 tarayıcı/ebat geçişi, fiziksel cihaz açık.
+60	14:45	savaş okunurluğu	Tamamlandı	Dar yatay HUD’da okunur boss tehdidi, can ve Görevler/Akın çakışmaz; aktifte alanı örten tekrar kaldırıldı. İki motor, üç boyut ve son dar ekran kanıtı; fiziksel cihaz ayrı.
 61	15:00	boss çizimi	Kısmen tamamlandı	Zırhlı Titan özgün boyalı WebP; diğer aileler ve fiziksel kabul açık.
-62	15:15	boss saldırısı/uyarı	Kısmen tamamlandı	Zırhlı Titan kaya ve yakın darbe ortak kaynaklı iki okunur uyarı; mevcut saldırılar aynı; diğer aileler açık.
+62	15:15	boss saldırısı/uyarı	Tamamlandı	Beş boss ailesinin 7 canlı saldırı uyarısı, gerçek mesafe/şarj ve faz vuruşundan ortak HUD+zemin. Çizim koordinatı, uyarı var/yok ve hasar ritmi ayrı test.
 63	15:30	boss animasyonu	Kısmen tamamlandı	Zırhlı Titan kaya atışında ayrı boyalı kıskaç pozu; yeni giriş, hasar ve ölüm sekansları açık.
 64	15:45	yenilgi ve rövanş	Tamamlandı	Sonsuz rövanş işlevi: Dalga 5/10/210, iki dalga geri, kazanılmış güç, oyuncuya bırakılan yeniden deneme, eski mermi temizliği ve kayıt; iki tarayıcı, küçük ekran ve tablet. Cihaz testi ayrı.
 65	16:00	yoldaş çizimleri	Bekliyor	
-66	16:15	yoldaş davranışı	Bekliyor	
-67	16:30	eşya/relik/yoldaş dengesi	Kısmen tamamlandı	Kör Röle’de dört relik ve takılı silah gerçek küçük etkiler, her etkiyi ilk kez gösteren HUD; genel yoldaş/ekonomi dengesi açık
+66	16:15	yoldaş davranışı	Tamamlandı	Beş yoldaş rolü ve göründüğü akış; Buzul hedefsizken beklemez, daha güçlü EMP’yi ezmez; onarım dronu gerçek onarımı ve uygun beklemeyi gösterir. Her iki motor dört boyut.
+67	16:30	eşya/relik/yoldaş dengesi	Tamamlandı	40/150/1000 dalga denge kontrolü: 274’e kadar aynı, sonrası otomatik çarpan 2,5× tavanına yaklaşır. Eşya/relik etkileri korunur; tüm ekonomi ayrı.
 68	16:45	ana ilerleme senaryosu	Tamamlandı	Ana ilerleme tarayıcı senaryosu: doğal ilk dalga/sandık, takılı eşya, Titan ardından protokol ve 3 otomatik sektör, relik etkisi, AFK ödülü; aynı ganimet yeniden verilmez.
 69	17:00	Sezon Geçidi UI	Tamamlandı	Sezon arayüzü: gerçek sıradaki ücretsiz ödül, kademe/XP, ikon, durum, otomatik ödül ve iki yol; küçük yatay/dikey, tablet tarayıcı.
 70	17:15	ücretsiz ve premium	Tamamlandı	Eski Sezon 1 33 hak korunuyor; tarih provasında yayınlanmamış 90 günlük Sezon 2 ücretsiz 30/Premium 100. Premium kilitli, gerçek satın alma #74/#76.
@@ -76,16 +76,16 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 75	18:30	ödüllü reklam test altyapısı	Kısmen tamamlandı	9 yerel sunucu kuralı testi; SSV/SDK/test reklamı, kalıcı işlem ve gerçek cihaz doğrulanmadı; kapalı.
 76	18:45	güvenlik ve yayın engelleri	Kısmen tamamlandı	14 yerel satın alma senaryosu; gerçek Play/örnek makbuz adaptörü, RTDN/iade ve AdMob doğrulaması açık
 77	19:00	menü animasyonları	Tamamlandı	İkincil menü, Ayarlar, İstasyon ve Hikâye geçişleri kısa ve sabit hedefli; sistem ve oyun ayarında azaltılmış hareket, geri/fokus. Chromium/WebKit.
-78	19:15	savaş efektleri	Kısmen tamamlandı	Sonsuz Titan: zırh yüzünde seramik kırıntısı, yenilgide mevcut parçacık bütçesinde mat kırıklar. Diğer düşmanlar ve yoğun sahne performansı açık.
+78	19:15	savaş efektleri	Tamamlandı	Normal, kritik, zırh, kalkan ve boss farkı malzemeli kısa efekt. Mevcut bütçe ve hareket azaltma; gerçek hasar olayı ve ekran kanıtı. Sonraki stil/cihaz işi ayrı.
 79	19:30	ödül animasyonları	Tamamlandı	İlk dalga ödülü bir kez damgalanır; kısa takip, kasa ve Fuse sonuçları ve atlama/az hareket tarayıcı kontrolleri. Kayıt ve ödeme aynıdır.
 80	19:45	hareket performansı	Kısmen tamamlandı	Hareket ayarı kare başına okunuyor, adım geçmişi nesnesi yeniden kullanılıyor ve oyundaki hareket azaltma sprite adımına uygulanıyor. Kazanç ölçümde doğrulanmadı.
 81	20:00	lisans doğrula	Tamamlandı	Mevcut gömülü metal efekt paketinin yazarı ve CC0 lisansı kaynak sayfasında doğrulandı; yeni dış kayıt yok ve kaynak zinciri AUDIO_PROVENANCE.md.
-82	20:15	savaş sesleri	Kısmen tamamlandı	Titan kaya hazırlığı ve isabeti ayrı foley; kalkan emse de tek darbe sesi. Diğer boss aileleri ve gerçek cihaz sesi açık.
+82	20:15	savaş sesleri	Tamamlandı	CC0 metal savaş sesinde hafif, zırh, gerçek kalkan, kritik, normal düşüş, Titan ve boss zaferi. Tek darbe/ölüm, kısık efekt, kapat ve ses yoğunluğu testleri.
 83	20:30	ödül/Fuse/UI sesleri	Tamamlandı	CC0 ödül, sandık, Fuse ve arayüz sesleri: doğru olayda tek tetik, iptal sessiz, atlama tekrar çalmaz. 6 tarayıcı senaryosu; fiziksel dinleme ayrı.
 84	20:45	miks ve görsel bütünlük	Kısmen tamamlandı	Titan sesine kısa alan, 90 tetikte sade karışım; ayrı ses ayarları. Kulaklık/telefon hoparlörü ve yoğun gerçek savaş dinlemesi açık.
 85	21:00	FPS ölç	Kısmen tamamlandı	844×390 iki headless tarayıcı ve 32 düşman, 90 kare x 2 tekrar. Tekrarlanan FPS kazanımı yok; fiziksel cihaz testi yok.
-86	21:15	yoğun düşman	Kısmen tamamlandı	Dalga 101, 32 canlı hareketli düşman; her ölçümde üretilen mermi ve yenilgi olmadığı doğrulandı. Farklı temalar ve daha yoğun uzun oturum açık.
-87	21:30	bellek/varlık optimizasyonu	Kısmen tamamlandı	Açılış ön yükü 7→4, ~50,6 KiB az; Titan yaklaşımda veya karşılaşmada hazırlanıyor. Fiziksel cihaz bellek/ısınma açık.
+86	21:15	yoğun düşman	Tamamlandı	Yoğun sahne test kapsamı: 48 hareketli gerçek düşman, iki tema/iki boyut/iki motor, sekiz canlı 110 kare. WebKit takılmaları kaydedildi; #85 FPS ve gerçek cihaz açık.
+87	21:30	bellek/varlık optimizasyonu	Tamamlandı	Varlık/bellek optimizasyonu: açılışta 7→4 istek, boya için tek temizlenip yeniden kullanılan çalışma tuvali, eski atlas bitimi bırakılır. Fiziksel RAM ölçülmedi.
 88	21:45	mobil/tablet	Kısmen tamamlandı	İki tarayıcı, küçük/dikey/yatay telefon ve 1180×820 tablet: arşiv yedeği ve elle Fuse/iptal/yeniden açılış. Fiziksel cihaz ve tüm menüler açık.
 89	22:00	eski kayıt uyumu	Tamamlandı	Gerçek offline sayfada eski imzasız kayıt + ham bayt yedeği, kota kesintisinde orijinal korunur; eski ekipman stoğu da ayrı göç testinde korunuyor.
 90	22:15	yeni kayıt regresyonu	Tamamlandı	Bozuk yeni kaydın ham baytları yedeklenir, kota doluyken otomatik yazma ve bulut kuyruğu ertelenir, sonra geçerli imzalı kayıt geri açılır. 4 tarayıcı + Node.

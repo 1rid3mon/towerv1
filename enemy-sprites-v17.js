@@ -20,6 +20,7 @@ const MAX_CACHE=64;
 const paintedBodies=new Map();
 const EDGE_RES=160;
 const EDGE_PAD=8;
+let matteScratch=null;
 const edgeOffsets=[[-1,0],[1,0],[0,-1],[0,1],[-0.707,-0.707],[-0.707,0.707],[0.707,-0.707],[0.707,0.707]];
 function mattePaintedBody(def,img){
  const frame=def.frame;
@@ -43,10 +44,14 @@ function mattePaintedBody(def,img){
    ink.globalCompositeOperation='source-in';
    ink.fillStyle=def.fineEdge?'rgba(183,174,152,0.72)':'rgba(217,203,173,0.88)';
    ink.fillRect(0,0,tile.width,tile.height);
-   const core=root.document.createElement('canvas');
-   core.width=core.height=tile.width;
+   // The core is copied synchronously; only the finished tile is cached.
+   // Reuse one scratch instead of creating an expendable canvas per species.
+   const core=matteScratch||(matteScratch=root.document.createElement('canvas'));
+   const resized=core.width!==tile.width||core.height!==tile.height;
+   if(resized)core.width=core.height=tile.width;
    const charcoal=core.getContext('2d');
    if(charcoal){
+    if(!resized){charcoal.globalCompositeOperation='source-over';charcoal.clearRect(0,0,core.width,core.height);}
     for(const [x,y] of edgeOffsets){
      if(frame)charcoal.drawImage(img,...frame,EDGE_PAD+x*inner,EDGE_PAD+y*inner,EDGE_RES,EDGE_RES);
      else charcoal.drawImage(img,EDGE_PAD+x*inner,EDGE_PAD+y*inner,EDGE_RES,EDGE_RES);
@@ -86,6 +91,7 @@ function valid(def){
 }
 function register(def){
  if(!valid(def))return false;
+ paintedBodies.delete(registry.get(def.id));
  registry.set(def.id,Object.freeze({id:def.id,body:def.body,hit:def.hit||null,step:def.step||null,windup:def.windup||null,
    preferred:def.preferred===true,fineEdge:def.fineEdge===true,phases:def.phases?Object.freeze([...def.phases]):null,
    pivot:Object.freeze(def.pivot?[...def.pivot]:[0.5,0.5]),scale:def.scale||1,facing:def.facing||'up',frame:def.frame?Object.freeze([...def.frame]):null,phaseIntensity:def.phaseIntensity?Object.freeze([...def.phaseIntensity]):null}));

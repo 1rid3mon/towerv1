@@ -60,3 +60,27 @@ düşman başına değil kare başına okuyarak geçici nesneleri azaltması ve
 oyun içi azaltılmış hareketi boyalı düşman yürüyüşünde de uygulaması.
 Uyarı çizimleri, hitbox ve simülasyon değişmedi. Gerçek mobil cihazda
 uzun oturum, termal davranış ve daha yoğun dalgalar açık.
+
+## 6 Aralık, 20.42 sonrası: 48 düşman ve iki biyom
+
+Aynı gerçek oyun döngüsünde örnekleme 48 düşmana çıkarılabilir:
+`FRAME_DENSE_COUNT=48 FRAME_ROUNDS=1 FRAME_SAMPLES=110 FRAME_LIVE_SCENES=dense`.
+Cengiz ve Çöl, 390×780 ve 844×390, Chromium/WebKit. Ölçüm boyunca
+düşmanların çoğu canlı kalmalı, gerçek düşman hareketi ve mermi üretimi
+görülmeli, yenilgi olmamalı. Tek tarayıcıda aralıklı gecikmeler gerçek
+telefon FPS garantisi değildir.
+
+Boyalı düşman siluetinin geçici kömür katmanı artık her yeni tür için
+ayrı ayrı oluşturulmuyor; tek sıfırlanıp yeniden kullanılan tuvalden
+kopyalanıyor. Hazır boyalı bitimler ayrı kalıyor. Bir varlık yeniden
+kaydedilirse eski bitim bellekten bırakılır. Görsel ve atlas kesim alanı
+değişmiyor. Ölçülen şey geçici tahsis sayısıdır, cihaz RAM kullanımı değil.
+
+48 düşmanlı ilk WebKit denemesinde, 32 için kullanılan test kulesi örnekleme
+bitmeden yenildi; bu yüzden o ölçüm geçersiz sayıldı. Yenilgi beklentisi
+gevşetilmedi: sadece 48'lik test kulesinin dayanıklılığı yükseltildi.
+Geçerli karşılaştırmada sekiz sahnenin tamamında medyan 48 canlı düşman,
+hareket ve mermi, 110 kare ve 0 yenilgi adımı vardı. Eşzamanlı tarayıcı
+testleri sırasında ölçülen WebKit P95 kare aralığı yaklaşık 184–286 ms;
+Chromium örnekleri de dalgalı. Bu sayılar cihazın kendisine genellenemez,
+fakat takılmaları göz ardı ederek FPS'i onaylamak doğru olmaz.
