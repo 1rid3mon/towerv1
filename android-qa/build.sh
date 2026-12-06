@@ -30,12 +30,18 @@ if [[ "${QA_RELAY_ONLY:-0}" == 1 ]]; then
     output=Lost-Signal-Role-QA.apk
     sed -e 's/package="dev.lostsignal.towerv1.qa"/package="dev.lostsignal.towerv1.relayqa"/' \
         -e 's/android:name=".MainActivity"/android:name="dev.lostsignal.towerv1.qa.MainActivity"/' \
+        -e 's/android:versionCode="24"/android:versionCode="25"/' \
+        -e 's/android:versionName="0.24.0-qa"/android:versionName="0.25.0-relay-qa"/' \
         -e 's/android:label="Lost Signal QA"/android:label="Lost Signal Röle QA"/' AndroidManifest.xml > "$manifest"
     java_src="$tmp/source"
     mkdir -p "$java_src"
     sed 's@/index.html";@/relay-pilot.html";@' src/dev/lostsignal/towerv1/qa/MainActivity.java > "$java_src/MainActivity.java"
 fi
 node stage-web.cjs "$tmp/assets/web"
+if [[ "${QA_RELAY_ONLY:-0}" == 1 ]]; then
+    cp relay-device-metrics.cjs "$tmp/assets/web/qa/relay-device-metrics.js"
+    sed -i 's@</body>@<script src="qa/relay-device-metrics.js"></script></body>@' "$tmp/assets/web/relay-pilot.html"
+fi
 "$tools/aapt2" compile --dir res -o "$tmp/resources.zip"
 "$tools/aapt2" link -I "$platform" --manifest "$manifest" -A "$tmp/assets" -o "$tmp/unsigned.apk" "$tmp/resources.zip"
 javac --release 8 -classpath "$platform" -d "$tmp/classes" $(find "$java_src" -name '*.java' -print)

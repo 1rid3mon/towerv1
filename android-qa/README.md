@@ -116,3 +116,7 @@ APK install/upgrade on physical Android or a real iPad Safari run.
 ### Ayrı Kör Röle cihaz provası
 
 `QA_RELAY_ONLY=1 bash android-qa/build.sh /path/to/relay-device-qa` doğrudan Kör Röle’ye açılan, APK-only bir cihaz provasını üretir. `BUNDLETOOL_JAR` bu modda ayarlanmaz. Paket kimliği `dev.lostsignal.towerv1.relayqa`: normal QA uygulamasını güncellemez, hesabı yoktur, ödül veya canlı kayıt yazmaz ve ağ izni istemez. Gömülü katın ödül/kayıt akışı ayrı web önizlemesiyle test edilir. Kaynak kod, araçlar ve SDK için yukarıdaki offline QA koşulları geçerlidir.
+
+### Röle QA: telefondan kısa kare ölçümü
+
+İlk ekranda **Kare ölçümünü aç · 20 sn → Sahaya in**. Normal oyna, sonuçta altta çıkan satırı ekran görüntüsüyle kaydet. Program yalnız aktif savaşın görünür WebView kare aralıklarını örnekler; arka planda ve çıkış teyidi açıkken geçen süre ölçülmez. Sonuçtaki kare/sn ve P95 ağ veya donanım sayacı değil, gözlenen WebView kadansıdır. İsteğe bağlıyken etkin; ölçüm ve veriler cihazdan çıkmaz. Uzun kare sayısı ≥100 ms aralıktır, kısa örnek sonuçta ayrıca belirtilir. Bu ölçüm, ana oyunda 30+ düşman veya iPad performans kabulünün yerine geçmez.
