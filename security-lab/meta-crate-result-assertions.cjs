@@ -44,10 +44,14 @@ async function verifyCrateResults(page){
  assert.equal(first.weapons.weapon_0.copies,9);
  assert.deepEqual(first.weapons.weapon_0.stock,{1:10});
  assert.equal(first.progress-before.progress,10);
- const skip=overlay.getByRole('button',{name:'Atla',exact:true});
- if(await skip.isVisible()){
-  await skip.click();assert.equal(await overlay.locator('.meta-crate.meta-skip').count(),1);
- }
+ // If the optional motion is still underway, exercise the real button in
+ // the same frame as the check; a slow engine can finish between round trips.
+ const skipped=await overlay.evaluate(dialog=>{
+  const skip=dialog.querySelector('.meta-crate-skip:not([hidden])');
+  if(!skip)return false;
+  skip.click();return true;
+ });
+ if(skipped)assert.equal(await overlay.locator('.meta-crate.meta-skip').count(),1);
  assert.deepEqual(await read(),first,'animation and skip never update purchase state');
  await overlay.getByRole('button',{name:'Arşivde incele',exact:true}).click();
  await page.waitForFunction(()=>!document.querySelector('#meta-overlay').open&&history.state?.metaUI==='main');

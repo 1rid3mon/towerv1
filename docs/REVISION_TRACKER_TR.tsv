@@ -31,10 +31,10 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 30	07:15	nadirliğe göre manuel Fuse	Tamamlandı	Manuel aynı seviye 10/8/6/4/2; stok ve takılı yuva korunur
 31	07:30	Fuse UI ve atlanabilir animasyon	Tamamlandı	Kompakt önizleme ve 520ms atlanabilir sonuç; özgün foley, gerçek video
 32	07:45	güvenlik/kayıt ve 12 vaka	Tamamlandı	İki motor uçtan uca; çift tık, max, kota, rollback ve hesap/revizyon kontrolü
-33	08:00	özgün sandık çizimleri	Bekliyor	
-34	08:15	kilit, kapak, nadirlik animasyonu	Bekliyor	
-35	08:30	tekli ve 10'lu sonuç	Bekliyor	
-36	08:45	ödül/ekonomi/kayıt testleri	Bekliyor	
+33	08:00	özgün sandık çizimleri	Tamamlandı	İki gerçek kasa türüne dört özgün yerel raster (kapalı/açık)
+34	08:15	kilit, kapak, nadirlik animasyonu	Tamamlandı	Kısa fiziksel geçiş; gerçek nadirlik, atla ve azaltılmış hareket
+35	08:30	tekli ve 10'lu sonuç	Tamamlandı	568×320 ilk görünümde 10 gerçek kart; yeni/kopya, fiş, gerçek video
+36	08:45	ödül/ekonomi/kayıt testleri	Tamamlandı	İki motor, normal/Pass/skip/reload ve deterministik 12.000 oyuncu simülasyonu
 37	09:00	kalıcı relik modeli ve özgün etkiler	Bekliyor	
 38	09:15	relik çizimleri	Bekliyor	
 39	09:30	koleksiyon/geliştirme	Bekliyor	

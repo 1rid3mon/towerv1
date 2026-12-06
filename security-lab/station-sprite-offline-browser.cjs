@@ -52,9 +52,9 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
     await openSprite('camp','enkaz-yoldasi'); await close();
     await openSprite('streak','gunluk-odul-rozeti'); await close();
     await page.evaluate(()=>MetaUI.open('archive'));
-    await visibleSprite('#meta-center[open] .archive-crate-open','arsiv-sandik-mat-kapali');
+    await visibleSprite('#meta-center[open] .archive-crate-open','delivery-archive-closed');
     await page.getByRole('button',{name:'Sandık aç · 100',exact:true}).tap();
-    await visibleSprite('#meta-overlay[open] .meta-crate-ledger','arsiv-sandik-mat-acik');
+    await visibleSprite('#meta-overlay[open] .meta-crate-ledger','delivery-archive-open');
     await page.locator('#meta-overlay').getByRole('button',{name:'Devam',exact:true}).tap();
     await close();
     await page.evaluate(()=>MetaUI.open('season'));

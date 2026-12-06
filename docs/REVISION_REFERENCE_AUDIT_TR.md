@@ -16,3 +16,6 @@ Sisteme başlamadan ilgili zaman aralığını tekrar açın. Referansın tema, 
 
 ## 05.00 yeniden izleme: ekipman ve sandığa hazırlık
 0:57 ve 1:05 ekipman detayında sabit noktada seviye ve stok, ayrı sahiplik/takılı etkileri ve kısa Fuse eylemi; 1:19 yoldaş ekranında aynı hiyerarşi. Lost Signal’da ayırt edilebilir eşya rolünü koru; stok + gereken aynı seviye adedi birlikte, eylem ve gerçek etki ayrı. 3:16–3:22 toplu sonuçlarda aynı simge tekrar eder. Lost Signal’da tüm gerçek on ödülü görünür kıl; önceki kopyalara karşı adedi kesin topla. Referanstaki ışık şiddeti, inşa, varlık ve kompozisyon alınmayacak.
+
+## 06.00 sandık uygulaması: ödül önce kayıt, sunum sonra
+İlk kayıttaki 3:16–3:22 sonuçlar ve 3:19–3:27 mağaza, ikinci kayıttaki 0:02–0:09 kısa katman tekrar kullanıldı. Ayrı bir kasanın görünümü, ardından gerçek çizim ve hızlı dönüş incelendi. Lost Signal’da yatay 568×320’ye 2×5 gerçek ödül, iki farklı özgün kasa silüeti, kapak açılışı ve dürüst harcama makbuzu olarak uygulandı. Kaynak pikseli, kabuk, varlık veya animasyon aynen kullanılmadı.

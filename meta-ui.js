@@ -97,7 +97,7 @@ function remaining(end){const minutes=Math.max(0,Math.ceil((end-Date.now())/6000
 function action(name,args={}){if(!R()?.action){notify(t('unavailable'));return {ok:false};}try{
  const cratesForEquipment=name==='seasonCrate'||args.type==='equipment';
  const priorOwned=(name==='summon'||name==='seasonCrate')?Object.entries(state().archive?.[cratesForEquipment?'equipment':'skills']||{}).filter(([,record])=>record.level>0).map(([id,record])=>[id,cratesForEquipment?(record.stock?.[1]||0):(record.copies||0)]):null;
- const result=R().action(name,args);if(result?.then){notify(t('failed'));return {ok:false};}refresh();if(result?.message)notify(result.message);else if(!result?.ok)notify(t('failed'));if(result?.ok&&['fuse','fuseEquipment'].includes(name)){body.classList.add('meta-fusion-success');setTimeout(()=>body.classList.remove('meta-fusion-success'),300);}if(result?.ok&&['seasonClaim','offline','returnClaim'].includes(name)){flyRewards(lastActionRect);wallet.classList.add('meta-wallet-reward');setTimeout(()=>wallet.classList.remove('meta-wallet-reward'),600);}if(result?.ok&&(name==='summon'||name==='seasonCrate'))showResults(result.results||result.items||[],name==='seasonCrate'?'equipment':args.type,priorOwned,result.cost);return result;}catch(error){console.error('Meta action',error);notify(t('failed'));return {ok:false};}}
+ const result=R().action(name,args);if(result?.then){notify(t('failed'));return {ok:false};}refresh();if(result?.message)notify(result.message);else if(!result?.ok)notify(t('failed'));if(result?.ok&&['fuse','fuseEquipment'].includes(name)){body.classList.add('meta-fusion-success');setTimeout(()=>body.classList.remove('meta-fusion-success'),300);}if(result?.ok&&['seasonClaim','offline','returnClaim'].includes(name)){flyRewards(lastActionRect);wallet.classList.add('meta-wallet-reward');setTimeout(()=>wallet.classList.remove('meta-wallet-reward'),600);}if(result?.ok&&(name==='summon'||name==='seasonCrate'))showResults(result.results||result.items||[],name==='seasonCrate'?'equipment':args.type,priorOwned,result.cost,name==='seasonCrate'?'relay':'archive');return result;}catch(error){console.error('Meta action',error);notify(t('failed'));return {ok:false};}}
 function push(layer){history.pushState({...history.state,metaUI:layer,metaSerial:++historySerial},'');}
 function unwind(layer){if(history.state?.metaUI===layer){suppressPop++;history.back();}}
 function clearStaleMetaHistory(){
@@ -107,7 +107,7 @@ function clearStaleMetaHistory(){
  const {metaUI,metaSerial,...rest}=state;
  history.replaceState(rest,'');
 }
-function mount(){if(dialog||!document.body)return;clearStaleMetaHistory();dialog=el('dialog');dialog.id='meta-center';dialog.setAttribute('aria-labelledby','meta-title');const header=el('header',null,'meta-header');title=el('h2',t('title'));title.id='meta-title';wallet=el('div',null,'meta-wallet');const closeBtn=button('×',close,'meta-close');closeBtn.setAttribute('aria-label',t('close'));header.append(title,wallet,closeBtn);nav=el('nav',null,'meta-nav');nav.setAttribute('aria-label',t('menu'));body=el('div',null,'meta-body');footer=el('footer',null,'meta-footer');const layout=el('div',null,'meta-layout'),main=el('div',null,'meta-main');main.append(body,footer);layout.append(nav,main);dialog.append(header,layout);overlay=el('dialog');overlay.id='meta-overlay';overlay.setAttribute('aria-labelledby','meta-overlay-title');toast=el('div');toast.id='meta-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');document.body.append(dialog,overlay,toast);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});overlay.addEventListener('cancel',e=>{e.preventDefault();closeOverlay();});overlay.addEventListener('close',restoreCampDim);dialog.addEventListener('close',()=>{document.body.style.overflow=oldOverflow;document.dispatchEvent(new Event('meta-dialog-closed'));});window.addEventListener('popstate',()=>{if(suppressPop){suppressPop--;return;}if(overlay.open){overlay.close();restoreCampDim();}else if(dialog.open)dialog.close();else clearStaleMetaHistory();});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});}
+function mount(){if(dialog||!document.body)return;clearStaleMetaHistory();dialog=el('dialog');dialog.id='meta-center';dialog.setAttribute('aria-labelledby','meta-title');const header=el('header',null,'meta-header');title=el('h2',t('title'));title.id='meta-title';wallet=el('div',null,'meta-wallet');const closeBtn=button('×',close,'meta-close');closeBtn.setAttribute('aria-label',t('close'));header.append(title,wallet,closeBtn);nav=el('nav',null,'meta-nav');nav.setAttribute('aria-label',t('menu'));body=el('div',null,'meta-body');footer=el('footer',null,'meta-footer');const layout=el('div',null,'meta-layout'),main=el('div',null,'meta-main');main.append(body,footer);layout.append(nav,main);dialog.append(header,layout);overlay=el('dialog');overlay.id='meta-overlay';overlay.setAttribute('aria-labelledby','meta-overlay-title');toast=el('div');toast.id='meta-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');document.body.append(dialog,overlay,toast);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});overlay.addEventListener('cancel',e=>{e.preventDefault();closeOverlay();});overlay.addEventListener('close',()=>{if(!overlay.open)stopCrateReveal?.(false);restoreCampDim();});dialog.addEventListener('close',()=>{document.body.style.overflow=oldOverflow;document.dispatchEvent(new Event('meta-dialog-closed'));});window.addEventListener('popstate',()=>{if(suppressPop){suppressPop--;return;}if(overlay.open){overlay.close();restoreCampDim();}else if(dialog.open)dialog.close();else clearStaleMetaHistory();});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});}
 function open(next='menu'){mount();if(!dialog)return;if(next==='notice'&&!window.MetaNotices?.length)return;
  if(next==='season')R()?.action('seasonSync');
  if(next==='camp'&&(!dialog.open||view!=='camp')){
@@ -124,8 +124,9 @@ function closeForRoute(callback){
  if(!depth){callback();return;}
  suppressPop++;window.addEventListener('popstate',callback,{once:true});history.go(-depth);
 }
-function closeOverlay(){if(!overlay?.open)return;clearTimeout(seasonPreviewTimer);overlay.classList.remove('meta-season-preview');overlay.close();restoreCampDim();unwind('overlay');}
-function popup(heading,content,buttons){motionReduced();const already=overlay.open;clearTimeout(seasonPreviewTimer);overlay.classList.remove('meta-season-preview');if(already)overlay.close();overlay.replaceChildren();const h=el('header',null,'meta-header'),name=el('h2',heading);name.id='meta-overlay-title';const x=button('×',closeOverlay,'meta-close');x.setAttribute('aria-label',t('close'));h.append(name,x);const c=el('div',null,'meta-overlay-content');c.append(content);const f=el('footer',null,'meta-overlay-footer');(buttons||[button(t('done'),closeOverlay)]).forEach(b=>f.append(b));overlay.append(h,c,f);overlay.showModal();if(!already)push('overlay');}
+let stopCrateReveal=null;
+function closeOverlay(){if(!overlay?.open)return;stopCrateReveal?.(false);clearTimeout(seasonPreviewTimer);overlay.classList.remove('meta-season-preview');overlay.close();restoreCampDim();unwind('overlay');}
+function popup(heading,content,buttons){stopCrateReveal?.(false);motionReduced();const already=overlay.open;clearTimeout(seasonPreviewTimer);overlay.classList.remove('meta-season-preview');if(already)overlay.close();overlay.replaceChildren();const h=el('header',null,'meta-header'),name=el('h2',heading);name.id='meta-overlay-title';const x=button('×',closeOverlay,'meta-close');x.setAttribute('aria-label',t('close'));h.append(name,x);const c=el('div',null,'meta-overlay-content');c.append(content);const f=el('footer',null,'meta-overlay-footer');(buttons||[button(t('done'),closeOverlay)]).forEach(b=>f.append(b));overlay.append(h,c,f);overlay.showModal();if(!already)push('overlay');}
 function probabilities(){const wrap=el('div');wrap.append(el('p',t('probabilityNote')));const table=el('table'),catalog=C()[type]||[],rates=new Map();for(const r of C().rarities||[]){let rarity=r.id;if(type==='skills')while(rarity>0&&!catalog.some(i=>i.rarity===rarity))rarity--;rates.set(rarity,(rates.get(rarity)||0)+r.probability);}for(const [id,rate]of rates){if(!rate)continue;const tr=el('tr');tr.append(el('th',tierInfo(id).name),el('td',rate.toLocaleString(typeof getGameLanguage==='function'?getGameLanguage():'tr')+'%'));table.append(tr);}wrap.append(table);popup(t('probability'),wrap);}
 function loadoutWords(locale){
  return ({
@@ -179,7 +180,7 @@ function weaponPreview(comp,locale,compact=false){
  if(!compact)compare.append(el('p',loadoutWords(locale)[6],'loadout-note'));
  return compare;
 }
-function showResults(results,kind,priorOwned,cost){
+function showResults(results,kind,priorOwned,cost,crate='archive'){
  const skillMode=kind==='skill'||kind==='skills',group=skillMode?'skills':'equipment';
  const catalog=C()[group]||[],known=new Map(priorOwned||[]),received=state().archive?.[group]||{};
  const locale=typeof getGameLanguage==='function'?getGameLanguage():'tr';
@@ -190,6 +191,7 @@ function showResults(results,kind,priorOwned,cost){
   es:['Envío abierto','Nuevo','Copia','Listo para fusionar','Ver en el archivo','Ve al archivo para equipar','Fusiona en el archivo cuando tengas suficientes copias','Gastado']
  })[locale]||['Delivery opened','New','Duplicate','Ready to fuse','Inspect in Archive','Inspect in Archive to equip','Fuse in Archive when you have enough copies','Spent'];
  const content=el('section',null,'meta-crate'),grid=el('div',null,'meta-result-grid');
+ content.dataset.crateKind=crate;
  const rendered=[];
  for(const result of results){
   const id=typeof result==='string'?result:result?.id,item=catalog.find(x=>x.id===id);
@@ -220,9 +222,10 @@ function showResults(results,kind,priorOwned,cost){
  const newly=rendered.filter(r=>r.isNew).length;
  const duplicates=rendered.filter(r=>!r.isNew).length;
  const rarity=Math.max(0,...rendered.map(r=>r.item.rarity));
+ content.dataset.crateCount=String(rendered.length);
  const ledger=el('div',null,'meta-crate-ledger'),
   tally=el('p',[newly+' '+copy[1],duplicates+' '+copy[2]].join(' · '),'meta-crate-tally');
- ledger.append(stationSprite('arsiv-sandik-mat-acik','meta-crate-emblem',()=>itemArt('crate','#e5a561')),tally);
+ ledger.append(stationSprite('delivery-'+crate+'-open','meta-crate-emblem',()=>itemArt('crate','#e5a561')),tally);
  if(Number.isSafeInteger(cost)&&cost>=0)ledger.append(el('p',copy[7]+': '+cost.toLocaleString(locale)+' '+t('kristal'),'meta-crate-spend'));
  content.append(ledger,grid);
  if(!rendered.length)grid.append(el('p',t('claimed')));
@@ -245,10 +248,9 @@ function showResults(results,kind,priorOwned,cost){
  }
  if(preview)content.append(weaponPreview(preview,locale,true));
  const actions=[];
- if(!motionReduced())actions.push(button(t('skip'),(event)=>{
-  content.classList.add('meta-skip');
-  const next=event.currentTarget.nextElementSibling;event.currentTarget.hidden=true;next?.focus();
- }));
+ const reveal=rendered.length>0&&!motionReduced();
+ const skip=reveal?button(t('skip'),()=>stopCrateReveal?.(true,true),'meta-crate-skip'):null;
+ if(skip)actions.push(skip);
  if(found)actions.push(button(copy[4],()=>{
   closeOverlay();view='archive';type=group;selected=found.item.id;if(group==='equipment'){archiveFilter='all';archiveTier='all';archiveInspect=narrowArchive();archiveListTop=null;}
   refresh();focusArchiveDetail();
@@ -260,8 +262,44 @@ function showResults(results,kind,priorOwned,cost){
   },'meta-primary meta-apply-loot'));
  }
  actions.push(button(t('done'),closeOverlay,found?'':'meta-primary'));
- popup(copy[0],content,actions);
- window.TowerCommandSounds?.play('crate',{rare:rarity>=4});
+ const openedName=copy[0];
+ const openingName=({tr:'Teslimat açılıyor',en:'Opening delivery',de:'Lieferung wird geöffnet',es:'Abriendo envío'})[locale]||'Opening delivery';
+ popup(reveal?openingName:openedName,content,actions);
+ if(rendered.length)window.TowerCommandSounds?.play('crate',{rare:rarity>=4});
+ if(!reveal)return;
+ const theater=el('div',null,'meta-crate-theater');
+ theater.setAttribute('aria-hidden','true');
+ theater.dataset.rare=String(rarity>=4);
+ const words=({
+  tr:['Arşiv ikmali','Sezon kapsülü','Kilit açılıyor','ödül'],
+  en:['Archive supply','Season capsule','Releasing the latch','rewards'],
+  de:['Archivvorrat','Saisonkapsel','Riegel öffnet sich','Belohnungen'],
+  es:['Suministro del archivo','Cápsula de temporada','Se abre el cierre','recompensas']
+ })[locale]||['Archive supply','Season capsule','Releasing the latch','rewards'];
+ theater.append(el('strong',words[crate==='relay'?1:0]),
+  stationSprite('delivery-'+crate+'-closed','meta-crate-shut',()=>itemArt('crate','#aa8e61')),
+  stationSprite('delivery-'+crate+'-open','meta-crate-ajar',()=>itemArt('crate','#aa8e61')),
+  el('span',words[2]));
+ let timer;
+ const finish=(show=true,skipped=false)=>{
+  clearTimeout(timer);stopCrateReveal=null;
+  const focused=document.activeElement===skip;
+  content.inert=false;content.classList.remove('meta-reveal-pending');theater.remove();
+  if(skipped)content.classList.add('meta-skip');
+  for(const control of actions)if(control!==skip)control.disabled=false;
+  skip.hidden=true;
+  if(show&&overlay.open){
+   overlay.querySelector('h2').textContent=openedName;
+   if(focused)actions.find(control=>control!==skip)?.focus();
+   const status=el('p',null,'meta-crate-announcement');
+   status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+   content.append(status);requestAnimationFrame(()=>{status.textContent=n(rendered.length)+' '+words[3]+': '+tally.textContent;});
+  }
+ };
+ stopCrateReveal=finish;
+ content.inert=true;content.classList.add('meta-reveal-pending');content.after(theater);
+ for(const control of actions)if(control!==skip)control.disabled=true;
+ timer=setTimeout(()=>finish(),rarity>=4?1190:930);
 }
 function footerAction(label,fn,primary=false){const control=button(label,fn,primary?'meta-primary':'');footer.append(control);return control;}
 function refresh(){motionReduced();if(!dialog?.open)return;dialog.classList.toggle('meta-daily-supply',view==='streak'||view==='field'||view==='camp');const m=state(),curr=m.currencies||{};wallet.replaceChildren(...Object.entries({kredi:'credit',kristal:'crystal',parca:'part'}).map(([k,mark])=>{const balance=el('span'),art=el('i',null,'material-mark material-mark--'+mark);art.setAttribute('aria-hidden','true');balance.append(art,n(curr[k])+' '+t(k));return balance;}));title.textContent=view==='camp'?campCopy().title:view==='field'&&window.FieldSurvey?FieldSurvey.labels(getGameLanguage()).name:view==='archive'&&type==='equipment'?gearGallery().title:t(view);nav.replaceChildren();body.replaceChildren();footer.replaceChildren();body.className='meta-body';body.onclick=null;footer.hidden=false;const entries=view==='archive'?(type==='equipment'?['equipment','skills','companion','menu','relic','trait']:['menu','equipment','skills','companion','relic','trait']):['menu','archive','supply','season','return','event','notice'];entries.forEach(key=>{const companionLabel={tr:'Yoldaşlar',en:'Companions',de:'Begleiter',es:'Compañeros'};const b=button(key==='companion'?companionLabel[getGameLanguage()]||companionLabel.tr:key==='equipment'?gearGallery().title:t(key),()=>{if(key==='companion'){R().route('companions');return;}if(['relic','trait'].includes(key)){notify(t('noSignal'));return;}if(view==='archive'&&['equipment','skills'].includes(key)){type=key;selected=null;resetArchivePane();refresh();}else open(key);});b.dataset.route=key;b.setAttribute('aria-pressed',String(view==='archive'?type===key:view===key));b.prepend(navIcon(key));nav.append(b);});if(view==='archive')renderArchive(m);else if(view==='supply')renderSupply(m);else if(view==='camp')renderAfkCamp(m);else if(view==='streak')renderStreak(m);else if(view==='field')renderField();else if(view==='season')renderSeason(m);else if(view==='return')renderReturn(m);else if(view==='notice')renderNotices();else if(view==='event')renderEvent();else renderMenu();if(!footer.childElementCount)footer.hidden=true;}
@@ -457,7 +495,7 @@ function renderArchive(m){
  const cost=C().summon?.[skillMode?'skill':type]?.one||0;
  const earn=el('section',null,'archive-earn');
  earn.setAttribute('aria-label',source.title);
- const tally=el('div',null,'archive-earn-summary');tally.append(stationSprite('arsiv-sandik-mat-kapali','archive-earn-crate',()=>itemArt('crate','#e5a561')));
+ const tally=el('div',null,'archive-earn-summary');tally.append(stationSprite('delivery-archive-closed','archive-earn-crate',()=>itemArt('crate','#e5a561')));
  const amounts=el('div');
  if(skillMode)amounts.append(el('strong',source.title),el('p',source.stock+' '+n(walletBalance)+' · '+source.price+' '+n(cost)));
  else {
@@ -704,7 +742,7 @@ function renderArchive(m){
  const single=footerAction((skillMode?t('summonOne'):crateOne)+' · '+n(prices.one),()=>action('summon',{type,count:1}),true);
  if(!skillMode){
   single.classList.add('archive-crate-open');
-  single.prepend(stationSprite('arsiv-sandik-mat-kapali','archive-crate-open-icon',()=>itemArt('crate','#5e4a35')));
+  single.prepend(stationSprite('delivery-archive-closed','archive-crate-open-icon',()=>itemArt('crate','#5e4a35')));
  }
  footerAction((skillMode?t('summonTen'):crateTen)+' · '+n(prices.ten),()=>action('summon',{type,count:10}));
  if(skillMode)footerAction(t('fuseAll'),()=>action('fuse',{type,id:null}));

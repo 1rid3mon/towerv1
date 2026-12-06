@@ -47,14 +47,14 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
     const open=panel.getByRole('button',{name:'Sandık aç · 100',exact:true});
     await open.locator('.archive-crate-open-icon img').waitFor();
     await page.waitForFunction(()=>document.querySelector('.archive-crate-open-icon img')?.naturalWidth>0);
-    assert.match(await open.locator('img').getAttribute('src'),/arsiv-sandik-mat-kapali/);
+    assert.match(await open.locator('img').getAttribute('src'),/delivery-archive-closed/);
     if(evidence)await page.screenshot({path:path.join(evidence,'closed-'+width+'x'+height+'.png'),animations:'disabled'});
     await open.tap();
     const result=page.locator('#meta-overlay[open]');
     const button=result.locator('.meta-apply-loot');
     await button.waitFor();
     await page.waitForFunction(()=>document.querySelector('.meta-crate-emblem img')?.naturalWidth>0);
-    assert.match(await result.locator('.meta-crate-emblem img').getAttribute('src'),/arsiv-sandik-mat-acik/);
+    assert.match(await result.locator('.meta-crate-emblem img').getAttribute('src'),/delivery-archive-open/);
     const resultTime=Date.now()-startMs;
     assert.match(await result.locator('.meta-tier-tag').textContent(),/[1-8]\/8/);
     if(evidence)await page.screenshot({path:path.join(evidence,'crate-'+width+'x'+height+'.png'),animations:'disabled'});
