@@ -445,7 +445,7 @@ html[data-meta-reduced=true] body[data-game-mode=endless].meta-command-active #s
 }
 
 /* A small stamped reward receipt, with the real amounts readable on frame one. */
-#battle-moment[data-duel-victory="true"] .battle-reward[data-material] {
+#battle-moment[data-kind="clear"] .battle-reward[data-material] {
     color:var(--receipt-ink,#e5d6be);
     border:0;
     border-inline-start:2px solid currentColor;
@@ -455,7 +455,7 @@ html[data-meta-reduced=true] body[data-game-mode=endless].meta-command-active #s
     padding:3px 5px;
     letter-spacing:.015em;
 }
-#battle-moment[data-duel-victory="true"] .battle-reward[data-material=signal] {--receipt-ink:#e9ca95}
+#battle-moment[data-kind="clear"] .battle-reward[data-material=signal] {--receipt-ink:#e9ca95}
 #battle-moment[data-duel-victory="true"] .battle-reward[data-material=gold] {--receipt-ink:#eadbaa}
 #battle-moment[data-duel-victory="true"] .battle-reward[data-material=crystal] {--receipt-ink:#b9dcd5}
 #battle-moment[data-duel-victory="true"] .battle-reward[data-material=parts] {--receipt-ink:#daccbc}

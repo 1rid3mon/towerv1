@@ -141,6 +141,8 @@ function renderBattleMoment(kind, data) {
         if (Number(data.crystals) > 0) addBattleReward('KRİSTAL', Number(data.crystals));
         playBattleCue('bossKill');
     } else if (kind === 'clear') {
+        const signalLabels={tr:'SİNYAL KRİSTALİ',en:'SIGNAL CRYSTALS',de:'SIGNALKRISTALLE',es:'CRISTALES DE SEÑAL'};
+        const signalLabel=signalLabels[getGameLanguage()]||signalLabels.tr;
         if (duelVictory) {
             const wording = {
                 tr: ['DÜELLO ZAFERİ', 'BOSS YENİLDİ', n => 'Sırada dalga ' + n, 'PARÇA'],
@@ -152,8 +154,7 @@ function renderBattleMoment(kind, data) {
             title.textContent = wording[1];
             subtitle.textContent = wording[2](data.nextWave);
             if (Number(data.signalCrystals) > 0) {
-                const signalLabel={tr:'SİNYAL KRİSTALİ',en:'SIGNAL CRYSTALS',de:'SIGNALKRISTALLE',es:'CRISTALES DE SEÑAL'};
-                addBattleReward(signalLabel[getGameLanguage()]||signalLabel.tr, Number(data.signalCrystals), false, 'signal');
+                addBattleReward(signalLabel, Number(data.signalCrystals), false, 'signal');
                 if(data.wave===5&&window.MetaModel?.starterOptions(window.MetaRuntime?.getState()||{salvage:{},archive:{skills:{}}})?.length){
                     const unlock={tr:'Arşiv’de bir protokol seç',en:'Choose a protocol in the Archive',de:'Wähle ein Protokoll im Archiv',es:'Elige un protocolo en el Archivo'};
                     subtitle.textContent += ' · '+(unlock[getGameLanguage()]||unlock.tr);
@@ -180,6 +181,10 @@ function renderBattleMoment(kind, data) {
                 subtitle.textContent = 'Savunma hattı ayakta. Sonraki temas için sistemler hazırlanıyor.';
             }
         }
+        // The first clear already pays this currency in the archive ledger.
+        // Show that real reward on the receipt without adding another payout.
+        if (!duelVictory && Number(data.wave) === 1 && Number(data.signalCrystals) > 0)
+            addBattleReward(signalLabel, Number(data.signalCrystals), false, 'signal');
         if (Number(data.gold) > 0) addBattleReward('ALTIN', Number(data.gold), !duelVictory, duelVictory ? 'gold' : '');
         if (Number(data.crystals) > 0) addBattleReward('KRİSTAL', Number(data.crystals), !duelVictory, duelVictory ? 'crystal' : '');
         playBattleCue(duelVictory ? 'bossKill' : Number(data.crystals) > 0 ? 'reward' : 'clear');

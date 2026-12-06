@@ -91,7 +91,7 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 90	22:15	yeni kayıt regresyonu	Kısmen tamamlandı	489 Node; test misafiri satın alınmış yükseltme, altın ve dalgayı yeni sayfada geri aldı. Oyuncunun gerçek profilinde test yapılmadı.
 91	22:30	Firebase/hesap test durumu	Kısmen tamamlandı	Demo yerel Auth+Firestore: iki istemci, şifre ve taklit Google oturumu, hesap ayrımı. Canlı Firebase / gerçek Google oturumu Staging olmadan doğrulanmadı.
 92	22:45	çevrimdışı ve yeniden açılış	Kısmen tamamlandı	Çevrimdışı derlemenin varlıklarıyla gerçek ilk dalga+yenileme, yeni sekmede eski kilit ve kayıt; fiziksel uygulama süreci ve bağlantı dönüşü açık.
-93	23:00	yeni oyuncu	Bekliyor	
+93	23:00	yeni oyuncu	Tamamlandı	Yeni misafir menü → ilk yükseltme → sandık/takma → gerçek ilk dalga ve tek +3 ödül → yeniden açılış: 8/8, Chromium ve WebKit. Gerçek telefon ayrı yayın kapısı.
 94	23:15	ilerlemiş oyuncu	Bekliyor	
 95	23:30	son hata ve regresyonlar	Bekliyor	
 96	23:45	nihai rapor, video, teslim	Bekliyor	

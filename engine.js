@@ -1418,12 +1418,14 @@ function completeWave(bossDefeated = false, bossReward = null) {
         // Report the first clear to the presentation hook without creating a new overlay.
         const sectorCleared = sectorBossWon && sectorReward ? window.EndlessSectors?.describe(completedWaveNumber) : null;
         if (typeof showBattleMoment === 'function') {
+            const showBaseSignalReward = sectorCleared || completedWaveNumber === 1;
+            const baseSignalReward = showBaseSignalReward ? Number(window.MetaConfig?.waveRewards?.kristal || 0) : 0;
             showBattleMoment('clear', {
                 wave: completedWaveNumber, nextWave: game.wave, quietSector: sectorBossWon,
                 gold: waveRewardGold + (duel ? bossReward?.gold || 0 : 0),
                 crystals: milestoneCrystalsAwarded + (duel ? bossReward?.crystals || 0 : 0),
                 duelVictory: duel ? bossReward?.name || null : null,
-                signalCrystals: stationReceipt?.ok ? Number(stationReceipt.salvage || 0) + (sectorCleared ? Number(window.MetaConfig?.waveRewards?.kristal || 0) : 0) : 0,
+                signalCrystals: stationReceipt?.ok ? Number(stationReceipt.salvage || 0) + baseSignalReward : 0,
                 sector: sectorCleared,
                 nextSector: sectorCleared ? window.EndlessSectors.describe(game.wave) : null,
                 sectorReward

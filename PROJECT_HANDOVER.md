@@ -309,10 +309,10 @@ kayıt ve model aynı. Düşman başına geçici aday dizisi ve adım geçmişin
 sürekli nesne oluşturulması kaldırıldı. Son performans kararı gerçek
 oynanıştan; bu ölçüm fiziksel cihaz FPS sonucu değildir.
 
-**Son zamanlama:** ses, performans, varlık ve kayıt turları erken elle
-yapıldı. Kalan çalışma alarmları TSİ **20.25** (yeni oyuncu ve sezon/mağaza),
-**20.55** (son regresyon/devir). Asıl çizelgeye eşlemek için 125 dk ekle.
-Final ayrı, **6 Aralık 23.00 TSİ**; o saatten sonra başka alarm yok.
+**Son zamanlama:** ilk sekiz iş (yeni oyuncu) 20.22'de başladı. Tek kalan
+çalışma turu TSİ **20.42**: ikinci sekiz iş, sezon/mağaza ve son regresyon
+ile devir. Eski 20.25/20.55 alarmları geçersiz. Final ayrı, **6 Aralık
+23.00 TSİ**; o saatten sonra başka alarm yok.
 
 20.03 ölçüm ayrıntısı: [canlı savaş kare süreleri](security-lab/LIVE_FRAME_PACING_TR.md).
 32 hareketli düşmanla örnekleme tamamlandı; düzenli FPS artışı doğrulanmadı.
@@ -348,3 +348,21 @@ Final ayrı, **6 Aralık 23.00 TSİ**; o saatten sonra başka alarm yok.
   senkron yine açık. Doğrulama planı: [gerçek Firebase testi](security-lab/REAL_FIREBASE_TEST_PLAN.md).
 - Durum kontrolü: Röle dışındaki 39 açık kalemin tamamı yetişmedi.
   Kod taslak dalda; ana dal ve canlı sürüm değişmedi. Yayın onayı verilmedi.
+
+### 20.22 TSİ — İlk sekiz yeni oyuncu kontrolü
+
+1. Soğuk açılış ve Sonsuz Mod girişi.
+2. Zorunlu açılır pencere olmadan doğal Dalga 1 ve başlangıç bakiyesi.
+3. İlk yükseltme; tam fiyat düşümü ve +1 seviye.
+4. İlk sandık uyarısı dar ekranda dokunma düğmesine sığıyor.
+5. Gerçek sandık çizimi ve bir kez 100 kristal düşümü.
+6. Ödül otomatik takılmıyor; oyuncu takınca doğru eşya kuşanılıyor.
+7. İlk dalga doğal oynanıyor; 14+ gerçek düşman, +3 Sinyal Kristali bir kez.
+   Bu turdan önce bakiyeye geliyordu ancak fişte görünmüyordu. Fiş artık
+   kredilenen +3'ü gösterir. İlave ödeme veya ekonomi değişikliği yok.
+8. Yeniden açılışta Dalga 2, eşyası ve yükseltmesi korunuyor; ödül tekrarlanmıyor.
+
+`FIRST_WAVE_JOURNEY=1 node security-lab/first-crate-browser.cjs <stage>`
+bu hattı gerçek tarayıcı oyunu üzerinden yapar. Rekor dalga, ödül veya
+envanter enjekte edilmez. Android QA CI, doğal dalgayı 568×320'de de
+oynar. Cihaz ve gerçek hesap testi değildir.

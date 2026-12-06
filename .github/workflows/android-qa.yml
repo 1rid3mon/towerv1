@@ -84,7 +84,7 @@ jobs:
           node security-lab/equipment-fuse-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
           node security-lab/field-scout-on-field.browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
           node security-lab/archive-sixty-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
-          node security-lab/first-crate-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
+          FIRST_WAVE_JOURNEY=1 FIRST_WAVE_WIDTH=568 node security-lab/first-crate-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
           node security-lab/matte-towers-offline-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
           node security-lab/story-preview-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
           node security-lab/audio-motion-polish-browser.cjs "${RUNNER_TEMP}/qa-unpacked/assets/web"
