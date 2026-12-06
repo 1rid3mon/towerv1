@@ -93,3 +93,11 @@ Web sürümü ilk hedef. QA Android APK çevrimdışı, ayrı kayıt alanı ve i
 - Chromium/WebKit iki telefon ölçüsünde kontrollü sayfa yaşam döngüsü
   olayları ve gerçek iki tarayıcı sekmesiyle 4/4; Ayarlar/AFK 6/6. Bu
   bir Android/iPad fiziksel arka plan testi değildir.
+
+### Android iş akışında bulunan kule önizleme düzeltmesi
+- Önceki GitHub Android çalıştırması, 38 kule görünümünden birinin küçük
+  önizleme kenarına taşması nedeniyle kırmızıydı. Önizlemeler artık yalnızca
+  boyut sınırına göre ölçekleniyor; savaş alanındaki kule ölçeği ve oyun
+  mantığı değişmedi. İki boyalı kulenin parlaklığı mat tona dengelendi.
+- Aynı test, beklentileri gevşetilmeden Chromium ve WebKit'te üçer boyutta
+  6/6 geçti. Son düzeltmenin yeni GitHub çalıştırması ayrı doğrulanmalıdır.

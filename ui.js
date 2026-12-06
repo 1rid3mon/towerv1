@@ -1326,7 +1326,8 @@ function revealLootboxCards() {
                 cCtx.save();
                 if (entry.kind === 'skin' && typeof drawCustomTowerSkin === 'function') {
                     cCtx.translate(cEl.width / 2 - 2, cEl.height / 2);
-                    cCtx.scale(1.15, 1.15);
+                    const scale=window.TowerLostSignalTowers?.previewScale(entry.data.id,cEl.width,cEl.height,1.15,-2,0)??1.15;
+                    cCtx.scale(scale,scale);
                     drawCustomTowerSkin(cCtx, entry.data.id, 0, 0, 1, performance.now());
                 } else if (typeof drawCustomCompanionSkin === 'function') {
                     cCtx.translate(cEl.width / 2, cEl.height / 2);
@@ -1654,7 +1655,8 @@ function buildInventoryUI() {
                     pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
                     pCtx.save();
                     pCtx.translate(pCanvas.width / 2, pCanvas.height / 2 - 1);
-                    pCtx.scale(0.70, 0.70);
+                    const scale=window.TowerLostSignalTowers?.previewScale(skin.id,pCanvas.width,pCanvas.height,.70,0,-1)??.70;
+                    pCtx.scale(scale,scale);
                     drawCustomTowerSkin(pCtx, skin.id, 0, 0, 1, 0);
                     pCtx.restore();
                 }
@@ -4227,8 +4229,10 @@ async function refreshLeaderboard(showNotification = false) {
             cCtx.clearRect(0, 0, cEl.width, cEl.height);
             cCtx.save();
             cCtx.translate(cEl.width / 2 - 1, cEl.height / 2);
-            cCtx.scale(0.68, 0.68);
-            drawCustomTowerSkin(cCtx, p.activeSkin || 'default_cyber', 0, 0, 1, 0);
+            const skinId=p.activeSkin||'default_cyber';
+            const scale=window.TowerLostSignalTowers?.previewScale(skinId,cEl.width,cEl.height,.68,-1,0)??.68;
+            cCtx.scale(scale,scale);
+            drawCustomTowerSkin(cCtx, skinId, 0, 0, 1, 0);
             cCtx.restore();
         }
     });

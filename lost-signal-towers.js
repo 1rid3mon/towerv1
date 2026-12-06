@@ -159,8 +159,8 @@ function paintHull(c,skinId,textured=false){
 // fittings rather than an animated aura. The coat of paint alone isn't the design.
 let fieldHull, ceramicReceiver;
 const painted = {
- default_cyber: {stem:'field-sentinel', flank:32, tail:14, headHeight:26},
- pass_relay_ceramic: {stem:'ceramic-breaker', flank:33, tail:15, headHeight:27}
+ default_cyber: {stem:'field-sentinel', flank:32, hullHeight:67, tail:14, headHeight:26},
+ pass_relay_ceramic: {stem:'ceramic-breaker', flank:33, hullHeight:72, tail:15, headHeight:27}
 };
 const paintedImages=new Map();
 const usePaintedArt = !/(?:[?&])towerArt=baseline(?:&|$)/.test(root.location?.search || '');
@@ -363,6 +363,14 @@ function drawAccent(c){
  c.restore();
  return true;
 }
-root.TowerLostSignalTowers=Object.freeze({draw,drawTurret,drawAccent,IDS:ids,
+// Fixed-size matte thumbnails need room for these taller, non-square
+// silhouettes. The live-world transform is deliberately left untouched.
+function previewScale(id,width,height,preferred,offsetX=0,offsetY=0){
+ if(!Object.hasOwn(painted,id))return preferred;
+ const def=painted[id],pad=2;
+ return Math.min(preferred,(width-2*(pad+Math.abs(offsetX)))/(def.flank*2),
+  (height-2*(pad+Math.abs(offsetY)))/def.hullHeight);
+}
+root.TowerLostSignalTowers=Object.freeze({draw,drawTurret,drawAccent,previewScale,IDS:ids,
  getState(){return {style:'lost-signal-workshop-matte',radius:34,visualOnly:true,paintedRasterSkins:Object.keys(painted)};}});
 })(typeof window!=='undefined'?window:globalThis);
