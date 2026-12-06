@@ -19,6 +19,7 @@ function fixture(rows=new Map()){
                         if(next.has(path)||failGrant&&path.includes('/grants/'))throw Error('create rejected');
                         next.set(path,{...row});
                     },
+                    set(path,row){next.set(path,{...row});},
                     update(path,patch){
                         if(!next.has(path))throw Error('missing document');
                         next.set(path,{...next.get(path),...patch});
@@ -54,7 +55,7 @@ function fixture(rows=new Map()){
             writeHead:code=>status=code,end:()=>resolve(status)
         })).catch(reject);
     });
-    return {install,signed,callback,rows,setFailure:value=>failGrant=value};
+    return {install,signed,callback,rows,battleRead:work=>db.runTransaction(work),setFailure:value=>failGrant=value};
 }
 
 test('refuses live/default or mismatched Firebase project before SDK access',()=>{
@@ -94,4 +95,32 @@ test('transaction failure neither commits receipt nor consumes ticket; retry can
     f.setFailure(false);
     assert.equal(await f.callback(s,raw),200);
     assert.equal((await s.lookup('qa-owner',ticket)).state,'verified');
+});
+
+test('only server-owned unranked battle clock activates once and never uses wall time or client multiplier',async()=>{
+    const f=fixture(),service=f.install(),{attemptId}=await service.issue('qa-owner');
+    const battle='unranked-round';
+    const path='rewardedStaging/v1/battles/'+battle;
+    const claim=(user='qa-owner')=>service.activate(user,{attemptId,battleId:battle});
+    const setBattle=values=>f.rows.set(path,{uid:'qa-owner',ranked:false,phase:'running',activeMs:3000,...values});
+    const read=()=>f.battleRead(tx=>service.readBattlePerk(tx,battle,'qa-owner'));
+    setBattle({});
+    assert.equal((await claim()).ok,false,'a dismissal or client completion cannot grant');
+    assert.equal((await read()).multiplier,1);
+    assert.equal(await f.callback(service,f.signed(attemptId)),200);
+    assert.equal((await claim('qa-other')).ok,false);
+    setBattle({ranked:true}); assert.equal((await claim()).ok,false);
+    setBattle({phase:'paused'}); assert.equal((await claim()).ok,false);
+    setBattle({});
+    const responses=await Promise.all([claim(),claim()]);
+    assert.equal(responses.filter(x=>x.ok&&!x.duplicate).length,1);
+    assert.equal(responses.filter(x=>x.ok&&x.duplicate).length,1);
+    assert.equal(responses.some(x=>Object.hasOwn(x,'multiplier')),false);
+    assert.equal((await service.lookup('qa-owner',attemptId)).state,'consumed');
+    assert.deepEqual(await read(),{ok:true,multiplier:2,remainingActiveMs:30000});
+    setBattle({phase:'paused'}); assert.deepEqual(await read(),{ok:true,multiplier:1,remainingActiveMs:30000});
+    setBattle({activeMs:32999}); assert.deepEqual(await read(),{ok:true,multiplier:2,remainingActiveMs:1});
+    setBattle({activeMs:33000}); assert.deepEqual(await read(),{ok:true,multiplier:1,remainingActiveMs:0});
+    assert.equal((await claim()).duplicate,true);
+    assert.deepEqual(await read(),{ok:true,multiplier:1,remainingActiveMs:0});
 });

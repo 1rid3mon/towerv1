@@ -14,7 +14,7 @@ const {getAuth}=require('firebase-admin/auth');
 const {getFirestore}=require('firebase-admin/firestore');
 const {createStagingRewardedService}=require('../release-backend/rewarded-staging-service.cjs');
 
-test('actual emulated Firebase Auth and Firestore enforce owner, server-only documents and concurrent duplicate', {timeout:60000},async()=>{
+test('actual emulated Firebase Auth and Firestore enforce owner, server-only documents, duplicate and trusted active-time clock', {timeout:60000},async()=>{
     const stage=initializeApp({projectId},'rewarded-emulator');
     const auth=getAuth(stage),db=getFirestore(stage);
     const {privateKey,publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
@@ -56,6 +56,26 @@ test('actual emulated Firebase Auth and Firestore enforce owner, server-only doc
         assert.deepEqual(receipt.data(),{ticket});
         assert.deepEqual(grant.data(),{uid:owner.uid,id:'tower_fire_rate',multiplier:2,activeBattleMs:30000,ranked:false});
         assert.equal((await start().lookup(owner.token,ticket)).state,'verified');
+        const battleId='staging-unranked';
+        const battle=db.doc('rewardedStaging/v1/battles/'+battleId);
+        await battle.set({uid:owner.uid,ranked:true,phase:'running',activeMs:2000});
+        assert.equal((await service.activate(owner.token,{attemptId:ticket,battleId})).ok,false);
+        await battle.update({ranked:false,phase:'paused'});
+        assert.equal((await service.activate(owner.token,{attemptId:ticket,battleId})).ok,false);
+        await battle.update({phase:'running'});
+        const tryClaim=()=>service.activate(owner.token,{attemptId:ticket,battleId});
+        const claims=await Promise.all([tryClaim(),tryClaim()]);
+        assert.equal(claims.filter(x=>x.ok&&!x.duplicate).length,1);
+        assert.equal(claims.filter(x=>x.ok&&x.duplicate).length,1);
+        assert.equal(claims.some(x=>Object.hasOwn(x,'multiplier')),false);
+        assert.equal((await service.lookup(owner.token,ticket)).state,'consumed');
+        const readPerk=()=>db.runTransaction(tx=>service.readBattlePerk(tx,battleId,owner.uid));
+        assert.deepEqual(await readPerk(),{ok:true,multiplier:2,remainingActiveMs:30000});
+        await battle.update({phase:'paused'});
+        assert.deepEqual(await readPerk(),{ok:true,multiplier:1,remainingActiveMs:30000});
+        await battle.update({phase:'running',activeMs:32000});
+        assert.deepEqual(await readPerk(),{ok:true,multiplier:1,remainingActiveMs:0});
+        assert.equal((await tryClaim()).duplicate,true);
         const other=await authTestUser('other',true);
         assert.equal((await service.lookup(other.token,ticket)).state,'unavailable');
         const ordinary=await authTestUser('ordinary',false);
