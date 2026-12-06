@@ -129,7 +129,16 @@ async function run(b,scenario){
   }
   const before=await get(),shell=await launch();
   if(scenario==='exit'){
-   await shell.locator('[data-depart]').tap();await page.locator('iframe[title="Kör Röle · Savaş"]').waitFor({state:'detached'});
+   const leave=shell.locator('[data-depart]'),confirm=shell.locator('.relay-exit-confirm'),live=shell.locator('main');
+   await leave.tap();await confirm.waitFor({state:'visible'});
+   const snap=()=>live.evaluate(m=>[m.querySelector('[data-hp]').textContent,m.querySelector('[data-threat]').textContent]);
+   const frozen=await snap();
+   await live.evaluate(()=>{for(let i=0;i<=10000;i+=100)advance(i);});
+   a.deepEqual(await snap(),frozen,'confirmation must pause live combat');
+   await shell.locator('[data-stay]').tap();await confirm.waitFor({state:'hidden'});
+   a.equal(await live.getAttribute('data-state'),'fight');
+   await leave.tap();await shell.locator('[data-confirm-exit]').tap();
+   await page.locator('iframe[title="Kör Röle · Savaş"]').waitFor({state:'detached'});
    a.equal(await get(),before);a.deepEqual(errors,[]);return;
   }
   if(scenario==='switch')await page.evaluate(()=>{currentUser={uid:'relay-qa',username:'New login',isCloud:false};});

@@ -66,17 +66,47 @@
   const damage=(turn.target==='relay'?12:8)+power;
   target.hp-=damage;log(s,'support-pulse',{target:turn.target,damage,enchanted:power>0,bonus:power});
  }
+ // The same visible shield is selected for the readout and for the action.
+ // Pulse first, then the actual protector, then the nearest exposed target.
+ function breakTarget(s){
+  if(s?.phase!=='waves')return null;
+  let chosen=null,best=-Infinity;
+  for(const e of s.targets){
+   if(e.kind!=='bulwark'||!e.shield||e.hp<=0||e.range<.17||e.range>.88)continue;
+   const pulse=e.pulseAt>s.time;
+   // On the depicted escort, wait to show a Break cue until its follower
+   // is actually in the arena; a standalone pulser is interruptible earlier.
+   const staging=e.formation&&s.targets.some(other=>other.kind==='cutter'&&other.hp>0&&
+    other.formation===e.formation&&other.lane===e.lane&&other.range<.17);
+   if((!pulse||staging)&&e.range<.42)continue;
+   const protects=!!e.formation&&s.targets.some(other=>other.hp>0&&other.range>=.17&&covering(s,other)===e);
+   const score=pulse?3-(e.pulseAt-s.time):protects?2+e.range*.1:1+e.range;
+   if(score>best){best=score;chosen=e;}
+  }
+  return chosen;
+ }
+ // Presentation derives the two contact times from the true state. A raised
+ // brace that expires between the two pulses cannot be shown as full cover.
+ function bossWarning(s){
+  const b=s?.boss;
+  if(s?.phase!=='boss'||!b?.current||!(b.state==='tell'||b.state==='pulse'))return null;
+  const second=b.state==='pulse',double=b.current.id==='surge';
+  const first=b.until,last=double&&!second?first+.32:first;
+  const coversFirst=s.guardUntil+.00001>=first,coversAll=s.guardUntil+.00001>=last;
+  const now=s.guardReady<=s.time&&!coversFirst&&first-s.time<=s.mode.guardCue;
+  return {kind:b.current.id,beat:second?2:1,beats:double?2:1,first,last,coversFirst,coversAll,now};
+ }
  // Input hints, not automated actions. First-time players get .18 s more
  // warning; this stays inside one legal guard even for the second surge hit.
  function prompts(s){
-  const b=s.boss,t=s.time,active=s.phase==='waves'||s.phase==='boss';
+  const b=s.boss,t=s.time,warning=bossWarning(s),active=s.phase==='waves'||s.phase==='boss';
   if(!active)return {guard:false,break:false};
   return {
-   guard:s.guardReady<=t&&((b?.state==='tell'&&b.until-t<=s.mode.guardCue&&s.guardUntil<b.until)||
+   guard:s.guardReady<=t&&(warning?.now||
     s.targets.some(e=>(e.hp>0&&e.shield&&e.pulseAt>t&&e.pulseAt-t<=.64&&s.guardUntil<e.pulseAt)||
      (e.range>.925&&e.next<=t+.22))),
    break:s.breakReady<=t&&((b?.state==='open'&&s.charge>0)||
-    s.targets.some(e=>e.shield&&e.range>=.42&&e.range<=.88))
+    !!breakTarget(s))
   };
  }
  function action(s,key){
@@ -87,7 +117,7 @@
   if(key==='break'&&s.time>=s.breakReady){
    const b=s.boss;
    if(b&&b.state==='open'&&s.charge>0){s.charge--;b.hp-=44;s.breakReady=s.time+5.4;log(s,'lance',{target:'relay',damage:44,stance:s.stance});link(s,'relay');return true;}
-   const t=s.targets.find(e=>e.kind==='bulwark'&&e.shield&&e.range<=.88);
+   const t=breakTarget(s);
    if(t){
     for(const e of s.targets){
      if(e.hp<=0||e.rushStart||e.range<.17||covering(s,e)!==t)continue;
@@ -215,5 +245,5 @@
   const delta=s.goal-s.stance;s.stance+=Math.sign(delta)*Math.min(Math.abs(delta),.16);
   return !['won','lost'].includes(s.phase);
  }
- return Object.freeze({create,step,action,prompts,covering,tick,spec,threatCount:waves.length});
+ return Object.freeze({create,step,action,prompts,covering,breakTarget,bossWarning,tick,spec,threatCount:waves.length});
 });
