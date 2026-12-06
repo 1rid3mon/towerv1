@@ -14,8 +14,12 @@ const paintedFamily=new Map([
 ]);
 const registry=new Map([...ids].map(id=>[id,Object.freeze({id,body:null,hit:null,phases:null,pivot:[0.5,0.5],scale:1,facing:'up'})]));
 const images=new Map();
+const bossPoseImages=new Map();
+const MAX_BOSS_POSES=32;
 // Rendering-only state; no writes to combat state or save payloads.
 const bossReleaseUntil = new WeakMap();
+const bossEnterUntil = new WeakMap();
+let recentWreck = null;
 const MAX_CACHE=64;
 // Bake each painted body once with matte edges, keeping one scene draw per
 // creature; no live shadow, filter or pixel read.
@@ -24,9 +28,12 @@ const EDGE_RES=160;
 const EDGE_PAD=8;
 let matteScratch=null;
 const edgeOffsets=[[-1,0],[1,0],[0,-1],[0,1],[-0.707,-0.707],[-0.707,0.707],[0.707,-0.707],[0.707,0.707]];
-function mattePaintedBody(def,img){
- const frame=def.frame;
- if(paintedBodies.has(def))return paintedBodies.get(def);
+function mattePaintedBody(def,img,pose=false){
+ const frame=pose?null:def.frame;
+ // Body definitions distinguish atlas frames. A dedicated pose has its own
+ // decoded bitmap, so key that tile separately and keep the same contrast edge.
+ const key=pose?img:def;
+ if(paintedBodies.has(key))return paintedBodies.get(key);
  if(paintedBodies.size>=MAX_CACHE||!root.document?.createElement)return null;
  if(frame&&(frame[0]+frame[2]>img.naturalWidth||frame[1]+frame[3]>img.naturalHeight))return null;
  let body=null;
@@ -69,7 +76,7 @@ function mattePaintedBody(def,img){
    }
   }
  }catch(_){/* Original sprite remains usable if the composite cannot be made. */}
- paintedBodies.set(def,body);
+ paintedBodies.set(key,body);
  return body;
 }
 let enabled=true;
@@ -82,6 +89,8 @@ function valid(def){
  if(def.step!=null&&(!safeAsset(def.step)||def.frame))return false;
  if(def.attack!=null&&(!VARIANTS.includes(def.id)||!safeAsset(def.attack)||def.frame))return false;
  if(def.release!=null&&(!BOSSES.includes(def.id)||!safeAsset(def.release)||def.frame))return false;
+ if(def.enter!=null&&(!BOSSES.includes(def.id)||!safeAsset(def.enter)||def.frame))return false;
+ if(def.down!=null&&(!BOSSES.includes(def.id)||!safeAsset(def.down)||def.frame))return false;
  if(def.windup!=null&&(!BOSSES.includes(def.id)||!safeAsset(def.windup)||def.frame))return false;
  if(def.phases!=null&&(!Array.isArray(def.phases)||def.phases.length>4||!def.phases.every(safeAsset)))return false;
  if(def.preferred!=null&&typeof def.preferred!=='boolean')return false;
@@ -96,17 +105,19 @@ function valid(def){
 function register(def){
  if(!valid(def))return false;
  paintedBodies.delete(registry.get(def.id));
- registry.set(def.id,Object.freeze({id:def.id,body:def.body,hit:def.hit||null,step:def.step||null,windup:def.windup||null,attack:def.attack||null,release:def.release||null,
+ registry.set(def.id,Object.freeze({id:def.id,body:def.body,hit:def.hit||null,step:def.step||null,windup:def.windup||null,attack:def.attack||null,release:def.release||null,enter:def.enter||null,down:def.down||null,
    preferred:def.preferred===true,fineEdge:def.fineEdge===true,phases:def.phases?Object.freeze([...def.phases]):null,
    pivot:Object.freeze(def.pivot?[...def.pivot]:[0.5,0.5]),scale:def.scale||1,facing:def.facing||'up',frame:def.frame?Object.freeze([...def.frame]):null,phaseIntensity:def.phaseIntensity?Object.freeze([...def.phaseIntensity]):null}));
  return true;
 }
 function imageFor(src){
  if(!safeAsset(src)||typeof root.Image!=='function')return null;
- if(images.has(src))return images.get(src);
- if(images.size>=MAX_CACHE)return null;
+ const isBossPose=src.startsWith('assets/enemies/v17/boss-poses/');
+ const cache=isBossPose?bossPoseImages:images;
+ if(cache.has(src))return cache.get(src);
+ if(cache.size>=(isBossPose?MAX_BOSS_POSES:MAX_CACHE))return null;
  const entry={src,status:'loading',img:null};
- images.set(src,entry);
+ cache.set(src,entry);
  try{
   const img=new root.Image();
   entry.img=img;
@@ -136,12 +147,13 @@ function renderSprite(ctx,enemy,tx,ty,timeMs,low,id,def){
  const phaseSrc=def.phases&&phase>1?def.phases[phase-2]:null;
  const hitSrc=enemy.hitFlash>0?def.hit:null;
  const stepSrc=def.step&&root.TowerEnemyMotionV17?.stepPose?.(enemy,timeMs,low)?def.step:null;
- const threat=def.windup&&id!=='tank_boss'?root.endlessBossThreatCue?.(enemy):'';
- const windupSrc=def.windup&&(id==='tank_boss'?enemy.duelRockWindup>0:!!threat)?def.windup:null;
+ const threat=def.windup?root.endlessBossThreatCue?.(enemy):'';
+ const windupSrc=def.windup&&(!!threat||(id==='tank_boss'&&enemy.duelRockWindup>0))?def.windup:null;
+ const enterSrc=def.enter&&Number(timeMs)<(bossEnterUntil.get(enemy)||0)?def.enter:null;
  const releaseSrc=def.release&&Number(timeMs)<(bossReleaseUntil.get(enemy)||0)?def.release:null;
  const attackSrc=def.attack&&root.TowerEnemyMotionV17?.attackPose?.(enemy,timeMs,low)?def.attack:null;
  // Keep the same fallback priority with no candidate list in the render loop.
- const entry=readyImage(hitSrc)||readyImage(releaseSrc)||readyImage(windupSrc)||readyImage(phaseSrc)||readyImage(attackSrc)||readyImage(stepSrc)||readyImage(def.body);
+ const entry=readyImage(hitSrc)||readyImage(releaseSrc)||readyImage(windupSrc)||readyImage(enterSrc)||readyImage(phaseSrc)||readyImage(attackSrc)||readyImage(stepSrc)||readyImage(def.body);
  const chosenSrc=entry?.src;
  if(!entry)return false;
  const img=entry.img;
@@ -229,7 +241,8 @@ function renderSprite(ctx,enemy,tx,ty,timeMs,low,id,def){
     }
    };
    // Boss cues, explicit hit frames, and classic vector art keep their own treatment.
-   const matte=def.preferred&&!boss&&chosenSrc===def.body ? mattePaintedBody(def,img) : null;
+   const pose=chosenSrc===stepSrc||chosenSrc===attackSrc;
+   const matte=def.preferred&&!boss&&(chosenSrc===def.body||pose) ? mattePaintedBody(def,img,pose) : null;
    if(matte){
     const pad=size*EDGE_PAD/EDGE_RES;
     ctx.drawImage(matte,-size*def.pivot[0]-pad,-size*def.pivot[1]-pad,size+2*pad,size+2*pad);
@@ -270,6 +283,9 @@ function preload(idsToLoad,poses=false){
   if(def?.body)imageFor(def.body);
   if(poses&&def?.windup)imageFor(def.windup);
   if(poses&&def?.release)imageFor(def.release);
+  if(poses&&def?.enter)imageFor(def.enter);
+  if(poses&&def?.down)imageFor(def.down);
+  if(poses&&def?.hit)imageFor(def.hit);
  }
 }
 root.TowerEnemySpritesV17=Object.freeze({
@@ -280,7 +296,34 @@ root.TowerEnemySpritesV17=Object.freeze({
   // Boss art follows a genuine volley, independent of render rate and mechanics.
   bossReleaseUntil.set(enemy,timeMs+210);
  },
+ markBossEnter(enemy,timeMs){
+  if(enemy?.type!=='boss'||!Number.isFinite(timeMs)||!registry.get(enemy.subType)?.enter)return;
+  bossEnterUntil.set(enemy,timeMs+460);
+ },
+ markBossDown(enemy,tx,ty,timeMs){
+  if(enemy?.type!=='boss'||!Number.isFinite(timeMs)||!registry.get(enemy.subType)?.down)return;
+  recentWreck={id:enemy.subType,x:enemy.x,y:enemy.y,tx,ty,radius:enemy.radius,at:timeMs};
+ },
+ drawBossWreck(ctx,timeMs){
+  const wreck=recentWreck;
+  if(!enabled||!ctx||!wreck)return false;
+  const elapsed=timeMs-wreck.at;
+  if(elapsed>=720){recentWreck=null;return false;}
+  if(elapsed<0)return false;
+  const def=registry.get(wreck.id);
+  const entry=readyImage(def?.down);
+  if(!entry)return false;
+  const size=Math.max(wreck.radius*2*def.scale,40);
+  ctx.save();
+  try{
+   ctx.translate(wreck.x,wreck.y);
+   ctx.rotate(Math.atan2(wreck.ty-wreck.y,wreck.tx-wreck.x)-facingAngles[def.facing]);
+   ctx.globalAlpha*=Math.min(1,(720-elapsed)/270);
+   ctx.drawImage(entry.img,-size*def.pivot[0],-size*def.pivot[1],size,size);
+  }finally{ctx.restore();}
+  return true;
+ },
  setEnabled(v){enabled=!!v;},
- getState(){return {enabled,registered:[...registry.values()].filter(d=>d.body).length,cacheSize:images.size};}
+ getState(){return {enabled,registered:[...registry.values()].filter(d=>d.body).length,cacheSize:images.size+bossPoseImages.size};}
 });
 })(typeof window!=='undefined'?window:globalThis);

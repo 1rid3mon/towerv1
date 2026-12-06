@@ -52,3 +52,31 @@ makbuz saklama süresi ve sağlayıcı test reklamı gerekir. AFK bonusu/kristal
 
 `node --test release-backend/rewarded-authority.test.cjs` dokuz bellek senaryosunu
 çalıştırır. Bunlar gerçek SSV, AdMob, cihaz, ağ veya kalıcı veritabanı testi değildir.
+
+### İmzalı reklam bildirimi için çevrimdışı doğrulama
+
+`admob-ssv.cjs`, [Google'ın SSV sözleşmesine](https://developers.google.com/admob/android/ssv)
+göre ECDSA/SHA-256 imzasını sunucuda, ham sorgu baytlarını değiştirmeden doğrular.
+Yalnızca opak bilet ve gereken ödül alanlarını yetki çekirdeğine geçirir. İstemci
+adresi, istemci ödül callback'i, doğrulanmamış alanlar ve kullanıcı kimliği ödül
+kararının kaynağı değildir. Testlerin anahtarları işlem içinde oluşturulur.
+
+Eksik yayın kapıları: Dağıtılmış rota, Google'ın sabit adresine bağlı yetkili
+anahtar yükleyici ve rotasyon, kalıcı transaction adaptörü, provider test ad
+unit / SSV test aracı, bekleyen ödülün cihaz ekranı, sıralamasız savaşta
+tek-seferlik kullanım ve reklam sıklığının ölçümü. Anahtar servisi geçici
+hata verirse erişim katmanı hatayı ödül başarısı olarak dönmemeli. Anahtarın
+canlı ortamda en fazla 24 saat önbelleklenmesi ve yenilenmesi Google
+kılavuzuna göre uygulanmalı. Bu dalda gerçek reklam yayınlanmadı.
+
+### Google Play makbuzunu daraltan bağdaştırıcı
+
+`play-product-v2.cjs`, sunucuda zaten kimliği doğrulanmış Play istemcisini
+bağımlılık olarak alır ve yalnız yapılandırılmış paket üzerinden
+[`getproductpurchasev2`](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.productsv2)
+okur. Başarılı HTTP yanıtı bile tek başına hak vermez: yalnız açıkça izinli
+ürün/satın alma seçeneği, tam ödenmiş, iade edilmemiş, tüketilmemiş ve doğru
+hesaba bağlı alım yetki çekirdeğine iletilir. Ayrı risk kararı zorunludur.
+Yerel sözleşme testleri sunucudaki store ve istemciyi taklit eder; sağlayıcı
+hesabı, canlı okuma, gerçek lisans testçisi, acknowledge/RTDN ve hak iptali
+tamamlanmadı. Bu kod QA cihaz paketine dâhil edilmez.

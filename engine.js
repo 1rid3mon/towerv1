@@ -267,8 +267,11 @@ function ensureSectorBoss() {
     if (sectorBossWaveKey === key) return;
     sectorBossWaveKey = key;
     if (!duel) {
-        // Warm the first boss on approach, including when Wave 4 was resumed.
-        if (game.wave === 4) window.TowerEnemySpritesV17?.preload?.(['tank_boss'],true);
+        // Warm the upcoming boss on the approach, not on initial page load.
+        if (game.wave % 5 === 4) {
+            const incoming = window.EndlessSectors.describe(game.wave + 1).boss;
+            if (incoming) window.TowerEnemySpritesV17?.preload?.([incoming],true);
+        }
         return;
     }
     // A lone boss starts without a leftover normal-enemy frost debuff.
@@ -496,6 +499,7 @@ function spawnEnemy(isBoss = false) {
     if (isBoss) {
         // This is art IO only. Boss mechanics and arrival don't wait for decoding.
         window.TowerEnemySpritesV17?.preload?.([subType],true);
+        if (isEndlessBossDuel()) window.TowerEnemySpritesV17?.markBossEnter?.(enemies[enemies.length - 1], performance.now());
         // A short, original arrival burst gives each boss a physical entrance without changing combat stats.
         rings.push({ x, y, radius: Math.max(18, radius * .82), color: '#cbb187', life: .82, bossArrival: true });
         createParticles(x, y, '#978670', 16, 61, true);
@@ -942,6 +946,7 @@ function updateGame(dt) {
                     if (e.type === 'boss') {
                         rings.push({ x: tower.x, y: tower.y, radius: 14, color: e.color, life: 0.5 });
                         if (e.subType === 'tank_boss') {
+                            if (bossDuel) window.TowerEnemySpritesV17?.markBossAttack?.(e, performance.now());
                             // Heavy titan impact: strong feedback without adding hidden bonus damage.
                             rings.push({ x: tower.x, y: tower.y, radius: 30, color: '#fbbf24', life: 0.72 });
                             createParticles(tower.x, tower.y, '#fbbf24', 14, 105);
@@ -1181,6 +1186,7 @@ function performEnemyDash(e) {
     createParticles(dashStartX,dashStartY,'#ef4444',7,72);
     createParticles(dashStartX,dashStartY,'#fecaca',4,48);
     e.x += Math.cos(ang)*dashDist; e.y += Math.sin(ang)*dashDist;
+    if (e.type === 'boss' && isEndlessBossDuel()) window.TowerEnemySpritesV17?.markBossAttack?.(e, performance.now());
     rings.push({x:dashStartX,y:dashStartY,radius:18,color:'#ef4444',life:.45});
     rings.push({x:e.x,y:e.y,radius:25,color:'#fca5a5',life:.58});
     createParticles(e.x,e.y,'#ef4444',12,105);
@@ -1226,6 +1232,7 @@ function tickTitanBoulder(boss, dt, distance, range) {
         projectiles.push({x:boss.x,y:boss.y,vx:Math.cos(aim)*(near ? 110 : speed),vy:Math.sin(aim)*(near ? 110 : speed),
             fromEnemy:true,duelBoulder:true,damage:boss.dmg,radius:10,color:'#e7aa70',life:2.8});
         boss.duelRockWindup = 0;
+        window.TowerEnemySpritesV17?.markBossAttack?.(boss, performance.now());
         boss.duelRockCooldown = boss.v12Combat?.phase === 3 ? 4.4 : 5.6;
         boss.attackCooldown = boss.attackInterval || 1.15;
         return true;
@@ -1283,7 +1290,10 @@ function killEnemy(enemy) {
         creditGameplayCrystals(c); visualCrystals = c; game.stats.bossKills++;
         if (!sectorBossLoot) addFloatingText(enemy.x, enemy.y - 24, `+${formatNumber(c)} 💎`, '#22d3ee', 15);
         const defeated = { name: enemy.name || 'Boss', gold: goldEarned, crystals: c };
-        if (isEndlessBossDuel()) duelVictory = defeated;
+        if (isEndlessBossDuel()) {
+            duelVictory = defeated;
+            window.TowerEnemySpritesV17?.markBossDown?.(enemy, tower.x, tower.y, performance.now());
+        }
         else showToast(`${enemy.name || 'Boss'} İmha Edildi! +${formatNumber(c)} Kristal!`);
         if (typeof showBattleMoment === 'function') {
             if (!duelVictory) showBattleMoment('bossKill', defeated);

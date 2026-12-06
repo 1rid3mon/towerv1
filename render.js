@@ -2304,6 +2304,7 @@ function renderGame() {
     let bossImpactReserved = impactBudget > 0;
     const enemyMotionLow = window.TowerEnemyMotionV17?.lowForFrame(frameFx?.reduced);
     const soloBossHud = isEndlessBossDuel();
+    if (!GameModeRuntime.isStoryActive()) window.TowerEnemySpritesV17?.drawBossWreck?.(ctx, nowCompTime);
     for (const e of enemies) {
         if (isEnemyVisualFarOutsideCanvas(e, canvas.width, canvas.height)) continue;
         const liveThreat = soloBossHud ? endlessBossThreatCue(e) : '';

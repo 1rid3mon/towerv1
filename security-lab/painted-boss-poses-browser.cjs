@@ -11,7 +11,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
 fs.mkdirSync(out,{recursive:true});
 (async()=>{
  const engine=useWebKit?'webkit':'chromium';
- const browser=await(useWebKit?webkit:chromium).launch({headless:true,executablePath:useWebKit?undefined:process.env.CHROMIUM_PATH});
+ const browser=await(useWebKit?webkit:chromium).launch({headless:true,executablePath:useWebKit?process.env.WEBKIT_PATH:process.env.CHROMIUM_PATH});
  try{
   const page=await browser.newPage({viewport:{width:568,height:320},hasTouch:true});
   const errors=[];page.on('pageerror',err=>errors.push(err.message));
@@ -36,7 +36,7 @@ fs.mkdirSync(out,{recursive:true});
     boss.x=tower.x+Math.min(88,getTowerRange()-22);boss.y=tower.y-16;
     boss.duelAttackInRange=true;boss.attackCooldown=.07;
     if(kind==='ranged_boss')boss.v12Combat.artilleryWindup=.04;
-    clearBattleNotices();rings=[];particles=[];
+    clearBattleNotices();rings=[];particles=[];floatingTexts=[];
     window.probeBossArt=now=>{
      const probe=document.createElement('canvas').getContext('2d');
      let used='';
@@ -59,7 +59,7 @@ fs.mkdirSync(out,{recursive:true});
     updateGame(.08);
     isPaused=true;
     const now=performance.now(), live=probeBossArt(now), later=probeBossArt(now+500);
-    renderGame();
+    MetaCommand.refresh(true); renderGame();
     return {live,later,shots:projectiles.filter(p=>p.fromEnemy&&p.isBossAttack).length};
    });
    assert(result.shots>0,'real volley spawned');

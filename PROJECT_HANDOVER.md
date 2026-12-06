@@ -4,8 +4,9 @@
 
 - Öncelik Sonsuz Mod. Kör Röle'nin 44 ve 46–56 numaralı işleri ertelendi;
   deneme ve varlıkları silinmedi. Savaş görseli kısmi: varsayılan kulenin
-  seramik başlığı, dört normal düşman ve Zırhlı Titan ailesi. Tüm düşmanların
-  veya fiziksel cihazın görsel kabulü yapılmış değil.
+  özgün boyalı başlığı ve alternatif kule, 21 ayrı normal düşman, beş boss
+  ve beş yoldaş savaş varlığı. Boyalı hareket/saldırı kareleri tüm türleri
+  kapsamıyor; fiziksel cihazın görsel kabulü yapılmadı.
 - [Arşiv kanıtı](docs/visual-preview/archive/README.md): 60 eşya kimliğinin
   60'ı ayrı raster ikon kullanıyor. Eski 15 sayısı, tamamlanmadan önceki
   ara durum. Bu kanıt bütün oyun çizimlerinin bittiği anlamına gelmez.
@@ -36,7 +37,7 @@
 4. Üretim için ayrı paket kimliği, artan versionCode, geçerli hedef API, upload anahtarı ve [yayın derlemesi](https://developer.android.com/build/build-for-release) gerekir. Ardından Play App Signing, yetkili staging backend ve signed AAB. Keystore, parolalar ve servis hesabı anahtarları yalnız güvenli depoda. Firebase Auth, cloud save ve satın alma gibi sistemleri nihai imzalı cihazda doğrulamadan yayınlamayın.
 
 ## 4. AdMob ve Play Billing — kurulum sırası, henüz bağlı değil
-- **AdMob:** Yetkili AdMob hesabı ve Android uygulama kaydı gerekir. Uyumluluk ve gerektiğinde rıza akışını belirleyin. Önce [resmî test reklamı](https://developers.google.com/admob/android/test-ads) ve [ödüllü reklam](https://developers.google.com/admob/android/rewarded) ile staging'de doğrulayın. 2× hız ve AFK bonusu isteğe bağlı; kapanma, tamamlamama, ağ hatası ve tekrar callback ödül vermemeli. Sunucu tarafı [SSV](https://developers.google.com/admob/android/ssv) doğrulaması ve benzersiz işlem kimliğiyle en fazla bir ödeme. Gerçek reklam kimliği eklemeyin/etkinleştirmeyin.
+- **AdMob:** Yetkili AdMob hesabı ve Android uygulama kaydı gerekir. Uyumluluk ve gerektiğinde rıza akışını belirleyin. Önce [resmî test reklamı](https://developers.google.com/admob/android/test-ads) ve [ödüllü reklam](https://developers.google.com/admob/android/rewarded) ile staging'de doğrulayın. 2× hız ve AFK bonusu isteğe bağlı; kapanma, tamamlamama, ağ hatası ve tekrar callback ödül vermemeli. Sunucu tarafı [SSV](https://developers.google.com/admob/android/ssv) doğrulaması ve benzersiz işlem kimliğiyle en fazla bir ödeme. Çevrimdışı imza doğrulayıcı [sunucu notlarında](release-backend/README.md); gerçek reklam kimliği, trafik, sağlayıcı doğrulaması yok.
 - **Billing:** Play Console ürünleri ve lisans testçileri gerekir. [Entegrasyon](https://developer.android.com/google/play/billing/integrate) ve [test](https://developer.android.com/google/play/billing/test) kılavuzlarını izleyin. Premium sezonu doğru kullanıcı/sezon/SKU ile satın alma tokenı üzerinden backend'de Google Play ile doğrulayın; pending/iptal durumunda hak vermeyin. Tek yetkilendirme, acknowledge, yeniden başlatma/geri yükleme, RTDN ve iade/iptal testleri. Altyapı ve mağaza hesabı onaylanmadan gerçek ödeme yok.
 
 ## 5. Google Play, erişimler ve masraflar
@@ -469,3 +470,19 @@ Tekrar test: tower-painted-browser.cjs, enemy-dustworks-motion-browser.cjs,
 painted-boss-poses-browser.cjs, painted-companions-browser.cjs,
 audio-motion-polish-browser.cjs, desert-animation-budget.test.cjs ve
 live-frame-pacing.cjs (security-lab dizininde).
+
+### 6 Aralık 21.00 sonrası: Sonsuz Mod ve yayın provası
+
+- Beş Sonsuz Mod bossu ayrı boyalı giriş/hazırlık/atak/isabet/yenilgi
+  pozları kullanıyor. Gerçek atış veya hücum ve ödül sonrası dalga geçişi
+  568×320 Chromium/WebKit'te beş boss için geçti. Testte başlangıç
+  durumu kuruldu; fiziksel cihaz veya Kör Röle kabulü değil.
+- Normal düşmanda 9/21 boyalı hareket, 9/21 boyalı saldırı; 12 tür eksik.
+  Çizilen 18 poz için dört motor/boyut kombinasyonunda gerçek Canvas kontrolü.
+- [Dar Arşiv filtreleri](docs/visual-preview/archive/README.md#dar-yatayda-filtre-yazısının-tamamı)
+  dört dilde 44 px dokunma yüksekliğini koruyor. [Kare aralığı notları](security-lab/fps-playtest.md)
+  fiziksel cihaz veya kararlı WebKit FPS iddiası değildir.
+- [Play/AdMob sunucu adaptörleri](release-backend/README.md) 65 yerel alan testi
+  ile sınandı. SDK/gerçek sağlayıcı, Firebase canlı erişimi ve ödeme/reklam
+  yayını yok. QA APK/AAB yalnız çevrimdışı prova; hiçbir QA imzasını Play'e
+  gönderme. Üretim erişim ve hesap kurulumunu yukarıdaki rehberden tamamla.

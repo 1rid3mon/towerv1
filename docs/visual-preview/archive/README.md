@@ -42,3 +42,10 @@ Test boyutları: 360×760, 390×780, 844×390 ve 1180×820. TR ana matris; 390×
 - Son 18 ikonla 60/60 ekipman normal oyun yolunda özgün raster yükler. 8 hasar, 18 savunma, 17 menzil, 17 hız. Her eşyanın görüntüsü farklı; yalnızca rengi çevrilmiş kopya yok. Diğer arşiv kategorileri veya yeni sandık animasyonu bu değişikliğe dahil değil.
 - [Nova Çiçeği, önce](nova-before-390.webp) · [sonra](nova-after-390.webp) · [844×390 normal yatay arayüz](all-painted-catalogue-844.webp). Aynı test profili, fiziksel cihaz değil.
 - Görsel doğrulama 32px'de tüm 60 eşyayı aynı opaklık/açıklık ve eşleştirilmiş kontur eşiğinde ölçer; raster dosyaları 192×192 saydam WebP. 52 numaranın kutu benzeri ilk taslağı reddedildi ve kancalı farklı siluet kullanıldı.
+
+### Dar yatayda filtre yazısının tamamı
+
+[568×320 WebKit önce/sonra](compact-filters-before-after.webp). “Tümü · 60”
+ve “Nadirlik: Tümü” artık kesilmiyor. İşletim sisteminin yerel seçim kutusu
+korunur; genişlik ve ok ayrı düzenlenir. Dört dilde aynı ekran boyutunda test
+edildi; bu fiziksel iPad denemesi değildir.

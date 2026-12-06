@@ -4,6 +4,13 @@
 (function(root){'use strict';
  const sprites=root.TowerEnemySpritesV17;
  if(!sprites)return;
+ const query=root.location?.search||'';
+ const artMode=/(?:[?&])enemyArt=(classic|legacy|baseline)(?:&|$)/.exec(query)?.[1];
+ const additionalPoses=new Set(['amber','cactus','circuit','raider','scorpion']);
+ const regularPose=id=>!artMode&&additionalPoses.has(id)?{
+   step:'assets/enemies/v17/regular-poses/'+id+'-step.webp',
+   attack:'assets/enemies/v17/regular-poses/'+id+'-strike.webp'
+ }:{};
  sprites.register({
    id:'scout',body:'assets/enemies/v17/scout/body.webp',
    pivot:[0.5,0.5],facing:'down',scale:1.24
@@ -37,7 +44,7 @@
  ];
  const texturedIds=new Set(texturedBodies.map(([id])=>id));
  for(const [id,facing,scale] of texturedBodies){
-   sprites.register({id,body:'assets/enemies/v17/gemini/'+id+'.webp',facing,scale,preferred:true});
+   sprites.register({id,body:'assets/enemies/v17/gemini/'+id+'.webp',facing,scale,preferred:true,...regularPose(id)});
  }
  // Layer 4: first two complete standard-enemy families.
  const earlyVariantIds=['circuit','drone','shield','raider','amber','redrunner'];
@@ -62,8 +69,6 @@
      scale:id==='glacier'||id==='cactus'?1.4:1.28
    });
  }
- const query=root.location?.search||'';
- const artMode=/(?:[?&])enemyArt=(classic|legacy|baseline)(?:&|$)/.exec(query)?.[1];
  if(artMode!=='classic'){
    // Existing visual IDs only. Contact sheets and individual repaints keyed and
    // fitted separately to preserve silhouettes at phone combat scale.
@@ -83,7 +88,7 @@
    for(const [id,scale,phaseIntensity] of [...creatures,...bosses]){
      const folder=handEdged.has(id)?'studio':(['ranged_boss','frost_boss','leviathan'].includes(id))?'studio':repaintIds.has(id)?'repaint':'gemini';
      sprites.register({id,body:'assets/enemies/v17/'+folder+'/'+id+'.webp',
-       facing:'down',scale,phaseIntensity,preferred:true,fineEdge:handEdged.has(id)});
+       facing:'down',scale,phaseIntensity,preferred:true,fineEdge:handEdged.has(id),...regularPose(id)});
    }
  }
  // Dustworks: original painted silhouettes. The previous art remains available
@@ -91,23 +96,28 @@
  if(!artMode){
    sprites.register({id:'tank_boss',body:'assets/enemies/v17/dustworks/tank_boss.webp',
      windup:'assets/enemies/v17/dustworks/titan-charge.webp',
+     enter:'assets/enemies/v17/boss-poses/titan-enter.webp',release:'assets/enemies/v17/boss-poses/titan-strike.webp',
+     down:'assets/enemies/v17/boss-poses/titan-down.webp',hit:'assets/enemies/v17/boss-poses/titan-hit.webp',
      facing:'right',pivot:[.47,.51],scale:1.46,phaseIntensity:[1.06,1.12],preferred:true,fineEdge:true});
    for(const [id,scale] of [['scout',1.62],['shield',1.54],['drone',1.65],['sand',1.65]]){
      sprites.register({id,body:'assets/enemies/v17/dustworks/'+id+'.webp',
        facing:'right',scale,preferred:true,fineEdge:true,
        step:'assets/enemies/v17/dustworks/'+id+'-step.webp',
-       attack:id==='scout'?null:'assets/enemies/v17/dustworks/'+id+'-strike.webp'});
+       attack:'assets/enemies/v17/'+(id==='scout'?'regular-poses':'dustworks')+'/'+id+'-strike.webp'});
    }
  }
  // Articulated painted encounter frames. Baseline uses the original bodies.
  if(!artMode){
-   for(const [id,stem,impact,scale,phaseIntensity] of [
-     ['ranged_boss','hiperiyon','recoil',1.30,[1.13,1.25]],
-     ['frost_boss','kryos','release',1.42,[1.10,1.23]]
+   for(const [id,folder,stem,impact,scale,phaseIntensity] of [
+     ['ranged_boss','studio','hiperiyon','recoil',1.30,[1.13,1.25]],
+     ['speed_boss','gemini','phantom','strike',1.47,[1.16,1.28]],
+     ['frost_boss','studio','kryos','release',1.42,[1.10,1.23]],
+     ['leviathan','studio','leviathan','strike',1.46,[1.14,1.29]]
    ]){
-     sprites.register({id,body:'assets/enemies/v17/studio/'+id+'.webp',
-       windup:'assets/enemies/v17/boss-poses/'+stem+'-windup.webp',
-       release:'assets/enemies/v17/boss-poses/'+stem+'-'+impact+'.webp',
+     const pose='assets/enemies/v17/boss-poses/'+stem;
+     sprites.register({id,body:'assets/enemies/v17/'+folder+'/'+id+'.webp',
+       windup:pose+'-windup.webp',release:pose+'-'+impact+'.webp',down:pose+'-down.webp',
+       enter:pose+'-enter.webp',hit:pose+'-hit.webp',
        facing:'down',scale,phaseIntensity,preferred:true,fineEdge:true});
    }
  }

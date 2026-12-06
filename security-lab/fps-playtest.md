@@ -22,3 +22,36 @@ TOWER_BASELINE_RENDER=/tmp/tower-before-render.js node security-lab/fps-playtest
 ```
 
 Set `CHROMIUM_PATH` for a managed Chromium binary and optionally `DECK_TAILWIND_PATH` to a local copy of the existing Tailwind browser script. The performance check is diagnostic, not a timing-sensitive CI gate.
+
+## Live frame pacing and mobile touch rerun (6 December)
+
+Live requestAnimationFrame samples from a staged offline guest at **844×390, DPR 2**. Each row has two independent 75-callback runs. The simulation and renderer were live, enemies moved, shots were fired, and no defeat overlays entered the sample. These are **headless host timings, not physical Android/iPad FPS**.
+
+| Scene | Chromium rAF p95, ms | WebKit rAF p95, ms | WebKit samples >25 ms |
+| :--- | :--- | :--- | :--- |
+| Ordinary (7 enemies) | 16.7 / 16.8 | 47 / 34 | 6 / 12 |
+| Cengiz dense (32 enemies) | 16.8 / 16.8 | 27 / 62 | 5 / 37 |
+| Kryos duel | 16.8 / 16.7 | 19 / 38 | 1 / 17 |
+
+WebKit was also sampled sequentially in the same 32-enemy fixture, two 90-callback runs each: normal p95 **47 / 40 ms**, compared with **20 / 18 ms** when the benchmark suppressed only the canvas renderer. The simulation continued (32 median enemies and real shots), with update p95 **3 / 3 ms** normally and **3 / 2 ms** without render. The no-render diagnostic is not gameplay or a proposed setting; it narrows the problem to submitting/rasterizing/compositing the live render rather than identifying a specific expensive draw call. At DPR 1, the same live render was still variable (39 / 72 ms p95); lower pixel density alone did not solve the stall. The normal/diagnostic comparison is order-sensitive and does not establish a guaranteed speedup. No art, effect, balance or save change was made to manufacture a pass.
+
+```sh
+# Stage into a fresh path; install Playwright's Chromium and WebKit for your host.
+node android-qa/stage-web.cjs "/tmp/ls-qa-unique/web"
+for engine in chromium webkit; do
+  BROWSER_ENGINE=$engine FRAME_WIDTH=844 FRAME_SAMPLES=75 FRAME_ROUNDS=2 \
+    node security-lab/live-frame-pacing.cjs /tmp/ls-qa-unique/web
+done
+
+for mode in normal simulation-only; do
+  BROWSER_ENGINE=webkit FRAME_DPR=2 FRAME_DIAGNOSTIC=$mode FRAME_WIDTH=844 \
+    FRAME_SAMPLES=90 FRAME_ROUNDS=2 FRAME_LIVE_SCENES=dense \
+    node security-lab/live-frame-pacing.cjs /tmp/ls-qa-unique/web
+done
+
+# Real Playwright taps against emulated touch viewports. Optional screenshot directory.
+BROWSER_ENGINE=chromium node security-lab/touch-viewport-matrix.cjs /tmp/ls-qa-unique/web /tmp/ls-proof
+BROWSER_ENGINE=webkit node security-lab/touch-viewport-matrix.cjs /tmp/ls-qa-unique/web /tmp/ls-proof
+```
+
+The touch sweep covers Settings and ten meta routes (Events, Season, Shop, Archive, Supply, Relics, Streak, AFK Camp, Return, Radio), physical-size CSS viewport bounds, horizontal overflow, tappable close, and returning to a visible canvas. It uses real browser taps for main-menu entry, Settings, panel closure and gameplay entry; deeper route dispatch is programmatic. The sweep passed Chromium and WebKit at all four sizes: 568×320, 390×780, 1180×820 and 1024×1366. Follow-up for the narrow landscape Archive additionally measures the actual four localized default labels of each filter against the text area, including the full “60” count; native select input and the 44 px minimum hit target are preserved. These are layout and navigation checks, not exhaustive control or menu acceptance. Physical Android/iPad, device notch safe areas and real-device FPS remain open.

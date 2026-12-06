@@ -6,12 +6,15 @@ const {chromium,webkit}=require('playwright');
 const root=path.resolve(process.argv[2]),origin='https://appassets.androidplatform.net';
 const wk=process.env.BROWSER_ENGINE==='webkit', samples=Number(process.env.FRAME_SAMPLES)||130;
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'};
-const denseCount=Number(process.env.FRAME_DENSE_COUNT||32);
+const denseCount=Number(process.env.FRAME_DENSE_COUNT||32), dpr=Number(process.env.FRAME_DPR||2);
+const diagnostic=process.env.FRAME_DIAGNOSTIC||'normal';
+assert.ok(['normal','simulation-only'].includes(diagnostic),'known diagnostic mode');
+assert.ok(Number.isFinite(dpr)&&dpr>=1&&dpr<=3,'bounded device scale factor');
 assert.ok(Number.isInteger(denseCount)&&denseCount>=16&&denseCount<=64,'bounded dense count');
 const cases={ordinary:{wave:11,count:7,theme:'aurora'},dense:{wave:101,count:denseCount,theme:process.env.FRAME_DENSE_THEME||'cengiz'},boss:{wave:35,count:1,theme:'aurora'}};
 async function scenario(browser,viewport,name,run){
  const config=cases[name];
- const c=await browser.newContext({viewport,hasTouch:true,locale:'tr-TR',deviceScaleFactor:2});
+ const c=await browser.newContext({viewport,hasTouch:true,locale:'tr-TR',deviceScaleFactor:dpr});
  try{
   const p=await c.newPage(),errors=[];
   p.on('pageerror',e=>errors.push(e.message));
@@ -25,7 +28,7 @@ async function scenario(browser,viewport,name,run){
   await p.waitForFunction(()=>window.MetaRuntime?.pending().length===0 || document.querySelector('#meta-center[open]'));
   const close=p.locator('#meta-center[open] .meta-close');
   for(let i=0;i<4 && await close.isVisible();i++)await close.tap();
-  const result=await p.evaluate(async({name,config,samples})=>{
+  const result=await p.evaluate(async({name,config,samples,diagnostic})=>{
    if(!isPaused)togglePause();
    game.wave=game.highestWave=config.wave;game.holdWave=false;game.waveKills=0;game.settings.activeTheme=config.theme;
    // Seed normal late-game durability instead of timing the intentional defeat/24 Hz overlay.
@@ -68,7 +71,7 @@ async function scenario(browser,viewport,name,run){
     };
     renderGame=function(...args){
      const t=performance.now();
-     try{return originalDraw(...args)}finally{
+     try{if(diagnostic==='normal')return originalDraw(...args)}finally{
       if(record){
        record.draw.push(performance.now()-t);
        if(prevDraw!=null)record.drawInterval.push(t-prevDraw);
@@ -90,18 +93,18 @@ async function scenario(browser,viewport,name,run){
      const sorted=a.slice().sort((x,y)=>x-y);
      return +(sorted[Math.max(0,Math.ceil(sorted.length*q)-1)]??-1).toFixed(2);
     };
-    return {name,wave:config.wave,theme:activeOwnedTheme(),viewport:[innerWidth,innerHeight],
+    return {name,diagnostic,wave:config.wave,theme:activeOwnedTheme(),viewport:[innerWidth,innerHeight],devicePixelRatio,
      defeatSteps:row.defeat,countStart:initial.length,count50:pct(row.counts,.5),maxFoes:Math.max(...row.counts),maxShots:Math.max(...row.shots),
      moved:initial.some(({e,x,y})=>!enemies.includes(e)||Math.hypot(e.x-x,e.y-y)>2),
      madeSteps:row.step.length,madeDraws:row.draw.length,
      step50:pct(row.step,.50),step95:pct(row.step,.95),draw50:pct(row.draw,.5),draw95:pct(row.draw,.95),
-     raf95:pct(row.interval,.95),drawGap95:pct(row.drawInterval,.95),
+     raf50:pct(row.interval,.50),raf95:pct(row.interval,.95),drawGap95:pct(row.drawInterval,.95),
      rafOver25:row.interval.filter(t=>t>25).length,drawOver25:row.drawInterval.filter(t=>t>25).length};
    }finally{
     Math.random=rng;updateGame=originalUpdate;renderGame=originalDraw;
     if(!isPaused)togglePause();
    }
-  },{name,config,samples});
+  },{name,config,samples,diagnostic});
   assert.equal(result.theme,config.theme);
   assert.equal(result.countStart,config.count);
   if(name==='dense')assert.ok(result.count50>=Math.floor(config.count*.7),'dense actors remain live for the sample');

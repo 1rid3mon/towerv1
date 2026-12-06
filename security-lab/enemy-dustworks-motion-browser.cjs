@@ -10,13 +10,14 @@ const out = path.resolve(process.argv[3]||'/tmp/dustworks-poses');
 const engine = process.env.BROWSER_ENGINE||'chromium';
 const origin = 'https://appassets.androidplatform.net';
 const types = {'.js':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png'};
-const ids = ['shield','drone','sand'];
+const groups = [['shield','drone','sand'],['scout','circuit','raider'],['amber','scorpion','cactus']];
 fs.mkdirSync(out,{recursive:true});
 
 ;(async()=>{
  const browser=await pw[engine].launch({headless:true,executablePath:engine==='chromium'?process.env.CHROMIUM_PATH:undefined});
  try{
-  for(const [width,height] of [[568,320],[844,390]]){
+  for(const [width,height] of [[568,320],[844,390]])for(const ids of groups){
+   const scene=engine+'-'+width+'-'+ids[0];
    const page=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'no-preference'});
    const errors=[];
    page.on('pageerror',e=>errors.push(e.message));
@@ -37,7 +38,7 @@ fs.mkdirSync(out,{recursive:true});
      const sprites=new Set();
      const draw=CanvasRenderingContext2D.prototype.drawImage;
      CanvasRenderingContext2D.prototype.drawImage=function(img,...args){
-      const id=(img?.src||img?.dataset?.enemySpriteSource)?.match(/\/dustworks\/([a-z_-]+)\.webp$/)?.[1];
+      const id=(img?.src||img?.dataset?.enemySpriteSource)?.match(/\/(?:gemini|dustworks|regular-poses)\/([a-z_-]+)\.webp$/)?.[1];
       if(id&&this.canvas===canvas)sprites.add(id);
       return draw.call(this,img,...args);
      };
@@ -55,7 +56,7 @@ fs.mkdirSync(out,{recursive:true});
       unchanged:()=>{const after=inspect();return {save:before.save===after.save,hp:before.hp===after.hp,wave:before.wave===after.wave}}};
     },ids);
     await page.waitForFunction(ids=>ids.every(id=>poseProbe.sprites().includes(id)),ids);
-    await page.screenshot({path:path.join(out,engine+'-'+width+'-rest.png')});
+    await page.screenshot({path:path.join(out,scene+'-rest.png')});
     await page.evaluate(()=>{poseProbe.snapshot();poseProbe.reset()});
     for(let i=0;i<24;i++){
      await page.evaluate(()=>poseProbe.move());
@@ -72,10 +73,10 @@ fs.mkdirSync(out,{recursive:true});
      await page.waitForTimeout(42);
     }
     assert.ok(await page.evaluate(ids=>ids.every(id=>poseProbe.sprites().includes(id+'-strike')),ids),'each new attack bitmap is drawn');
-    await page.screenshot({path:path.join(out,engine+'-'+width+'-strike.png')});
+    await page.screenshot({path:path.join(out,scene+'-strike.png')});
     assert.deepEqual(await page.evaluate(()=>poseProbe.unchanged()),{save:true,hp:true,wave:true});
     assert.deepEqual(errors,[]);
-    console.log(engine,width+'x'+height,'three distinct travel/strike bitmaps drawn in battle, no save/wave/HP changes');
+    console.log(engine,width+'x'+height,ids.join(','),'travel/strike bitmaps drawn in battle, no save/wave/HP changes');
    }finally{await page.close();}
   }
  }finally{await browser.close();}

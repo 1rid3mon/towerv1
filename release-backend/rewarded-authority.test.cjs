@@ -2,9 +2,11 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { generateKeyPairSync, sign } = require('node:crypto');
+const { createAdMobCallbackVerifier } = require('./admob-ssv.cjs');
 const { createRewardedAuthority } = require('./rewarded-authority.cjs');
 
-function fixture() {
+function fixture(verifyCallback = async input => input?.fixtureVerified ? input : null) {
   let time = 1_000_000;
   let fail = false;
   const initial = { tickets: {}, receipts: {}, grants: {} };
@@ -13,7 +15,7 @@ function fixture() {
   const auth = createRewardedAuthority({
     adUnit: 'fixture-unit', rewardItem: 'speed', rewardAmount: 1,
     readIdentity: async credential => credential === 'signed' ? { uid: 'kerem-fixture' } : null,
-    verifyCallback: async input => input?.fixtureVerified ? input : null,
+    verifyCallback,
     now: () => time,
     runTransaction: work => {
       const next = tail.then(async () => {
@@ -130,4 +132,19 @@ test('failed grant storage rolls back consumption and a retry is safe', async ()
   assert.deepEqual(f.snapshot(), before);
   f.fail(false);
   assert.deepEqual(await f.auth.grant(f.event(ticket)), { ok: true, duplicate: false });
+});
+
+
+test('signed provider wire fixture reaches the actual reward gate exactly once', async () => {
+  const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const f = fixture(createAdMobCallbackVerifier(async kid => kid === 7 ? publicKey : null));
+  const { ticket } = await f.issue();
+  const message = `ad_network=1&ad_unit=fixture-unit&custom_data=${ticket}&reward_amount=1&reward_item=speed&timestamp=1000000&transaction_id=txn1`;
+  const signed = message + '&signature=' + sign('sha256', Buffer.from(message), privateKey).toString('base64url') + '&key_id=7';
+  assert.deepEqual(await f.auth.grant(signed.replace('=speed', '=crystal')), { ok: false, code: 'unverified' });
+  assert.equal(f.snapshot().tickets[ticket].usedBy, null);
+  const results = await Promise.all([f.auth.grant(signed), f.auth.grant(signed)]);
+  assert.deepEqual(results, [{ ok: true, duplicate: false }, { ok: true, duplicate: true }]);
+  assert.equal(Object.keys(f.snapshot().grants).length, 1);
+  assert.equal(f.snapshot().grants.txn1.ranked, false);
 });

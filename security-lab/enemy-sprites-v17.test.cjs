@@ -184,7 +184,10 @@ assert.equal(painted.getState().registered,26);
 assert.equal(painted.getState().cacheSize,4,'first screen only preloads four early bodies');
 assert.ok(!art.slice(oldCount).some(a=>/(tank_boss|titan-charge|raider|amber)\.webp$/.test(a.src)), 'no deferred bodies on cold boot');
 painted.preload(['tank_boss'],true);
-assert.equal(painted.getState().cacheSize,6,'only the Titan body and windup warm before its duel');
+assert.equal(painted.getState().cacheSize,10,'four opening enemies plus the Titan body and five authored poses');
+assert.deepEqual(art.slice(oldCount+4).map(a=>a.src.split('/').at(-1)),[
+ 'tank_boss.webp','titan-charge.webp','titan-strike.webp','titan-enter.webp','titan-down.webp','titan-hit.webp'
+],'only the upcoming boss base and its specific poses are warmed');
 let total=0;
 for(const id of [...painted.VARIANTS,...painted.BOSSES]){
  const boss=painted.BOSSES.includes(id);
@@ -210,6 +213,22 @@ for(const id of [...painted.VARIANTS,...painted.BOSSES]){
 }
 assert(total<550*1024,'all painted enemies fit within half a MiB-ish budget');
 assert.match(render,/bossFamilyDrawn = !texturedEnemyDrawn && window.TowerBossFamiliesV17/);
+
+const configured=new Map();
+const capture={TowerEnemySpritesV17:{register:d=>configured.set(d.id,d),preload(){}}};
+vm.runInNewContext(manifest,{window:capture});
+const motionSprites=painted.VARIANTS.map(id=>configured.get(id)).filter(d=>d.step&&d.attack);
+assert.equal(motionSprites.length,9,'count only variants with distinct authored travel and strike');
+const motionAssets=motionSprites.flatMap(d=>[d.step,d.attack]);
+assert.equal(new Set(motionAssets).size,18);
+let motionBytes=0;
+for(const file of motionAssets){
+ const raster=fs.readFileSync(repoFile(file));
+ assert.equal(raster.toString('ascii',8,16),'WEBPVP8X',file+' is extended WebP');
+ assert(raster[20]&0x10,file+' has transparent background');
+ motionBytes+=raster.length;
+}
+assert(motionBytes<192*1024,'all authored regular motion poses are under 192 KiB');
 
 // Preferred ordinary sprites bake the matte contour once and keep their
 // original bitmap, rotation and game radius. A boss never draws this layer.
@@ -262,4 +281,27 @@ const preHitDraws=tracedActions.length;
 assert.equal(sprites.renderPreferred(battle,withAlternateHit),true);
 assert.equal(tracedActions.length,preHitDraws+1,'alternate hit frame draws once without old silhouette');
 assert.equal(tracedActions.at(-1)[0],alternateHit);
+
+// Both authored travel and strike sprites keep the matte outline, but neither
+// may reuse the original silhouette or build another contour on warm frames.
+root.TowerEnemyMotionV17={stepPose:()=>true,attackPose:()=>false};
+assert.equal(sprites.register({id:'raider',body:'assets/enemies/v17/test/edge.webp',preferred:true,
+ step:'assets/enemies/v17/test/step.webp',attack:'assets/enemies/v17/test/strike.webp'}),true);
+const articulating={...paintedEnemy,variantId:'raider'};
+assert.equal(sprites.renderPreferred(battle,articulating),true,'rest available while step decodes');
+const step=markArtReady('/test/step.webp');
+sprites.renderPreferred(battle,articulating);
+const stepTile=tracedActions.at(-1)[0];
+assert.equal(stepTile.dataset.enemySpriteSource,step.src);
+sprites.renderPreferred(battle,articulating);
+assert.equal(tracedActions.at(-1)[0],stepTile,'separate travel contour is cached');
+root.TowerEnemyMotionV17.attackPose=()=>true;
+assert.equal(sprites.renderPreferred(battle,articulating),true,'travel available while strike decodes');
+const strike=markArtReady('/test/strike.webp');
+sprites.renderPreferred(battle,articulating);
+const strikeTile=tracedActions.at(-1)[0];
+assert.equal(strikeTile.dataset.enemySpriteSource,strike.src);
+assert.notEqual(strikeTile,stepTile,'strike keeps its own contour, not rest or travel');
+sprites.renderPreferred(battle,articulating);
+assert.equal(tracedActions.at(-1)[0],strikeTile,'separate strike contour is cached');
 console.log('V17 sprite registry/loader/fallback and raster assets checks passed');
