@@ -22,8 +22,8 @@
   [14.3,'bulwark',1],[16.7,'cutter',0],[18.2,'cutter',1]
  ];
  const modes=Object.freeze({
-  1:Object.freeze({depth:1,count:waves.length,bossHp:615,minMs:36000,maxMs:88000}),
-  2:Object.freeze({depth:2,count:buried.length,bossHp:662,minMs:36000,maxMs:88000})
+  1:Object.freeze({depth:1,count:waves.length,guardCue:.72,bossHp:615,minMs:36000,maxMs:88000}),
+  2:Object.freeze({depth:2,count:buried.length,guardCue:.54,bossHp:662,minMs:36000,maxMs:88000})
  });
  const spec=depth=>Number.isInteger(depth)&&Object.hasOwn(modes,depth)?modes[depth]:null;
  const tracks=[
@@ -61,6 +61,18 @@
   const power=gearPower(s,'companion');
   const damage=(turn.target==='relay'?12:8)+power;
   target.hp-=damage;log(s,'support-pulse',{target:turn.target,damage,enchanted:power>0});
+ }
+ // Input hints, not automated actions. First-time players get .18 s more
+ // warning; this stays inside one legal guard even for the second surge hit.
+ function prompts(s){
+  const b=s.boss,t=s.time,active=s.phase==='waves'||s.phase==='boss';
+  if(!active)return {guard:false,break:false};
+  return {
+   guard:s.guardReady<=t&&((b?.state==='tell'&&b.until-t<=s.mode.guardCue&&s.guardUntil<b.until)||
+    s.targets.some(e=>e.range>.925&&e.next<=t+.22)),
+   break:s.breakReady<=t&&((b?.state==='open'&&s.charge>0)||
+    s.targets.some(e=>e.shield&&e.range>=.42&&e.range<=.88))
+  };
  }
  function action(s,key){
   if(!s||!['waves','boss'].includes(s.phase))return false;
@@ -158,5 +170,5 @@
   const delta=s.goal-s.stance;s.stance+=Math.sign(delta)*Math.min(Math.abs(delta),.16);
   return !['won','lost'].includes(s.phase);
  }
- return Object.freeze({create,step,action,tick,spec,threatCount:waves.length});
+ return Object.freeze({create,step,action,prompts,tick,spec,threatCount:waves.length});
 });

@@ -117,3 +117,25 @@ test('Gömülü kat is the same field with a new shield pattern and early double
  a.ok(s.hp>0&&s.hp<first.s.hp);
  for(const policy of ['idle','guard-only','break-only'])a.equal(play(policy,null,2).s.phase,'lost');
 });
+
+test('The first Relay warning gives more response time but does not automatically guard',()=>{
+ function prompted(depth,delay){
+  const s=g.create(null,depth);
+  let dueGuard=null,dueBreak=null;
+  while(!['won','lost'].includes(s.phase)){
+   const cue=g.prompts(s);
+   if(cue.guard&&dueGuard===null)dueGuard=s.time+delay;
+   if(cue.break&&dueBreak===null)dueBreak=s.time+delay;
+   let key=null;
+   if(dueGuard!==null&&dueGuard<=s.time){key='guard';dueGuard=null;}
+   else if(dueBreak!==null&&dueBreak<=s.time){key='break';dueBreak=null;}
+   g.step(s,key);
+  }
+  return s;
+ }
+ a.equal(g.spec(1).guardCue,.72);a.equal(g.spec(2).guardCue,.54);
+ a.ok(g.spec(1).guardCue+.32<1.14);
+ a.equal(prompted(1,.60).phase,'won');
+ a.equal(prompted(2,.50).phase,'won');
+ a.equal(play('idle').s.phase,'lost');
+});

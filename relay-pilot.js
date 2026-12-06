@@ -232,17 +232,15 @@
   if(breaker.getAttribute('aria-description')!==hint)breaker.setAttribute('aria-description',hint);
   gauge(progress.hp,s.hp);updateText('[data-hp]',s.hp+'%');
   q('.integrity').dataset.low=s.hp<=29?'yes':'';
-  const tell=b?.state==='tell',breakNow=(b?.state==='open'&&s.charge>0)||s.targets.some(e=>e.shield&&e.range>=.42&&e.range<=.88);
-  const guardNow=(tell&&b.until-s.time<=.54&&s.guardUntil<b.until)||s.targets.some(e=>e.range>.925&&e.next<=s.time+.22);
-  const active=['waves','boss'].includes(f);
-  const actGuard=active&&guardNow&&s.guardReady<=s.time,actBreak=active&&breakNow&&s.breakReady<=s.time;
+  const tell=b?.state==='tell',active=f==='waves'||f==='boss';
+  const prompt=g.prompts(s),actGuard=prompt.guard,actBreak=prompt.break;
   const readEvent=(kind,span)=>s.events.findLast(e=>e.type===kind&&s.time-e.time<span);
   const absorb=readEvent('deflect',.92),broke=readEvent('shatter',.75);
   const raised=s.guardUntil>s.time;
   let cue='';
   if(f==='intro')cue='Röle uyanıyor';
   else if(f==='collapse')cue='Çekirdek sönüyor';
-  else if(b?.state==='pulse')cue=raised?'İkinci darbeye siper açık':'İkinci darbe geliyor';
+  else if(b?.state==='pulse')cue=s.guardUntil>=b.until?'İkinci darbeye siper açık':'İkinci darbe geliyor';
   else if(tell)cue=cues[b.current.id]+(actGuard?' · Şimdi siper':raised?' · Siper açık':' · Hazırlan');
   else if(b?.state==='open'){
    cue=actBreak?(absorb?.chargeGained?'Şarj +1 · Kırıcı!':'Çekirdek açık · Kırıcı'):

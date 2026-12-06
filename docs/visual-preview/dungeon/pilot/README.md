@@ -83,3 +83,8 @@ Bu yeni küçük yoldaş Kum Feneri değildir. Kırıcı ile açılan düşman z
 - [Sahaya inmeden önce iki kısa talimat](568-field-brief.webp): Nöbetçi otomatik ateş eder. Siper, darbe anına denk gelirse karşılık şarjı verir. Kırıcı, normal kalkanı sökebilir; bossun açık çekirdeğinde şarj gerekir. Ek pencere, zorunlu bekleme veya öğretici sırasında bağışıklık yok.
 - [Darbeyi karşılayınca gerçek şarj](568-earned-charge.webp) tek satırda görünür; şarjı tavanına ulaşmış vuruş ve çift darbenin ikinci parçası yeni şarj gibi sunulmaz. Kırıcı bekleme süresindeyken metin “doluyor” der, basmaya çağırmaz. Yenilgide son saldırıya özel kısa ipucu çıkar. Bunlar mevcut simülasyon olaylarıdır; hasar/denge/ödül aynı.
 - Küçük yatayda görüntü gözle incelendi. Saf test 11/11; iki tarayıcıda gerçek eylem ve şarj bildirimi, kayıp ve dikey yerleşim doğrulandı. Fiziksel cihaz, yardımsız yeni oyuncu ve nihai ürün kabulü hâlâ ayrı.
+
+## 12.30 turu: ilk boss için daha okunur tepki aralığı
+- İlk zorlukta “Şimdi siper” artık darbeden yaklaşık **720 ms önce** beliriyor (önceden 540 ms). Gömülü Kat aynı 540 ms'de kalıyor. Düğme ve ekran mesajı tek savaş durumundan besleniyor; otomatik savunma, daha uzun Siper veya hasar indirimi yok. Çift darbenin 320 ms aralığı değişmedi. İkinci darbeye kadar savunma kalmayacaksa oyun “siper açık” demiyor.
+- Sabit tepki beklemesi ekleyen sentetik tekrar: ilk zorlukta 600 ms gecikme önce kayıp, şimdi 56,6 saniyede 7 canla zafer; 700 ms hâlâ kayıp. Gömülü Kat 500 ms beklemede zafer, 600 ms'de kayıp. Kayıtsız, donanımsız simülasyon; gerçek oyuncu ölçümü veya erişilebilirlik belgesi değil. Hiç girdi vermeden kazanılmıyor.
+- [568×320 daha erken Siper çağrısı](568-earlier-guard.webp). Gerçek tarayıcı karesi, donanım testi değil.
