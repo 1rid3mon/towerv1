@@ -39,3 +39,20 @@ test('a second touch cancels the first; click and keyboard activation still work
  const f=fixture();f.event('pointerdown');f.event('pointerdown',{pointerId:12,isPrimary:false});f.event('pointerup');assert.equal(f.messages.length,0);
  f.done.click();assert.equal(f.messages.length,1);
 });
+const finger=(identifier=9,clientX=42,clientY=80)=>({identifier,clientX,clientY});
+function directStart(f,point=finger()){f.event('touchstart',{touches:[point],changedTouches:[point]});}
+function directEnd(f,point=finger()){f.event('touchend',{touches:[],changedTouches:[point]});}
+test('Touch Events alone can finish; Pointer Events plus Touch Events still finish only once',()=>{
+ const f=fixture();directStart(f);directEnd(f);assert.equal(f.messages.length,1);
+ const g=fixture();directStart(g);g.event('pointerdown');g.event('pointerup');directEnd(g);
+ assert.equal(g.messages.length,1);
+});
+test('touch scroll and return, second finger, cancellation and wrong release do not finish',()=>{
+ const f=fixture();directStart(f);
+ f.event('touchmove',{touches:[finger(9,64,80)]});directEnd(f);assert.equal(f.messages.length,0);
+ directStart(f);f.event('touchstart',{touches:[finger(),finger(10)],changedTouches:[finger(10)]});
+ directEnd(f);assert.equal(f.messages.length,0);
+ directStart(f);f.event('touchcancel');directEnd(f);assert.equal(f.messages.length,0);
+ directStart(f);directEnd(f,finger(10));assert.equal(f.messages.length,0);
+ const g=fixture();directStart(g);g.hide();directEnd(g);assert.equal(g.messages.length,0);
+});
