@@ -766,6 +766,7 @@
     <link rel="stylesheet" href="station-transitions.css">
     <link rel="stylesheet" href="station-menu-print.css">
     <link rel="stylesheet" href="lost-signal-arrival.css">
+    <link rel="stylesheet" href="kum-feneri-tutorial.css">
 </head>
 <body class="h-screen w-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden device-pc color-pastel" id="main-body">
 
@@ -773,6 +774,11 @@
     <div class="mode-menu-inner">
         <h1 id="mode-menu-title" data-no-i18n class="mode-menu-title"><img class="mode-menu-insignia" src="assets/station/menu/signal-insignia.webp" width="42" height="42" alt="" decoding="async">LOST SIGNAL</h1>
         <p id="mode-menu-subtitle" data-no-i18n class="mode-menu-subtitle">Bir sinyal kayboldu. İstasyon hâlâ dinliyor.</p>
+        <aside id="kf-welcome" data-no-i18n hidden aria-labelledby="kf-welcome-name">
+            <img src="assets/operations/kum-feneri.webp" alt="" width="54" height="54">
+            <div><strong id="kf-welcome-name">Kum Feneri</strong><p id="kf-intro">İstasyona hoş geldin. Kontrolleri savaş öncesi dene.</p></div>
+            <div><button type="button" id="kf-begin">Provaya başla</button><button type="button" id="kf-welcome-skip">Öğreticiyi atla</button></div>
+        </aside>
         <div class="mode-menu-grid">
             <button type="button" class="mode-menu-card" id="mode-endless-button" onclick="enterGameMode('endless')">
                 <span class="mode-menu-card-title">Sonsuz Mod</span>
@@ -818,6 +824,18 @@
     </div>
 </div>
 
+
+<dialog id="kf-drill" data-no-i18n aria-labelledby="kf-heading" aria-describedby="kf-instruction">
+ <div class="kf-head"><strong id="kf-label">SAHA PROVASI</strong><span id="kf-count">1 / 8</span></div>
+ <progress id="kf-progress" aria-label="Progress" max="8" value="1"></progress>
+ <div class="kf-body">
+  <div class="kf-stage"><span id="kf-sample"></span><img id="kf-art" width="150" height="150" alt=""><button type="button" id="kf-action"></button></div>
+  <div class="kf-copy"><div class="kf-speaker"><img src="assets/operations/kum-feneri.webp" alt="" width="42" height="42"><span id="kf-speaker">Kum Feneri</span></div>
+   <h2 id="kf-heading"></h2><p id="kf-instruction"></p>
+  </div>
+ </div>
+ <div class="kf-foot"><button type="button" id="kf-skip">Öğreticiyi atla</button></div>
+</dialog>
 
 <dialog id="story-preview" aria-labelledby="story-preview-title" aria-describedby="story-preview-copy">
  <div class="story-preview-signal" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
@@ -1848,6 +1866,7 @@
 <script src="lost-signal-runtime.js"></script>
 <script src="lost-signal-atmosphere.js"></script>
 <script src="signal-settings.js"></script>
+<script src="kum-feneri-tutorial.js"></script>
 <script src="station-records-v9.js"></script>
 <script src="enemy-behaviors-v9.js"></script>
 <script src="hard-v10.js"></script>

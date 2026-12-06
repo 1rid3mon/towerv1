@@ -68,6 +68,12 @@
         camp.setAttribute('aria-haspopup','dialog');
         camp.onclick = () => close(false, () => window.MetaRuntime?.route('camp'));
         panel.append(camp);
+        const lesson = node('button','signal-settings-camp','Öğreticiyi tekrar oyna');
+        lesson.type='button';lesson.id='settings-lesson-replay';lesson.setAttribute('aria-haspopup','dialog');
+        lesson.setAttribute('data-no-i18n','');
+        // Keep Settings open underneath. It already owns the paused state.
+        lesson.onclick=()=>window.KumFeneriTutorial?.open(lesson);
+        panel.append(lesson);
         const feel = section('feelSection');
         toggle(feel,'vibration',()=>Fx.settings().vibration,()=>preference({vibration:!Fx.settings().vibration}));
         toggle(feel,'reduceMotion',()=>Fx.settings().reducedMotion,()=>preference({reducedMotion:!Fx.settings().reducedMotion}));
@@ -122,6 +128,9 @@
             camp.replaceChildren(art,copy,arrow);
             camp.hidden = Boolean(window.GameModeRuntime?.isStoryActive() || document.body.dataset.gameMode==='story');
         }
+        const lesson=modal.querySelector('#settings-lesson-replay');
+        if(lesson)lesson.hidden=!window.KumFeneriTutorial||Boolean(window.GameModeRuntime?.isStoryActive()||document.body.dataset.gameMode==='story');
+        window.KumFeneriTutorial?.refreshCopy();
         modal.classList.remove('hidden'); document.body.classList.add('signal-settings-open');
         modal.querySelectorAll('.signal-switch').forEach(button=>button.sync());
         history.pushState({...history.state,signalSettings:true},'');pushing=true;
