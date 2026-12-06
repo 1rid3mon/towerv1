@@ -157,7 +157,18 @@ function paintHull(c,skinId,textured=false){
 }
 // A few recognizable forms are stamped into the turret face, as physical
 // fittings rather than an animated aura. The coat of paint alone isn't the design.
-let fieldHull;
+let fieldHull, ceramicReceiver;
+const useDustworksArt = !/(?:[?&])enemyArt=(baseline|classic|legacy)(?:&|$)/.test(root.location?.search || '');
+function paintedCeramicReceiver(c){
+ if(!useDustworksArt||typeof root.Image!=='function'||typeof c.drawImage!=='function')return false;
+ if(!ceramicReceiver){
+  ceramicReceiver=new root.Image();
+  ceramicReceiver.src='assets/station/towers/dustworks-ceramic-receiver.webp';
+ }
+ if(!ceramicReceiver.complete||!ceramicReceiver.naturalWidth)return false;
+ c.drawImage(ceramicReceiver,-19,-13.5,37,27);
+ return true;
+}
 function paintedFieldHull(c){
  if(typeof root.Image!=='function'||typeof c.drawImage!=='function')return false;
  if(!fieldHull){
@@ -265,6 +276,10 @@ function drawTurret(c,id,angle,recoil,barrelCount){
    c.globalAlpha=1;
   }
   c.restore();
+ }
+ if((id==='default_cyber'||!id)&&paintedCeramicReceiver(c)){
+  c.restore();
+  return true;
  }
  const plate=finish==='lens'?[-15,-8,-8,-13,6,-13,15,-7,15,7,6,13,-8,13,-15,8]:
              wide?[-16,-9,-11,-14,6,-14,13,-9,16,-5,16,5,13,9,6,14,-11,14,-16,9]:

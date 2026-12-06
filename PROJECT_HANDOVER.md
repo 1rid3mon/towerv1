@@ -231,3 +231,17 @@ Yeni yoldaş yalnız Kör Röle pilotunda. Kırıcı'nın eski 56 boss hasarın�
   [sunucu notlarında](release-backend/README.md).
 - Önceki satın alma/tutarlılık revizyonu (`95def69`) için GitHub Mobile Meta,
   Android Offline QA ve Security Lab başarıyla tamamlandı.
+
+### Akşam öncelik değişikliği — Sonsuz Mod
+
+Kör Röle açık işleri 44 ve 46–56 ertelendi, silinmedi; diğer 40 açık iş korunur.
+Akşam hedefi 22.00 TSİ. 12 paket çalışma sırası, tamamlanma garantisi değil:
+57–60; 61–64; 77–79; 81–84; 65–68; 80/85/86; 87–89; 90–92;
+69–71; 72–74; 75/76/93; 94–96. İlk öncelik ana savaş görselleri.
+Paket uzarsa doğrulanmamış işleri tamamlandı işaretleme. Kayıt ve güvenli
+teslim kontrollerini sıkıştırma. Gerçek reklam/ödeme/yayın yok.
+
+İlk görsel dilim: 4 boyalı düşman ve varsayılan kulenin ayrı seramik döner
+başlığı; eski gövde, namlu hareketi, vuruş alanı ve kayıtlar korunur.
+`?enemyArt=baseline` aynı sahnede karşılaştırma için. Eski çizimler tutuldu.
+[Kaynak ve yatay tarayıcı test notu](assets/enemies/v17/dustworks/ART.md).

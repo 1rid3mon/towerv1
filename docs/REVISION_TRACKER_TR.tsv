@@ -55,8 +55,8 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 54	13:15	yalnız eşiği geçerse ikinci ortam	Bekliyor	
 55	13:30	yalnız eşiği geçerse ikinci mekanik	Bekliyor	
 56	13:45	ekonomi/ilerleme	Bekliyor	
-57	14:00	kule çizimleri	Bekliyor	
-58	14:15	düşman çizimleri	Bekliyor	
+57	14:00	kule çizimleri	Kısmen tamamlandı	Varsayılan kulenin boyalı seramik döner başlığı takıldı; diğer görünümler ve fiziksel cihaz açık.
+58	14:15	düşman çizimleri	Kısmen tamamlandı	Scout/Shield/Drone/Sand için dört boyalı WebP; diğer düşmanlar ve fiziksel cihaz açık.
 59	14:30	hareket/saldırı animasyonu	Bekliyor	
 60	14:45	savaş okunurluğu	Bekliyor	
 61	15:00	boss çizimi	Bekliyor	Sonsuz Mod işi; Kör Röle çizimi bu göreve sayılmadı

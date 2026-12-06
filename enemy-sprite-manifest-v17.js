@@ -63,7 +63,7 @@
    });
  }
  const query=root.location?.search||'';
- const artMode=/(?:[?&])enemyArt=(classic|legacy)(?:&|$)/.exec(query)?.[1];
+ const artMode=/(?:[?&])enemyArt=(classic|legacy|baseline)(?:&|$)/.exec(query)?.[1];
  if(artMode!=='classic'){
    // Existing visual IDs only. Contact sheets and individual repaints keyed and
    // fitted separately to preserve silhouettes at phone combat scale.
@@ -84,6 +84,14 @@
      const folder=handEdged.has(id)?'studio':(['ranged_boss','frost_boss','leviathan'].includes(id))?'studio':repaintIds.has(id)?'repaint':'gemini';
      sprites.register({id,body:'assets/enemies/v17/'+folder+'/'+id+'.webp',
        facing:'down',scale,phaseIntensity,preferred:true,fineEdge:handEdged.has(id)});
+   }
+ }
+ // Dustworks: original painted silhouettes. The previous art remains available
+ // as a visual QA baseline; it is a presentation toggle, not a save setting.
+ if(!artMode){
+   for(const [id,scale] of [['scout',1.62],['shield',1.54],['drone',1.65],['sand',1.65]]){
+     sprites.register({id,body:'assets/enemies/v17/dustworks/'+id+'.webp',
+       facing:'right',scale,preferred:true,fineEdge:true});
    }
  }
  if(artMode==='legacy'){

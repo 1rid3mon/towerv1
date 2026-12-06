@@ -1,0 +1,19 @@
+# Dustworks / Kör Kum
+
+Original generated raster assets commissioned in this revision, not extracted from
+another game. Four alpha cutouts were packed to 160px WebP from one painted game
+sprite sheet: copper scout, heavy cream shield carrier, blue-grey drone and ochre
+sand drill. The default turret receiver is a separate generated alpha asset.
+The build scripts don't require a generation service or the large input sheets.
+
+Direction: warm worn sand, matte ceramics, silhouettes first, worn asymmetric
+paint, no neon or baked ground shadow. Facing angle, targeting, behavior, collision
+radius, hit response and saves remain controlled by the game. A local
+`?enemyArt=baseline` reference uses the prior sprite/receiver treatment with
+identical controls and gameplay. This query is not persisted.
+
+Compare as the same scene at 568×320 and 844×390 on the staged offline build:
+`node security-lab/endless-dustworks-art.cjs /path/to/staged/web /path/to/evidence`.
+This is a fixed scene fixture using the actual Endless renderer, not a natural
+wave or physical-device playthrough. The task is partial: the rest of the
+enemies, other tower skins and bespoke movement animation are not replaced here.
