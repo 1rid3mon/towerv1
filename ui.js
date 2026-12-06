@@ -662,7 +662,7 @@ function buildCompanionsUI() {
         const skin = COMPANION_SKIN_DATABASE[activeOwnedCompanionSkin()] || COMPANION_SKIN_DATABASE.default_tech;
         if (skin) {
             skinLabel.textContent = cosmeticName(skin);
-            paintInventoryCompanionPreview(document.getElementById('comp-tab-skin-preview'), skin.id);
+            paintInventoryCompanionPreview(document.getElementById('comp-tab-skin-preview'), skin);
         }
         const appearanceButton = document.getElementById('comp-tab-open-skins');
         if (appearanceButton) appearanceButton.textContent = ({
@@ -1690,26 +1690,32 @@ function buildInventoryUI() {
             }
 
             allCompSkins.forEach(cSkin => paintInventoryCompanionPreview(
-                document.getElementById(`compskin-preview-${cSkin.id}`), cSkin.id
+                document.getElementById(`compskin-preview-${cSkin.id}`), cSkin
             ));
         }
     }
 }
 
 // Cosmetics use their on-field artwork, without the battle animation or stat context.
-function paintInventoryCompanionPreview(canvas, skinId) {
-    if (!canvas || typeof drawCustomCompanionSkin !== 'function') return;
-    const c = canvas.getContext('2d');
-    if (!c) return;
-    c.clearRect(0, 0, canvas.width, canvas.height);
-    c.save();
-    c.translate(canvas.width / 2, canvas.height / 2);
-    const scale = .91 * Math.min(canvas.width, canvas.height) / 52;
-    c.scale(scale, scale);
-    const drawn = window.TowerUnifiedCharactersV17?.drawCompanion(c, skinId, 'laserDrone', 5, -Math.PI / 2, 0)
-        || window.TowerCompanionSkinsV17?.drawCompanion(c, skinId, 'laserDrone', 5, -Math.PI / 2, 0);
-    if (!drawn) drawCustomCompanionSkin(c, skinId, 'laserDrone', 5, -Math.PI / 2, 0);
-    c.restore();
+function paintInventoryCompanionPreview(canvas, cSkin) {
+    if (!canvas || !cSkin || typeof drawCustomCompanionSkin !== 'function') return;
+    const pCtx = canvas.getContext('2d');
+    if (!pCtx) return;
+    pCtx.clearRect(0, 0, canvas.width, canvas.height);
+    pCtx.save();
+    pCtx.translate(canvas.width / 2, canvas.height / 2);
+    // The equipped hero readout scales the whole 52px composition, keeping
+    // the same safe inset and art preference as the inventory thumbnail.
+    const size = Math.min(canvas.width, canvas.height);
+    if (size !== 52) pCtx.scale(size / 52, size / 52);
+    pCtx.scale(0.91, 0.91);
+    const refDrawn = window.TowerUnifiedCharactersV17 &&
+        window.TowerUnifiedCharactersV17.drawCompanion(pCtx, cSkin.id, 'laserDrone', 5, -Math.PI / 2, 0);
+    const altDrawn = !refDrawn && window.TowerCompanionSkinsV17 &&
+        window.TowerCompanionSkinsV17.drawCompanion(pCtx, cSkin.id, 'laserDrone', 5, -Math.PI / 2, 0);
+    if (!refDrawn && !altDrawn)
+        drawCustomCompanionSkin(pCtx, cSkin.id, 'laserDrone', 5, -Math.PI / 2, 0);
+    pCtx.restore();
 }
 
 // Shared by the portrait and landscape Endless HUDs. Never changes the fight.
