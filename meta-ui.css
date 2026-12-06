@@ -1679,3 +1679,15 @@ html:not([data-meta-reduced=true]) #meta-overlay .equipment-fuse-result:not(.is-
 #meta-center .meta-event-sheet:not([data-phase=fighting]) .meta-event-status {
  display:inline-block;line-height:1.15;padding:0 0 3px;border-bottom:1px solid #b7a3796e;
 }
+@media(orientation:landscape) and (max-height:400px){
+ #meta-center:has(.meta-season-page) .meta-wallet {max-width:none;gap:4px;flex-wrap:nowrap}
+ #meta-center:has(.meta-season-page) .meta-wallet span {font-size:11px;padding:3px 5px}
+ #meta-center .meta-season-page .meta-season-summary {
+  grid-template-columns:36px minmax(96px,1fr) minmax(0,1.65fr);column-gap:6px;
+ }
+ #meta-center .meta-season-page .meta-season-summary>.meta-item-art {width:36px;height:36px}
+ #meta-center .meta-season-page .meta-season-next {gap:2px;min-width:0}
+ #meta-center .meta-season-page .meta-season-next strong {font-size:14px}
+ #meta-center .meta-season-page .meta-season-next small {font-size:11px}
+ #meta-center .meta-season-page .meta-pass-featured-art {width:20px;height:20px;flex-basis:20px}
+}

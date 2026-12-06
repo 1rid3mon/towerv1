@@ -290,3 +290,19 @@ html body #meta-center.meta-daily-supply .streak-outlook strong {color:#e5f0e5}
 @media (orientation:landscape) and (max-height:430px) {
     html body #meta-center.meta-daily-supply .streak-transmission .streak-hero h3 {font-size:21px}
 }
+
+/* Short landscape keeps the whole receipt and seven-day strip visible above the footer. */
+@media (orientation:landscape) and (max-height:350px) {
+    html body #meta-center.meta-daily-supply .meta-streak {padding:4px 7px}
+    html body #meta-center.meta-daily-supply .streak-transmission {padding-block:4px}
+    html body #meta-center.meta-daily-supply .streak-loot li {min-height:21px}
+    html body #meta-center.meta-daily-supply .streak-schedule {margin-block-start:3px}
+    html body #meta-center.meta-daily-supply .streak-schedule-header {
+        margin:0 0 3px;line-height:1.1;flex-wrap:nowrap;
+    }
+    html body #meta-center.meta-daily-supply .streak-cycle-title {
+        min-width:0;overflow-wrap:anywhere;
+    }
+    html body #meta-center.meta-daily-supply .streak-outlook {margin-block:1px 3px;padding-block-end:2px}
+    html body #meta-center.meta-daily-supply .streak-day {padding-block:2px}
+}

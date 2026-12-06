@@ -328,6 +328,8 @@ function relicPicture(id,small=false){
 }
 function renderRelics(m){
  const w=relicWords(),catalog=window.RelicCatalog.entries;
+ const locale=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ const shelfLock=({tr:'Kilitli',en:'Locked',de:'Gesperrt',es:'Bloqueada'})[locale]||'Locked';
  const owned=m.permanentRelics?.owned||{},root=el('section',null,'relic-collection');
  const header=el('header',null,'relic-heading'),head=el('div');
  head.append(el('small',w.tag),el('h3',w.sub));
@@ -347,7 +349,7 @@ function renderRelics(m){
   pick.dataset.relicState=q.active?'active':q.level?'owned':q.canUnlock?'ready':'locked';
   pick.setAttribute('aria-pressed',String(id===preview.id));
   const meta=el('span',null,'relic-record-meta');
-  meta.append(el('strong',w.names[i]),el('small',q.active?w.equipped:q.level?w.lv+' '+q.level:q.canUnlock?w.ready:w.locked));
+  meta.append(el('strong',w.names[i]),el('small',q.active?w.equipped:q.level?w.lv+' '+q.level:q.canUnlock?w.ready:shelfLock));
   pick.append(relicPicture(id,true),meta);
   pick.style.setProperty('--relic-side',tierInfo(tier).ink);
   shelf.append(pick);
@@ -367,7 +369,6 @@ function renderRelics(m){
  info.append(idline,el('p',(q.level?w.lv+' '+q.level+' · ':'')+w.place+': '+w.sector.replace('{n}',String(q.sector)),'relic-source'));
  info.append(el('p',w.fx[index],'relic-effect'));
  const stats=el('div',null,'relic-forecast');
- const locale=typeof getGameLanguage==='function'?getGameLanguage():'tr';
  const percent=x=>new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:2}).format(x);
  const previewStat=(label,value,key)=>{
   const st=el('div');st.dataset.relicStat=key;st.append(el('small',label),el('b',value));return st;
@@ -375,7 +376,8 @@ function renderRelics(m){
  if(q.level)stats.append(previewStat(w.old,percent(q.value),'current'));
  if(q.next!==q.level)stats.append(previewStat((q.level?w.next:w.lv)+' '+q.next,percent(q.nextValue),'next'));
  if(q.cost){
-  const cost=previewStat(w.parts+' · '+w.need,n(q.cost)+' / '+n(q.parts),'cost');
+  const cost=previewStat(w.parts,n(q.cost)+' / '+n(q.parts),'cost');
+  cost.title=w.parts+' · '+w.need;cost.setAttribute('aria-label',cost.title+': '+n(q.cost)+' / '+n(q.parts));
   cost.dataset.affordable=String(q.parts>=q.cost);stats.append(cost);
  }
  info.append(stats);

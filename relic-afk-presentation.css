@@ -5,7 +5,7 @@
 #meta-center .relic-heading small{color:#e0c68e;font-size:10px;letter-spacing:.09em}
 #meta-center .relic-tally{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;justify-content:end;text-align:end;color:#e4d9be;font-size:11px}
 #meta-center .relic-tally strong{color:#f6dfad;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
-#meta-center .relic-bench{grid-template-columns:minmax(164px,1fr) minmax(0,2fr);gap:10px}
+#meta-center .relic-bench{grid-template-columns:minmax(164px,1fr) minmax(0,2fr);gap:10px;align-items:start}
 #meta-center .relic-shelf{
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;align-content:start;
  background:#202823;border:1px solid #69634e;border-radius:9px;padding:5px
@@ -88,7 +88,7 @@
 #meta-center .afk-camp-note p{line-height:1.25}
 #meta-center .afk-supply-entry{display:flow-root}
 #meta-center .afk-supply-crate-art{
- display:grid;place-items:center;float:inline-end;width:clamp(48px,19%,92px);margin:0 0 5px 8px
+ display:grid;place-items:center;float:right;float:inline-end;width:clamp(48px,19%,92px);margin:0 0 5px 8px
 }
 #meta-center .afk-supply-crate-art :is(img,svg){width:100%;height:auto;object-fit:contain}
 
@@ -116,7 +116,8 @@
  #meta-center .relic-record .relic-mini{width:29px;height:29px}
  #meta-center .relic-tally{font-size:10px}
  #meta-center .relic-tally strong{font-size:13px}
- #meta-center .relic-detail{gap:6px;padding:5px}
+ #meta-center .relic-detail{grid-template-columns:minmax(65px,.43fr) minmax(0,1fr);gap:6px;padding:5px}
+ #meta-center .relic-forecast b{font-size:13px;white-space:nowrap}
  #meta-center .relic-title h4{font-size:14px}
  #meta-center .afk-camp-transmission{min-height:50px;padding:4px 9px}
  #meta-center .afk-camp-info p{margin-block:2px 0}
