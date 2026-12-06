@@ -215,6 +215,8 @@
   }
   return Object.freeze({play,setEnabled,isEnabled:()=>enabled,setRadioEnabled,playRadio,nextCollectStep});
  }
+ // Standalone previews own their gain and context without installing a second gesture listener.
+ if(root.document?.currentScript?.hasAttribute('data-foley-material-only'))return Object.freeze({createSoundMixer,makeMaterial,playFoley,stopBattleFoley});
  const mixer=createSoundMixer();
  return Object.freeze({...mixer,createSoundMixer,makeMaterial,playFoley,stopBattleFoley});
 });

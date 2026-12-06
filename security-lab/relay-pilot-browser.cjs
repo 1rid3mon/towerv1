@@ -33,20 +33,26 @@ async function run(b,width,height,policy){
   const bounds=await page.locator('canvas').boundingBox();
   a.ok(Math.abs(bounds.width-width)<1&&Math.abs(bounds.height-height)<1);
   for(const btn of await page.locator('[data-skill]').all()){const box=await btn.boundingBox();a.ok(box.width>=44&&box.height>=44&&box.y+box.height<=height);}
-  const saved=await page.evaluate(()=>Object.entries(localStorage));let seenW=false,seenB=false;
+  if(!record){
+   const sound=page.locator('[data-audio]');
+   await sound.tap();a.equal(await sound.getAttribute('aria-pressed'),'false');
+   await sound.tap();a.equal(await sound.getAttribute('aria-pressed'),'true');
+  }
+  const saved=await page.evaluate(()=>Object.entries(localStorage));let seenW=false,seenB=false,seenOpen=false;
   const clock=Date.now();
   for(let t=0;t<=90000;t=record?Date.now()-clock:t+100){
    if(record)await new Promise(r=>setTimeout(r,64));
    const info=await page.evaluate(i=>{
     if(i!==null)advance(i);
     const m=document.querySelector('main'),get=k=>m.querySelector('[data-skill='+k+']').dataset.ready==='now';
-    return [m.dataset.state,get('guard'),get('break'),!m.querySelector('.enemy').hidden,m.querySelector('.call').textContent];
+    return [m.dataset.state,get('guard'),get('break'),!m.querySelector('.enemy').hidden,m.querySelector('.call').textContent,m.querySelector('.enemy').dataset.exposed==='yes'];
    },record?null:t);
    if(out&&policy==='play'){
     if(t===8500&&!seenW){seenW=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-waves.png')});}
     if(info[3]&&info[1]&&!seenB){seenB=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-boss.png')});}
    }
-   if(info[0]!=='fight'){a.equal(info[0],policy==='play'?'won':'lost');if(out&&policy==='play')a.equal(seenW&&seenB,true);break;}
+   if(out&&policy==='play'&&info[5]&&!seenOpen){seenOpen=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-open.png')});}
+   if(info[0]!=='fight'){a.equal(info[0],policy==='play'?'won':'lost');if(out&&policy==='play')a.equal(seenW&&seenB&&seenOpen,true);break;}
    if(policy==='play'&&(info[1]||info[2]))await page.locator('[data-skill='+(info[1]?'guard':'break')+']').tap();
    if(t>=89900)throw Error('never finished');
   }

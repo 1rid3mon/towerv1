@@ -24,6 +24,28 @@ test('Normal units, individual boss introduction, two phases, and defeat precede
  a.ok(t.collapse[0].time<t.won[0].time);
  a.ok(t.lance.length>0);a.ok(t.deflect.length>0);
 });
+test('Every visible attack impact has a matching prior tell and subsequent core exposure',()=>{
+ const {timeline:t}=play();
+ a.deepEqual([...new Set(t.release.map(r=>r.kind))].sort(),['rupture','surge','sweep']);
+ for(const hit of t.release){
+  const followUp=hit.kind==='surge'&&hit.pulse===2?.32:0;
+  const tell=t.tell.find(r=>r.kind===hit.kind&&Math.abs(r.until+followUp-hit.time)<.041);
+  a.ok(tell&&tell.time<hit.time-.5);
+  const wait=hit.kind==='surge'&&hit.pulse===1?.32:0;
+  a.ok(t.open.some(r=>r.kind===hit.kind&&Math.abs(r.time-hit.time-wait)<.041));
+
+ }
+});
+test('Phase two has two real, guardable hits but grants charge only once',()=>{
+ const s=g.create();s.phase='boss';s.nextShot=999;s.boss={hp:100,max:500,state:'closed',index:0,until:0};
+ g.step(s);a.equal(s.boss.current.id,'surge');
+ while(s.time<s.boss.until-.33)g.step(s);
+ g.step(s,'guard');
+ while(s.boss.state==='tell')g.step(s);
+ a.equal(s.hp,96);a.equal(s.charge,1);a.equal(s.boss.state,'pulse');
+ while(s.boss.state==='pulse')g.step(s);
+ a.equal(s.hp,92);a.equal(s.charge,1);a.equal(s.boss.state,'open');
+});
 test('No input, only guarding, and only breaking are all losing policies',()=>{
  for(const policy of ['idle','guard-only','break-only'])a.equal(play(policy).s.phase,'lost',policy);
 });

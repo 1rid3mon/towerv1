@@ -46,9 +46,9 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 45	11:00	özgün ilk zindan ortamı	Tamamlandı	Üç özgün boyalı ortam gerçek savaşta, 568×320 kanıt
 46	11:15	düşman rolleri	Kısmen tamamlandı	Önceki stil reddedildi; Kesici/Siperli yeni davranışları ve atlas prototipte, hareket/ölüm tam değil
 47	11:30	savaş etkileşimi	Kısmen tamamlandı	Önceki kompozisyon reddedildi; idle karşılaşma, Siper/Kırıcı ve gerçek karar testi prototipte
-48	11:45	boss karşılaşması	Kısmen tamamlandı	Yeni mekanik: uyarı, açık çekirdek ve düşük canda saldırı ritmi; tam animasyon/ödül açık
+48	11:45	boss karşılaşması	Kısmen tamamlandı	Üç saldırı gerçek, ileri evre iki isabet; dört boyalı poz, foley ve çöküş; bütün hareket ve gerçek ödül açık
 49	12:00	tam ekran HUD	Kısmen tamamlandı	Tek karşılaşmada tam alan, düşük profilli HUD ve iki eylem; görsel ürün kabulü yok
-50	12:15	özel saldırı ve animasyon	Bekliyor	
+50	12:15	özel saldırı ve animasyon	Kısmen tamamlandı	Röle taraması, kırılma ve çift darbe; Nöbetçi 4 yeni boyalı durum; tam hareket ve ilerleme efektleri açık
 51	12:30	zafer/yenilgi/ödül	Bekliyor	
 52	12:45	baştan sona tarayıcı testi	Bekliyor	
 53	13:00	ilk zindan eksiklerini kapat	Bekliyor	

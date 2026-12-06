@@ -38,9 +38,9 @@
   }
   return false;
  }
- function hurt(s,damage,source,braceable=true){
+ function hurt(s,damage,source,braceable=true,recharge=true){
   const saved=braceable&&s.time<=s.guardUntil;
-  if(saved){s.charge=Math.min(2,s.charge+1);log(s,'deflect',{source});}
+  if(saved){if(recharge)s.charge=Math.min(2,s.charge+1);log(s,'deflect',{source});}
   const dealt=saved?Math.min(4,damage):damage;
   s.hp=Math.max(0,s.hp-dealt);s.enemyLastHit=source;log(s,'hurt',{dealt,source});
   if(!s.hp){s.phase='lost';log(s,'lost',{source});}
@@ -59,10 +59,13 @@
   if(rage&&!b.rage){b.rage=true;log(s,'phase-two');}
   if(s.time<b.until)return;
   if(b.state==='closed'){
-   const spec=tracks[b.rage?(b.index%2?2:1):b.index%2];b.current=spec;b.state='tell';
+   const spec=tracks[b.rage?(b.index%2?1:2):b.index%2];b.current=spec;b.state='tell';
    b.until=s.time+spec.prepare;log(s,'tell',{kind:spec.id,until:b.until});
-  }else if(b.state==='tell'){
-   const spec=b.current;hurt(s,spec.damage,spec.id);if(s.phase==='lost')return;
+  }else if(b.state==='tell'||b.state==='pulse'){
+   const spec=b.current,double=spec.id==='surge',second=b.state==='pulse';
+   log(s,'release',{kind:spec.id,pulse:second?2:1});
+   hurt(s,double?(second?15:20):spec.damage,spec.id,true,!second);if(s.phase==='lost')return;
+   if(double&&!second){b.state='pulse';b.until=s.time+.32;return;}
    b.state='open';b.until=s.time+spec.recover;log(s,'open',{kind:spec.id,until:b.until});
   }else{
    b.index++;b.state='closed';b.until=s.time+(b.rage?2.18:2.75);log(s,'seal');
