@@ -9,7 +9,10 @@
             android:value="${admobProbeAppId}" />
         <meta-data android:name="com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT"
             android:value="true" />
-        <activity android:name=".ProbeActivity" android:exported="true">
+        <activity android:name=".ProbeActivity" android:exported="false" />
+        <activity android:name=".ProbeGameShell" android:exported="true"
+            android:screenOrientation="sensorLandscape" android:launchMode="singleTask"
+            android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

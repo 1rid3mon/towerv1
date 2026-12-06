@@ -37,6 +37,11 @@ jobs:
           mv "$sdk/build-tools/android-16" "$sdk/build-tools/36.0.0"
           echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
           echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked offline game asset build dependencies
+        run: npm ci --prefix android-qa --ignore-scripts
       - name: Build demo APK without any accounts or provider calls
         run: gradle -p android-provider-probe :app:assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
