@@ -58,14 +58,14 @@ async function run(b,width,height,policy){
    await sound.tap();a.equal(await sound.getAttribute('aria-pressed'),'false');
    await sound.tap();a.equal(await sound.getAttribute('aria-pressed'),'true');
   }
-  const saved=await page.evaluate(()=>Object.entries(localStorage));let seenW=false,seenB=false,seenOpen=false,seenWreck=false,seenHeavy=false,seenIncoming=false,seenOpening=false,ticks=[];
+  const saved=await page.evaluate(()=>Object.entries(localStorage));let seenW=false,seenB=false,seenOpen=false,seenWreck=false,seenHeavy=false,seenIncoming=false,seenOpening=false,seenStrike=false,seenBreakdown=false,ticks=[];
   const clock=Date.now();
   for(let t=0;t<=90000;t=record?Date.now()-clock:t+100){
    if(record)await new Promise(r=>setTimeout(r,64));
    const info=await page.evaluate(i=>{
     if(i!==null)advance(i);
     const m=document.querySelector('main'),get=k=>m.querySelector('[data-skill='+k+']').dataset.ready==='now';
-    return [m.dataset.state,get('guard'),get('break'),!m.querySelector('.enemy').hidden,m.querySelector('.call').textContent,m.querySelector('.enemy').dataset.exposed==='yes',relayPainted.has('bulwark-open-down.webp'),window.relaySentinelPaint==='sentinel-heavy.webp',m.querySelector('.signal').dataset.window,parseFloat(m.querySelector('.signal').style.getPropertyValue('--window')),m.querySelector('[data-threat]').textContent,m.querySelector('.approach').hidden];
+    return [m.dataset.state,get('guard'),get('break'),!m.querySelector('.enemy').hidden,m.querySelector('.call').textContent,m.querySelector('.enemy').dataset.exposed==='yes',relayPainted.has('bulwark-open-down.webp'),window.relaySentinelPaint==='sentinel-heavy.webp',m.querySelector('.signal').dataset.window,parseFloat(m.querySelector('.signal').style.getPropertyValue('--window')),m.querySelector('[data-threat]').textContent,m.querySelector('.approach').hidden,window.relayBossPaint];
    },record?null:t);
    if(info[8]==='incoming'&&info[9]>0){seenIncoming=true;ticks.push(info[9]);}
    if(info[8]==='opening'&&info[9]>0)seenOpening=true;
@@ -77,7 +77,9 @@ async function run(b,width,height,policy){
    if(out&&policy==='play'&&info[5]&&!seenOpen){seenOpen=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-open.png')});}
    if(out&&policy==='play'&&info[6]&&!seenWreck){seenWreck=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-wreck.png')});}
    if(out&&policy==='play'&&info[7]&&!seenHeavy){seenHeavy=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-heavy.png')});}
-   if(info[0]!=='fight'){a.equal(info[0],policy==='play'?'won':'lost');if(out&&policy==='play')a.equal(seenW&&seenB&&seenOpen&&seenWreck&&seenHeavy,true);break;}
+   if(out&&policy==='play'&&info[12]==='relay-sweep-strike.webp'&&!seenStrike){seenStrike=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-strike.png')});}
+   if(out&&policy==='play'&&info[12]==='relay-breakdown.webp'&&!seenBreakdown){seenBreakdown=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-breakdown.png')});}
+   if(info[0]!=='fight'){a.equal(info[0],policy==='play'?'won':'lost');if(out&&policy==='play')a.equal(seenW&&seenB&&seenOpen&&seenWreck&&seenHeavy&&seenStrike&&seenBreakdown,true);break;}
    if(policy==='play'&&(info[1]||info[2]))await page.locator('[data-skill='+(info[1]?'guard':'break')+']').tap();
    if(t>=89900)throw Error('never finished');
   }
@@ -90,8 +92,8 @@ async function run(b,width,height,policy){
   if(policy==='play'){
    a.ok(seenIncoming&&seenOpening&&ticks.some((v,i)=>i>0&&v<ticks[i-1]),'real attack and vulnerability windows must update');
    const drawn=await page.evaluate(()=>[...relayPainted]);
-   a.equal(await page.evaluate(()=>window.relayBossPaint),'relay-collapse.webp');
-   for(const f of ['cutter-walk-a','cutter-walk-b','cutter-down','bulwark-walk-a','bulwark-walk-b','bulwark-open-down','sentinel-step-a','sentinel-step-b','sentinel-heavy','sentinel-precision'])
+   a.equal(await page.evaluate(()=>window.relayBossPaint),'relay-breakdown.webp');
+   for(const f of ['cutter-walk-a','cutter-walk-b','cutter-down','bulwark-walk-a','bulwark-walk-b','bulwark-open-down','sentinel-step-a','sentinel-step-b','sentinel-heavy','sentinel-precision','relay-sweep-strike','relay-surge-brace','relay-collapse','relay-breakdown'])
     a.ok(drawn.includes(f+'.webp'),'never rendered '+f);
   }
   a.deepEqual(await page.evaluate(()=>Object.entries(localStorage)),saved);a.deepEqual(errors,[]);

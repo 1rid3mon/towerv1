@@ -172,3 +172,6 @@ Yeni yoldaş yalnız Kör Röle pilotunda. Kırıcı'nın eski 56 boss hasarın�
 ### 6 Aralık 11.00 turu — Gömülü Kat seçimi, ödülü ve kaydı
 - Yeni bir zindan değil, aynı Kör Röle sahasının ikinci zorluğu. İlk zafer kaydı onaylanırsa seçim açılır. Erken çift darbe, farklı kalkan dizisi ve 11 düşman. Balans kontrolü ve yeniden oturum testleri için [pilot notuna bak](docs/visual-preview/dungeon/pilot/README.md).
 - İlk temizlemeler 22 ve 34 Parça; aynı imzalı yerel zarf üzerinden, tekrar ödeme yok. Simülasyon ve köprü ortak pilot spec'i kullanır; yalnız 1/2 etkin, üçüncü zorluk depoda tanımlı olsa da sunulmaz. Normal rota, prod, cihazlar, çevrimiçi sıralama ve ödemeler değişmedi.
+
+### 6 Aralık 11.30 turu — Tarama ve çift darbede farklı gövde, sahada gerçek enkaz
+- Bu tek savaşta üç boyalı Röle karesi ve saldırı temasının daha net görünmesi. Ana mantık, ödül ve diğer savaşlar değişmedi. [Kareler, teknik ayrım ve açık ürün kabulü](docs/visual-preview/dungeon/pilot/README.md).
