@@ -22,3 +22,9 @@ The scout's separately painted second gait frame is used only after the actor
 actually travels half its stride. It resets to the neutral frame when stopped,
 misses large viewport shifts, and disables the extra frame in reduced motion.
 No extra server dependencies or gameplay events.
+
+The Endless Armored Titan uses two registered raster poses (rest and raised
+claw). The raised claw follows the existing boulder windup only and never
+changes strike timing, damage, hitbox, rewards or progression. The character
+and pose were aligned in a 192px transparent visual canvas. The boulder and
+close-range tells use two distinct labels and shapes.

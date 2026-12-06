@@ -568,3 +568,6 @@ body[data-game-mode="endless"].meta-command-active #signal-sector-boss:not([data
   top:max(118px,calc(env(safe-area-inset-top) + 112px));
  }
 }
+.boss-live-detail[data-threat] {font-weight:700}
+.boss-live-detail[data-threat="boulder"] {color:#f5d099}
+.boss-live-detail[data-threat="contact"] {color:#ffb8a5}

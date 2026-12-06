@@ -1169,6 +1169,15 @@ function performEnemyDash(e) {
     addFloatingText(e.x,e.y,'⚡ ATILDI!','#fca5a5',11);
 }
 
+// Presentation both in the arena and in the compact HUD uses one source.
+function titanThreatCue(boss) {
+    if (boss?.type !== 'boss' || boss.subType !== 'tank_boss') return '';
+    if (boss.duelRockWindup > 0) return 'boulder';
+    if (boss.attackCooldown > 0 && boss.attackCooldown <= .55 &&
+        Math.hypot(tower.x - boss.x, tower.y - boss.y) <= (boss.stopDistOverride || 30)) return 'contact';
+    return '';
+}
+
 // Titan trades a normal attack beat for a clearly telegraphed heavy projectile.
 function tickTitanBoulder(boss, dt, distance, range) {
     if (boss.duelRockWindup > 0) {

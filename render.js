@@ -2330,10 +2330,8 @@ function renderGame() {
         }
 
         // Armored Titan wind-up: a ground warning ring marks its next heavy strike.
-        if (e.type === 'boss' && e.subType === 'tank_boss' &&
-            Math.hypot(tower.x - e.x, tower.y - e.y) <= (e.stopDistOverride || 38) &&
-            e.attackCooldown > 0 && e.attackCooldown <= 0.55 && !(e.duelRockWindup > 0)) {
-            const progress = 1 - e.attackCooldown / 0.55;
+        if (typeof titanThreatCue === 'function' && titanThreatCue(e) === 'contact') {
+            const progress = duelReduced ? .5 : 1 - e.attackCooldown / 0.55;
             ctx.save();
             ctx.globalAlpha = 0.25 + progress * 0.55;
             ctx.strokeStyle = '#fbbf24';

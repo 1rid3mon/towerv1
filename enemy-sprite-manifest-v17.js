@@ -89,6 +89,9 @@
  // Dustworks: original painted silhouettes. The previous art remains available
  // as a visual QA baseline; it is a presentation toggle, not a save setting.
  if(!artMode){
+   sprites.register({id:'tank_boss',body:'assets/enemies/v17/dustworks/tank_boss.webp',
+     windup:'assets/enemies/v17/dustworks/titan-charge.webp',
+     facing:'right',pivot:[.47,.51],scale:1.46,phaseIntensity:[1.06,1.12],preferred:true,fineEdge:true});
    for(const [id,scale] of [['scout',1.62],['shield',1.54],['drone',1.65],['sand',1.65]]){
      sprites.register({id,body:'assets/enemies/v17/dustworks/'+id+'.webp',
        facing:'right',scale,preferred:true,fineEdge:true,

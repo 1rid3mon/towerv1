@@ -257,3 +257,15 @@ başlığı; eski gövde, namlu hareketi, vuruş alanı ve kayıtlar korunur.
 - Bulut tarayıcı ve yerel testler fiziksel cihaz testi değildir. 19.00 turu
   manuel başladı; kalan otomasyonlar 19.24, 19.54 ve yarım saat arayla 23.54
   finale kadar, 21.54 hedef kontrolü. Röle ertelendi, ana dal değişmedi.
+
+### 19.24 TSİ — Sonsuz Mod / Zırhlı Titan
+
+Sonsuz'un ilk boss ailesi özgün iki boyalı kareye geçti: nötr ve kaya
+hazırlığında açık kıskaç. Yakın darbe ve kaya atışı mevcut savaş kuralından
+ayrı okunur; can, hasar, süre ve ödül dengesi değiştirilmedi. Rövanş ekranı
+gücün korunduğunu söyler. İki dalga geri, oyuncu seçene kadar gelişim,
+yeniden yükleme, tek boss ve kota beklemeden zafer test akışında korundu.
+Diğer boss ailelerinin yeni çizimleri, özel giriş/yara/ölüm animasyonları ve
+gerçek cihaz kabulü açık. Kanıt sabit Dalga 5 test sahnesi, doğal dalga videosu
+değil. Test: `security-lab/dustworks-boss-visual.cjs` ve
+`security-lab/boss-readout-browser.cjs`.

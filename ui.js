@@ -1714,9 +1714,9 @@ function syncEndlessBossReadout(card, boss, preparing, wave, returning = false, 
         ? Math.min(1, Math.max(0, boss.hp / boss.maxHp)) : 0;
     const percent = Math.ceil(ratio * 100);
     const phase = Math.max(1, Number(boss?.v12Combat?.phase) || 1);
-    const rockWarning = boss?.duelRockWindup > 0;
+    const threat = typeof titanThreatCue === 'function' ? titanThreatCue(boss) : '';
     const decreasedMotion = Boolean(window.Fx?.settings?.().reduced);
-    const stamp = JSON.stringify([mode,boss ? title : null,boss ? percent : null,boss ? phase : null,preparing || returning || practice ? wave : null,decreasedMotion,rockWarning,getGameLanguage()]);
+    const stamp = JSON.stringify([mode,boss ? title : null,boss ? percent : null,boss ? phase : null,preparing || returning || practice ? wave : null,decreasedMotion,threat,getGameLanguage()]);
     if (card.dataset.stamp === stamp) return;
     card.dataset.stamp = stamp;
     card.dataset.mode = mode;
@@ -1728,6 +1728,14 @@ function syncEndlessBossReadout(card, boss, preparing, wave, returning = false, 
             '<small class="boss-live-detail"></small>';
     }
     const detail = card.querySelector('.boss-live-detail');
+    const threatCopy = ({
+        tr:{boulder:'Kaya atışı hazırlanıyor',contact:'Yakın darbe hazırlanıyor'},
+        en:{boulder:'Boulder winding up',contact:'Close strike winding up'},
+        de:{boulder:'Felswurf lädt',contact:'Nahschlag lädt'},
+        es:{boulder:'Preparando lanzamiento',contact:'Preparando golpe cercano'}
+    })[getGameLanguage()] || {boulder:'Boulder winding up',contact:'Close strike winding up'};
+    if (threat) detail.dataset.threat = threat;
+    else delete detail.dataset.threat;
     const practiceCopy = ({
         tr:['Toparlanma', 'Hazırsan dalgayı bitir ve ilerle.', 'Dalga '],
         en:['Recovery', 'When ready, clear this wave to advance.', 'Wave '],
@@ -1737,10 +1745,10 @@ function syncEndlessBossReadout(card, boss, preparing, wave, returning = false, 
     card.querySelector('strong').textContent = boss ? title : preparing ? 'Rövanş hazırlığı' : practice ? practiceCopy[0] : 'Boss’a dönüş';
     card.querySelector('.boss-live-heading span').textContent = boss ? '%' + percent : (practice ? practiceCopy[2] : 'Dalga ') + wave;
     const rematch = preparing || returning ? bossRematchTarget(wave) : 0;
-    detail.textContent = boss ? (rockWarning ? 'Kaya atışı hazırlanıyor' : phase > 1 ? 'Faz ' + phase : '') : preparing
-        ? 'Acele yok · Boss dalgası ' + rematch
+    detail.textContent = boss ? (threat ? threatCopy[threat] : phase > 1 ? 'Faz ' + phase : '') : preparing
+        ? 'Acele yok · Boss dalgası ' + rematch + ' · Gücün korunur'
         : practice ? practiceCopy[1] : rematch - wave === 2 ? 'İki dalga kaldı · Boss dalgası ' + rematch : 'Bu dalgayı bitir · Sırada boss';
-    detail.hidden = boss ? phase <= 1 && !rockWarning : false;
+    detail.hidden = boss ? phase <= 1 && !threat : false;
     const track = card.querySelector('.boss-live-track');
     track.hidden = !boss;
     if (boss) {

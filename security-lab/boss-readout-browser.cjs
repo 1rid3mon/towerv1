@@ -157,6 +157,15 @@ async function main() {
                     game.settings.showRange=false;
                     isPaused=false;spawnTimer=0;updateGame(.05);renderGame();
                     const warning=boss.duelRockWindup>0;
+                    const notices = document.createElement('div');
+                    syncEndlessBossReadout(notices,boss,false,game.wave);
+                    const shot=notices.querySelector('[data-threat]')?.dataset.threat;
+                    const contacted={...boss,duelRockWindup:0,attackCooldown:.35,x:tower.x+10,y:tower.y};
+                    syncEndlessBossReadout(notices,contacted,false,game.wave);
+                    const close=notices.querySelector('[data-threat]')?.dataset.threat;
+                    syncEndlessBossReadout(notices,{...contacted,x:tower.x+200},false,game.wave);
+                    const far=notices.querySelector('[data-threat]')?.dataset.threat;
+                    if(shot!=='boulder'||close!=='contact'||far!==undefined)throw Error('wrong Titan warning');
                     const hasStaleWarning=()=>floatingTexts.some(text=>text.text==='KAYA ATIŞI');
                     const warningUsesLiveState = !hasStaleWarning();
                     for(let i=0;i<17;i++)updateGame(.05);

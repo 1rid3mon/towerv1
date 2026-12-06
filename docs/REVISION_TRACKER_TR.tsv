@@ -59,10 +59,10 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 58	14:15	düşman çizimleri	Kısmen tamamlandı	Scout/Shield/Drone/Sand için dört boyalı WebP; diğer düşmanlar ve fiziksel cihaz açık.
 59	14:30	hareket/saldırı animasyonu	Kısmen tamamlandı	Keşifçi için gerçek mesafeye bağlı iki boyalı yürüme karesi; diğer düşmanlar, saldırılar ve fiziksel cihaz açık.
 60	14:45	savaş okunurluğu	Kısmen tamamlandı	Yatay boss/Akın/Görevler tek şerit, boş alan geçirgen, geniş ekran telsiz çakışması giderildi; 8 tarayıcı/ebat geçişi, fiziksel cihaz açık.
-61	15:00	boss çizimi	Bekliyor	Sonsuz Mod işi; Kör Röle çizimi bu göreve sayılmadı
-62	15:15	boss saldırısı/uyarı	Bekliyor	Sonsuz Mod işi; Kör Röle saldırıları bu göreve sayılmadı
-63	15:30	boss animasyonu	Bekliyor	Sonsuz Mod işi; Kör Röle animasyonu bu göreve sayılmadı
-64	15:45	yenilgi ve rövanş	Bekliyor	Sonsuz Mod: mevcut 2 dalga/hazırlık kuralı birim ve tarayıcıda doğrulandı; yeni tasarım yok, zindan rövanşı ayrı
+61	15:00	boss çizimi	Kısmen tamamlandı	Zırhlı Titan özgün boyalı WebP; diğer aileler ve fiziksel kabul açık.
+62	15:15	boss saldırısı/uyarı	Kısmen tamamlandı	Zırhlı Titan kaya ve yakın darbe ortak kaynaklı iki okunur uyarı; mevcut saldırılar aynı; diğer aileler açık.
+63	15:30	boss animasyonu	Kısmen tamamlandı	Zırhlı Titan kaya atışında ayrı boyalı kıskaç pozu; yeni giriş, hasar ve ölüm sekansları açık.
+64	15:45	yenilgi ve rövanş	Kısmen tamamlandı	Gücün korunması rövanş HUD’ında görünür; Chromium/WebKit iki dalga, hazırsan dönüş, kayıt ve tek boss testleri; fiziksel kabul açık.
 65	16:00	yoldaş çizimleri	Bekliyor	
 66	16:15	yoldaş davranışı	Bekliyor	
 67	16:30	eşya/relik/yoldaş dengesi	Kısmen tamamlandı	Kör Röle’de dört relik ve takılı silah gerçek küçük etkiler, her etkiyi ilk kez gösteren HUD; genel yoldaş/ekonomi dengesi açık
