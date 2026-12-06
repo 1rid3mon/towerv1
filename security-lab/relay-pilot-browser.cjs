@@ -60,7 +60,7 @@ async function run(b,width,height,policy){
    await sound.tap();a.equal(await sound.getAttribute('aria-pressed'),'false');
    await sound.tap();a.equal(await sound.getAttribute('aria-pressed'),'true');
   }
-  const saved=await page.evaluate(()=>Object.entries(localStorage));let seenW=false,seenB=false,seenOpen=false,seenWreck=false,seenHeavy=false,seenIncoming=false,seenOpening=false,seenStrike=false,seenBreakdown=false,seenCharge=false,ticks=[];
+  const saved=await page.evaluate(()=>Object.entries(localStorage));let seenW=false,seenB=false,seenOpen=false,seenWreck=false,seenHeavy=false,seenIncoming=false,seenOpening=false,seenStrike=false,seenBreakdown=false,seenCharge=false,seenFormation=false,ticks=[];
   const clock=Date.now();
   for(let t=0;t<=90000;t=record?Date.now()-clock:t+100){
    if(record)await new Promise(r=>setTimeout(r,64));
@@ -69,6 +69,10 @@ async function run(b,width,height,policy){
     const m=document.querySelector('main'),get=k=>m.querySelector('[data-skill='+k+']').dataset.ready==='now';
     return [m.dataset.state,get('guard'),get('break'),!m.querySelector('.enemy').hidden,m.querySelector('.call').textContent,m.querySelector('.enemy').dataset.exposed==='yes',relayPainted.has('bulwark-open-down.webp'),window.relaySentinelPaint==='sentinel-heavy.webp',m.querySelector('.signal').dataset.window,parseFloat(m.querySelector('.signal').style.getPropertyValue('--window')),m.querySelector('[data-threat]').textContent,m.querySelector('.approach').hidden,window.relayBossPaint];
    },record?null:t);
+   if(/Kalkan arkayı koruyor|Kesici kalkanın arkasında/.test(info[4])&&!seenFormation){
+    seenFormation=true;
+    if(out&&policy==='play')await page.screenshot({path:p.join(out,engine+'-'+width+'-escort.png')});
+   }
    if(info[4].includes('Şarj +1')&&!seenCharge){
     seenCharge=true;
     if(out&&policy==='play')await page.screenshot({path:p.join(out,engine+'-'+width+'-charge-cue.png')});
@@ -97,6 +101,7 @@ async function run(b,width,height,policy){
   }
   if(policy==='play'){
    a.ok(seenCharge,'successful guard never explained earned charge');
+   a.ok(seenFormation,'real pair formation never appeared');
    a.ok(seenIncoming&&seenOpening&&ticks.some((v,i)=>i>0&&v<ticks[i-1]),'real attack and vulnerability windows must update');
    const drawn=await page.evaluate(()=>[...relayPainted]);
    a.equal(await page.evaluate(()=>window.relayBossPaint),'relay-breakdown.webp');

@@ -11,14 +11,14 @@
   bulwark:Object.freeze({hp:72,speed:.071,interval:2.60,damage:16})
  });
  const waves=[
-  [1.8,'cutter',0],[4.8,'bulwark',1],[5.4,'cutter',1],[8.5,'cutter',0],
+  [1.6,'cutter',0],[4.15,'bulwark',1,'escort-a'],[4.70,'cutter',1,'escort-a'],[8.5,'cutter',0],
   [10.2,'bulwark',0],[11.2,'cutter',1],[14.1,'cutter',1],[16.1,'bulwark',1],[17.6,'cutter',0]
  ];
  // The same field at higher pressure: shielded pairs cover opposing lanes,
  // then the double-pulse attack leads before the core shifts into overdrive.
  const buried=[
   [1.4,'bulwark',0],[2.05,'cutter',1],[5.2,'cutter',0],[6.1,'bulwark',1],
-  [8.1,'cutter',1],[9.6,'cutter',0],[11.1,'bulwark',0],[13.4,'cutter',1],
+  [8.1,'cutter',1],[9.6,'cutter',0],[11.1,'bulwark',0,'escort-b'],[12.2,'cutter',0,'escort-b'],
   [14.3,'bulwark',1],[16.7,'cutter',0],[18.2,'cutter',1]
  ];
  const modes=Object.freeze({
@@ -97,8 +97,8 @@
   if(!s.hp){s.phase='lost';log(s,'lost',{source});}
  }
  function minion(s,q){
-  const [,kind,lane]=q,b=normal[kind];
-  const e={kind,lane,id:++s.id,hp:b.hp,range:0,shield:kind==='bulwark',next:0,stunUntil:0};
+  const [,kind,lane,formation]=q,b=normal[kind];
+  const e={kind,lane,id:++s.id,hp:b.hp,range:0,shield:kind==='bulwark',next:0,stunUntil:0,formation};
   s.targets.push(e);log(s,'spawn',{id:e.id,kind,lane});
  }
  function bossBeat(s){
@@ -122,17 +122,27 @@
    b.index++;b.state='closed';b.until=s.time+(b.rage?2.18:2.75);log(s,'seal');
   }
  }
+ function screenLead(s,unit){
+  if(unit.kind!=='cutter'||!unit.formation)return null;
+  return s.targets.find(e=>e.formation===unit.formation&&e.kind==='bulwark'&&e.lane===unit.lane&&
+    e.shield&&e.hp>0&&e.range>=unit.range)||null;
+ }
+ function covering(s,unit){
+  const lead=screenLead(s,unit);
+  return lead&&lead.range-unit.range<=.28?lead:null;
+ }
  function autofire(s){
   if(s.time<s.nextShot)return;
   if(s.phase==='waves'){
    const t=s.targets.filter(e=>e.range>=.17).sort((a,b)=>(a.shield-b.shield)||b.range-a.range)[0];
    if(t){
     s.nextShot=s.time+.56;s.aim=t.id;track(s,t.lane);
-    const n=t.shield?3:13+s.gear.weapon;t.hp-=n;
-    log(s,t.shield?'ricochet':'bolt',{target:t.id,damage:n,stance:s.stance,enhanced:!t.shield&&s.gear.weapon>0});
+    const cover=covering(s,t), struck=cover||t;
+    const n=struck.shield?3:13+s.gear.weapon;struck.hp-=n;
+    log(s,struck.shield?'ricochet':'bolt',{target:struck.id,damage:n,stance:s.stance,enhanced:!struck.shield&&s.gear.weapon>0,...(cover?{covered:t.id}:{})});
     const echo=gearPower(s,'echoBounce');
-    if(echo&&!t.shield){
-     const other=s.targets.find(e=>e!==t&&e.hp>0&&!e.shield&&Math.abs(t.range-e.range)<.18);
+    if(echo&&!struck.shield){
+     const other=s.targets.find(e=>e!==t&&e.hp>0&&!e.shield&&!covering(s,e)&&Math.abs(t.range-e.range)<.18);
      if(other){other.hp-=echo;log(s,'relic-echo',{from:t.id,target:other.id,damage:echo});}
     }
    }
@@ -154,10 +164,12 @@
    while(s.s<lead.length&&lead[s.s][0]<=s.time)minion(s,lead[s.s++]);
    autofire(s);
    for(const e of s.targets){
-    if(e.hp<=0){s.foesDown++;log(s,'wreck',{id:e.id,kind:e.kind,lane:e.lane,range:e.range,shield:e.shield});continue;}
+    if(e.hp<=0){s.foesDown++;log(s,'wreck',{id:e.id,kind:e.kind,lane:e.lane,range:e.range,shield:e.shield,formation:e.formation});continue;}
     const n=normal[e.kind];
     if(e.stunUntil>s.time)continue;
-    e.range=Math.min(1,e.range+n.speed*tick);
+    const pace=screenLead(s,e);
+    const limit=pace?Math.max(e.range,pace.range-.14):1;
+    e.range=Math.min(limit,e.range+n.speed*tick);
     if(e.range>=.96&&s.time>=e.next){e.next=s.time+n.interval;log(s,'enemy-strike',{id:e.id,kind:e.kind,lane:e.lane,range:e.range});hurt(s,n.damage,e.kind);if(s.phase==='lost')return false;}
    }
    s.targets=s.targets.filter(e=>e.hp>0);
@@ -170,5 +182,5 @@
   const delta=s.goal-s.stance;s.stance+=Math.sign(delta)*Math.min(Math.abs(delta),.16);
   return !['won','lost'].includes(s.phase);
  }
- return Object.freeze({create,step,action,prompts,tick,spec,threatCount:waves.length});
+ return Object.freeze({create,step,action,prompts,covering,tick,spec,threatCount:waves.length});
 });

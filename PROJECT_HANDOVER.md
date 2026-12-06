@@ -181,3 +181,6 @@ Yeni yoldaş yalnız Kör Röle pilotunda. Kırıcı'nın eski 56 boss hasarın�
 
 ### 6 Aralık 12.30 turu — İlk bossun tepki ipucunu genişlet
 - İlk zorluk Siper ipucu 720 ms; Gömülü Kat 540 ms. Ortak g.prompts() sadece yönlendirir; hasar, savunma süresi/ödül ve giriş koşulları aynı. [Deney ve modelin sınırı](docs/visual-preview/dungeon/pilot/README.md).
+
+### 6 Aralık 13.00 turu — Hat savunması ve gerçek düşman etkileşimi
+- Sadece tek Kör Röle arenasında, işaretli Kesici-Siperli çifti aynı hatta taktik oluşturur. Kalkan hasarı yakalar; kalkan açılınca Kesici hızlanır. Normal hareket ve ödül kuralları korunur. [Oyunda ekran görüntüsü](docs/visual-preview/dungeon/pilot/README.md).

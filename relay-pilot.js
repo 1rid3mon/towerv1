@@ -29,7 +29,7 @@
  fade.addColorStop(0,'#100b07c9');fade.addColorStop(1,'#100b0700');pen.fillStyle=fade;pen.fillRect(0,0,64,64);
  function ground(x,y,w){ctx.drawImage(shadow,x-w*.52,y-w*.156,w*1.04,w*.312);}
  function sprite(img,x,y,w,v=1){if(!img)return;const h=w*img.naturalHeight/img.naturalWidth;ctx.globalAlpha=v;ground(x,y,w);ctx.drawImage(img,x-w*.5,y-h*.87,w,h);ctx.globalAlpha=1;}
- function mob(e){return [870-e.range*550,e.lane===0?300+e.range*48:410-e.range*26];}
+ function mob(e){return [870-e.range*550,(e.lane===0?300+e.range*48:410-e.range*26)-(e.formation&&e.kind==='cutter'?24:0)];}
  function sparks(px,py,life,seed,count,color){
   if(tm.matches)count=Math.min(4,count);
   ctx.save();ctx.strokeStyle=color;ctx.lineWidth=2.1;ctx.globalAlpha=Math.max(0,1-life*2.4);
@@ -236,6 +236,7 @@
   const prompt=g.prompts(s),actGuard=prompt.guard,actBreak=prompt.break;
   const readEvent=(kind,span)=>s.events.findLast(e=>e.type===kind&&s.time-e.time<span);
   const absorb=readEvent('deflect',.92),broke=readEvent('shatter',.75);
+  const screened=f==='waves'&&s.targets.some(r=>r.range>=.17&&g.covering(s,r));
   const raised=s.guardUntil>s.time;
   let cue='';
   if(f==='intro')cue='Röle uyanıyor';
@@ -246,11 +247,12 @@
    cue=actBreak?(absorb?.chargeGained?'Şarj +1 · Kırıcı!':'Çekirdek açık · Kırıcı'):
     s.charge?'Çekirdek açık · Kırıcı doluyor':'Çekirdek açık · Nöbetçi ateşte';
   }else if(actGuard)cue='Şimdi siper al';
-  else if(actBreak)cue='Zırhlı hedef · Kırıcı';
+  else if(actBreak)cue=screened?'Kalkan arkayı koruyor · Kırıcı':'Zırhlı hedef · Kırıcı';
   else if(broke)cue='Kalkan düştü · Mekik takipte';
   else if(absorb?.chargeGained)cue='Siper tuttu · Şarj +1';
   else if(absorb)cue='Siper tuttu';
   else if(raised&&active)cue='Siper açık';
+  else if(screened)cue='Kesici kalkanın arkasında';
   updateText('.call',cue);
   statusWindow(f==='boss'?b:null,s.time);
   q('[data-skill=guard]').dataset.ready=actGuard?'now':'';

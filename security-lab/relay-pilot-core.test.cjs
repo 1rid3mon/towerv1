@@ -139,3 +139,19 @@ test('The first Relay warning gives more response time but does not automaticall
  a.equal(prompted(2,.50).phase,'won');
  a.equal(play('idle').s.phase,'lost');
 });
+
+test('Only the designated cutter is screened, and opening its shield lets it surge ahead',()=>{
+ const s=g.create(), by=(id,kind,lane,range,formation)=>({id,kind,lane,range,formation,shield:kind==='bulwark',hp:100,next:0,stunUntil:0});
+ const lead=by(1,'bulwark',1,.47,'paired'),follower=by(2,'cutter',1,.32,'paired');
+ const other=by(3,'cutter',0,.32,'paired'),unlinked=by(4,'cutter',1,.32);
+ s.targets=[lead,follower,other,unlinked];s.nextShot=0;
+ a.equal(g.covering(s,follower),lead);
+ a.equal(g.covering(s,other),null);a.equal(g.covering(s,unlinked),null);
+ g.step(s);
+ a.ok(s.events.some(e=>e.type==='ricochet'&&e.target===1&&e.covered===2));
+ a.equal(follower.hp,100);a.equal(lead.hp,97);
+ a.equal(g.action(s,'break'),true);a.equal(g.covering(s,follower),null);
+ const relative=lead.range-follower.range;
+ s.nextShot=0;g.step(s);
+ a.ok(lead.range-follower.range<relative,'cutter does not break from formation');
+});

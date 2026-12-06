@@ -88,3 +88,8 @@ Bu yeni küçük yoldaş Kum Feneri değildir. Kırıcı ile açılan düşman z
 - İlk zorlukta “Şimdi siper” artık darbeden yaklaşık **720 ms önce** beliriyor (önceden 540 ms). Gömülü Kat aynı 540 ms'de kalıyor. Düğme ve ekran mesajı tek savaş durumundan besleniyor; otomatik savunma, daha uzun Siper veya hasar indirimi yok. Çift darbenin 320 ms aralığı değişmedi. İkinci darbeye kadar savunma kalmayacaksa oyun “siper açık” demiyor.
 - Sabit tepki beklemesi ekleyen sentetik tekrar: ilk zorlukta 600 ms gecikme önce kayıp, şimdi 56,6 saniyede 7 canla zafer; 700 ms hâlâ kayıp. Gömülü Kat 500 ms beklemede zafer, 600 ms'de kayıp. Kayıtsız, donanımsız simülasyon; gerçek oyuncu ölçümü veya erişilebilirlik belgesi değil. Hiç girdi vermeden kazanılmıyor.
 - [568×320 daha erken Siper çağrısı](568-earlier-guard.webp). Gerçek tarayıcı karesi, donanım testi değil.
+
+## 13.00 turu: Kesici ve Siperli artık birbirini etkiliyor
+- [İlk karşılaşmada kalkanlı ön hat](568-shield-escort.webp). Belirli bir Kesici, eşleştiği Siperli arkasında onun hızına uyar; Nöbetçi o Kesici'ye ateş ederse atış kalkana seker. Kırıcı kalkanı açınca Kesici tekrar tam hızına çıkar. Diğer hattan yaklaşan Kesici etkilenmez. Aynı kurala Gömülü Kat'ta da daha geç ve öbür hatta rastlanır.
+- İki düşman yalnız farklı siluetler değil, tek bir karar oluşturuyor: kalkanı kırınca arkadaki hafif düşman yerinde durmuyor. İki rolün silueti küçük ekranda ayrılıyor. İki zorlukta düşman sayısı ve ilk zafer ödülleri aynı; yeni zindan, otomatik yardım veya gerçek ödeme yok.
+- Kural; eşleşme ve hat kontrolü, atışın doğru hedefe sekmesi, kalkan gidince hız farkı ve daha önceki 600 ms başlangıç toleransı ile sınandı. Fiziksel cihaz ve ürün onayı hâlâ ayrı.
