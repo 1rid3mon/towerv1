@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),a=require('node:assert/strict'),g=require('../dungeon-relay-pilot-core');
-function play(policy='active'){
- const s=g.create(),timeline={};
+function play(policy='active',gear){
+ const s=g.create(gear),timeline={};
  while(!['won','lost'].includes(s.phase)){
   let input;
   if(['active','guard-only'].includes(policy)&&s.guardReady<=s.time){
@@ -83,4 +83,23 @@ test('Ordinary strikes name a live attacker and wrecks retain board position for
  }
  const won=play().timeline;a.equal(won.wreck.length,9);
  for(const drop of won.wreck)a.ok(drop.range>=0&&drop.range<=1&&won.spawn.some(e=>e.id===drop.id));
+});
+
+test('Nöbetçi follows both lanes but returns to the central firing position for Röle',()=>{
+ const {timeline:t,s}=play();
+ a.ok(t.reposition.some(e=>e.lane===0));a.ok(t.reposition.some(e=>e.lane===1));
+ a.ok(t.reposition.some(e=>e.lane===null));a.equal(s.stance,0);
+});
+test('Permanent gear is bounded, no damage ceiling bypass on closed boss, all four relic profiles remain winnable',()=>{
+ for(const aura of ['bossImpact','echoBounce','impactGuard','companion']){
+  const gear={weapon:99,aura,relic:99},trial=play('active',gear),{s,timeline:t}=trial;
+  a.deepEqual(s.gear,{weapon:2,aura,relic:3});a.equal(s.phase,'won');
+  a.ok(s.time>=36&&s.time<88);
+  a.ok(t.ricochet.filter(o=>o.target==='relay').every(o=>o.damage===5));
+  if(aura==='bossImpact')a.ok(t['weak-hit'].some(o=>o.damage===30&&o.enhanced));
+  if(aura==='impactGuard')a.ok(t['guard-relief'].length>0);
+  if(aura==='companion')a.ok(t['support-pulse'].some(o=>o.damage===15&&o.enchanted));
+ }
+ const s=g.create({aura:'invalid',weapon:-1,relic:50});
+ a.deepEqual(s.gear,{weapon:0,aura:null,relic:0});
 });

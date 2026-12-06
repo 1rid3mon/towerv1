@@ -36,3 +36,5 @@ button{font:inherit;color:#fff1d4;cursor:pointer;border:1px solid #cbb085;border
 @media (prefers-reduced-motion:no-preference){.trophy:not([hidden]){animation:after-action .35s .14s backwards}}
 [data-state=won] .dock,[data-state=won] .rail,[data-state=lost] .dock,[data-state=lost] .rail{visibility:hidden}
 [data-state=won] .cover{background:radial-gradient(ellipse at 50% 50%,#211b14ec,#17130daa)}
+.field-kit:not([hidden]){display:inline-block;padding:3px 8px;border-bottom:1px solid #806844;color:#f2dbb8;font-size:12px;margin:2px 9px 10px 0}
+[data-state=won] .field-kit,[data-state=lost] .field-kit{display:none}

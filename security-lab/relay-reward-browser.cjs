@@ -48,6 +48,12 @@ async function run(b,scenario){
    await page.locator('[data-act=pilot]').tap();
    const shell=page.frameLocator('iframe[title="Kör Röle · Savaş"]');
    await shell.locator('[data-depart]').waitFor();
+   if(scenario==='gear'){
+    const expected=await page.evaluate(()=>MetaConfig.equipment[0].name);
+    a.ok((await shell.locator('[data-kit]').innerText()).includes(expected));
+    a.match(await shell.locator('[data-kit]').innerText(),/Röle Dişi/);
+    if(out){fs.mkdirSync(out,{recursive:true});await page.screenshot({path:p.join(out,engine+'-gear.png')});}
+   }
    await shell.locator('[data-start]').tap();
    await shell.locator('[data-state=fight]').waitFor();
    return shell;
@@ -71,6 +77,12 @@ async function run(b,scenario){
   await boot();
   // Initialize the exact native signed local account envelope before measurements.
   await page.evaluate(()=>EndlessOperations.read());
+  if(scenario==='gear')a.equal(await page.evaluate(()=>EndlessOperations.transactMeta('relay-qa-gear','fixture',m=>{
+   const id=MetaConfig.equipment[0].id;
+   m.archive.equipment[id]={level:3,copies:0,seen:true,stock:{3:1}};m.archive.equippedWeapon=id;
+   m.offline.cleared=1;m.permanentRelics.owned['rele-disi']=3;m.permanentRelics.active='rele-disi';
+   return {ok:true};
+  }).ok),true);
   if(scenario==='full')a.equal(await page.evaluate(()=>EndlessOperations.transactMeta('relay-qa-full','fixture',m=>{m.currencies.parca=MetaConfig.limits.maxCurrency;return {ok:true};}).ok),true);
   if(scenario==='future'){
    await page.evaluate(key=>{const doc=JSON.parse(localStorage.getItem(key));doc.meta.dungeonProgress={version:2,raw:{keep:'future'}};doc._sig=_generateSaveSignature(doc);localStorage.setItem(key,JSON.stringify(doc));},k);
@@ -114,7 +126,7 @@ async function run(b,scenario){
    a.equal(after.meta.currencies.parca,old.meta.currencies.parca+22);
    a.equal(after.meta.dungeonProgress.cleared[1].paid,true);a.equal(after.meta.dungeonProgress.through,1);
    a.equal(await page.evaluate(key=>_verifySaveSignature(JSON.parse(localStorage.getItem(key))),k),true);
-   a.equal(after.meta.archive.stockVersion,old.meta.archive.stockVersion);
+   a.deepEqual(after.meta.archive,old.meta.archive);a.deepEqual(after.meta.permanentRelics,old.meta.permanentRelics);
    if(out&&scenario==='win'){fs.mkdirSync(out,{recursive:true});await page.screenshot({path:p.join(out,engine+'-win.png'),animations:'disabled'});}
    if(stream){
     await new Promise(r=>setTimeout(r,1800));await stream.send('Page.stopScreencast');
@@ -150,7 +162,7 @@ async function run(b,scenario){
 (async()=>{
  const b=await ({chromium,webkit})[engine].launch({headless:true,executablePath:engine==='chromium'?process.env.CHROMIUM_PATH:undefined});
  try{
-  const cases=(record?'win':(process.env.RELAY_REWARD_CASES||'win,lose,exit,switch,quota,full,future')).split(',');
+  const cases=(record?'win':(process.env.RELAY_REWARD_CASES||'win,lose,exit,switch,quota,full,future,gear')).split(',');
   for(const c of cases){await run(b,c);console.log(engine,c,'PASS');}
  }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

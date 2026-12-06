@@ -19,10 +19,20 @@
   Object.freeze({id:'rupture',prepare:1.82,recover:2.18,damage:32}),
   Object.freeze({id:'surge',prepare:1.45,recover:1.68,damage:35})
  ];
- function create(){
+ const level=(v,cap)=>Number.isFinite(v)?Math.min(cap,Math.max(0,Math.floor(v))):0;
+ function tune(o){
+  const aura=o?.aura, valid=['bossImpact','echoBounce','impactGuard','companion'].includes(aura);
+  return Object.freeze({weapon:level(o?.weapon,2),aura:valid?aura:null,relic:valid?level(o?.relic,3):0});
+ }
+ function gearPower(s,aura){return s.gear.aura===aura?s.gear.relic:0;}
+ function track(s,lane){
+  const goal=lane===0?-1:lane===1?1:0;
+  if(goal!==s.goal){s.goal=goal;log(s,'reposition',{lane});}
+ }
+ function create(loadout){
   return {phase:'waves',time:0,frames:0,s:0,id:0,hp:100,targets:[],foesDown:0,nextShot:.3,aim:null,
    guardUntil:0,guardReady:0,breakReady:0,charge:0,boss:null,introAt:0,endingAt:0,killAt:null,
-   enemyLastHit:null,support:null,events:[]};
+   enemyLastHit:null,support:null,events:[],gear:tune(loadout),stance:0,goal:0};
  }
  function log(s,type,data={}){if(s.events.length>=64)s.events.shift();s.events.push({type,time:s.time,...data});}
  function link(s,target){
@@ -35,8 +45,9 @@
   s.support=null;
   const target=turn.target==='relay'?(s.boss?.state==='open'?s.boss:null):s.targets.find(e=>e.id===turn.target&&!e.shield);
   if(!target||target.hp<=0)return;
-  const damage=turn.target==='relay'?12:8;
-  target.hp-=damage;log(s,'support-pulse',{target:turn.target,damage});
+  const power=gearPower(s,'companion');
+  const damage=(turn.target==='relay'?12:8)+power;
+  target.hp-=damage;log(s,'support-pulse',{target:turn.target,damage,enchanted:power>0});
  }
  function action(s,key){
   if(!s||!['waves','boss'].includes(s.phase))return false;
@@ -45,7 +56,7 @@
   }
   if(key==='break'&&s.time>=s.breakReady){
    const b=s.boss;
-   if(b&&b.state==='open'&&s.charge>0){s.charge--;b.hp-=44;s.breakReady=s.time+5.4;log(s,'lance',{target:'relay',damage:44});link(s,'relay');return true;}
+   if(b&&b.state==='open'&&s.charge>0){s.charge--;b.hp-=44;s.breakReady=s.time+5.4;log(s,'lance',{target:'relay',damage:44,stance:s.stance});link(s,'relay');return true;}
    const t=s.targets.find(e=>e.kind==='bulwark'&&e.shield&&e.range<=.88);
    if(t){t.shield=false;t.stunUntil=s.time+2.3;s.breakReady=s.time+5.4;log(s,'shatter',{target:t.id});link(s,t.id);return true;}
   }
@@ -54,7 +65,9 @@
  function hurt(s,damage,source,braceable=true,recharge=true){
   const saved=braceable&&s.time<=s.guardUntil;
   if(saved){if(recharge)s.charge=Math.min(2,s.charge+1);log(s,'deflect',{source});}
-  const dealt=saved?Math.min(4,damage):damage;
+  const shield=gearPower(s,'impactGuard');
+  const dealt=saved?Math.max(1,Math.min(4,damage)-shield):damage;
+  if(saved&&shield)log(s,'guard-relief',{source});
   s.hp=Math.max(0,s.hp-dealt);s.enemyLastHit=source;log(s,'hurt',{dealt,source});
   if(!s.hp){s.phase='lost';log(s,'lost',{source});}
  }
@@ -88,11 +101,21 @@
   if(s.time<s.nextShot)return;
   if(s.phase==='waves'){
    const t=s.targets.filter(e=>e.range>=.17).sort((a,b)=>(a.shield-b.shield)||b.range-a.range)[0];
-   if(t){s.nextShot=s.time+.56;s.aim=t.id;const n=t.shield?3:13;t.hp-=n;log(s,t.shield?'ricochet':'bolt',{target:t.id,damage:n});}
+   if(t){
+    s.nextShot=s.time+.56;s.aim=t.id;track(s,t.lane);
+    const n=t.shield?3:13+s.gear.weapon;t.hp-=n;
+    log(s,t.shield?'ricochet':'bolt',{target:t.id,damage:n,stance:s.stance,enhanced:!t.shield&&s.gear.weapon>0});
+    const echo=gearPower(s,'echoBounce');
+    if(echo&&!t.shield){
+     const other=s.targets.find(e=>e!==t&&e.hp>0&&!e.shield&&Math.abs(t.range-e.range)<.18);
+     if(other){other.hp-=echo;log(s,'relic-echo',{from:t.id,target:other.id,damage:echo});}
+    }
+   }
   }else if(s.phase==='boss'){
    const b=s.boss,open=b.state==='open';
-   s.nextShot=s.time+.49;s.aim='relay';const n=open?25:5;b.hp-=n;
-   log(s,open?'weak-hit':'ricochet',{target:'relay',damage:n});
+   const relic=gearPower(s,'bossImpact');s.nextShot=s.time+.49;s.aim='relay';
+   const n=open?25+s.gear.weapon+relic:5;b.hp-=n;
+   log(s,open?'weak-hit':'ricochet',{target:'relay',damage:n,stance:s.stance,enhanced:open&&(relic+s.gear.weapon)>0});
   }
  }
  function step(s,input){
@@ -112,12 +135,13 @@
     if(e.range>=.96&&s.time>=e.next){e.next=s.time+n.interval;log(s,'enemy-strike',{id:e.id,kind:e.kind,lane:e.lane,range:e.range});hurt(s,n.damage,e.kind);if(s.phase==='lost')return false;}
    }
    s.targets=s.targets.filter(e=>e.hp>0);
-   if(s.s===waves.length&&!s.targets.length){s.phase='intro';s.introAt=s.time;log(s,'intro');}
+   if(s.s===waves.length&&!s.targets.length){s.phase='intro';s.introAt=s.time;track(s,null);log(s,'intro');}
   }else if(s.phase==='intro'&&s.time>=s.introAt+2.6){
    s.boss={hp:615,max:615,rage:false,index:0,state:'closed',until:s.time+2.5,current:null};
    s.phase='boss';log(s,'boss');
   }else if(s.phase==='boss'){autofire(s);bossBeat(s);}
   else if(s.phase==='collapse'&&s.time>=s.endingAt){s.phase='won';log(s,'won');}
+  const delta=s.goal-s.stance;s.stance+=Math.sign(delta)*Math.min(Math.abs(delta),.16);
   return !['won','lost'].includes(s.phase);
  }
  return Object.freeze({create,step,action,tick});

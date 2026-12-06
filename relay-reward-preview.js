@@ -27,6 +27,20 @@
   if(!entry||entry.frame.contentWindow!==child||!stillOpen(entry))return null;
   return Object.freeze({
    close(){if(live===entry)entry.dialog.close();},
+   loadout(){
+    if(!stillOpen(entry))return null;
+    const meta=window.EndlessOperations?.read()?.meta;
+    if(!meta)return null;
+    const item=window.MetaConfig?.equipment.find(r=>r.id===meta.archive?.equippedWeapon), lvl=item?meta.archive?.equipment?.[item.id]?.level:0;
+    const weapon=lvl>0?Math.min(2,Math.max(1,Math.ceil(window.MetaModel.equippedItemDamage(item,lvl)*5))):0;
+    const relic=window.RelicCatalog?.quote(meta,meta.permanentRelics?.active);
+    return Object.freeze({
+     weapon,weaponLabel:weapon?item.name:'',
+     aura:relic?.active&&relic.level?relic.effect:null,
+     relic:relic?.active&&relic.level?Math.ceil(relic.level/2):0,
+     relicLabel:relic?.active&&relic.level?relic.label:''
+    });
+   },
    begin(readTerminal){
     if(!stillOpen(entry)||typeof readTerminal!=='function')return null;
     const nonce=Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('');

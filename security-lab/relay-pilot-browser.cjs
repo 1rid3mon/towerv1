@@ -16,7 +16,7 @@ async function run(b,width,height,policy){
    window.relayPainted=new Set();
    CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
     const url=image.currentSrc||'';
-    if(url.includes('/assets/dungeon/pilot/')){window.relayLastPaint=url.split('/').at(-1);relayPainted.add(window.relayLastPaint);if(window.relayLastPaint.startsWith('relay-'))window.relayBossPaint=window.relayLastPaint;}
+    if(url.includes('/assets/dungeon/pilot/')){window.relayLastPaint=url.split('/').at(-1);relayPainted.add(window.relayLastPaint);if(window.relayLastPaint.startsWith('relay-'))window.relayBossPaint=window.relayLastPaint;if(window.relayLastPaint.startsWith('sentinel-'))window.relaySentinelPaint=window.relayLastPaint;}
     return native.call(this,image,...args);
    };
   });
@@ -47,14 +47,14 @@ async function run(b,width,height,policy){
    await sound.tap();a.equal(await sound.getAttribute('aria-pressed'),'false');
    await sound.tap();a.equal(await sound.getAttribute('aria-pressed'),'true');
   }
-  const saved=await page.evaluate(()=>Object.entries(localStorage));let seenW=false,seenB=false,seenOpen=false,seenWreck=false;
+  const saved=await page.evaluate(()=>Object.entries(localStorage));let seenW=false,seenB=false,seenOpen=false,seenWreck=false,seenHeavy=false;
   const clock=Date.now();
   for(let t=0;t<=90000;t=record?Date.now()-clock:t+100){
    if(record)await new Promise(r=>setTimeout(r,64));
    const info=await page.evaluate(i=>{
     if(i!==null)advance(i);
     const m=document.querySelector('main'),get=k=>m.querySelector('[data-skill='+k+']').dataset.ready==='now';
-    return [m.dataset.state,get('guard'),get('break'),!m.querySelector('.enemy').hidden,m.querySelector('.call').textContent,m.querySelector('.enemy').dataset.exposed==='yes',relayPainted.has('bulwark-open-down.webp')];
+    return [m.dataset.state,get('guard'),get('break'),!m.querySelector('.enemy').hidden,m.querySelector('.call').textContent,m.querySelector('.enemy').dataset.exposed==='yes',relayPainted.has('bulwark-open-down.webp'),window.relaySentinelPaint==='sentinel-heavy.webp'];
    },record?null:t);
    if(out&&policy==='play'){
     if(t===8500&&!seenW){seenW=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-waves.png')});}
@@ -62,7 +62,8 @@ async function run(b,width,height,policy){
    }
    if(out&&policy==='play'&&info[5]&&!seenOpen){seenOpen=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-open.png')});}
    if(out&&policy==='play'&&info[6]&&!seenWreck){seenWreck=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-wreck.png')});}
-   if(info[0]!=='fight'){a.equal(info[0],policy==='play'?'won':'lost');if(out&&policy==='play')a.equal(seenW&&seenB&&seenOpen&&seenWreck,true);break;}
+   if(out&&policy==='play'&&info[7]&&!seenHeavy){seenHeavy=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-heavy.png')});}
+   if(info[0]!=='fight'){a.equal(info[0],policy==='play'?'won':'lost');if(out&&policy==='play')a.equal(seenW&&seenB&&seenOpen&&seenWreck&&seenHeavy,true);break;}
    if(policy==='play'&&(info[1]||info[2]))await page.locator('[data-skill='+(info[1]?'guard':'break')+']').tap();
    if(t>=89900)throw Error('never finished');
   }
@@ -75,7 +76,7 @@ async function run(b,width,height,policy){
   if(policy==='play'){
    const drawn=await page.evaluate(()=>[...relayPainted]);
    a.equal(await page.evaluate(()=>window.relayBossPaint),'relay-collapse.webp');
-   for(const f of ['cutter-walk-a','cutter-walk-b','cutter-down','bulwark-walk-a','bulwark-walk-b','bulwark-open-down'])
+   for(const f of ['cutter-walk-a','cutter-walk-b','cutter-down','bulwark-walk-a','bulwark-walk-b','bulwark-open-down','sentinel-step-a','sentinel-step-b','sentinel-heavy','sentinel-precision'])
     a.ok(drawn.includes(f+'.webp'),'never rendered '+f);
   }
   a.deepEqual(await page.evaluate(()=>Object.entries(localStorage)),saved);a.deepEqual(errors,[]);
