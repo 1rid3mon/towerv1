@@ -1,0 +1,107 @@
+/* An isolated idle defense slice. Pure 20 ms combat; reports events, never grants rewards. */
+(function(root,make){
+ const api=make();
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ if(root)root.RelayPilotCore=api;
+})(typeof window!=='undefined'?window:null,function(){
+ 'use strict';
+ const tick=.02, length=4400;
+ const normal=Object.freeze({
+  cutter:Object.freeze({hp:36,speed:.175,interval:1.35,damage:9}),
+  bulwark:Object.freeze({hp:72,speed:.071,interval:2.60,damage:16})
+ });
+ const waves=[
+  [1.8,'cutter',0],[4.8,'bulwark',1],[5.4,'cutter',1],[8.5,'cutter',0],
+  [10.2,'bulwark',0],[11.2,'cutter',1],[14.1,'cutter',1],[16.1,'bulwark',1],[17.6,'cutter',0]
+ ];
+ const tracks=[
+  Object.freeze({id:'sweep',prepare:1.32,recover:1.45,damage:25}),
+  Object.freeze({id:'rupture',prepare:1.82,recover:2.18,damage:32}),
+  Object.freeze({id:'surge',prepare:1.45,recover:1.68,damage:35})
+ ];
+ function create(){
+  return {phase:'waves',time:0,frames:0,s:0,id:0,hp:100,targets:[],foesDown:0,nextShot:.3,aim:null,
+   guardUntil:0,guardReady:0,breakReady:0,charge:0,boss:null,introAt:0,endingAt:0,killAt:null,
+   enemyLastHit:null,events:[]};
+ }
+ function log(s,type,data={}){if(s.events.length>=64)s.events.shift();s.events.push({type,time:s.time,...data});}
+ function action(s,key){
+  if(!s||!['waves','boss'].includes(s.phase))return false;
+  if(key==='guard'&&s.time>=s.guardReady){
+   s.guardReady=s.time+5.6;s.guardUntil=s.time+1.14;log(s,'guard');return true;
+  }
+  if(key==='break'&&s.time>=s.breakReady){
+   const b=s.boss;
+   if(b&&b.state==='open'&&s.charge>0){s.charge--;b.hp-=56;s.breakReady=s.time+5.4;log(s,'lance',{target:'relay',damage:56});return true;}
+   const t=s.targets.find(e=>e.kind==='bulwark'&&e.shield&&e.range<=.88);
+   if(t){t.shield=false;t.stunUntil=s.time+2.3;s.breakReady=s.time+5.4;log(s,'shatter',{target:t.id});return true;}
+  }
+  return false;
+ }
+ function hurt(s,damage,source,braceable=true){
+  const saved=braceable&&s.time<=s.guardUntil;
+  if(saved){s.charge=Math.min(2,s.charge+1);log(s,'deflect',{source});}
+  const dealt=saved?Math.min(4,damage):damage;
+  s.hp=Math.max(0,s.hp-dealt);s.enemyLastHit=source;log(s,'hurt',{dealt,source});
+  if(!s.hp){s.phase='lost';log(s,'lost',{source});}
+ }
+ function minion(s,q){
+  const [,kind,lane]=q,b=normal[kind];
+  const e={kind,lane,id:++s.id,hp:b.hp,range:0,shield:kind==='bulwark',next:0,stunUntil:0};
+  s.targets.push(e);log(s,'spawn',{id:e.id,kind,lane});
+ }
+ function bossBeat(s){
+  const b=s.boss;
+  if(b.hp<=0&&!s.killAt){
+   s.killAt=s.time;s.endingAt=s.time+2.3;s.phase='collapse';log(s,'collapse');return;
+  }
+  const rage=b.hp<=b.max*.38;
+  if(rage&&!b.rage){b.rage=true;log(s,'phase-two');}
+  if(s.time<b.until)return;
+  if(b.state==='closed'){
+   const spec=tracks[b.rage?(b.index%2?2:1):b.index%2];b.current=spec;b.state='tell';
+   b.until=s.time+spec.prepare;log(s,'tell',{kind:spec.id,until:b.until});
+  }else if(b.state==='tell'){
+   const spec=b.current;hurt(s,spec.damage,spec.id);if(s.phase==='lost')return;
+   b.state='open';b.until=s.time+spec.recover;log(s,'open',{kind:spec.id,until:b.until});
+  }else{
+   b.index++;b.state='closed';b.until=s.time+(b.rage?2.18:2.75);log(s,'seal');
+  }
+ }
+ function autofire(s){
+  if(s.time<s.nextShot)return;
+  if(s.phase==='waves'){
+   const t=s.targets.filter(e=>e.range>=.17).sort((a,b)=>(a.shield-b.shield)||b.range-a.range)[0];
+   if(t){s.nextShot=s.time+.56;s.aim=t.id;const n=t.shield?3:13;t.hp-=n;log(s,t.shield?'ricochet':'bolt',{target:t.id,damage:n});}
+  }else if(s.phase==='boss'){
+   const b=s.boss,open=b.state==='open';
+   s.nextShot=s.time+.49;s.aim='relay';const n=open?25:5;b.hp-=n;
+   log(s,open?'weak-hit':'ricochet',{target:'relay',damage:n});
+  }
+ }
+ function step(s,input){
+  if(!s||['won','lost'].includes(s.phase))return false;
+  s.frames++;s.time=Number((s.frames*tick).toFixed(4));
+  if(s.frames>=length){s.phase='lost';s.enemyLastHit='timeout';log(s,'lost',{source:'timeout'});return false;}
+  if(input)action(s,input);
+  if(s.phase==='waves'){
+   while(s.s<waves.length&&waves[s.s][0]<=s.time)minion(s,waves[s.s++]);
+   autofire(s);
+   for(const e of s.targets){
+    if(e.hp<=0){s.foesDown++;log(s,'wreck',{id:e.id,kind:e.kind,lane:e.lane,range:e.range});continue;}
+    const n=normal[e.kind];
+    if(e.stunUntil>s.time)continue;
+    e.range=Math.min(1,e.range+n.speed*tick);
+    if(e.range>=.96&&s.time>=e.next){e.next=s.time+n.interval;hurt(s,n.damage,e.kind);if(s.phase==='lost')return false;}
+   }
+   s.targets=s.targets.filter(e=>e.hp>0);
+   if(s.s===waves.length&&!s.targets.length){s.phase='intro';s.introAt=s.time;log(s,'intro');}
+  }else if(s.phase==='intro'&&s.time>=s.introAt+2.6){
+   s.boss={hp:615,max:615,rage:false,index:0,state:'closed',until:s.time+2.5,current:null};
+   s.phase='boss';log(s,'boss');
+  }else if(s.phase==='boss'){autofire(s);bossBeat(s);}
+  else if(s.phase==='collapse'&&s.time>=s.endingAt){s.phase='won';log(s,'won');}
+  return !['won','lost'].includes(s.phase);
+ }
+ return Object.freeze({create,step,action,tick});
+});

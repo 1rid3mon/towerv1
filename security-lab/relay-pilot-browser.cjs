@@ -1,0 +1,66 @@
+'use strict';
+const fs=require('node:fs'),p=require('node:path'),a=require('node:assert/strict'),{chromium,webkit}=require('playwright');
+const stage=p.resolve(process.argv[2]),engine=process.env.BROWSER_ENGINE==='webkit'?'webkit':'chromium',out=process.env.RELAY_STILLS,record=process.env.RELAY_RECORD;
+const known={'.html':'text/html','.css':'text/css','.js':'text/javascript','.webp':'image/webp'},base='https://relay.example.test';
+async function run(b,width,height,policy){
+ const page=await b.newPage({viewport:{width,height},hasTouch:true});
+ const errors=[];page.on('pageerror',x=>errors.push(x.message));
+ try{
+  await page.route('**/*',r=>{
+    const u=new URL(r.request().url()),f=p.resolve(stage,'.'+u.pathname);
+    if(!f.startsWith(stage+p.sep)||!fs.existsSync(f)||u.origin!==base)return r.abort();
+    return r.fulfill({path:f,contentType:known[p.extname(f)]||'application/octet-stream'});
+  });
+  if(!record)await page.addInitScript(()=>{
+   let id=0;const map=new Map();
+   requestAnimationFrame=fn=>{map.set(++id,fn);return id;};cancelAnimationFrame=i=>map.delete(i);
+   window.advance=t=>{const keys=[...map];map.clear();keys.forEach(([,fn])=>fn(t));};
+  });
+  await page.goto(base+'/relay-pilot.html');
+  let stream;const captured=[];
+  if(record){
+   fs.mkdirSync(record,{recursive:true});
+   stream=await page.context().newCDPSession(page);
+   stream.on('Page.screencastFrame',r=>{
+    void stream.send('Page.screencastFrameAck',{sessionId:r.sessionId});
+    const file='frame-'+String(captured.length).padStart(5,'0')+'.jpg';
+    fs.writeFileSync(p.join(record,file),Buffer.from(r.data,'base64'));captured.push([file,r.metadata.timestamp]);
+   });
+   await stream.send('Page.startScreencast',{format:'jpeg',quality:84,maxWidth:width,maxHeight:height,everyNthFrame:1});
+  }
+  await page.locator('[data-start]').tap();
+  const main=page.locator('main');await page.locator('main[data-state=fight]').waitFor();
+  const bounds=await page.locator('canvas').boundingBox();
+  a.ok(Math.abs(bounds.width-width)<1&&Math.abs(bounds.height-height)<1);
+  for(const btn of await page.locator('[data-skill]').all()){const box=await btn.boundingBox();a.ok(box.width>=44&&box.height>=44&&box.y+box.height<=height);}
+  const saved=await page.evaluate(()=>Object.entries(localStorage));let seenW=false,seenB=false;
+  const clock=Date.now();
+  for(let t=0;t<=90000;t=record?Date.now()-clock:t+100){
+   if(record)await new Promise(r=>setTimeout(r,64));
+   const info=await page.evaluate(i=>{
+    if(i!==null)advance(i);
+    const m=document.querySelector('main'),get=k=>m.querySelector('[data-skill='+k+']').dataset.ready==='now';
+    return [m.dataset.state,get('guard'),get('break'),!m.querySelector('.enemy').hidden,m.querySelector('.call').textContent];
+   },record?null:t);
+   if(out&&policy==='play'){
+    if(t===8500&&!seenW){seenW=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-waves.png')});}
+    if(info[3]&&info[1]&&!seenB){seenB=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-boss.png')});}
+   }
+   if(info[0]!=='fight'){a.equal(info[0],policy==='play'?'won':'lost');if(out&&policy==='play')a.equal(seenW&&seenB,true);break;}
+   if(policy==='play'&&(info[1]||info[2]))await page.locator('[data-skill='+(info[1]?'guard':'break')+']').tap();
+   if(t>=89900)throw Error('never finished');
+  }
+  if(stream){
+   await new Promise(r=>setTimeout(r,1000));await stream.send('Page.stopScreencast');
+   a.ok(captured.length>150);
+   const list=captured.map(([f,t],i)=>"file '"+f+"'\nduration "+(i+1<captured.length?Math.max(.012,captured[i+1][1]-t):1).toFixed(3)+'\n').join('');
+   fs.writeFileSync(p.join(record,'frames.ffconcat'),list+"file '"+captured.at(-1)[0]+"'\n");
+  }
+  a.deepEqual(await page.evaluate(()=>Object.entries(localStorage)),saved);a.deepEqual(errors,[]);
+  console.log(engine,width,height,policy,'PASS');
+ }finally{await page.close();}
+}
+(async()=>{
+ if(out)fs.mkdirSync(out,{recursive:true});const b=await({chromium,webkit})[engine].launch({headless:true,executablePath:engine==='chromium'?process.env.CHROMIUM_PATH:undefined});
+ try{await run(b,568,320,'play');if(!record){await run(b,844,390,'play');await run(b,568,320,'idle');}}finally{await b.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

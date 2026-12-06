@@ -1,0 +1,40 @@
+'use strict';
+const {test}=require('node:test'),a=require('node:assert/strict'),g=require('../dungeon-relay-pilot-core');
+function play(policy='active'){
+ const s=g.create(),timeline={};
+ while(!['won','lost'].includes(s.phase)){
+  let input;
+  if(['active','guard-only'].includes(policy)&&s.guardReady<=s.time){
+   if(s.boss?.state==='tell'&&s.boss.until-s.time<.52&&s.guardUntil<s.boss.until)input='guard';
+   else if(s.phase==='waves'&&s.targets.some(e=>e.range>.925&&e.next<=s.time+.23))input='guard';
+  }
+  if(!input&&['active','break-only'].includes(policy)&&s.breakReady<=s.time&&((s.boss?.state==='open'&&s.charge>0)||s.targets.some(e=>e.kind==='bulwark'&&e.shield&&e.range>.44)))input='break';
+  g.step(s,input);
+  for(const event of s.events.filter(e=>e.time===s.time)) (timeline[event.type]??=[]).push(event);
+ }
+ return {s,timeline};
+}
+test('Normal units, individual boss introduction, two phases, and defeat precede actual defeat screen',()=>{
+ const {s,timeline:t}=play();
+ a.equal(s.phase,'won');a.ok(s.time>=45&&s.time<=90,s.time);
+ a.equal(s.foesDown,9);a.equal(new Set(t.spawn.map(x=>x.kind)).size,2);
+ a.ok(t.shatter.length>0);a.ok(t.intro[0].time>t.wreck.at(-1).time-.021);
+ a.ok(t['phase-two']?.length===1);
+ a.deepEqual([...new Set(t.tell.map(r=>r.kind))].sort(),['rupture','surge','sweep']);
+ a.ok(t.collapse[0].time<t.won[0].time);
+ a.ok(t.lance.length>0);a.ok(t.deflect.length>0);
+});
+test('No input, only guarding, and only breaking are all losing policies',()=>{
+ for(const policy of ['idle','guard-only','break-only'])a.equal(play(policy).s.phase,'lost',policy);
+});
+test('Skill timing is bounded, no uncharged lance can damage a closed boss',()=>{
+ const s=g.create();a.equal(g.action(s,'break'),false);a.equal(g.action(s,'guard'),true);a.equal(g.action(s,'guard'),false);
+ s.phase='boss';s.boss={state:'closed',hp:500};s.charge=2;
+ a.equal(g.action(s,'break'),false);a.equal(s.boss.hp,500);a.equal(s.charge,2);
+ s.boss.state='open';a.equal(g.action(s,'break'),true);a.equal(s.boss.hp,444);a.equal(s.charge,1);
+});
+test('Terminal is immutable and grants no account or inventory state',()=>{
+ const {s}=play(),before=JSON.stringify(s);
+ a.equal(g.step(s,'guard'),false);a.equal(g.action(s,'break'),false);
+ a.equal(JSON.stringify(s),before);a.equal(s.rewards,undefined);a.equal(s.wallet,undefined);
+});
