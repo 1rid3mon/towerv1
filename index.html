@@ -767,6 +767,7 @@
     <link rel="stylesheet" href="station-menu-print.css">
     <link rel="stylesheet" href="lost-signal-arrival.css">
     <link rel="stylesheet" href="kum-feneri-tutorial.css">
+    <link rel="stylesheet" href="first-entry-terms.css">
 </head>
 <body class="h-screen w-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden device-pc color-pastel" id="main-body">
 
@@ -1866,6 +1867,23 @@
 <script src="lost-signal-runtime.js"></script>
 <script src="lost-signal-atmosphere.js"></script>
 <script src="signal-settings.js"></script>
+<dialog id="ls-terms-dialog" class="ls-terms-dialog" lang="tr" aria-labelledby="ls-terms-heading">
+  <small>ÖNİZLEME · YAYIN METNİ DEĞİL</small>
+  <h2 id="ls-terms-heading" tabindex="-1">Lost Signal’a hoş geldin</h2>
+  <div id="ls-terms-intro">
+    <p>Oyuna başlamadan önce kullanım koşullarını incele. Gizlilik politikasına buradan veya Ayarlar’dan ulaşabilirsin.</p>
+    <div class="ls-terms-actions" aria-label="Belgeler">
+      <button type="button" data-terms-page="terms">Kullanım Koşulları</button>
+      <button type="button" data-terms-page="privacy">Gizlilik Politikası</button>
+    </div>
+    <button type="button" id="ls-terms-accept">Kabul et ve devam et</button>
+  </div>
+  <div id="ls-terms-reader" hidden>
+    <div id="ls-terms-copy"></div>
+    <button type="button" id="ls-terms-back">Geri</button>
+  </div>
+</dialog>
+<script src="first-entry-terms.js"></script>
 <script src="kum-feneri-tutorial.js"></script>
 <script src="station-records-v9.js"></script>
 <script src="enemy-behaviors-v9.js"></script>

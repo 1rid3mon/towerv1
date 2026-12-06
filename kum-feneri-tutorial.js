@@ -107,6 +107,7 @@
   function showInvitation() {
     const welcome=$('kf-welcome');
     const menu=$('mode-main-menu');
+    if (window.LostSignalTerms?.isPending()) { welcome.hidden = true; return; }
     if (!welcome || menu.classList.contains('menu-hidden') || document.body.dataset.gameMode==='story') return;
     try { seen=seen||Boolean(localStorage.getItem(key)); } catch (_) {}
     const progress=typeof game!=='undefined' && ((game.highestWave||1)>1 || (game.stats?.totalKills||0)>0);
@@ -123,5 +124,6 @@
   $('mode-endless-button').addEventListener('click',()=>{if(!$('kf-welcome').hidden)remember('skipped');},{capture:true});
   document.addEventListener('change',e=>{if(e.target.id==='language-select')setTimeout(updateLanguage,0);});
   document.addEventListener('DOMContentLoaded',showInvitation,{once:true});
+  document.addEventListener('lostsignal:termsAccepted',showInvitation);
   window.KumFeneriTutorial={open,skip:finish,refreshCopy:updateLanguage};
 })();

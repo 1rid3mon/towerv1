@@ -1,0 +1,17 @@
+.ls-terms-dialog {
+    color:#f2e8d6; background:#272524; border:1px solid #746651; border-radius:14px;
+    width:min(90vw,31rem); max-height:min(85dvh,32rem); overflow:auto;
+    padding:clamp(.85rem,3vw,1.5rem); box-sizing:border-box; text-align:left;
+}
+.ls-terms-dialog::backdrop { background:rgba(12,13,14,.8); }
+.ls-terms-dialog [hidden] { display:none !important; }
+.ls-terms-dialog h2 { font-size:clamp(1.15rem,4vw,1.5rem); margin:0 0 .45rem; }
+.ls-terms-dialog p { margin:.5rem 0; font-size:.95rem; line-height:1.45; }
+.ls-terms-dialog small { display:block; color:#d6c4a6; margin-bottom:.4rem; }
+.ls-terms-actions { display:flex; gap:.45rem; flex-wrap:wrap; margin-top:.8rem; }
+.ls-terms-dialog button {
+    min-height:44px; background:#3a352e; color:#f2e8d6; border:1px solid #9b8767;
+    border-radius:8px; font:inherit; font-size:.9rem; padding:.45rem .7rem; cursor:pointer;
+}
+.ls-terms-dialog button:focus-visible { outline:2px solid #ffe0a0; outline-offset:2px; }
+#ls-terms-accept { background:#dab67b; color:#201b16; font-weight:700; margin-top:.6rem; }

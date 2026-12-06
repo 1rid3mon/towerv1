@@ -74,6 +74,16 @@
         // Keep Settings open underneath. It already owns the paused state.
         lesson.onclick=()=>window.KumFeneriTutorial?.open(lesson);
         panel.append(lesson);
+        if (window.LostSignalTerms?.enabled) {
+            for (const [name,id,label] of [['terms','settings-terms','Kullanım Koşulları'],['privacy','settings-privacy','Gizlilik Politikası']]) {
+                const button = node('button','signal-settings-camp',label);
+                button.type = 'button'; button.id = id; button.lang = 'tr';
+                button.setAttribute('aria-haspopup','dialog');
+                button.setAttribute('data-no-i18n','');
+                button.onclick = () => window.LostSignalTerms?.openPage(name, button);
+                panel.append(button);
+            }
+        }
         const feel = section('feelSection');
         toggle(feel,'vibration',()=>Fx.settings().vibration,()=>preference({vibration:!Fx.settings().vibration}));
         toggle(feel,'reduceMotion',()=>Fx.settings().reducedMotion,()=>preference({reducedMotion:!Fx.settings().reducedMotion}));
