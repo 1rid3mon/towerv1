@@ -30,5 +30,7 @@ androidComponents {
     }
 }
 dependencies {
+    // Align the transitive JDK shims with Kotlin 1.8's consolidated stdlib.
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
     implementation 'com.android.billingclient:billing:9.1.0'
 }
