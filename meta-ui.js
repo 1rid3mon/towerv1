@@ -1194,6 +1194,21 @@ function showSeasonPreview(){
  popup(words.rewards,reward,[button(words.view,closeOverlay,'meta-primary')]);
  overlay.classList.add('meta-season-preview');
 }
+const nextFreePassCopy={tr:'Sıradaki ücretsiz ödül',en:'Next free reward',de:'Nächste Gratisbelohnung',es:'Próxima recompensa gratis'};
+function nextFreePassReward(tier,config,period,cosmetics){
+ for(let index=tier+1;index<=config.tiers;index++){
+  const payout=window.MetaModel.seasonRewardAt('free',index,false,period);
+  const cosmetic=cosmetics.find(c=>c.track==='free'&&c.tier===index);
+  if(payout||cosmetic)return {index,payout,cosmetic};
+ }
+ return null;
+}
+function wearingPassSet(cosmetics){
+ const active={theme:typeof activeOwnedTheme==='function'?activeOwnedTheme():null,
+  tower:typeof activeOwnedTowerSkin==='function'?activeOwnedTowerSkin():null,
+  companion:typeof activeOwnedCompanionSkin==='function'?activeOwnedCompanionSkin():null};
+ return cosmetics.length===3&&cosmetics.every(c=>active[c.kind]===c.id);
+}
 function renderSeason(m){
  const {config,s,words,rw,sets,summary,tier,full,step,number,calendar,language}=passInfo(m);
  const header=el('section',null,'meta-season-summary'),copy=el('div',null,'meta-season-copy'),next=el('div',null,'meta-season-next');
@@ -1207,6 +1222,14 @@ function renderSeason(m){
  remaining.dataset.passXp='';
  next.append(nextTier,remaining);
  if(summary.valid){
+  const reward=nextFreePassReward(tier,config,s.period,summary.cosmetics);
+  if(reward){
+   const label=nextFreePassCopy[language]||nextFreePassCopy.en;
+   const text=reward.payout?passRewardText(reward.payout,words,rw,number):passCosmeticLabel(reward.cosmetic,words);
+   const upcoming=el('small',label+' · '+words.tier+' '+number(reward.index)+' · '+text,'meta-pass-next-reward');
+   upcoming.dataset.passNextReward=String(reward.index);
+   next.append(upcoming);
+  }
   const information=el('small',calendar.auto,'meta-pass-auto');
   information.dataset.passAuto='';next.append(information);
  }
@@ -1255,7 +1278,16 @@ function renderSeason(m){
     });
     cell.append(pieces);
     if(owned&&typeof equipPassSet==='function') {
-     const use=button(sets.equip,()=>{if(equipPassSet(i,s.period))notify(sets.equipped);});
+     const mark=(use,active)=>{
+      use.textContent=active?sets.equipped:sets.equip;
+      use.setAttribute('aria-pressed',String(active));
+     };
+     const use=button(sets.equip,()=>{
+      if(!equipPassSet(i,s.period))return;
+      for(const item of rail.querySelectorAll('[data-equip-pass-set]'))mark(item,item===use);
+      notify(sets.equipped);
+     });
+     mark(use,wearingPassSet(cosmetics));
      use.dataset.equipPassSet=String(i);cell.append(use);
     }
    } else if(cosmetics.length) {

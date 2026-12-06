@@ -62,15 +62,15 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 61	15:00	boss çizimi	Kısmen tamamlandı	Zırhlı Titan özgün boyalı WebP; diğer aileler ve fiziksel kabul açık.
 62	15:15	boss saldırısı/uyarı	Kısmen tamamlandı	Zırhlı Titan kaya ve yakın darbe ortak kaynaklı iki okunur uyarı; mevcut saldırılar aynı; diğer aileler açık.
 63	15:30	boss animasyonu	Kısmen tamamlandı	Zırhlı Titan kaya atışında ayrı boyalı kıskaç pozu; yeni giriş, hasar ve ölüm sekansları açık.
-64	15:45	yenilgi ve rövanş	Kısmen tamamlandı	Gücün korunması rövanş HUD’ında görünür; Chromium/WebKit iki dalga, hazırsan dönüş, kayıt ve tek boss testleri; fiziksel kabul açık.
+64	15:45	yenilgi ve rövanş	Tamamlandı	Sonsuz rövanş işlevi: Dalga 5/10/210, iki dalga geri, kazanılmış güç, oyuncuya bırakılan yeniden deneme, eski mermi temizliği ve kayıt; iki tarayıcı, küçük ekran ve tablet. Cihaz testi ayrı.
 65	16:00	yoldaş çizimleri	Bekliyor	
 66	16:15	yoldaş davranışı	Bekliyor	
 67	16:30	eşya/relik/yoldaş dengesi	Kısmen tamamlandı	Kör Röle’de dört relik ve takılı silah gerçek küçük etkiler, her etkiyi ilk kez gösteren HUD; genel yoldaş/ekonomi dengesi açık
-68	16:45	ana ilerleme senaryosu	Bekliyor	
-69	17:00	Sezon Geçidi UI	Bekliyor	
-70	17:15	ücretsiz ve premium	Kısmen tamamlandı	Dalga sonrası otomatik; yayınlanmamış Sezon 2 ücretsiz 30/Premium 100, tam ödül miktarları aynı; eski Sezon 1 hakları korunur
-71	17:30	30/60/100 kozmetikleri	Bekliyor	
-72	17:45	sezon ve ödül testleri	Kısmen tamamlandı	Otomatik ödül, tek ödeme, ödül miktarı ve sezon devri doğrulandı; üretim Premium yetkisi ve fiziksel cihaz açık
+68	16:45	ana ilerleme senaryosu	Tamamlandı	Ana ilerleme tarayıcı senaryosu: doğal ilk dalga/sandık, takılı eşya, Titan ardından protokol ve 3 otomatik sektör, relik etkisi, AFK ödülü; aynı ganimet yeniden verilmez.
+69	17:00	Sezon Geçidi UI	Tamamlandı	Sezon arayüzü: gerçek sıradaki ücretsiz ödül, kademe/XP, ikon, durum, otomatik ödül ve iki yol; küçük yatay/dikey, tablet tarayıcı.
+70	17:15	ücretsiz ve premium	Tamamlandı	Eski Sezon 1 33 hak korunuyor; tarih provasında yayınlanmamış 90 günlük Sezon 2 ücretsiz 30/Premium 100. Premium kilitli, gerçek satın alma #74/#76.
+71	17:30	30/60/100 kozmetikleri	Tamamlandı	30/60/100 setlerinde tema, kule, yoldaş; sahiplik yoksa önizleme, varsa üçü birlikte takılır ve takılı set işaretlenir. Stat/para değişmez, seçim yeniden açılışta korunur.
+72	17:45	sezon ve ödül testleri	Tamamlandı	Çevrimdışı iki tarayıcıda otomatik tek ödeme, Sezon 1→bekleme→Sezon 2, haklar, XP ve kayıt. Gerçek Premium ödeme ve üretim doğrulaması ayrı iş.
 73	18:00	mağaza tasarımı	Bekliyor	
 74	18:15	ürün/test altyapısı	Kısmen tamamlandı	İki tek seferlik ürün ve atomik sunucu hak çekirdeği bu dala alındı; sağlayıcı ve istemci bağlantısı yok
 75	18:30	ödüllü reklam test altyapısı	Kısmen tamamlandı	9 yerel sunucu kuralı testi; SSV/SDK/test reklamı, kalıcı işlem ve gerçek cihaz doğrulanmadı; kapalı.
@@ -92,6 +92,6 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 91	22:30	Firebase/hesap test durumu	Kısmen tamamlandı	Demo yerel Auth+Firestore: iki istemci, şifre ve taklit Google oturumu, hesap ayrımı. Canlı Firebase / gerçek Google oturumu Staging olmadan doğrulanmadı.
 92	22:45	çevrimdışı ve yeniden açılış	Kısmen tamamlandı	Çevrimdışı derlemenin varlıklarıyla gerçek ilk dalga+yenileme, yeni sekmede eski kilit ve kayıt; fiziksel uygulama süreci ve bağlantı dönüşü açık.
 93	23:00	yeni oyuncu	Tamamlandı	Yeni misafir menü → ilk yükseltme → sandık/takma → gerçek ilk dalga ve tek +3 ödül → yeniden açılış: 8/8, Chromium ve WebKit. Gerçek telefon ayrı yayın kapısı.
-94	23:15	ilerlemiş oyuncu	Bekliyor	
-95	23:30	son hata ve regresyonlar	Bekliyor	
+94	23:15	ilerlemiş oyuncu	Tamamlandı	İlerlemiş test kaydı: Dalga 210 rövanş kaydı, prestij ve kota, bozuk eski kota onarımı, eski dolu ödül defteri ve tekrar engeli; iki tarayıcı ve tablet boyutu.
+95	23:30	son hata ve regresyonlar	Kısmen tamamlandı	489 Node, kapsamlı iki motor tarayıcı regresyonu ve sezon arayüzü düzeltmeleri geçti. Son kaynak SHA için üç GitHub Actions sonucu ve son geçiş denetimi bekliyor.
 96	23:45	nihai rapor, video, teslim	Bekliyor	

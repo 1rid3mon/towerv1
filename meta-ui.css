@@ -1562,3 +1562,14 @@ html:not([data-meta-reduced=true]) #meta-overlay .equipment-fuse-result:not(.is-
  #meta-center .meta-season-next{flex-wrap:wrap;column-gap:8px}
  #meta-center .meta-season-next .meta-pass-auto{flex-basis:100%}
 }
+
+/* Keep the next real item visible without another progress panel. */
+#meta-center .meta-season-next .meta-pass-next-reward {
+ color:#f4d196;font-weight:700;max-width:260px;overflow-wrap:anywhere;
+}
+#meta-center [data-equip-pass-set][aria-pressed="true"] {
+ border-color:#c6ad7b;color:#ffe7b4;background:#393529;
+}
+@media(max-width:540px){
+ #meta-center .meta-season-next .meta-pass-next-reward {flex-basis:100%;max-width:none}
+}

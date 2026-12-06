@@ -9,7 +9,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
  const web=process.env.BROWSER_ENGINE==='webkit';
  const browser=await (web?webkit:chromium).launch({headless:true,executablePath:web?undefined:process.env.CHROMIUM_PATH});
  try{
-  for(const [width,height] of [[568,320],[390,780]]){
+  for(const [width,height] of [[568,320],[390,780],[1180,820]]){
    const page=await browser.newPage({viewport:{width,height},hasTouch:true});
    let simulateRelease=false;
    await page.clock.setFixedTime(new Date(release+3600e3));
@@ -30,6 +30,10 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
    await page.evaluate(()=>{game.settings.activeTheme='cyber';game.activeCompanionSkin='default_tech';});
    await page.locator('#mode-menu-season-pass').tap();
    const season = page.locator('#meta-center[open]');
+   const next=season.locator('[data-pass-next-reward]');
+   assert.equal(await next.getAttribute('data-pass-next-reward'),'1');
+   assert.match(await next.textContent(),/Sıradaki ücretsiz ödül.*8 parça/);
+   assert.ok(await next.evaluate(node=>node.getBoundingClientRect().bottom<=node.closest('.meta-body').getBoundingClientRect().bottom),'next real reward is visible without scrolling');
    const painted = season.locator('[data-track="free"] :is([data-reward-kind="parts"],[data-reward-kind="crystals"])').locator('img');
    await painted.first().evaluate(img=>img.decode());
    for(const kind of ['parts','crystals']){
@@ -74,6 +78,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
    await page.locator('#mode-menu-season-pass').tap();
    assert.match(await season.locator('[data-pass-auto]').textContent(),/ödüller otomatik eklenir/i);
    assert.equal(await season.locator('[data-track="free"] [data-tier="1"]').getAttribute('data-status'),'claimed');
+   assert.equal(await next.getAttribute('data-pass-next-reward'),'2');
+   assert.match(await next.textContent(),/Kademe 2/);
    const status=season.locator('[data-pass-auto]');
    assert.equal(await status.evaluate(n=>n.getBoundingClientRect().bottom<n.closest('.meta-body').getBoundingClientRect().bottom),true,'auto indicator visible on first screen');
    if(process.env.SEASON_SCREEN_DIR){
@@ -90,6 +96,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
     const expected=await page.evaluate(t=>MetaConfig.season.cosmetics.filter(c=>c.tier===t&&c.track==='premium').map(c=>c.id),tier);
     const before=await page.evaluate(()=>[getTowerDamage(12),getTowerRange(),getTowerMaxHp(),game.crystals]);
     await pass.locator('[data-equip-pass-set="'+tier+'"]').tap();
+    assert.equal(await pass.locator('[data-equip-pass-set="'+tier+'"]').getAttribute('aria-pressed'),'true');
+    assert.equal(await pass.locator('[data-equip-pass-set][aria-pressed=true]').count(),1);
     const state=await page.evaluate(()=>[activeOwnedTheme(),activeOwnedTowerSkin(),activeOwnedCompanionSkin(),[getTowerDamage(12),getTowerRange(),getTowerMaxHp(),game.crystals],boxTowerSkinIds(),boxCompanionSkinIds()]);
     assert.deepEqual(state.slice(0,3),expected,'one touch equips the earned theme, tower and companion');
     assert.deepEqual(state[3],before,'set changes no gameplay stat or balance');
@@ -169,8 +177,13 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
    assert.equal(await pass.locator('[data-track="premium"] [data-status="passLock"]').count(),100);
    assert.equal(await pass.locator('[data-pass-cosmetic="pass_theme_ash"]').count(),0);
    assert.equal(await pass.locator('[data-pass-cosmetic="pass_theme_salt"]').count(),1);
-   for(const set of ['salt','gully','zenith']){
-    const rect=pass.locator('[data-pass-set="'+set+'"] canvas');
+   for(const [tier,set] of [[30,'salt'],[60,'gully'],[100,'zenith']]){
+    const card=pass.locator('[data-track=premium] [data-pass-set="'+set+'"]');
+    assert.equal(await card.getAttribute('data-tier'),String(tier));
+    assert.equal(await card.getAttribute('data-status'),'passLock');
+    assert.equal(await card.locator('[data-pass-cosmetic]').count(),3,'theme, tower and companion preview');
+    assert.equal(await card.locator('[data-equip-pass-set]').count(),0,'unearned cosmetics cannot be equipped');
+    const rect=card.locator('canvas');
     assert.equal(await rect.evaluate(c=>c.getContext('2d').getImageData(20,25,1,1).data[3]),255);
    }
    const rolled=await page.evaluate(()=>({cosmetics:MetaRuntime.ownedPassSkins(),wave:game.wave,highest:game.highestWave,gold:game.gold,season:MetaRuntime.getState().season}));

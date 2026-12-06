@@ -1,6 +1,20 @@
 # Lost Signal / TowerV1 — proje devir dosyası
 
-**Durum: revizyon öncesi başlangıç kaydı (6 Aralık 2026 TSİ). Mağazaya hazır sürüm değil.** Bu dosya, sohbet veya ChatGPT erişimi olmadan devralmak içindir. Kayıt ana dalı veya üretimi değiştirmez; her anlamlı geliştirmeden sonra burada son durum, test ve sıradaki iş güncellenir.
+**Güncel durum (6 Aralık 2026 TSİ): [#162 taslak revizyon](https://github.com/1rid3mon/towerv1/pull/162), mağazaya hazır değil.** Ana dal/canlı site bu revizyonu içermiyor. Aşağıdaki zamanlı notlar tarihsel; en güncel numaralı durum [96 iş tablosunda](docs/REVISION_TRACKER_TR.tsv).
+
+- Öncelik Sonsuz Mod. Kör Röle'nin 44 ve 46–56 numaralı işleri ertelendi;
+  deneme ve varlıkları silinmedi. Savaş görseli kısmi: varsayılan kulenin
+  seramik başlığı, dört normal düşman ve Zırhlı Titan ailesi. Tüm düşmanların
+  veya fiziksel cihazın görsel kabulü yapılmış değil.
+- [Arşiv kanıtı](docs/visual-preview/archive/README.md): 60 eşya kimliğinin
+  60'ı ayrı raster ikon kullanıyor. Eski 15 sayısı, tamamlanmadan önceki
+  ara durum. Bu kanıt bütün oyun çizimlerinin bittiği anlamına gelmez.
+- Yeni misafir ilk yükseltme, sandık, takma, doğal Dalga 1 ödülü ve yeniden
+  açılış doğrulandı. Sezon ve ilerlemiş oyuncu kanıtı aşağıda. Fiziksel
+  Android/iPad, üretim Firebase, gerçek ödeme/reklam ve Play yayın kapıları açık.
+- Devir için önce bu dalı checkout edin; gerçek cihaz yoksa CI ve çevrimdışı
+  web deneyini öyle etiketleyin. Doğrulanmamış bir canlı veya önizleme
+  bağlantısını bu taslakla aynı sürüm kabul etmeyin.
 
 ## 1. Nereden devam edilir?
 - Repo: [1rid3mon/towerv1](https://github.com/1rid3mon/towerv1).
@@ -10,9 +24,9 @@
 
 ## 2. Korunacaklar ve açık işler
 - Kayıtları sıfırlamayın. Misafir, Firebase UID ve farklı oyun modlarının kayıtlarını ayrı tutun; şema değişikliğinde eski örnek kaydı, tekrar yükleme ve geçişin iki kez çalışması test edilir. [Veri mimarisi](DATA_STORAGE_ARCHITECTURE.md) · [Firebase mevcut durum](FIREBASE_RELEASE_READINESS.md) · [Staging kılavuzu](FIREBASE_STAGING_RUNBOOK.md). Üretim kimlik bilgisi veya gerçek oyuncu verisi repoya eklenmez.
-- Birinci kalite hedefi: tam ekran tek iyi zindan. Mevcut Kör Röle küçük pencere prototipidir, satışa hazır değil. Özgün ortam/oynanış, telgrafı okunur tek boss, kazan/kaybet ve tekrar akışı önde. Kalıcı relik koleksiyonu geçici zindan bonuslarından ayrı tutulur.
+- **Güncel öncelik Sonsuz Mod.** Kör Röle taslağı rafa alındı; yayına hazır değil. Kalıcı relik koleksiyonunu geçici zindan bonuslarından ayrı tutun.
 - Fuse gereksinimi: aynı kimlik ve aynı seviyeden elle birleştirme; Common **10**, Legendary **2**; 8/6/4 ara değerler yapılandırılabilir/simülasyonla test edilir. Fazla kopya ve takılı yuva korunur, max seviye yanlışlıkla tüketilemez, çift işlem ve kayıt bozulması engellenir. Sandıkta 1/10 gerçek ödül, tek harcama, atlama sonucu değiştirmez. Hiçbiri bu başlangıç dosyasıyla tamamlanmış sayılmaz.
-- Arşiv başlangıcı 60 eşya, gözden geçirilecek 45 eski çizim; nihai toplamı dal değiştikçe yeniden ölçün. Geçici şekil, emoji, neon, sırf renk değiştirme kalite onayı değildir. Lisanslı/özgün görselleri gerçek oyun içinde, özellikle küçük yatay ekranda kontrol edin.
+- Arşivde 60 eşya ve 60 ayrı raster ikon var; dal değiştikçe kapsama ve küçük ekranda okunabilirliğe tekrar bakın. Geçici şekil, emoji, neon, sırf renk değiştirme kalite onayı değildir. Lisanslı/özgün görselleri gerçek oyun içinde, özellikle küçük yatay ekranda kontrol edin.
 - Önceki #161'de 34 tarayıcı senaryosu ve 3 GitHub kontrolü geçti; kapsamı yeni dala otomatik taşımayın. Fiziksel Android/iPad denemesi yapılmadı. Yoğun savaşta başsız WebKit'te seyrek kısa takılmalar görüldü. 40 düşmanla eşleşen senaryo ve gerçek cihaz ölçümüyle yeniden inceleyin. Sorunları SHA, cihaz, adımlar ve çözüm adayıyla bu dosyaya veya bağlantılı issue'ya yazın.
 
 ## 3. Android/AAB: çevrimdışı prova ve gerçek sürüm farklıdır
@@ -31,8 +45,8 @@
 3. Uygulama kaydı → iç test AAB → fiziksel cihaz smoke, kayıt ve ön lansman raporu → mağaza ekran görüntüleri/ikon/açıklamalar → gizlilik, içerik derecelendirmesi, reklam beyanı, erişim ve [Veri Güvenliği](https://support.google.com/googleplay/android-developer/answer/10787469) → gerekliyse kapalı test → üretim erişimi başvurusu → onay sonrası kontrollü yayın. Yeni kişisel hesaplar için [Google’ın şartı](https://support.google.com/googleplay/android-developer/answer/14151465): en az 12 testçi, kesintisiz en az 14 günlük katılım (13 Kasım 2023 sonrası açılmış kişisel hesaplar). Güncel hesabın Play Console koşullarını tekrar kontrol edin. Satın alma ve reklamlarda politikaları, özellikle gerçek parayla rastgele ödül olasılığını, yayından önce doğrulayın.
 
 ## 6. Sonraki devralan için kontrol noktası
-- Tamamlanan (revizyon): güvenli dal ve bu temel devir kılavuzu. Oyun kodu değişmedi. Yeni çalışma uyanışında main/açık PR durumunu, mevcut kaydı ve son SHA'yı tekrar doğrula; referans kayıtlarından tasarım kararlarını çıkar; sonra önce/sonra ekranlarını biriktir.
-- Açık: tüm revizyon işleri, fiziksel cihaz, gerçek staging giriş/bulut kaydı, tam hesap silme, ödemeler/reklam ve Play. Test, erişim ve hatalar değiştikçe burada ve ilgili repo belgelerinde güncellenir.
+- Tarihsel başlangıç notu: güvenli dal ve temel devir kılavuzu. Güncel taslakta oyun kodu değişti; son kanıt için yukarıdaki özet ve aşağıdaki zamanlı notları kullanın.
+- Açık: [takip tablosundaki](docs/REVISION_TRACKER_TR.tsv) bitmemiş revizyon işleri, fiziksel cihaz, gerçek staging giriş/bulut kaydı, tam hesap silme, ödemeler/reklam ve Play. Test, erişim ve hatalar değiştikçe burada ve ilgili repo belgelerinde güncellenir.
 - Geri dönüş: yayın/ana dala otomatik geçme. Yeni değişiklikler izole dalda kalır; sorunlu commit'i `git revert` ile veya temiz önceki SHA'dan test dalı açarak geri al. Daha önce kaydedilmiş kullanıcı verisini silme veya eski sürüme zorla yazma.
 
 ### 6 Aralık 00.00 — başlangıç denetimi
@@ -366,3 +380,25 @@ ile devir. Eski 20.25/20.55 alarmları geçersiz. Final ayrı, **6 Aralık
 bu hattı gerçek tarayıcı oyunu üzerinden yapar. Rekor dalga, ödül veya
 envanter enjekte edilmez. Android QA CI, doğal dalgayı 568×320'de de
 oynar. Cihaz ve gerçek hesap testi değildir.
+
+### 20.29 sonrası — Sekiz ana iş için kapatma turu
+
+Alt kontrol sayısını ana iş sayısı olarak kullanmayın. Hedef satırlar
+**64, 68, 69, 70, 71, 72, 94, 95**. Sürüm kapsamı: çevrimdışı aday ve
+tarayıcı regresyonları; gerçek cihaz, ödeme, reklam ve oyun yayını ayrı.
+
+- Geçit üstünde artık sıradaki **gerçek ücretsiz ödül**, kademesi ve miktarı
+  görünür. Boş kademeler atlanır; 30/60/100 setleri önizlenebilir, kazanılanlar takılabilir.
+  Kazanılmış görünümde hangi setin takılı olduğu belirtildi. Sürüm 1'in 33
+  eski hakkı korunur; tarih provasında Sezon 2 ücretsiz 30/Premium 100,
+  90 gün, kilitli Premium ve önceki kozmetiklerin korunması sınanır.
+- Tek boss, yenilgi sonrası iki dalga geri, güç toplayıp rövanş, yeniden
+  yükleme ve sonraki üç sektör; donanım veya üretim iddiası yok.
+- İlerlemiş misafir provası: Dalga 210 rövanş kaydı, prestij sonrası
+  doğru kota ve 11 öldürmenin korunması, eski dolu defterin geçişi ve
+  aynı dalga ödülünün tekrar alınamaması. Sentetik test kaydı kullanılır; oyuncu
+  hesabına dokunulmaz.
+- Testler: `season-pass-offline-browser.cjs`, `boss-readout-browser.cjs`,
+  `starter-protocol-browser.cjs`, `sector-route-browser.cjs`,
+  `late-reward-replay-browser.cjs`, `relic-browser.cjs`,
+  `progression-loop-polish.browser.cjs` ve `crate-reveal-browser.cjs`.
