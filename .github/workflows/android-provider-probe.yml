@@ -44,3 +44,14 @@ jobs:
           name: lost-signal-provider-probe-debug
           path: android-provider-probe/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Verify configured privacy probe with a public sample fixture
+        env:
+          LS_ADMOB_APP_ID: ca-app-pub-3940256099942544~3347511713
+          LS_ADMOB_REWARDED_UNIT_ID: ca-app-pub-3940256099942544/5224354917
+        run: |
+          set -euo pipefail
+          gradle -p android-provider-probe :app:assembleDebug --no-daemon
+          apk=android-provider-probe/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt2" dump badging "$apk" > "$RUNNER_TEMP/probe-badging.txt"
+          grep -F "package: name='dev.lostsignal.providerprobe.configured'" "$RUNNER_TEMP/probe-badging.txt"

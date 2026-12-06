@@ -13,12 +13,17 @@ import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.MobileAds;
 import com.google.android.gms.ads.rewarded.RewardedAd;
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
+import com.google.android.ump.ConsentInformation;
+import com.google.android.ump.ConsentRequestParameters;
+import com.google.android.ump.UserMessagingPlatform;
 
 public final class ProbeActivity extends Activity {
     // Google's sample only. No configuration path for a monetized ad placement.
     private static final String DEMO_REWARD = "ca-app-pub-3940256099942544/5224354917";
     private TextView adStatus;
     private Button adButton;
+    private Button privacyButton;
+    private ConsentInformation consent;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -36,11 +41,22 @@ public final class ProbeActivity extends Activity {
         adStatus.setText("Reklam: istek gönderilmedi.");
         content.addView(adButton);
         content.addView(adStatus);
+        if (BuildConfig.CONFIGURED_PRIVACY_PROBE) {
+            consent = UserMessagingPlatform.getConsentInformation(this);
+            privacyButton = new Button(this);
+            privacyButton.setText("Reklam gizlilik seçenekleri");
+            privacyButton.setVisibility(android.view.View.GONE);
+            privacyButton.setOnClickListener(v -> UserMessagingPlatform.showPrivacyOptionsForm(this, error -> {
+                refreshPrivacyButton();
+                adNote(error == null ? "Gizlilik seçimi güncellendi." : "Gizlilik seçenekleri açılamadı.", true);
+            }));
+            content.addView(privacyButton);
+        }
         ScrollView root = new ScrollView(this);
         root.addView(content);
         root.setFitsSystemWindows(true);
         setContentView(root);
-        adButton.setOnClickListener(v -> showDemo());
+        adButton.setOnClickListener(v -> requestDemo());
     }
 
     private boolean usable() { return !isFinishing() && !isDestroyed(); }
@@ -49,6 +65,35 @@ public final class ProbeActivity extends Activity {
         if (!usable()) return;
         adStatus.setText(text);
         adButton.setEnabled(retry);
+    }
+
+    private void refreshPrivacyButton() {
+        if (!usable() || privacyButton == null) return;
+        privacyButton.setVisibility(consent.getPrivacyOptionsRequirementStatus()
+            == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+            ? android.view.View.VISIBLE : android.view.View.GONE);
+    }
+
+    private void requestDemo() {
+        if (!BuildConfig.CONFIGURED_PRIVACY_PROBE) { showDemo(); return; }
+        adNote("Gizlilik durumu kontrol ediliyor…", false);
+        consent.requestConsentInfoUpdate(this, new ConsentRequestParameters.Builder().build(),
+            () -> {
+                if (!usable()) return;
+                UserMessagingPlatform.loadAndShowConsentFormIfRequired(this, error -> {
+                    if (!usable()) return;
+                    refreshPrivacyButton();
+                    if (error != null || !consent.canRequestAds()) {
+                        adNote("Gizlilik kontrolü tamamlanmadı; demo reklam istenmedi.", true);
+                        return;
+                    }
+                    showDemo();
+                });
+            },
+            error -> {
+                refreshPrivacyButton();
+                adNote("Gizlilik sistemi erişilemiyor; demo reklam istenmedi.", true);
+            });
     }
 
     private void showDemo() {

@@ -1,6 +1,16 @@
 plugins {
     id 'com.android.application' version '8.13.2'
 }
+// Register staged settings explicitly. The actual rewarded unit is only a
+// binding/artifact check here; playback remains hard-coded to Google's demo.
+def configuredApp = providers.environmentVariable('LS_ADMOB_APP_ID').getOrElse('')
+def configuredUnit = providers.environmentVariable('LS_ADMOB_REWARDED_UNIT_ID').getOrElse('')
+def configured = configuredApp != '' || configuredUnit != ''
+if (configured && (!(configuredApp ==~ /ca-app-pub-[0-9]{16}~[0-9]{10}/) ||
+        !(configuredUnit ==~ /ca-app-pub-[0-9]{16}\/[0-9]{10}/) ||
+        configuredApp.split('~')[0] != configuredUnit.split('/')[0])) {
+    throw new GradleException('Enter a matching AdMob app and rewarded unit pair for staging.')
+}
 android {
     namespace 'dev.lostsignal.providerprobe'
     compileSdk 36
@@ -9,9 +19,13 @@ android {
         applicationId 'dev.lostsignal.providerprobe'
         minSdk 26
         targetSdk 36
+        if (configured) applicationIdSuffix '.configured'
+        manifestPlaceholders.admobProbeAppId = configured ? configuredApp : 'ca-app-pub-3940256099942544~3347511713'
+        buildConfigField 'boolean', 'CONFIGURED_PRIVACY_PROBE', configured.toString()
         versionCode 1
         versionName '1.0-test'
     }
+    buildFeatures { buildConfig true }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -25,4 +39,5 @@ androidComponents {
 }
 dependencies {
     implementation 'com.google.android.gms:play-services-ads:25.5.0'
+    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
 }
