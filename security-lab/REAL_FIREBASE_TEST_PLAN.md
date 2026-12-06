@@ -57,4 +57,15 @@ The passing GitHub Actions run uses the local Firestore Emulator with a `demo-` 
 
 Record date, test project ID (not credentials), device/browser, each test as Pass/Fail/Blocked, and any relevant sanitized error message. Do not record passwords, tokens, or real player data.
 
+### Emulator-only checkpoint, 6 December 2026
+
+- Auth + Firestore `demo-towerv1-release`: 2/2, covering two clients,
+  separate accounts, password and simulated Google sign-in, Story/Endless
+  separation, guest denial, and test account lifecycle.
+- Firestore `demo-towerv1-security-lab`: 46/46 against candidate rules only.
+- Staged offline Android QA web assets: two first-wave/reload scenarios and
+  four fresh-page, stale-session-lock restore scenarios (Chromium/WebKit).
+  These runs did not access production Firebase, real Google credentials,
+  or an Android device. The live test plan above remains unchecked.
+
 **Gate:** Only after this runbook passes and the candidate rules/client behavior are reviewed should production migration be considered. Keep the PR in draft and do not merge/deploy without explicit approval.

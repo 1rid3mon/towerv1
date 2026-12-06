@@ -88,9 +88,9 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 87	21:30	bellek/varlık optimizasyonu	Kısmen tamamlandı	Açılış ön yükü 7→4, ~50,6 KiB az; Titan yaklaşımda veya karşılaşmada hazırlanıyor. Fiziksel cihaz bellek/ısınma açık.
 88	21:45	mobil/tablet	Kısmen tamamlandı	İki tarayıcı, küçük/dikey/yatay telefon ve 1180×820 tablet: arşiv yedeği ve elle Fuse/iptal/yeniden açılış. Fiziksel cihaz ve tüm menüler açık.
 89	22:00	eski kayıt uyumu	Kısmen tamamlandı	Sentetik eski imzalı envanter: ham yedek, kopya göçü, Fuse ve yeniden açılış. Bu tur şema değişmedi; diğer eski kayıt aileleri ve üretim hesabı açık.
-90	22:15	yeni kayıt regresyonu	Bekliyor	
-91	22:30	Firebase/hesap test durumu	Bekliyor	
-92	22:45	çevrimdışı ve yeniden açılış	Bekliyor	
+90	22:15	yeni kayıt regresyonu	Kısmen tamamlandı	489 Node; test misafiri satın alınmış yükseltme, altın ve dalgayı yeni sayfada geri aldı. Oyuncunun gerçek profilinde test yapılmadı.
+91	22:30	Firebase/hesap test durumu	Kısmen tamamlandı	Demo yerel Auth+Firestore: iki istemci, şifre ve taklit Google oturumu, hesap ayrımı. Canlı Firebase / gerçek Google oturumu Staging olmadan doğrulanmadı.
+92	22:45	çevrimdışı ve yeniden açılış	Kısmen tamamlandı	Çevrimdışı derlemenin varlıklarıyla gerçek ilk dalga+yenileme, yeni sekmede eski kilit ve kayıt; fiziksel uygulama süreci ve bağlantı dönüşü açık.
 93	23:00	yeni oyuncu	Bekliyor	
 94	23:15	ilerlemiş oyuncu	Bekliyor	
 95	23:30	son hata ve regresyonlar	Bekliyor	

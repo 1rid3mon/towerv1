@@ -309,10 +309,10 @@ kayıt ve model aynı. Düşman başına geçici aday dizisi ve adım geçmişin
 sürekli nesne oluşturulması kaldırıldı. Son performans kararı gerçek
 oynanıştan; bu ölçüm fiziksel cihaz FPS sonucu değildir.
 
-**Son zamanlama:** ses, 20.03 performans ve önceki 20.25 varlık turu
-erken elle yapıldı. Kalan üç çalışma alarmı TSİ **20.25** (kayıt ve durum),
-**20.55**, **21.25** (son regresyon/devir). Asıl çizelgeye eşlemek için 95 dk
-ekle. Final ayrı, **6 Aralık 23.00 TSİ**; o saatten sonra başka alarm yok.
+**Son zamanlama:** ses, performans, varlık ve kayıt turları erken elle
+yapıldı. Kalan çalışma alarmları TSİ **20.25** (yeni oyuncu ve sezon/mağaza),
+**20.55** (son regresyon/devir). Asıl çizelgeye eşlemek için 125 dk ekle.
+Final ayrı, **6 Aralık 23.00 TSİ**; o saatten sonra başka alarm yok.
 
 20.03 ölçüm ayrıntısı: [canlı savaş kare süreleri](security-lab/LIVE_FRAME_PACING_TR.md).
 32 hareketli düşmanla örnekleme tamamlandı; düzenli FPS artışı doğrulanmadı.
@@ -332,3 +332,19 @@ ekle. Final ayrı, **6 Aralık 23.00 TSİ**; o saatten sonra başka alarm yok.
 - Testler: `security-lab/equipment-fuse-browser.cjs`,
   `security-lab/endless-dustworks-art.cjs`,
   `security-lab/dustworks-boss-visual.cjs`.
+
+### 20.25 kayıt turu (elle) — Çevrimdışı yeniden açılış ve emülatör
+
+- Staged Android QA web dosyalarında ilk dalgayı oynama, sayfayı yenileme
+  ve bağımsız Story sahnesi, 740×360 ve 1180×820 Chromium'da.
+- Yeni test `security-lab/android-reopen-save-browser.cjs`: test misafiri
+  yükseltmeyi dokunarak alır, kaydını bırakır, yeni sayfada tekrar açar;
+  eski, kapanmamış oturum kilidi yenisine devredilir. Altın, dalga, seviye
+  ve kayıt geçerliliği doğrulanır. Chromium ve WebKit 568×320 / 1180×820.
+  Android QA CI, bu senaryoyu APK içinden çıkarılan dosyalarda koşturur.
+- Yerel Auth + Firestore emülatörlerinde iki hesap/kayıt ve 46 Firestore
+  kural senaryosu geçti. Üretim Firebase projesine veya gerçek hesaba bağlanılmadı; gerçek
+  Google oturumu, üretimdeki kurallar, cihaz süreci ve çevrimiçi/çevrimdışı
+  senkron yine açık. Doğrulama planı: [gerçek Firebase testi](security-lab/REAL_FIREBASE_TEST_PLAN.md).
+- Durum kontrolü: Röle dışındaki 39 açık kalemin tamamı yetişmedi.
+  Kod taslak dalda; ana dal ve canlı sürüm değişmedi. Yayın onayı verilmedi.
