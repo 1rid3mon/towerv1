@@ -24,7 +24,7 @@ assert.ok(ids.includes(focus));
    await p.evaluate(ids=>{
     MetaRuntime.prepare();
     const r=EndlessOperations.transactMeta('qa:art-evidence','Disposable item silhouette fixture',m=>{
-     for(const id of ids)m.archive.equipment['weapon_'+id]={level:1,copies:0,seen:true};
+     for(const id of ids)m.archive.equipment['weapon_'+id]={level:1,copies:0,seen:true,stock:{1:1}};
      return {ok:true};
     });if(!r.ok)throw Error(r.message);
    },ids);

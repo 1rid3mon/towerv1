@@ -27,10 +27,10 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 26	06:15	savunma eşya çizimleri	Tamamlandı	Savunma 18/18; Nova Çiçeği dahil; gerçek Arşiv ve küçük siluet
 27	06:30	hız/menzil çizimleri	Tamamlandı	Menzil 17/17, hız 17/17; gerçek Arşiv ve küçük siluet
 28	06:45	özel eşya ve 60'lık katalog kalite kontrolü	Tamamlandı	60/60 boyalı; görünüm, 32px ayrım, WebP ve sandık sonuç varlığını doğrula
-29	07:00	eşya kopyaları ve migration	Bekliyor	
-30	07:15	nadirliğe göre manuel Fuse	Bekliyor	
-31	07:30	Fuse UI ve atlanabilir animasyon	Bekliyor	
-32	07:45	güvenlik/kayıt ve 12 vaka	Bekliyor	
+29	07:00	eşya kopyaları ve migration	Tamamlandı	stockVersion:1, imzalı eski belge yedeği, eski Lv korunur; gerçek yükleme
+30	07:15	nadirliğe göre manuel Fuse	Tamamlandı	Manuel aynı seviye 10/8/6/4/2; stok ve takılı yuva korunur
+31	07:30	Fuse UI ve atlanabilir animasyon	Tamamlandı	Kompakt önizleme ve 520ms atlanabilir sonuç; özgün foley, gerçek video
+32	07:45	güvenlik/kayıt ve 12 vaka	Tamamlandı	İki motor uçtan uca; çift tık, max, kota, rollback ve hesap/revizyon kontrolü
 33	08:00	özgün sandık çizimleri	Bekliyor	
 34	08:15	kilit, kapak, nadirlik animasyonu	Bekliyor	
 35	08:30	tekli ve 10'lu sonuç	Bekliyor	

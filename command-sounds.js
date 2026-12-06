@@ -15,7 +15,8 @@
   warning:{gap:520,priority:2,foley:'consoleWarning'},
   boss:{gap:780,battle:true,priority:3,foley:'boss'},
   discover:{gap:600,priority:2,foley:'radioDiscover'},
-  crate:{gap:560,battle:true,priority:3,foley:'crate'}
+  crate:{gap:560,battle:true,priority:3,foley:'crate'},
+  forge:{gap:330,priority:2,foley:'forge'}
  };
  const radioCues={tap:'radioTap',discover:'radioDiscover',boss:'radioBoss',clear:'radioClear'};
 
@@ -53,11 +54,12 @@
   radioBoss:[.14+.11,0.087,[['rumble',0,1.17,1],['plate',0.122,0.92,0.54]]],
   radioClear:[.027+.103,0.057,[['drag',0,1.45,0.29],['latch',0.048,1.48,1]]],
   crate:[.183+.23,0.185,[['snap',0,1.01,0.59],['drag',0.071,1.0,0.83],['latch',0.22,0.88,1]]],
+  forge:[.29,0.090,[['drag',0,1.3,0.24],['latch',0.119,1.08,0.85],['plate',0.176,1.16,0.42]]],
   crateRare:[.24+.30,0.194,[['snap',0,1.01,0.59],['drag',0.071,1.0,0.83],['latch',0.22,0.88,1],['plate',0.35,1.07,0.38]]],
  });
  const weight={impact:0,shot:0,collect:0,crystal:0,ui:0,wave:1,clear:1,reward:1,upgrade:1,
   consoleConfirm:1,consoleWarning:2,radioTap:0,radioDiscover:1,radioBoss:2,radioClear:1,
-  towerHit:2,critical:2,criticalWave:2,boss:3,bossKill:3,lootbox:3,crate:3,crateRare:3};
+  forge:2,towerHit:2,critical:2,criticalWave:2,boss:3,bossKill:3,lootbox:3,crate:3,crateRare:3};
  const materials=new WeakMap(), foleyVoices=new Set();
  const decodedRecordings=new Map();
  function decodeRecording(key){

@@ -76,6 +76,9 @@
         cachedKey = key;
         blocked = false;
         if (window._verifySaveSignature && ((saved?.meta && !saved._sig) || (saved?._sig && !window._verifySaveSignature(saved)))) blocked = true;
+        // An older build must never overwrite a save from a future inventory schema.
+        const stockVersion=saved?.meta?.archive?.stockVersion;
+        if(Number.isSafeInteger(stockVersion)&&stockVersion>1)blocked=true;
         cached = normalizeSave(blocked ? null : saved, defaults);
         if (window.MetaModel) {
             if (saved && !saved.meta && !blocked) {
@@ -83,6 +86,15 @@
                 catch { blocked = true; }
             }
             cached.meta = !blocked && saved?.meta ? window.MetaModel.sanitizeMeta(saved.meta, now) : window.MetaModel.migrateLegacy(cached, now);
+            // Keep the exact signed pre-stock envelope before the automatic
+            // load/write. If a full device cannot fit the backup, retain the
+            // original save and expose the migrated inventory read-only.
+            if(saved?.meta && !blocked && saved.meta.archive?.stockVersion!==1){
+                try{
+                    const backupKey=key+':before-equipment-stock-v1';
+                    if(localStorage.getItem(backupKey)===null)localStorage.setItem(backupKey,localStorage.getItem(key));
+                }catch{blocked=true;}
+            }
             cached.parts = cached.meta.currencies.parca;
         }
         committed = JSON.parse(JSON.stringify(cached));

@@ -179,3 +179,19 @@ test('the recorded foley pack has bounded finite peaks and clean ends at device 
   assert.deepEqual(shape('crate'),shape('crateRare'),'rare and regular crates share the same physical first latch');
  }
 });
+
+test('forge cue is short recorded foley with isolated opt-in and debounce',()=>{
+ const {log,mixer,buffers,notes,advance,battle}=fixture();
+ assert.equal(mixer.play('forge'),false);
+ log.get('pointerdown')();battle(false);
+ assert.equal(mixer.play('forge'),false,'console opt-in is independent of gameplay audio');
+ mixer.setEnabled(true);
+ assert.equal(mixer.play('forge'),true);
+ assert.equal(mixer.play('forge'),false,'same result cannot stack a second cue');
+ assert.deepEqual(buffers,[13920]);
+ assert.deepEqual(notes,[],'no oscillator layer');
+ const sample=makeMaterial('forge',48000);
+ assert.equal(sample[0],0);assert.equal(sample.at(-1),0);
+ assert.ok(Math.max(...sample.map(Math.abs))<.10);
+ advance(400);mixer.setEnabled(false);assert.equal(mixer.play('forge'),false);
+});

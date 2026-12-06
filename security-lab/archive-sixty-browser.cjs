@@ -21,7 +21,7 @@ async function main(){
     await page.evaluate(()=>{
      MetaRuntime.prepare();
      const fixture=EndlessOperations.transactMeta('qa:foundry-old','disposable catalog fixture',m=>{
-      m.currencies.kristal=1000;m.archive.equipment.weapon_1={level:3,copies:4,seen:true};
+      m.currencies.kristal=1000;m.archive.equipment.weapon_1={level:3,copies:4,seen:true,stock:{1:4,3:1}};
       m.archive.equippedWeapon='weapon_1';return {ok:true};
      });if(!fixture.ok)throw Error(fixture.message);
      MetaUI.open('archive');

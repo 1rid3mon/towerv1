@@ -11,6 +11,7 @@ function rng(seed){return ()=>{seed=(1664525*seed+1013904223)>>>0;return seed/42
 const launch=Date.UTC(2026,11,3),closeFirst=launch+200*DAY,startSecond=closeFirst+14*DAY;
 function calendarModel(secondReleaseAt=startSecond){
  const window={MetaConfig:{...C,season:{...C.season,releaseAt:launch,secondReleaseAt}}};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../data/equipment-stock.js'),'utf8'),{window});
  vm.runInNewContext(fs.readFileSync(require.resolve('../meta-model.js'),'utf8'),{window,Date,BigInt});
  return window.MetaModel;
 }
@@ -80,10 +81,27 @@ for(let i=0;i<1000;i++){const r=M.summon(m,'equipment',1,random);assert.equal(r.
 C.rarities.forEach((r,i)=>assert.ok(Math.abs(counts[i]-r.probability*10)<60));
 });
 
-test('fusion exact thresholds, threshold-minus1, multi level and fuseAll use copies without parts',()=>{
-const m=fresh();m.archive.equipment.weapon_0={level:1,copies:14,seen:false};assert.equal(transact(m,'below',d=>M.fuse(d,'equipment','weapon_0')).ok,false);
-m.archive.equipment.weapon_0.copies=30;m.archive.equipment.weapon_15={level:1,copies:2,seen:true};const r=transact(m,'all',d=>M.fuse(d,'equipment'));
-assert.equal(r.ok,true);assert.equal(r.state.archive.equipment.weapon_0.level,3);assert.equal(r.state.archive.equipment.weapon_15.level,3);assert.equal(r.state.currencies.parca,0);assert.equal(r.result.changed,2);assert.equal(r.state.progress.fusions,4);
+test('manual equipment fusion consumes exact same-level stock, once, with no parts charge',()=>{
+ const m=fresh();m.archive.equipment.weapon_0={level:1,copies:8,seen:true};
+ assert.equal(transact(m,'below',d=>M.fuseEquipment(d,'weapon_0',1,M.equipmentFuseQuotes(d,'weapon_0')[0])).ok,false);
+ m.archive.equipment.weapon_0={level:1,copies:12,seen:true};m.archive.equippedWeapon='weapon_0';
+ const q=M.equipmentFuseQuotes(m,'weapon_0')[0];
+ assert.equal(transact(m,'old-all',d=>M.fuse(d,'equipment')).ok,false);
+ const r=transact(m,'manual',d=>M.fuseEquipment(d,'weapon_0',1,q));
+ assert.equal(r.ok,true);
+ assert.deepEqual(r.state.archive.equipment.weapon_0.stock,{1:3,2:1});
+ assert.equal(r.state.archive.equippedWeapon,'weapon_0');
+ assert.equal(r.state.archive.equipment.weapon_0.level,2);
+ assert.equal(r.state.currencies.parca,0);
+ assert.equal(r.state.progress.fusions,1);
+ assert.equal(transact(r.state,'same-button',d=>M.fuseEquipment(d,'weapon_0',1,q)).ok,false);
+});
+
+test('legacy protocol fuse keeps its original threshold and count',()=>{
+ const m=fresh();m.archive.skills.ark={level:1,copies:C.skills.find(x=>x.id==='ark').fuseCopies*2,seen:true};
+ const r=transact(m,'protocol-bulk',d=>M.fuse(d,'skill'));
+ assert.equal(r.ok,true);assert.equal(r.state.archive.skills.ark.level,3);
+ assert.equal(r.state.archive.skills.ark.copies,0);
 });
 
 test('single weapon and six unique skills respect two free slots and sector gates',()=>{
@@ -197,7 +215,7 @@ test('claim inventory is durable; free crate and non-stacking 5-min boost redeem
  assert.equal(save.passStock.boost,1);
 });
 test('browser globals expose same frozen model/config without CommonJS',()=>{
-const window={};const context=vm.createContext({window,Date,BigInt});vm.runInContext(fs.readFileSync(require.resolve('../data/meta-config.js'),'utf8'),context);vm.runInContext(fs.readFileSync(require.resolve('../meta-model.js'),'utf8'),context);assert.equal(window.MetaConfig.equipment.length,60);assert.equal(window.MetaModel.sanitizeMeta(null,now).currencies.kredi,'0');assert.equal(Object.isFrozen(window.MetaConfig),true);
+const window={};const context=vm.createContext({window,Date,BigInt});vm.runInContext(fs.readFileSync(require.resolve('../data/meta-config.js'),'utf8'),context);vm.runInContext(fs.readFileSync(require.resolve('../data/equipment-stock.js'),'utf8'),context);vm.runInContext(fs.readFileSync(require.resolve('../meta-model.js'),'utf8'),context);assert.equal(window.MetaConfig.equipment.length,60);assert.equal(window.MetaModel.sanitizeMeta(null,now).currencies.kredi,'0');assert.equal(Object.isFrozen(window.MetaConfig),true);
 });
 
 test('first-section actual duels credit each permanent signal-crystal reward once; no replay or pretend clear',()=>{
@@ -284,7 +302,7 @@ test('200-day Season 1 closes; no gap XP; explicitly published Season 2 lasts 90
  const m=M.sanitizeMeta(null,end-1);
  m.season.xp=1080;m.season.premiumUnlocked=true;
  m.passSkins=['pass_relay_copper','pass_horizon_signal'];
- m.archive.equipment.weapon_0={level:2,copies:1,seen:true};
+ m.archive.equipment.weapon_0={level:2,copies:1,seen:true,stock:{1:1,2:1}};
  m.archive.equippedWeapon='weapon_0';m.creditLevel=5;m.offline.pending=10;
  m.passStock.boost=2;assert.equal(M.activatePassGold(m,end-12345).ok,true);
  const pending=M.seasonSummary(m,end-1);

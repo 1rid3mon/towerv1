@@ -1324,3 +1324,60 @@ body:has(#meta-overlay.meta-afk-dim[open]) *::after{animation-play-state:paused!
  margin:0 0 3px;font-weight:650;
 }
 #meta-center .afk-camp-note [data-afk-status=ready]{color:#e7c98c}
+
+#meta-center [data-equipment-fuse-level] {
+ min-height:44px;max-width:100%;margin:4px 0;background:#242923;color:#f0e2c6;
+ border:1px solid #8c7557;border-radius:5px;padding:5px 8px;font:inherit;
+}
+#meta-overlay .equipment-fuse-confirm {
+ display:grid;justify-items:center;gap:7px;text-align:center;padding:6px min(4vw,28px) 12px;
+}
+#meta-overlay .equipment-fuse-confirm>* {margin:0}
+#meta-overlay .equipment-fuse-confirm .station-sprite {
+ width:clamp(58px,18vmin,100px);height:auto;aspect-ratio:1;object-fit:contain;
+}
+#meta-overlay .equipment-fuse-art{
+ display:grid;place-items:center;overflow:hidden;width:min(210px,55vw);height:clamp(60px,19vmin,103px);
+}
+#meta-overlay .equipment-fuse-art>*{grid-area:1/1}
+#meta-overlay .equipment-fuse-art .fuse-echo{opacity:0}
+@keyframes equipment-fuse-converge{
+ from{transform:translateX(var(--fuse-origin)) scale(.63);opacity:.78}
+ 80%{opacity:.58}
+ to{transform:translateX(0) scale(.85);opacity:0}
+}
+@keyframes equipment-fuse-unveil{
+ 0%,37%{transform:scale(.82);opacity:.15}
+ 67%{transform:scale(1.08);opacity:1}
+ 100%{transform:scale(1);opacity:1}
+}
+html:not([data-meta-reduced=true]) #meta-overlay .equipment-fuse-result:not(.is-skipped) .fuse-echo{
+ animation:equipment-fuse-converge 340ms ease-in both
+}
+#meta-overlay .fuse-echo-left{--fuse-origin:-58px}
+#meta-overlay .fuse-echo-right{--fuse-origin:58px}
+html:not([data-meta-reduced=true]) #meta-overlay .equipment-fuse-result:not(.is-skipped) .fuse-upgraded{
+ animation:equipment-fuse-unveil 520ms ease-out both
+}
+@media (prefers-reduced-motion:reduce){
+ #meta-overlay .equipment-fuse-art>*{animation:none!important}
+}
+
+#meta-overlay:has(.equipment-fuse-confirm){
+ width:min(440px,calc(100vw - 24px));height:auto;max-height:calc(100dvh - 16px);margin:auto;inset:0;
+ --meta-line:#776652;--meta-amber:#dec299;
+ background:#252825;color:#f2e6cd;border-color:#8a765d;
+}
+#meta-overlay:has(.equipment-fuse-confirm) :is(.meta-header,.meta-overlay-footer){background:#302e28;border-color:#776652}
+#meta-overlay:has(.equipment-fuse-confirm) h2{font-family:Inter,system-ui,sans-serif;letter-spacing:0}
+#meta-overlay .equipment-fuse-confirm :is(h3,p,strong){color:#f2e6cd}
+#meta-overlay:has(.equipment-fuse-confirm) .meta-overlay-content{padding:8px 14px 6px}
+#meta-overlay:has(.equipment-fuse-confirm){position:fixed;height:fit-content}
+#meta-overlay:has(.equipment-fuse-confirm)>.meta-header{
+ background:#302e28;border-color:#776652;box-shadow:none
+}
+@media(max-height:380px){
+ #meta-overlay .equipment-fuse-confirm{gap:4px;padding-block:2px 4px}
+ #meta-overlay .equipment-fuse-confirm .meta-painted-item{height:42px}
+ #meta-overlay .equipment-fuse-confirm .station-sprite{width:48px}
+}

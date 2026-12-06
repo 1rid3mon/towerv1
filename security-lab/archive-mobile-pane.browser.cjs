@@ -27,7 +27,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
    const result=await p.evaluate(()=>{
     MetaRuntime.prepare();
     const out=EndlessOperations.transactMeta('qa:pane','disposable Archive fixture',m=>{
-     m.archive.equipment.weapon_50={level:2,copies:1,seen:true};
+     m.archive.equipment.weapon_50={level:2,copies:1,seen:true,stock:{1:1,2:1}};
      m.archive.equippedWeapon='weapon_50';return {ok:true};
     });
     MetaUI.open('archive');return out.ok;
@@ -43,7 +43,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
    if(portrait)assert.ok(count>=6,'at least six complete cards in mobile list, got '+count);
    if(width===844)assert.ok(count>=2,'two complete compact landscape cards, got '+count);
    assert.match(await panel.locator('.meta-gear-count').textContent(),/1 \/ 60 sende/);
-   assert.ok(await panel.getByRole('button',{name:'Hepsini birleştir',exact:true}).isDisabled());
+   assert.equal(await panel.getByRole('button',{name:'Hepsini birleştir',exact:true}).count(),0,'equipment cannot bulk fuse');
    const nav=panel.locator('.meta-nav [data-route="equipment"]');
    assert.equal(await nav.getAttribute('aria-pressed'),'true');
    assert.match(await card(0).locator('.meta-item-role').textContent(),/\+%4,5 Hasar/);
@@ -89,12 +89,13 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
    assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    assert.deepEqual(await p.evaluate(()=>[MetaRuntime.getState().archive.equippedWeapon,MetaRuntime.getState().archive.equipment.weapon_50.copies]),['weapon_50',1]);
    const resultAfter=await p.evaluate(()=>{
-    const item=MetaConfig.equipment.find(i=>i.id==='weapon_50');
+    const item=MetaConfig.equipment.find(i=>i.id==='weapon_50'),need=EquipmentStock.threshold(item.rarity);
     const out=EndlessOperations.transactMeta('qa:pane-ready','disposable fusion preview',m=>{
-     m.archive.equipment.weapon_50.copies=item.fuseCopies;
+     m.archive.equipment.weapon_50.stock={1:need,2:1};
+     m.archive.equipment.weapon_50.copies=need;
      return {ok:true};
     });
-    return [out.ok,item.fuseCopies];
+    return [out.ok,need];
    });
    assert.equal(resultAfter[0],true);
    await panel.locator('.meta-close').tap();
@@ -104,7 +105,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
    assert.equal(await look.locator('.meta-item-fuse-ready').innerText(),'Birleştirmeye hazır');
    assert.ok(await look.locator('.meta-item-fuse-ready').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=12));
    assert.ok(await look.locator('.meta-item-copy-stock').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=12));
-   assert.equal(await panel.getByRole('button',{name:'Hepsini birleştir',exact:true}).isEnabled(),true);
+   assert.equal(await panel.getByRole('button',{name:'Hepsini birleştir',exact:true}).count(),0,'equipment cannot bulk fuse');
    if(preview)await p.screenshot({path:path.join(preview,'stock-'+width+'.png')});
    assert.deepEqual(await p.evaluate(()=>[MetaRuntime.getState().archive.equippedWeapon,MetaRuntime.getState().archive.equipment.weapon_50.level,MetaRuntime.getState().archive.equipment.weapon_50.copies]),['weapon_50',2,resultAfter[1]]);
    if(width===390||width===844)for(const [lang,expected] of [['en','Ready to fuse'],['de','Bereit zum Verbinden'],['es','Listo para fusionar']]){

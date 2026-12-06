@@ -27,7 +27,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
      game.wave=2;game.highestWave=50;game.stats.totalKills=121;game.stats.bossKills=3;
      const key=Object.keys(game.companions)[0];game.companions[key]={unlocked:true,level:3};
      const result=EndlessOperations.transactMeta('qa:achievements','private archive fixture',draft=>{
-      draft.archive.equipment.weapon_0={level:2,copies:0,seen:true};draft.streak.totalDays=10;
+      draft.archive.equipment.weapon_0={level:2,copies:0,seen:true,stock:{2:1}};draft.streak.totalDays=10;
       draft.offline.cleared=3;return {ok:true};
      });
      window._syncShadow?.();

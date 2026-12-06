@@ -32,6 +32,12 @@ function action(name,args={}){
  case 'fxPreference':{const result=change(name,null,d=>{d.fx=M.sanitizeFx({...d.fx,...args});d.fxInitialized=true;return {ok:true};});if(result.ok)applyFxPreferences();return result;}
  case 'summon':return change(name,null,d=>M.summon(d,type,args.count));
  case 'fuse':return change(name,null,d=>M.fuse(d,type,args.id??null));
+ case 'fuseEquipment':{
+  const q=args.quote,current=legacy();
+  if(!q||q.owner!==owner()||q.revision!==current.revision||
+    q.id!==args.id||q.level!==args.level)return {ok:false,message:'Arşiv değişti. Yeniden incele.'};
+  return change(name,null,d=>M.fuseEquipment(d,args.id,args.level,q));
+ }
  case 'equip':return change(name,null,d=>M.equip(d,type,args.id??null,args.slot??0,legacy().cleared));
  case 'seen':return change(name,null,d=>{const b=type==='equipment'?d.archive.equipment:d.archive.skills;if(!b[args.id])return {ok:false,message:'Sinyal bulunamadı.'};b[args.id].seen=true;return {ok:true};});
  case 'starterProtocol':return change(name,'starter-protocol',d=>M.claimStarterProtocol(d,args.id,legacy().cleared));
@@ -69,6 +75,10 @@ function action(name,args={}){
  case 'autoSkills':return change(name,null,d=>{d.autoSkills=!d.autoSkills;return {ok:true,message:d.autoSkills?'Protokoller otomatik.':'Protokoller elle.'};});
  default:return {ok:false,message:'Bu işlem kullanılamıyor.'};
  }
+}
+function equipmentFuseQuotes(id){
+ const current=legacy(),uid=owner();
+ return M.equipmentFuseQuotes(current.meta,id).map(q=>({...q,id,owner:uid,revision:current.revision}));
 }
 function prepare(){
  if(!allowed()||preparing||(ready&&owner()===lastOwner))return;
@@ -179,6 +189,6 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden)seen();else {change('resume',null,d=>{M.rollSeason(d,Date.now());M.settlePassCarry(d);M.touchReturn(d);M.accrueOffline(d,Date.now(),legacy().cleared);return {ok:true};});action('daily');window.MetaUI?.refresh();}
 });
 window.addEventListener('pagehide',seen);
-window.MetaRuntime=Object.freeze({getState:()=>JSON.parse(JSON.stringify(state())),getLegacy:()=>JSON.parse(JSON.stringify(legacy())),passGold, inEndlessBattle,prepare,action,ownedPassSkins:()=>[...(state().passSkins||[])],ownsPassCosmetic:id=>state().passSkins?.includes(id)===true,creditCost,route,eventBriefing:()=>window.EndlessOperations.eventBriefing(),startEvent,wave,bonus,compareWeapon,useSkill,tick,absorb,cooldown:slot=>cooldowns[state().archive.skillSlots[slot]]||0,pending:()=>[]});
+window.MetaRuntime=Object.freeze({getState:()=>JSON.parse(JSON.stringify(state())),getLegacy:()=>JSON.parse(JSON.stringify(legacy())),passGold, inEndlessBattle,prepare,action,ownedPassSkins:()=>[...(state().passSkins||[])],ownsPassCosmetic:id=>state().passSkins?.includes(id)===true,creditCost,route,equipmentFuseQuotes,eventBriefing:()=>window.EndlessOperations.eventBriefing(),startEvent,wave,bonus,compareWeapon,useSkill,tick,absorb,cooldown:slot=>cooldowns[state().archive.skillSlots[slot]]||0,pending:()=>[]});
 window.addEventListener('load',prepare);
 })();

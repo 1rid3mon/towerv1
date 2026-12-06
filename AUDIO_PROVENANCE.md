@@ -23,3 +23,5 @@ Edited to mono, high/low-pass filtered, faded and resampled to 16 kHz.
 The clips are companded and embedded locally to avoid extra requests or a
 first-play network/decode delay. Timing, playback rate, and level differ by
 cue. The unedited source archive is not redistributed with the game.
+
+The `forge` confirmation mixes the same recorded `drag`, `latch` and `plate` excerpts at separate timings (0, 0.119 and 0.176 s); separate 290 ms cue, routed through the opt-in console mixer. No synth layer, network request, or replay on animation skip.
