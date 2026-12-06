@@ -153,13 +153,13 @@ function renderBattleMoment(kind, data) {
             subtitle.textContent = wording[2](data.nextWave);
             if (Number(data.signalCrystals) > 0) {
                 const signalLabel={tr:'SİNYAL KRİSTALİ',en:'SIGNAL CRYSTALS',de:'SIGNALKRISTALLE',es:'CRISTALES DE SEÑAL'};
-                addBattleReward(signalLabel[getGameLanguage()]||signalLabel.tr, Number(data.signalCrystals));
+                addBattleReward(signalLabel[getGameLanguage()]||signalLabel.tr, Number(data.signalCrystals), false, 'signal');
                 if(data.wave===5&&window.MetaModel?.starterOptions(window.MetaRuntime?.getState()||{salvage:{},archive:{skills:{}}})?.length){
                     const unlock={tr:'Arşiv’de bir protokol seç',en:'Choose a protocol in the Archive',de:'Wähle ein Protokoll im Archiv',es:'Elige un protocolo en el Archivo'};
                     subtitle.textContent += ' · '+(unlock[getGameLanguage()]||unlock.tr);
                 }
             }
-            if (data.sectorReward?.parts) addBattleReward(wording[3], data.sectorReward.parts);
+            if (data.sectorReward?.parts) addBattleReward(wording[3], data.sectorReward.parts, false, 'parts');
             else if (data.sectorReward?.item) addBattleReward(data.sectorReward.item);
         } else {
             kicker.textContent = 'BÖLGE GÜVENDE  /  DALGA TAMAMLANDI';
@@ -180,8 +180,8 @@ function renderBattleMoment(kind, data) {
                 subtitle.textContent = 'Savunma hattı ayakta. Sonraki temas için sistemler hazırlanıyor.';
             }
         }
-        if (Number(data.gold) > 0) addBattleReward('ALTIN', Number(data.gold));
-        if (Number(data.crystals) > 0) addBattleReward('KRİSTAL', Number(data.crystals));
+        if (Number(data.gold) > 0) addBattleReward('ALTIN', Number(data.gold), !duelVictory, duelVictory ? 'gold' : '');
+        if (Number(data.crystals) > 0) addBattleReward('KRİSTAL', Number(data.crystals), !duelVictory, duelVictory ? 'crystal' : '');
         playBattleCue(duelVictory ? 'bossKill' : Number(data.crystals) > 0 ? 'reward' : 'clear');
     } else {
         const wave = Math.max(1, Number(data.wave) || 1);
@@ -209,11 +209,12 @@ function renderBattleMoment(kind, data) {
     }, duration);
 }
 
-function addBattleReward(label, amount = null, countUp = true) {
+function addBattleReward(label, amount = null, countUp = true, material = '') {
     const rewards = document.getElementById('battle-rewards');
     if (!rewards) return;
     const chip = document.createElement('span');
     chip.className = 'battle-reward';
+    if (material) chip.dataset.material = material;
     rewards.appendChild(chip);
 
     const numericAmount = Number(amount);

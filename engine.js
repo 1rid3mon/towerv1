@@ -519,14 +519,14 @@ function applyFrostToTower(freezeDur = 0, slowDur = 3.0, normalEnemy = false) {
     createParticles(tower.x, tower.y, '#38bdf8', 8, 65);
 }
 
-function createParticles(x, y, color, count = 8, speed = 70, matte = false) {
+function createParticles(x, y, color, count = 8, speed = 70, matte = false, material = null) {
     if (particles.length > 120) count = Math.min(count, 3);
     if (particles.length > 180) return;
 
     for (let i = 0; i < count; i++) {
         const ang = Math.random() * Math.PI * 2;
         const spd = (0.3 + Math.random() * 0.7) * speed;
-        particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, radius: 1.5 + Math.random() * 2.5, color, matte, alpha: 1, life: 0.35 + Math.random() * 0.25 });
+        particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, radius: 1.5 + Math.random() * 2.5, color, matte, material, alpha: 1, life: 0.35 + Math.random() * 0.25 });
     }
 }
 
@@ -1254,10 +1254,11 @@ function killEnemy(enemy) {
 
     window.Fx?.emit('enemyKill', { x: enemy.x, y: enemy.y, gold: goldEarned, crystals: visualCrystals, boss: enemy.type === 'boss', receiptOnly:sectorBossLoot });
     const bossDefeat = enemy.type === 'boss';
+    const titanFracture = duelVictory && enemy.subType === 'tank_boss';
     // The Fx director owns the single boss ring. Preserve RNG use, but keep
     // classic death sparks in a subdued material family and close to the wreck.
     createParticles(enemy.x, enemy.y, bossDefeat ? '#92816b' : enemy.color,
-        sectorBossLoot ? 6 : bossDefeat ? 24 : 10, sectorBossLoot ? 42 : bossDefeat ? 48 : 85, bossDefeat);
+        sectorBossLoot ? 6 : bossDefeat ? 24 : 10, sectorBossLoot ? 42 : bossDefeat ? 48 : 85, bossDefeat, titanFracture ? 'titanArmor' : null);
     if (!bossDefeat) rings.push({ x: enemy.x, y: enemy.y, radius: enemy.radius * 0.5, color: enemy.color, life: 1.0 });
     if (bossDefeat && !sectorBossLoot) createParticles(enemy.x, enemy.y, '#b8aa91', 12, 59, true);
     if (enemy.isElite) {

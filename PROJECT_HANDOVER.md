@@ -269,3 +269,20 @@ Diğer boss ailelerinin yeni çizimleri, özel giriş/yara/ölüm animasyonları
 gerçek cihaz kabulü açık. Kanıt sabit Dalga 5 test sahnesi, doğal dalga videosu
 değil. Test: `security-lab/dustworks-boss-visual.cjs` ve
 `security-lab/boss-readout-browser.cjs`.
+
+### 19.54 turu (elle, 19.46 TSİ) — Sonsuz Titan vuruş ve ödül dili
+
+- Gerçek boss hasarı: mevcut kaya uyarısından farklı, kısa ve mat seramik
+  çizikleri. Ölünce mevcut parçacık sayısı, RNG tüketimi ve bütçe korunur;
+  Titan zırh kırıntıları farklı biçimde çizilir. Hasar, ilerleme koşulu, kayıt ve
+  ödül tutarları aynıdır. Düşük efekt modunda sade çizim, azaltılmış hareket
+  modunda parçacıklar mevcut ayarlarla bastırılır.
+- Düello fişinde +0 sayımı beklenmez. Kazanılmış üç para birimi anında,
+  ayrı tonlarda; yatayda daha az yer kaplar. Varsayılan menüdeki ikincil
+  bağlantı çekmecesi 150 ms açılır; hareket azaltmada anında açılır.
+- Test: `security-lab/boss-readout-browser.cjs` (Chromium ve WebKit;
+  fiziksel cihaz değil), sentetik Dalga 5→6 gerçek zafer/ödül yolu.
+  Genel menü geçişleri, diğer boss/ödüller, yoğun sahne ölçümü ve ses turu açık.
+- 19.54 alarmı elle başlatıldığı için tekrarlanmıyor. Kalan alarmlar 9 dk
+  ileri: 20.33, 21.03, 21.33, 22.03 hedef kontrolü, 22.33, 23.03,
+  23.33, 7 Aralık 00.03 final (TSİ). Asıl çizelge saati = alarm − 3 dk.

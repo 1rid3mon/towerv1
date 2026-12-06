@@ -98,7 +98,8 @@ async function main() {
     try {
         browser = await playwright[engine].launch({headless:true,executablePath:engine === 'chromium' ? process.env.CHROMIUM_PATH : undefined});
         for (const [width,height] of [[568,320],[390,780],[1376,975]]) {
-            const c = await browser.newContext({viewport:{width,height},hasTouch:true});
+            const c = await browser.newContext({viewport:{width,height},hasTouch:true,
+                reducedMotion: process.env.BOSS_REDUCED_MOTION === '1' ? 'reduce' : 'no-preference'});
             try {
                 await c.route('**/*', route => {
                     const request = route.request().url();
@@ -113,6 +114,14 @@ async function main() {
                 page.on('pageerror',e=>errors.push(e.message));
                 await page.goto(url,{waitUntil:'domcontentloaded'});
                 await page.waitForFunction(() => typeof GameModeRuntime !== 'undefined' && typeof game !== 'undefined');
+                const secondary=page.locator('#mode-menu-more');
+                const summary=secondary.locator('summary');
+                await summary.tap();
+                assert.equal(await secondary.evaluate(el=>el.open),true);
+                assert.equal(await secondary.locator('.mode-menu-secondary-links').evaluate(el=>getComputedStyle(el).animationName),
+                    process.env.BOSS_REDUCED_MOTION === '1' ? 'none' : 'station-secondary-unfold');
+                await summary.tap();
+                assert.equal(await secondary.evaluate(el=>el.open),false);
                 await page.locator("#mode-main-menu button[onclick=\"enterGameMode('endless')\"]").tap();
                 const startup=page.locator('#meta-center[open] .meta-close');
                 for (let i=0;i<4;i++) {
@@ -189,6 +198,9 @@ async function main() {
                         warningUsesLiveState,interrupted,staleAfterWin:hasStaleWarning(),
                         resumedCargo:paintedCargo===1&&cargoDrones[0]===cargo, victory:moment.dataset.duelVictory,
                         receipt:[...moment.querySelectorAll('.battle-reward')].map(node=>node.getAttribute('aria-label')),
+                        text:[...moment.querySelectorAll('.battle-reward')].map(node=>node.textContent),
+                        materials:[...moment.querySelectorAll('.battle-reward')].map(node=>node.dataset.material),
+                        armorFragments:particles.filter(p=>p.material==='titanArmor').length,
                         earned:[game.gold-balance[0],game.crystals-balance[1]], stationEarned:MetaRuntime.getState().currencies.kristal-balance[2], respite:spawnTimer, hp:tower.hp/tower.maxHp};
                 });
                 assert.deepEqual(duel.initial,{wave:5,types:['boss'],oldShots:false,inFrame:true,hiddenToast:true,doubleEntrance:false});
@@ -201,7 +213,14 @@ async function main() {
                 assert.ok(duel.respite>=5.4&&duel.hp>=.5,'a successful first duel grants a clean reset window');
                 assert.equal(duel.stationEarned,23,'three normal signal crystals plus twenty once-only duel crystals');
                 assert.deepEqual(duel.receipt,['+20 SİNYAL KRİSTALİ','+'+duel.earned[0]+' ALTIN','+'+duel.earned[1]+' KRİSTAL'],'the single receipt distinguishes the currencies actually credited');
+                assert.deepEqual(duel.text,duel.receipt,'credited amounts are legible immediately, without +0 count-up');
+                assert.deepEqual(duel.materials,['signal','gold','crystal']);
+                assert.ok(duel.armorFragments>0 && duel.armorFragments<=24);
                 const victor=page.locator('#battle-moment.is-visible');
+                if (process.env.BOSS_REDUCED_MOTION === '1') {
+                    assert.equal(await victor.getAttribute('data-reduced'),'true');
+                    assert.equal(await victor.locator('.battle-reward').first().evaluate(el=>getComputedStyle(el).animationName),'none');
+                }
                 assert.match((await victor.innerText()).toLocaleLowerCase('tr'),/düello zaferi.*titan/);
                 const victoryRect = await victor.evaluate(el=>{
                     const r=el.querySelector('.battle-frame').getBoundingClientRect();
@@ -212,6 +231,9 @@ async function main() {
                 assert.equal(await victor.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
                 assert.match(await goal.textContent(),/Sektör bossu · 4 dalga/);
                 if(!portrait)assert.deepEqual(await page.locator('#meta-command-shelf [data-upgrade]').evaluateAll(nodes=>nodes.map(n=>n.dataset.upgrade)),['damage','maxHp']);
+                if (process.env.BOSS_SHOT_DIR && !portrait && width === 568) {
+                    await page.screenshot({path:path.join(process.env.BOSS_SHOT_DIR, 'victory-'+engine+(process.env.BOSS_REDUCED_MOTION==='1'?'-reduced':'')+'.png'),animations:'disabled'});
+                }
                 const card=page.locator(portrait ? '#portrait-boss-card' : '#signal-sector-boss');
                 const normalResume=page.locator(portrait ? '#portrait-practice-resume' : '#command-practice-resume');
                 await page.evaluate(()=>{

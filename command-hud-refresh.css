@@ -443,3 +443,39 @@ html[data-meta-reduced=true] body[data-game-mode=endless].meta-command-active #s
  #meta-command-shortcuts [data-raid-long]{display:none}
  #meta-command-shortcuts [data-raid-short]{display:inline}
 }
+
+/* A small stamped reward receipt, with the real amounts readable on frame one. */
+#battle-moment[data-duel-victory="true"] .battle-reward[data-material] {
+    color:var(--receipt-ink,#e5d6be);
+    border:0;
+    border-inline-start:2px solid currentColor;
+    border-radius:2px;
+    background:#ffffff0c;
+    font-variant-numeric:tabular-nums;
+    padding:3px 5px;
+    letter-spacing:.015em;
+}
+#battle-moment[data-duel-victory="true"] .battle-reward[data-material=signal] {--receipt-ink:#e9ca95}
+#battle-moment[data-duel-victory="true"] .battle-reward[data-material=gold] {--receipt-ink:#eadbaa}
+#battle-moment[data-duel-victory="true"] .battle-reward[data-material=crystal] {--receipt-ink:#b9dcd5}
+#battle-moment[data-duel-victory="true"] .battle-reward[data-material=parts] {--receipt-ink:#daccbc}
+@media(orientation:landscape) {
+    body[data-game-mode="endless"] #battle-moment[data-kind="clear"][data-duel-victory="true"] {
+        width:min(325px,calc(100vw - 28px));
+    }
+    body[data-game-mode="endless"] #battle-moment[data-kind="clear"][data-duel-victory="true"] .battle-frame {
+        grid-template-columns:minmax(0,1fr) auto;
+        justify-items:start;
+        text-align:start;
+        gap:4px 9px;
+        padding:6px 9px;
+    }
+    body[data-game-mode="endless"] #battle-moment[data-kind="clear"][data-duel-victory="true"] .battle-title {
+        justify-self:end;
+        font-size:clamp(12px,2vw,17px);
+    }
+    body[data-game-mode="endless"] #battle-moment[data-kind="clear"][data-duel-victory="true"] :is(.battle-subtitle,.battle-rewards) {
+        grid-column:1/-1;
+        grid-row:auto;
+    }
+}

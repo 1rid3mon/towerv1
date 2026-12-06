@@ -623,6 +623,20 @@ function drawBattleImpact(ctx, enemy, tx, ty, intensity) {
     const radius = enemy.radius + 2 + progress * (boss ? 12 : heavy ? 9 : 5);
     ctx.save();
     ctx.rotate(Math.atan2(ty - enemy.y, tx - enemy.x));
+    if (boss && enemy.subType === 'tank_boss' && intensity !== 'low') {
+        // A close splash of ceramic on the struck face, not a second warning ring.
+        ctx.globalAlpha = life * .8;
+        for (let i = 0; i < (heavy && enemy.impactCritical ? 5 : 3); i++) {
+            const angle = (i - 1) * .31;
+            const reach = enemy.radius * .78 + progress * (10 + i * 3);
+            const x = Math.cos(angle) * reach, y = Math.sin(angle) * reach;
+            ctx.fillStyle = ['#fff2cf', '#d5a269', '#9e6d52'][i % 3];
+            ctx.beginPath(); ctx.moveTo(x - 4, y - 1); ctx.lineTo(x + 3, y - 2);
+            ctx.lineTo(x + 1, y + 2); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+        return;
+    }
     ctx.globalAlpha = life * (heavy ? .84 : .65);
     ctx.strokeStyle = enemy.impactCritical ? '#ffe6a3' : boss ? '#ffd1b8' : '#e6f9ff';
     ctx.lineCap = 'round';
@@ -2441,7 +2455,27 @@ function renderGame() {
     window.Fx?.drawHalos(ctx);
     window.Fx?.drawChain(ctx, tower);
     if (window.TowerCombatV12) window.TowerCombatV12.render(ctx, Math.min(0.05, Math.max(0, (typeof dt !== 'undefined' ? dt : 1 / 60))));
-    for (const pt of particles) { if (window.Fx && !window.Fx.takeBudget()) break; ctx.save(); ctx.globalAlpha = pt.alpha * (pt.matte ? .56 : 1); ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2); ctx.fillStyle = pt.color; ctx.fill(); ctx.restore(); }
+    const lowMaterialFx = window.Fx?.settings?.().effectiveIntensity === 'low';
+    for (const pt of particles) {
+        if (window.Fx && !window.Fx.takeBudget()) break;
+        ctx.save();
+        ctx.beginPath();
+        if (pt.material === 'titanArmor' && !lowMaterialFx) {
+            ctx.translate(pt.x, pt.y);
+            ctx.rotate(Math.atan2(pt.vy, pt.vx) + pt.life * 4);
+            const r = pt.radius;
+            ctx.moveTo(-r, -r * .35); ctx.lineTo(r * .75, -r * .58);
+            ctx.lineTo(r, r * .24); ctx.lineTo(-r * .28, r * .65); ctx.closePath();
+            ctx.globalAlpha = Math.min(1, pt.alpha) * .9;
+            ctx.fillStyle = r > 2.75 ? '#dec39c' : '#8c624c';
+        } else {
+            ctx.globalAlpha = pt.alpha * (pt.matte ? .56 : 1);
+            ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+            ctx.fillStyle = pt.color;
+        }
+        ctx.fill();
+        ctx.restore();
+    }
     for (const ft of floatingTexts) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, ft.alpha);

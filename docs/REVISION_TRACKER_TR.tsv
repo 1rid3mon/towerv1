@@ -75,9 +75,9 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 74	18:15	ürün/test altyapısı	Kısmen tamamlandı	İki tek seferlik ürün ve atomik sunucu hak çekirdeği bu dala alındı; sağlayıcı ve istemci bağlantısı yok
 75	18:30	ödüllü reklam test altyapısı	Kısmen tamamlandı	9 yerel sunucu kuralı testi; SSV/SDK/test reklamı, kalıcı işlem ve gerçek cihaz doğrulanmadı; kapalı.
 76	18:45	güvenlik ve yayın engelleri	Kısmen tamamlandı	14 yerel satın alma senaryosu; gerçek Play/örnek makbuz adaptörü, RTDN/iade ve AdMob doğrulaması açık
-77	19:00	menü animasyonları	Bekliyor	
-78	19:15	savaş efektleri	Bekliyor	
-79	19:30	ödül animasyonları	Bekliyor	
+77	19:00	menü animasyonları	Kısmen tamamlandı	Ana menü ikincil bağlantı çekmecesi: hareket açıksa 150 ms açılış, azaltılmış harekette anında. Diğer geçişler açık.
+78	19:15	savaş efektleri	Kısmen tamamlandı	Sonsuz Titan: zırh yüzünde seramik kırıntısı, yenilgide mevcut parçacık bütçesinde mat kırıklar. Diğer düşmanlar ve yoğun sahne performansı açık.
+79	19:30	ödül animasyonları	Kısmen tamamlandı	Sonsuz düello ödülü kompakt; gerçek miktar anında görünür, renkler para türlerini ayırır. Diğer ödül ekranları açık.
 80	19:45	hareket performansı	Bekliyor	
 81	20:00	lisans doğrula	Bekliyor	
 82	20:15	savaş sesleri	Bekliyor	
