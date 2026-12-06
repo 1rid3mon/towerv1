@@ -212,6 +212,7 @@ function mount(){
  raid.className = 'command-raid';
  raid.innerHTML = icon('boss') + '<span data-raid-long data-no-i18n>Günlük Akına Gir</span><span data-raid-short data-no-i18n aria-hidden="true">Akın</span>';
  const tasks = btn('', () => R().route('tasks'));
+ tasks.className = 'command-tasks';
  tasks.innerHTML = icon('tasks') + '<span>Görevler</span>';
  shortcuts.append(raid, tasks);
  const retry = btn('Boss’a dön', retrySectorBoss);

@@ -4,6 +4,7 @@
  */
 (function(root){'use strict';
 const phaseHistory=new WeakMap();
+const walkHistory=new WeakMap();
 const TAU=Math.PI*2;
 let quality='auto';
 function clamp(v,min,max){return Math.max(min,Math.min(max,Number.isFinite(v)?v:min));}
@@ -16,6 +17,20 @@ function qualityResolved(){
  if(quality!=='auto')return quality;
  const memory=Number(root.navigator&&root.navigator.deviceMemory);
  return memory>0&&memory<=2?'low':'normal';
+}
+// A painted step advances with distance, not an idle clock. Ignore resize
+// jumps; a still or reduced-motion actor holds its normal stance.
+function stepPose(enemy,ms){
+ if(!enemy||qualityResolved()==='low'||![enemy.x,enemy.y,ms,enemy.radius].every(Number.isFinite)||enemy.radius<=0)return false;
+ const prev=walkHistory.get(enemy);
+ const stride=Math.max(16,enemy.radius*1.7);
+ const gap=prev?ms-prev.ms:0;
+ const distance=prev?Math.hypot(enemy.x-prev.x,enemy.y-prev.y):0;
+ if(prev&&gap===0&&distance===0)return prev.active&&prev.travel>=stride/2;
+ const active=gap>0&&gap<180&&distance>.015&&distance<enemy.radius*1.5;
+ const travel=active?((prev?.travel||0)+distance)%stride:0;
+ walkHistory.set(enemy,{ms,x:enemy.x,y:enemy.y,active,travel});
+ return active&&travel>=stride/2;
 }
 function frame(enemy,timeMs){
  if(!enemy||!Number.isFinite(enemy.radius)||enemy.radius<=0)return null;
@@ -88,5 +103,5 @@ function over(ctx,enemy,f,size){
  // Desaturated damaged armor is handled by the sprite material filter; no burn particles.
 }
 function setQuality(v){if(['auto','normal','low'].includes(v))quality=v;return quality;}
-root.TowerEnemyMotionV17=Object.freeze({frame,under,over,setQuality,getState(){return {quality,resolved:qualityResolved(),reducedMotion:reduced()}}});
+root.TowerEnemyMotionV17=Object.freeze({frame,stepPose,under,over,setQuality,getState(){return {quality,resolved:qualityResolved(),reducedMotion:reduced()}}});
 })(typeof window!=='undefined'?window:globalThis);

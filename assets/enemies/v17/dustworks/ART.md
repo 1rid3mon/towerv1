@@ -17,3 +17,8 @@ Compare as the same scene at 568×320 and 844×390 on the staged offline build:
 This is a fixed scene fixture using the actual Endless renderer, not a natural
 wave or physical-device playthrough. The task is partial: the rest of the
 enemies, other tower skins and bespoke movement animation are not replaced here.
+
+The scout's separately painted second gait frame is used only after the actor
+actually travels half its stride. It resets to the neutral frame when stopped,
+misses large viewport shifts, and disables the extra frame in reduced motion.
+No extra server dependencies or gameplay events.

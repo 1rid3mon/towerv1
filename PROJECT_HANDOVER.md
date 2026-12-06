@@ -245,3 +245,15 @@ teslim kontrollerini sıkıştırma. Gerçek reklam/ödeme/yayın yok.
 başlığı; eski gövde, namlu hareketi, vuruş alanı ve kayıtlar korunur.
 `?enemyArt=baseline` aynı sahnede karşılaştırma için. Eski çizimler tutuldu.
 [Kaynak ve yatay tarayıcı test notu](assets/enemies/v17/dustworks/ART.md).
+
+### 19.00 turu (erken, elle) — Yatay savaş şeridi ve ilk yürüyüş
+
+- Yatay Sonsuz Mod: boss bilgisi sol uçta, Günlük Akın ve Görevler sağ uçta
+  aynı şeritte. Aradaki boşluk sahaya dokunmayı engellemez. Geniş ekran telsiz
+  kartı bu iki düğmenin altına alındı. Dikey ekranın akışı değişmedi.
+- Normal Keşifçi için ayrı boyalı adım karesi. Adımı gerçek konum mesafesi
+  seçer; duruşta ve azaltılmış harekette eski kareye döner. Diğer düşmanların
+  özgün animasyonları ve Sonsuz boss sanat/atak revizyonu açık.
+- Bulut tarayıcı ve yerel testler fiziksel cihaz testi değildir. 19.00 turu
+  manuel başladı; kalan otomasyonlar 19.24, 19.54 ve yarım saat arayla 23.54
+  finale kadar, 21.54 hedef kontrolü. Röle ertelendi, ana dal değişmedi.

@@ -72,6 +72,7 @@ function safeAsset(src){
 function valid(def){
  if(!def||!ids.has(def.id)||!safeAsset(def.body))return false;
  if(def.hit!=null&&!safeAsset(def.hit))return false;
+ if(def.step!=null&&(!safeAsset(def.step)||def.frame))return false;
  if(def.phases!=null&&(!Array.isArray(def.phases)||def.phases.length>4||!def.phases.every(safeAsset)))return false;
  if(def.preferred!=null&&typeof def.preferred!=='boolean')return false;
  if(def.fineEdge!=null&&typeof def.fineEdge!=='boolean')return false;
@@ -84,7 +85,7 @@ function valid(def){
 }
 function register(def){
  if(!valid(def))return false;
- registry.set(def.id,Object.freeze({id:def.id,body:def.body,hit:def.hit||null,
+ registry.set(def.id,Object.freeze({id:def.id,body:def.body,hit:def.hit||null,step:def.step||null,
    preferred:def.preferred===true,fineEdge:def.fineEdge===true,phases:def.phases?Object.freeze([...def.phases]):null,
    pivot:Object.freeze(def.pivot?[...def.pivot]:[0.5,0.5]),scale:def.scale||1,facing:def.facing||'up',frame:def.frame?Object.freeze([...def.frame]):null,phaseIntensity:def.phaseIntensity?Object.freeze([...def.phaseIntensity]):null}));
  return true;
@@ -118,7 +119,8 @@ function render(ctx,enemy,tx,ty,timeMs){
  const phase=Number(enemy.v12Combat?.phase)||1;
  const phaseSrc=def.phases&&phase>1?def.phases[phase-2]:null;
  const hitSrc=enemy.hitFlash>0?def.hit:null;
- const candidates=[hitSrc,phaseSrc,def.body].filter(Boolean);
+ const stepSrc=def.step&&root.TowerEnemyMotionV17?.stepPose?.(enemy,timeMs)?def.step:null;
+ const candidates=[hitSrc,phaseSrc,stepSrc,def.body].filter(Boolean);
  let entry=null,chosenSrc=null;
  for(const src of candidates){
   const candidate=imageFor(src);

@@ -10,7 +10,7 @@ const viewports=[[568,320],[844,390],[390,780],[1180,820]];
 (async()=>{
 const browser=await(chrome?chromium:webkit).launch({headless:true,executablePath:chrome?process.env.CHROMIUM_PATH:undefined});
 try {
-for(const [width,height] of viewports){
+for(const [width,height] of viewports.filter(([w])=>!process.env.ONLY_WIDTH||Number(process.env.ONLY_WIDTH)===w)){
  const page=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});
  const p=s=>page.locator(s),errors=[];let fetched=0;page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(8000);
  await page.route('**/*',async r=>{
@@ -33,6 +33,18 @@ for(const [width,height] of viewports){
   const r=await raid.boundingBox();
   assert.ok(r.width>=44&&r.height>=44);
   if(width<=660) assert.ok(r.width<110,'compact optional shortcut leaves the arena open');
+  const strip=await p('#meta-command-shortcuts').evaluate(el=>{
+    const boss=el.querySelector('#signal-sector-boss'),raid=el.querySelector('.command-raid'),tasks=el.querySelector('.command-tasks');
+    const rect=e=>e.getBoundingClientRect();
+    const reachable=e=>{const r=rect(e);return e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));};
+    const b=rect(boss),a=rect(raid),t=rect(tasks);
+    const canvas=document.getElementById('gameCanvas');
+    const gap=document.elementFromPoint((b.right+a.left)/2,a.top+a.height/2);
+    return {oneRow:b.top<a.bottom&&b.bottom>a.top&&a.top===t.top,disjoint:b.right<=a.left&&a.right<=t.left,
+      reachable:reachable(raid)&&reachable(tasks),openField:gap===canvas,
+      taskTarget:t.width>=44&&t.height>=44, fits:t.right<=innerWidth};
+  });
+  assert.deepEqual(strip,{oneRow:true,disjoint:true,reachable:true,openField:true,taskTarget:true,fits:true});
  }
 
  await page.evaluate(()=>{if(!isPaused)togglePause();renderGame()});

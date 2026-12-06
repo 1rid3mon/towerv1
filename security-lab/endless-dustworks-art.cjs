@@ -74,5 +74,27 @@ fs.mkdirSync(output, { recursive:true });
         } finally { await page.close(); }
       }
     }
+    // Enter normally and let the first real enemy advance; no wave injection or save editing.
+    const live = await browser.newPage({viewport:{width:844,height:390},hasTouch:true,reducedMotion:'no-preference'});
+    const seen = new Set(), errors = [];
+    live.on('response', r=>{if(r.ok()) seen.add(new URL(r.url()).pathname);});
+    live.on('pageerror', e=>errors.push(e.message));
+    await live.route('**/*', async route=>{
+      const url=new URL(route.request().url()), file=path.resolve(root,'.'+url.pathname);
+      if(url.origin!==origin || !file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();
+      await route.fulfill({path:file,contentType:mime[path.extname(file)]||'application/octet-stream'});
+    });
+    await live.goto(origin+'/index.html');
+    await live.locator('#mode-endless-button').tap();
+    await live.locator('#meta-command-bar button[data-paused]').waitFor();
+    const resume=live.locator('#meta-command-bar button[data-paused="true"]');
+    if(await resume.count())await resume.tap();
+    await live.waitForFunction(()=> enemies.some(e=>e.x>canvas.width*.17&&e.x<canvas.width*.83&&e.y>canvas.height*.17&&e.y<canvas.height*.83),null,{timeout:30000});
+    assert.equal(await live.evaluate(()=>game.wave),1);
+    assert.ok(seen.has('/assets/enemies/v17/dustworks/scout-step.webp'),'actual first wave loaded the painted step');
+    assert.deepEqual(errors,[]);
+    await live.screenshot({path:path.join(output,engine+'-live-wave-1.png')});
+    console.log(engine,'normal first-wave stride PASS');
+    await live.close();
   } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
