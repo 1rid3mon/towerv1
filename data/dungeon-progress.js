@@ -1,4 +1,9 @@
 /* Pure settlement rules. Import from the account-bound dungeon controller; never from the practice shell. */
+(function(root,make){
+ const api=make();
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ if(root)root.DungeonProgress=api;
+})(typeof window!=='undefined'?window:null,function(){
 'use strict';
 const version=1;
 const stages=Object.freeze([
@@ -41,4 +46,5 @@ function settle(doc,proof,cap){
  doc.dungeonProgress=data;
  return {ok:true,reward:row.partsAvailable,next:row.depth<stages.length?row.depth+1:null};
 }
-module.exports={version,stages,unsupported,clean,quote,settle};
+return Object.freeze({version,stages,unsupported,clean,quote,settle});
+});

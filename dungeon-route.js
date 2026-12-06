@@ -25,7 +25,7 @@
   if(route)return;
   route=document.createElement('dialog');
   route.id='dungeon-route';route.setAttribute('aria-labelledby','dungeon-route-title');
-  route.innerHTML='<div class="dr-top"><h2 id="dungeon-route-title"></h2><button type="button" data-act="close">×</button></div><div class="dr-body"><div class="dr-sheet"><img class="dr-scene" src="assets/dungeon/relay-route-cover.webp" width="528" height="297" alt=""><section data-pane="catalogue"><h3 data-t="1"></h3><ol><li data-t="2"></li><li data-t="3"></li><li data-t="4"></li></ol><button type="button" data-act="inspect" data-t="5"></button></section><section data-pane="brief" hidden><h3 data-t="7"></h3><p data-t="6"></p><p data-t="8"></p><div class="dr-actions"><button type="button" data-act="back" data-t="10"></button><button type="button" data-act="field"></button><button type="button" data-act="start" class="dr-old" data-t="9"></button></div></section></div></div>';
+  route.innerHTML='<div class="dr-top"><h2 id="dungeon-route-title"></h2><button type="button" data-act="close">×</button></div><div class="dr-body"><div class="dr-sheet"><img class="dr-scene" src="assets/dungeon/relay-route-cover.webp" width="528" height="297" alt=""><section data-pane="catalogue"><h3 data-t="1"></h3><ol><li data-t="2"></li><li data-t="3"></li><li data-t="4"></li></ol><button type="button" data-act="inspect" data-t="5"></button></section><section data-pane="brief" hidden><h3 data-t="7"></h3><p data-t="6"></p><p data-t="8"></p><div class="dr-actions"><button type="button" data-act="back" data-t="10"></button><button type="button" data-act="field"></button><button type="button" data-act="start" class="dr-old" data-t="9"></button><button type="button" data-act="pilot" class="dr-old" hidden>Yeni Kör Röle · Önizleme</button></div></section></div></div>';
   route.addEventListener('click',event=>{
    const button=event.target.closest('button');if(!button)return;
    switch(button.dataset.act){
@@ -34,6 +34,7 @@
     case 'back':back();break;
     case 'start':destination='trial';route.close();break;
     case 'field':destination='field';route.close();break;
+    case 'pilot':destination='pilot';route.close();break;
    }
   });
   route.addEventListener('cancel',event=>{event.preventDefault();back();});
@@ -43,6 +44,8 @@
     const returnToBrief=()=>{route.showModal();show(true);};
     if(mode==='field'){
      if(!window.DungeonField.open(returnToBrief))returnToBrief();
+    }else if(mode==='pilot'){
+     if(!window.RelayRewardPreview?.open(returnToBrief))returnToBrief();
     }else{
      if(!window.DungeonTrial.open(null,()=>{returnToBrief();$('[data-act=start]').focus();}))returnToBrief();
     }
@@ -58,6 +61,7 @@
   const lang=document.documentElement.lang.split('-')[0],copy=translations[lang]||translations.en;
   const buttons=fieldLabels[lang]||fieldLabels.en;
   $('[data-act=field]').textContent=buttons[0];
+  $('[data-act=pilot]').hidden=!window.RelayRewardPreview?.available();
   for(const item of route.querySelectorAll('[data-t]'))item.textContent=copy[Number(item.dataset.t)];
   $('[data-act=start]').textContent=buttons[1];
   $('#dungeon-route-title').textContent=copy[0];$('[data-act=close]').setAttribute('aria-label',copy[11]);

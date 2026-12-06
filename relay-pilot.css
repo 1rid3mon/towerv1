@@ -29,3 +29,10 @@ button{font:inherit;color:#fff1d4;cursor:pointer;border:1px solid #cbb085;border
 .enemy[data-exposed=yes] progress::-moz-progress-bar{background:#bed5ba}
 @keyframes after-action{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
 @media(prefers-reduced-motion:no-preference){[data-state=lost] .cover{animation:after-action .28s .42s backwards}}
+.depart{position:absolute;z-index:4;top:max(9px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));border:none;background:#21180fc9}.depart[hidden],.trophy[hidden],#relay-pilot [data-retry][hidden]{display:none}
+#relay-pilot:has(.depart:not([hidden])) .integrity{margin-right:52px}
+.trophy{display:flex;align-items:center;justify-content:center;gap:10px;text-align:left;margin:8px auto 12px;color:#ffefcf}.trophy img{object-fit:contain;filter:drop-shadow(0 2px 4px #070505)}.trophy b,.trophy small{display:block}.trophy b{font-size:19px}.trophy small{color:#ded2ad;margin-top:3px}
+[data-state=won] .cover h1{font-size:clamp(31px,7vw,52px)}
+@media (prefers-reduced-motion:no-preference){.trophy:not([hidden]){animation:after-action .35s .14s backwards}}
+[data-state=won] .dock,[data-state=won] .rail,[data-state=lost] .dock,[data-state=lost] .rail{visibility:hidden}
+[data-state=won] .cover{background:radial-gradient(ellipse at 50% 50%,#211b14ec,#17130daa)}

@@ -1,5 +1,5 @@
 'use strict';
-const {test}=require('node:test'),a=require('node:assert/strict'),D=require('../data/dungeon-progress.cjs');
+const {test}=require('node:test'),a=require('node:assert/strict'),D=require('../data/dungeon-progress.js');
 const m=n=>({currencies:{parca:n}}), proof=(depth=1,timeMs=35000,phase='won')=>({phase,stage:'blind-relay',depth,timeMs});
 test('First clears unlock in order, award exact materials and require actual wins',()=>{
  const s=m(0);a.equal(D.quote(s,2).unlocked,false);
@@ -25,4 +25,21 @@ test('A full wallet, unsafe result or future schema leaves documents untouched',
 test('Malformed later data cannot unlock ahead of a missing lower completion',()=>{
  const s={...m(20),dungeonProgress:{version:1,cleared:{2:{paid:true,bestMs:1000}}}};
  a.equal(D.quote(s,2).unlocked,false);a.equal(D.quote(s,1).partsAvailable,22);
+});
+test('Real account transaction keeps legacy fields, records one ledger delta, and rejects future saves',()=>{
+ const M=require('../meta-model.js');
+ const before=M.sanitizeMeta({currencies:{parca:7},notice:{dismissedDay:6}},0);
+ a.equal(Object.hasOwn(before,'dungeonProgress'),false);
+ const id='dungeon:blind-relay:1:preview';
+ const write=M.transaction(before,id,'dungeon-first-clear',m=>D.settle(m,proof(),100),0);
+ a.equal(write.ok,true);
+ a.equal(write.state.currencies.parca,29);
+ a.equal(write.state.ledger.at(-1).delta.parca,22);
+ a.equal(write.state.notice.dismissedDay,6);
+ a.deepEqual(M.sanitizeMeta(JSON.parse(JSON.stringify(write.state)),0),write.state);
+ a.equal(M.transaction(write.state,id,'dungeon-first-clear',m=>D.settle(m,proof(),100),0).ok,false);
+ let touched=false;
+ const future={...before,dungeonProgress:{version:2,unreadable:[22]}};
+ a.equal(M.transaction(future,'future','dungeon-first-clear',()=>{touched=true;return {ok:true};},0).ok,false);
+ a.equal(touched,false);a.deepEqual(future.dungeonProgress,{version:2,unreadable:[22]});
 });

@@ -3,6 +3,8 @@
  const m=document.querySelector('main'),cv=m.querySelector('canvas'),ctx=cv.getContext('2d'),g=window.RelayPilotCore;
  const q=s=>m.querySelector(s),W=cv.width,H=cv.height, tm=window.matchMedia('(prefers-reduced-motion: reduce)');
  const files={scene:'field/blind-relay-arena',idle:'pilot/sentinel-idle',charge:'pilot/sentinel-charge',fire:'pilot/sentinel-fire',guard:'pilot/sentinel-guard',track:'pilot/sentinel-track',hit:'pilot/sentinel-hit',down:'pilot/sentinel-down',clear:'pilot/sentinel-clear',cutter:'pilot/cutter',cutterStrike:'pilot/cutter-strike',bulwark:'pilot/bulwark',bulwarkOpen:'pilot/bulwark-open',relay:'pilot/relay-closed',relayCharge:'pilot/relay-charge',relayOpen:'pilot/relay-open',relayCollapse:'pilot/relay-collapse'};
+ let bridge=null, claim=null;
+ try{if(parent!==window)bridge=parent.RelayRewardPreview?.connect(window)||null;}catch{}
  const imgs={};let state=null,raf=0,prior=null,budget=0,input=null;
  let audio=null, mix=null, muted=false, lastCue=null;
  function enableSound(){
@@ -137,7 +139,28 @@
    const meter=Math.floor(100-100*Math.min(1,left/(key==='guard'?5.6:5.4)));
    if(btn.dataset.meter!==String(meter)){btn.dataset.meter=meter;btn.style.setProperty('--ready-fill',meter+'%');}
   }
-  if(f==='won'||f==='lost'){m.dataset.state=f;updateText('[data-title]',f==='won'?'Kör Röle sustu':'Hat düştü');updateText('[data-copy]',f==='won'?'Saha provası tamamlandı. Bu sürüm ödül vermez.':'Siper ve Kırıcı zamanlamasını değiştir.');updateText('[data-start]','Tekrar dene');q('[data-start]').focus();}
+  if(f==='won'||f==='lost'){
+   m.dataset.state=f;updateText('.call','');updateText('[data-title]',f==='won'?'Kör Röle sustu':'Hat düştü');
+   updateText('[data-kicker]',f==='won'?'SAHA TEMİZ':'GERİ ÇEKİLME');
+   updateText('[data-copy]',f==='won'?'Saha provası tamamlandı. Bu sürüm ödül vermez.':'Nöbetçi hattı tutamadı. Siper ve Kırıcı’nın zamanlamasını değiştir.');
+   if(f==='won'&&bridge)showPayout();
+   if(f==='won')updateText('[data-battle-time]',(s.time.toFixed(1).replace('.',','))+' sn · '+s.foesDown+' düşman');
+   updateText('[data-start]',f==='won'?'Tekrar oyna':'Tekrar dene');q('[data-start]').focus();
+  }
+ }
+ function showPayout(){
+  let receipt=null;try{receipt=claim?.();}catch{}
+  const reward=receipt?.ok?receipt.reward:0;
+  q('[data-trophy]').hidden=!(reward>0);
+  if(reward>0)updateText('[data-drop]',reward+' Parça');
+  updateText('[data-copy]',receipt?.ok?(reward>0?'İlk zafer kaydedildi. Parçalar depoya eklendi.':'Bu sahanın ilk zafer ödülü daha önce alındı.'):(receipt?.notice||'Ödül kaydedilemedi.'));
+  q('[data-retry]').hidden=receipt?.ok===true||!claim;
+ }
+ if(bridge){
+  q('[data-depart]').hidden=false;
+  q('[data-depart]').addEventListener('click',()=>bridge.close());
+  updateText('.fine','Yerel hesap önizlemesi · Derecesiz');
+  q('[data-retry]').addEventListener('click',()=>{if(state?.phase==='won')showPayout();});
  }
  function frame(t){
   if(m.dataset.state!=='fight')return;
@@ -151,7 +174,11 @@
  q('[data-start]').addEventListener('click',async()=>{
   enableSound();
   try{await art;}catch{updateText('[data-copy]','Savaş varlıkları yüklenemedi.');return;}
-  cancelAnimationFrame(raf);state=g.create();lastCue=null;m.dataset.state='fight';input=null;prior=null;budget=0;
+  cancelAnimationFrame(raf);state=g.create();lastCue=null;m.dataset.state='fight';
+  const run=state;claim=bridge?.begin(()=>({
+   phase:run.phase,foesDown:run.foesDown,bossDown:run.killAt!==null&&run.boss?.hp<=0,timeMs:Math.round(run.time*1000)
+  }))||null;
+  q('[data-trophy]').hidden=true;q('[data-retry]').hidden=true;updateText('[data-battle-time]','');input=null;prior=null;budget=0;
   q('[data-skill=guard]').focus();draw();hud();raf=requestAnimationFrame(frame);
  });
  for(const k of ['guard','break'])q('[data-skill='+k+']').addEventListener('click',()=>{if(m.dataset.state==='fight')input=k;});

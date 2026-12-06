@@ -10,7 +10,7 @@ function qaBack() {
     const el = id => document.getElementById(id);
     const shown = id => { const node = el(id); return node && getComputedStyle(node).display !== 'none'; };
     if (el('dungeon-trial')?.open) el('dungeon-trial').close();
-    else if (window.DungeonField?.back() || window.DungeonRoute?.back()) {}
+    else if (window.RelayRewardPreview?.back() || window.DungeonField?.back() || window.DungeonRoute?.back()) {}
     else if (el('story-preview')?.open) el('story-preview').close();
     else if (shown('theme-modal')) closeThemeModal();
     else if (shown('daily-missions-modal')) closeDailyMissionsModal();

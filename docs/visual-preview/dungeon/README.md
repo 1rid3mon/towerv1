@@ -16,7 +16,7 @@ DUNGEON_OFFLINE_ONLY=1 DUNGEON_EVIDENCE="$out/screens" node security-lab/dungeon
 node --test security-lab/dungeon-progress.test.cjs security-lab/dungeon-trial.test.cjs
 ```
 
-Tarayıcı denetimi: paketli yerel sahne, yatay taşma olmaması, 44 px kontrol, klavye ile giriş, geri/odak ve Android QA geri katmanları, iç prova ve kapanışta ana kayıt/cüzdan eşitliği. `data/dungeon-progress.cjs` birebir ödül politikası adayıdır; çağrısı UI veya kalıcı kayıt sistemine henüz bağlı değildir. Zorlukların ilk temizleme teklifi 22/34/48 Parça, tekrar ödülü yok ve daha hızlı süre kaydedilebilir. Bu rakamlar açık beklenti, canlı ekonomi kararı değil. Gerçek oyun kontrolü private terminalden hesap ve oturum bağlamını doğrulamalıdır.
+Tarayıcı denetimi: paketli yerel sahne, yatay taşma olmaması, 44 px kontrol, klavye ile giriş, geri/odak ve Android QA geri katmanları, iç prova ve kapanışta ana kayıt/cüzdan eşitliği. `data/dungeon-progress.js` birebir ödül politikası adayıdır; çağrısı UI veya kalıcı kayıt sistemine henüz bağlı değildir. Zorlukların ilk temizleme teklifi 22/34/48 Parça, tekrar ödülü yok ve daha hızlı süre kaydedilebilir. Bu rakamlar açık beklenti, canlı ekonomi kararı değil. Gerçek oyun kontrolü private terminalden hesap ve oturum bağlamını doğrulamalıdır.
 
 ## Referans ve bir sonraki karar
 

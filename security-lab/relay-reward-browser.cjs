@@ -1,0 +1,126 @@
+'use strict';
+const a=require('node:assert/strict'),fs=require('node:fs'),p=require('node:path'),{chromium,webkit}=require('playwright');
+const stage=p.resolve(process.argv[2]),out=process.env.RELAY_REWARD_STILLS,record=process.env.RELAY_REWARD_RECORD,engine=process.env.BROWSER_ENGINE==='webkit'?'webkit':'chromium';
+const base='https://relay-preview.local',k='towerEndlessOperationsV1:relay-qa';
+const kinds={'.html':'text/html','.css':'text/css','.js':'application/javascript','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2'};
+async function run(b,scenario){
+ const page=await b.newPage({viewport:{width:568,height:320},hasTouch:true});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.route('**/*',r=>{
+   const u=new URL(r.request().url()),f=p.resolve(stage,'.'+u.pathname);
+   if(!f.startsWith(stage+p.sep)||u.origin!==base||!fs.existsSync(f)||!fs.statSync(f).isFile())return r.abort();
+   return r.fulfill({path:f,contentType:kinds[p.extname(f)]||'application/octet-stream'});
+  });
+  if(!record)await page.addInitScript(()=>{
+   if(window===parent)return;
+   let id=0;const map=new Map();
+   requestAnimationFrame=fn=>{map.set(++id,fn);return id;};cancelAnimationFrame=i=>map.delete(i);
+   window.advance=t=>{const keys=[...map];map.clear();keys.forEach(([,fn])=>fn(t));};
+  });
+  const boot=async()=>{
+   await page.goto(base+'/index.html?relay-preview=1');
+   await page.waitForFunction(()=>!!window.RelayRewardPreview&&!!window.EndlessOperations);
+   await page.evaluate(()=>{
+    document.documentElement.lang='tr';
+    currentUser={uid:'relay-qa',username:'Relay QA',isCloud:false};
+   });
+  };
+  const launch=async()=>{
+   await page.locator('#mode-menu-dungeon').press('Enter');
+   await page.locator('[data-act=inspect]').tap();
+   await page.locator('[data-act=pilot]').tap();
+   const shell=page.frameLocator('iframe[title="Kör Röle · Savaş"]');
+   await shell.locator('[data-depart]').waitFor();
+   await shell.locator('[data-start]').tap();
+   await shell.locator('[data-state=fight]').waitFor();
+   return shell;
+  };
+  const get=()=>page.evaluate(key=>localStorage.getItem(key),k);
+  const play=async(shell,policy='play')=>{
+   const start=Date.now();
+   const live=shell.locator('main');
+   for(let t=0;t<90000;t=record?Date.now()-start:t+100){
+    if(record)await new Promise(resolve=>setTimeout(resolve,55));
+    const info=await live.evaluate((m,i)=>{
+     if(i!==null)advance(i);
+     const now=k=>m.querySelector('[data-skill='+k+']').dataset.ready==='now';
+     return [m.dataset.state,now('guard'),now('break')];
+    },record?null:t);
+    if(info[0]!=='fight')return info[0];
+    if(policy==='play'&&(info[1]||info[2]))await shell.locator('[data-skill='+(info[1]?'guard':'break')+']').tap();
+   }
+   throw Error('no terminal');
+  };
+  await boot();
+  // Initialize the exact native signed local account envelope before measurements.
+  await page.evaluate(()=>EndlessOperations.read());
+  if(scenario==='full')a.equal(await page.evaluate(()=>EndlessOperations.transactMeta('relay-qa-full','fixture',m=>{m.currencies.parca=MetaConfig.limits.maxCurrency;return {ok:true};}).ok),true);
+  if(scenario==='future'){
+   await page.evaluate(key=>{const doc=JSON.parse(localStorage.getItem(key));doc.meta.dungeonProgress={version:2,raw:{keep:'future'}};doc._sig=_generateSaveSignature(doc);localStorage.setItem(key,JSON.stringify(doc));},k);
+   a.equal(JSON.parse(await get()).meta.dungeonProgress.version,2);
+   await boot(); // force the production loader to evaluate the stored future payload
+   a.equal(JSON.parse(await get()).meta.dungeonProgress?.version,2,'unknown saved schema was erased on boot');
+  }
+  let stream,frames=[];
+  if(record){
+   fs.mkdirSync(record,{recursive:true});
+   stream=await page.context().newCDPSession(page);
+   stream.on('Page.screencastFrame',r=>{
+    void stream.send('Page.screencastFrameAck',{sessionId:r.sessionId});
+    const name='frame-'+String(frames.length).padStart(5,'0')+'.jpg';
+    fs.writeFileSync(p.join(record,name),Buffer.from(r.data,'base64'));frames.push([name,r.metadata.timestamp]);
+   });
+   await stream.send('Page.startScreencast',{format:'jpeg',quality:86,maxWidth:568,maxHeight:320,everyNthFrame:1});
+  }
+  const before=await get(),shell=await launch();
+  if(scenario==='exit'){
+   await shell.locator('[data-depart]').tap();await page.locator('iframe[title="Kör Röle · Savaş"]').waitFor({state:'detached'});
+   a.equal(await get(),before);a.deepEqual(errors,[]);return;
+  }
+  if(scenario==='switch')await page.evaluate(()=>{currentUser={uid:'relay-qa',username:'New login',isCloud:false};});
+  if(scenario==='quota')await page.evaluate(key=>{const write=Storage.prototype.setItem;window.restoreRelayStore=()=>{Storage.prototype.setItem=write;};Storage.prototype.setItem=function(k,v){if(k===key)throw new DOMException('QA','QuotaExceededError');return write.call(this,k,v);};},k);
+  const end=await play(shell,scenario==='lose'?'idle':'play');
+  if(scenario==='lose'){a.equal(end,'lost');a.equal(await get(),before);}
+  else if(scenario==='switch'||scenario==='full'||scenario==='future'){
+   a.equal(end,'won');a.equal(await shell.locator('[data-trophy]').isVisible(),false);
+   a.match(await shell.locator('[data-copy]').innerText(),/yazılmadı|deposu dolu|doğrulanamadı/,scenario+' '+JSON.stringify({before:JSON.parse(before)?.meta?.dungeonProgress,after:JSON.parse(await get())?.meta?.dungeonProgress}));
+   a.equal(await get(),before);
+  }else{
+   a.equal(end,'won');
+   if(scenario==='quota'){
+    a.match(await shell.locator('[data-copy]').innerText(),/kaydedilemedi/);a.equal(await get(),before);
+    await page.evaluate(()=>restoreRelayStore());await shell.locator('[data-retry]').tap();
+   }
+   await shell.locator('[data-trophy]').waitFor({state:'visible'});
+   a.match(await shell.locator('[data-trophy]').innerText(),/22 Parça/,await shell.locator('[data-copy]').innerText());
+   const after=JSON.parse(await get()),old=JSON.parse(before);
+   a.equal(after.meta.currencies.parca,old.meta.currencies.parca+22);
+   a.equal(after.meta.dungeonProgress.cleared[1].paid,true);a.equal(after.meta.dungeonProgress.through,1);
+   a.equal(await page.evaluate(key=>_verifySaveSignature(JSON.parse(localStorage.getItem(key))),k),true);
+   a.equal(after.meta.archive.stockVersion,old.meta.archive.stockVersion);
+   if(out&&scenario==='win'){fs.mkdirSync(out,{recursive:true});await page.screenshot({path:p.join(out,engine+'-win.png'),animations:'disabled'});}
+   if(stream){
+    await new Promise(r=>setTimeout(r,1800));await stream.send('Page.stopScreencast');
+    a.ok(frames.length>150);
+    const list=frames.map(([f,t],i)=>"file '"+f+"'\nduration "+(i+1<frames.length?Math.max(.012,frames[i+1][1]-t):1).toFixed(3)+'\n').join('');
+    fs.writeFileSync(p.join(record,'frames.ffconcat'),list+"file '"+frames.at(-1)[0]+"'\n");
+   }
+   if(scenario==='win'&&!record){
+    await boot();await page.evaluate(()=>EndlessOperations.read());
+    a.equal(JSON.parse(await get()).meta.currencies.parca,after.meta.currencies.parca);
+    const shell2=await launch();a.equal(await play(shell2),'won');
+    a.match(await shell2.locator('[data-copy]').innerText(),/önce alındı/);
+    a.equal(JSON.parse(await get()).meta.currencies.parca,after.meta.currencies.parca);
+   }
+  }
+  a.deepEqual(errors,[]);
+ }finally{await page.close();}
+}
+(async()=>{
+ const b=await ({chromium,webkit})[engine].launch({headless:true,executablePath:engine==='chromium'?process.env.CHROMIUM_PATH:undefined});
+ try{
+  const cases=(record?'win':(process.env.RELAY_REWARD_CASES||'win,lose,exit,switch,quota,full,future')).split(',');
+  for(const c of cases){await run(b,c);console.log(engine,c,'PASS');}
+ }finally{await b.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

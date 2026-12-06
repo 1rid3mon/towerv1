@@ -49,8 +49,8 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 48	11:45	boss karşılaşması	Kısmen tamamlandı	Üç saldırı gerçek, ileri evre iki isabet; dört boyalı poz, foley ve çöküş; bütün hareket ve gerçek ödül açık
 49	12:00	tam ekran HUD	Kısmen tamamlandı	Tek karşılaşmada tam alan, düşük profilli HUD ve iki eylem; görsel ürün kabulü yok
 50	12:15	özel saldırı ve animasyon	Kısmen tamamlandı	Röle taraması, kırılma ve çift darbe; Nöbetçi 4 yeni boyalı durum; tam hareket ve ilerleme efektleri açık
-51	12:30	zafer/yenilgi/ödül	Bekliyor	
-52	12:45	baştan sona tarayıcı testi	Bekliyor	
+51	12:30	zafer/yenilgi/ödül	Kısmen tamamlandı	Gerçek ilk zafer yerel test hesabına yalnız tek kez 22 Parça; ikonlu sonuç; fiziksel doğrulama/final video açık
+52	12:45	baştan sona tarayıcı testi	Kısmen tamamlandı	Yerel kazan/kaybet/terk/oturum-değişimi/tekrar kontrolleri var; son 45–90 sn kabul klibi yok
 53	13:00	ilk zindan eksiklerini kapat	Bekliyor	
 54	13:15	yalnız eşiği geçerse ikinci ortam	Bekliyor	
 55	13:30	yalnız eşiği geçerse ikinci mekanik	Bekliyor	

@@ -1,6 +1,6 @@
 /* Pure domain model. Mutators operate on a transaction draft only; callers persist
  * the resulting state and legacy envelope together with one atomic storage write. */
-(function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./data/meta-config.js'):root.MetaConfig,typeof module==='object'&&module.exports?require('./data/equipment-stock.js'):root.EquipmentStock,typeof module==='object'&&module.exports?require('./data/relics.js'):root.RelicCatalog);if(typeof module==='object'&&module.exports)module.exports=api;if(root)root.MetaModel=api;})(typeof window!=='undefined'?window:globalThis,function(C,S,Relics){
+(function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./data/meta-config.js'):root.MetaConfig,typeof module==='object'&&module.exports?require('./data/equipment-stock.js'):root.EquipmentStock,typeof module==='object'&&module.exports?require('./data/relics.js'):root.RelicCatalog,typeof module==='object'&&module.exports?require('./data/dungeon-progress.js'):root.DungeonProgress);if(typeof module==='object'&&module.exports)module.exports=api;if(root)root.MetaModel=api;})(typeof window!=='undefined'?window:globalThis,function(C,S,Relics,Dungeon){
 'use strict';
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
@@ -201,6 +201,7 @@ const kredi=typeof money.kredi==='string'&&/^\d+$/.test(money.kredi)&&money.kred
 const m={version:C.version,fx:sanitizeFx(raw.fx),fxInitialized:own(raw,'fxInitialized')?raw.fxInitialized===true:!!raw.fx&&typeof raw.fx==='object'&&!Array.isArray(raw.fx),currencies:{kredi,kristal:integer(money.kristal,0,C.limits.maxCurrency),parca:integer(money.parca,0,C.limits.maxCurrency)},archive:{stockVersion:1,equipment:{},skills:{},equippedWeapon:null,skillSlots:Array(6).fill(null),summonStats:{total:integer(object(a.summonStats).total),sinceTier4:integer(object(a.summonStats).sinceTier4)}},streak:{totalDays:integer(s.totalDays,integer(s.day,0,7)),day:integer(s.day,0,7),lastClaimDay:Number.isSafeInteger(s.lastClaimDay)?s.lastClaimDay:-1,resetAfterMissedDays:C.daily.resetGapDays},offline:{activeAt:timestamp(o.activeAt,now),carryMs:integer(o.carryMs,0,C.offline.hourMs-1),pending:integer(o.pending,0,C.offline.maxPending),cleared:integer(o.cleared),lastClaimId:typeof o.lastClaimId==='string'?o.lastClaimId.slice(0,160):''},returnEvent:{startedAt:timestamp(r.startedAt),endsAt:timestamp(r.endsAt),lastTriggerAt:timestamp(r.lastTriggerAt),lastSeenAt:timestamp(r.lastSeenAt,now),claimed:r.claimed===true,tasks:{},baseline:{}},season:null,passStock:sanitizePassStock(raw.passStock),passCarry:passCarry(raw.passCarry),passSkins:allPassCosmetics.map(c=>c.id).filter(id=>Array.isArray(raw.passSkins)&&raw.passSkins.includes(id)),legacy:legacySnapshot(raw.legacy),ledger:[],receipts:{},waveReceiptThrough:integer(raw.waveReceiptThrough,0,Number.MAX_SAFE_INTEGER),receiptOverflow:raw.receiptOverflow===true||Object.keys(object(raw.receipts)).length>C.limits.receipts,progress:{},seenNotices:{},notice:{dismissedDay:Number.isSafeInteger(object(raw.notice).dismissedDay)?raw.notice.dismissedDay:-1},creditLevel:integer(raw.creditLevel,0,C.creditUpgrade.maxLevel),autoSkills:raw.autoSkills!==false};
 m.season=priorSeason(m,raw.season,now);
 m.permanentRelics=Relics.sanitize(raw.permanentRelics);
+if(Dungeon&&own(raw,'dungeonProgress'))m.dungeonProgress=Dungeon.clean(raw.dungeonProgress);
 const salvage=object(raw.salvage);
 m.salvage={firstDuels:integer(salvage.firstDuels,0,3),
  starterProtocol:C.starterProtocols.includes(salvage.starterProtocol)?salvage.starterProtocol:''};
@@ -225,7 +226,7 @@ m.streak={totalDays:l.stamps,day:l.stamps?((l.stamps-1)%7)+1:0,lastClaimDay:clai
 m.returnEvent.lastSeenAt=l.activeAt||now;return m;
 }
 function transaction(meta,id,reason,mutator,now=Date.now()){
-if(!validId(id)||typeof mutator!=='function'||Relics.unsupported(meta?.permanentRelics))return fail('Geçersiz işlem');const draft=sanitizeMeta(meta,now);
+if(!validId(id)||typeof mutator!=='function'||(Relics.unsupported(meta?.permanentRelics)||Dungeon?.unsupported(meta?.dungeonProgress)))return fail('Geçersiz işlem');const draft=sanitizeMeta(meta,now);
 const waveSeq=waveReceiptSequence(id);
 if(own(draft.receipts,id)||(waveSeq>0&&waveSeq<=draft.waveReceiptThrough))return fail('İşlem zaten uygulandı');if(draft.receiptOverflow||Object.keys(draft.receipts).length>=C.limits.receipts)return fail('İşlem kaydı dolu');
 const history=stable({ledger:draft.ledger,receipts:draft.receipts,waveReceiptThrough:draft.waveReceiptThrough,receiptOverflow:draft.receiptOverflow}),before=clone(draft.currencies);
