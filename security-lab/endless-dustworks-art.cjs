@@ -63,7 +63,10 @@ fs.mkdirSync(output, { recursive:true });
             } catch(e) { enemies=original.enemies; projectiles=original.projectiles;game.wave=original.wave; throw e; }
           },{ids,variants});
           assert.deepEqual(proof,[true,true,true,true]);
-          assert.deepEqual([...okArt].sort(),baseline?[]:[...ids,'dustworks-ceramic-receiver'].sort());
+          // The upcoming Titan can preload independently; this fixture asserts
+          // first-wave art, and the separate boss browser test checks Titan.
+          const openingArt=[...okArt].filter(id=>id!=='tank_boss'&&id!=='titan-charge');
+          assert.deepEqual(openingArt.sort(),baseline?[]:[...ids,'dustworks-ceramic-receiver'].sort());
           const data = await page.evaluate(()=>({url:canvas.toDataURL('image/png'),dims:[canvas.width,canvas.height], rect:canvas.getBoundingClientRect().toJSON()}));
           assert.ok(data.rect.height <= height && data.rect.height > height / 2, JSON.stringify(data.rect));
           fs.writeFileSync(path.join(output, engine+'-'+width+'-'+(baseline?'before':'after')+'-canvas.png'),Buffer.from(data.url.split(',')[1],'base64'));
@@ -92,6 +95,16 @@ fs.mkdirSync(output, { recursive:true });
     await live.waitForFunction(()=> enemies.some(e=>e.x>canvas.width*.17&&e.x<canvas.width*.83&&e.y>canvas.height*.17&&e.y<canvas.height*.83),null,{timeout:30000});
     assert.equal(await live.evaluate(()=>game.wave),1);
     assert.ok(seen.has('/assets/enemies/v17/dustworks/scout-step.webp'),'actual first wave loaded the painted step');
+    const motion=await live.evaluate(()=>{
+      const stable=Fx.settings().reduced;
+      Fx.configure({reducedMotion:true});
+      const actor={x:5,y:7,type:'runner',radius:12,animPhase:1};
+      const low=TowerEnemyMotionV17.lowForFrame(Fx.settings().reduced);
+      const f=TowerEnemyMotionV17.frame(actor,1800,low);
+      Fx.configure({reducedMotion:stable});
+      return {low,bob:f.bob,tilt:f.tilt,scale:f.scale};
+    });
+    assert.deepEqual(motion,{low:true,bob:0,tilt:0,scale:1});
     assert.deepEqual(errors,[]);
     await live.screenshot({path:path.join(output,engine+'-live-wave-1.png')});
     console.log(engine,'normal first-wave stride PASS');

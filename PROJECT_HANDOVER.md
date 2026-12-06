@@ -301,6 +301,18 @@ ses katmanları) ve `security-lab/audio-motion-polish.test.cjs` (ses aralığı,
 ses sayısı, Fuse, kayıt malzemesi). Fiziksel cihaz/hoparlör, diğer savaş
 rolleri ve tam görsel-işitsel kabul açık.
 
-**Son zamanlama:** 20.33 turu elle başladı; sonraki alarmlar TSİ 21.33, 22.03,
-22.33 hedef kontrolü, 23.03, 23.33, 7 Aralık 00.03 ve 00.33 final.
-Orijinal çizelgeye eşlemek için alarm vaktinden 33 dk çıkar.
+### 20.03 turu (elle) — Düşman animasyon ve yoğun savaş ölçümü
+
+Düşman hareket tercihini kare başına bir kez çöz, oyun içi azaltılmış
+hareketi raster adım ve gövdeye uygula. İşlem önceliği, hitbox, hedef,
+kayıt ve model aynı. Düşman başına geçici aday dizisi ve adım geçmişinde
+sürekli nesne oluşturulması kaldırıldı. Son performans kararı gerçek
+oynanıştan; bu ölçüm fiziksel cihaz FPS sonucu değildir.
+
+**Son zamanlama:** ses ve 20.03 performans turu elle yapıldı. Son çalışma
+alarmları TSİ 20.25, 20.55 (hedef kontrolü), 21.25 ve 21.55 (son
+regresyon/devir dahil). Alarmları asıl çizelgeyle eşlemek için saate 65 dakika
+ekle. Final **6 Aralık 23.00 TSİ**, ayrı. O saatten sonra başka alarm yok.
+
+20.03 ölçüm ayrıntısı: [canlı savaş kare süreleri](security-lab/LIVE_FRAME_PACING_TR.md).
+32 hareketli düşmanla örnekleme tamamlandı; düzenli FPS artışı doğrulanmadı.

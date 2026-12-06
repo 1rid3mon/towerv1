@@ -2269,6 +2269,7 @@ function renderGame() {
     const impactIntensity = impactFx?.effectiveIntensity ?? 'medium';
     let impactBudget = impactFx?.reduced ? 0 : impactIntensity === 'low' ? 4 : impactIntensity === 'high' ? 14 : 9;
     let bossImpactReserved = impactBudget > 0;
+    const enemyMotionLow = window.TowerEnemyMotionV17?.lowForFrame(frameFx?.reduced);
     for (const e of enemies) {
         if (isEnemyVisualFarOutsideCanvas(e, canvas.width, canvas.height)) continue;
         if (e.duelRockWindup > 0) drawDuelBoulderWarning(ctx,e,tx,ty,duelReduced);
@@ -2371,7 +2372,7 @@ function renderGame() {
         }
         // Use the new textured body first. Old painted Canvas families remain
         // the fallback; health bars, warnings and projectiles are separate.
-        const texturedEnemyDrawn = window.TowerEnemySpritesV17?.renderPreferred(ctx, e, tx, ty, nowCompTime);
+        const texturedEnemyDrawn = window.TowerEnemySpritesV17?.renderPreferred(ctx, e, tx, ty, nowCompTime, enemyMotionLow);
         const bossFamilyDrawn = !texturedEnemyDrawn && window.TowerBossFamiliesV17 &&
             window.TowerBossFamiliesV17.drawEnemy(ctx, e, tx, ty, nowCompTime);
         const unifiedEnemyDrawn = !bossFamilyDrawn && !texturedEnemyDrawn && window.TowerUnifiedCharactersV17 &&
@@ -2379,7 +2380,7 @@ function renderGame() {
         const unifiedFamilyDrawn = !bossFamilyDrawn && !texturedEnemyDrawn && !unifiedEnemyDrawn && window.TowerUnifiedEnemyFamiliesV17 &&
             window.TowerUnifiedEnemyFamiliesV17.drawEnemy(ctx, e, tx, ty, nowCompTime);
         const v17SpriteDrawn = bossFamilyDrawn || texturedEnemyDrawn || unifiedEnemyDrawn || unifiedFamilyDrawn ||
-            (typeof TowerEnemySpritesV17 !== "undefined" && TowerEnemySpritesV17.render(ctx, e, tx, ty, nowCompTime));
+            (typeof TowerEnemySpritesV17 !== "undefined" && TowerEnemySpritesV17.render(ctx, e, tx, ty, nowCompTime, enemyMotionLow));
         if (!v17SpriteDrawn) {
             drawCustomEnemy(ctx, e, tx, ty, nowCompTime);
             if (typeof TowerEnemyVisualV4 !== "undefined") TowerEnemyVisualV4.draw(ctx, e, nowCompTime, "normal");
@@ -2455,7 +2456,7 @@ function renderGame() {
     window.Fx?.drawHalos(ctx);
     window.Fx?.drawChain(ctx, tower);
     if (window.TowerCombatV12) window.TowerCombatV12.render(ctx, Math.min(0.05, Math.max(0, (typeof dt !== 'undefined' ? dt : 1 / 60))));
-    const lowMaterialFx = window.Fx?.settings?.().effectiveIntensity === 'low';
+    const lowMaterialFx = frameFx?.effectiveIntensity === 'low';
     for (const pt of particles) {
         if (window.Fx && !window.Fx.takeBudget()) break;
         ctx.save();

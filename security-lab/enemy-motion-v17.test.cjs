@@ -64,10 +64,21 @@ leg.x=235;assert.equal(fx.stepPose(leg,220),false,'viewport jump cannot trigger 
 root.matchMedia=()=>({matches:true});
 leg.x=245;assert.equal(fx.stepPose(leg,250),false,'reduced motion keeps neutral pose');
 root.matchMedia=()=>({matches:false});
+// The game-level reduced mode also neutralizes the authored step and body animation.
+assert.equal(fx.lowForFrame(true),true);
+assert.equal(fx.lowForFrame(false),false);
+let queries=0;
+root.matchMedia=()=>{queries++;return {matches:false};};
+const lowFrame=fx.lowForFrame(true);
+for(let i=0;i<32;i++){
+ assert.equal(fx.frame(scout,2200+i,lowFrame).bob,0);
+ assert.equal(fx.stepPose({x:i,y:0,radius:12},2200+i,lowFrame),false);
+}
+assert.equal(queries,0,'enemy-level motion may reuse frame preference without creating media queries');
 const render=fs.readFileSync(rootFile('render.js'),'utf8');
 const adapter=fs.readFileSync(rootFile('enemy-sprites-v17.js'),'utf8');
 const index=fs.readFileSync(rootFile('index.html'),'utf8');
-assert.match(render,/TowerEnemySpritesV17\.render\(ctx, e, tx, ty, nowCompTime\)/);
+assert.match(render,/TowerEnemySpritesV17\.render\(ctx, e, tx, ty, nowCompTime, enemyMotionLow\)/);
 assert.match(adapter,/TowerEnemyMotionV17/);
 assert(index.indexOf('enemy-motion-v17.js')>=0);
 assert(index.indexOf('enemy-motion-v17.js')<index.indexOf('enemy-sprites-v17.js'));

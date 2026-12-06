@@ -20,8 +20,8 @@ function qualityResolved(){
 }
 // A painted step advances with distance, not an idle clock. Ignore resize
 // jumps; a still or reduced-motion actor holds its normal stance.
-function stepPose(enemy,ms){
- if(!enemy||qualityResolved()==='low'||![enemy.x,enemy.y,ms,enemy.radius].every(Number.isFinite)||enemy.radius<=0)return false;
+function stepPose(enemy,ms,low=qualityResolved()==='low'){
+ if(!enemy||low||!Number.isFinite(enemy.x)||!Number.isFinite(enemy.y)||!Number.isFinite(ms)||!Number.isFinite(enemy.radius)||enemy.radius<=0)return false;
  const prev=walkHistory.get(enemy);
  const stride=Math.max(16,enemy.radius*1.7);
  const gap=prev?ms-prev.ms:0;
@@ -29,17 +29,17 @@ function stepPose(enemy,ms){
  if(prev&&gap===0&&distance===0)return prev.active&&prev.travel>=stride/2;
  const active=gap>0&&gap<180&&distance>.015&&distance<enemy.radius*1.5;
  const travel=active?((prev?.travel||0)+distance)%stride:0;
- walkHistory.set(enemy,{ms,x:enemy.x,y:enemy.y,active,travel});
+ if(prev){prev.ms=ms;prev.x=enemy.x;prev.y=enemy.y;prev.active=active;prev.travel=travel;}
+ else walkHistory.set(enemy,{ms,x:enemy.x,y:enemy.y,active,travel});
  return active&&travel>=stride/2;
 }
-function frame(enemy,timeMs){
+function frame(enemy,timeMs,low=qualityResolved()==='low'){
  if(!enemy||!Number.isFinite(enemy.radius)||enemy.radius<=0)return null;
  const ms=Number.isFinite(timeMs)?timeMs:0;
  const boss=enemy.type==='boss';
  const phase=clamp(Number(enemy.v12Combat&&enemy.v12Combat.phase)||1,1,3);
  const hp=Number(enemy.maxHp)>0?clamp(Number(enemy.hp)/enemy.maxHp,0,1):1;
  const hit=clamp(Number(enemy.hitFlash)||0,0,1);
- const low=qualityResolved()==='low';
  const seed=Number.isFinite(enemy.animPhase)?enemy.animPhase:0;
  let transition=0;
  if(boss){
@@ -103,5 +103,5 @@ function over(ctx,enemy,f,size){
  // Desaturated damaged armor is handled by the sprite material filter; no burn particles.
 }
 function setQuality(v){if(['auto','normal','low'].includes(v))quality=v;return quality;}
-root.TowerEnemyMotionV17=Object.freeze({frame,stepPose,under,over,setQuality,getState(){return {quality,resolved:qualityResolved(),reducedMotion:reduced()}}});
+root.TowerEnemyMotionV17=Object.freeze({frame,stepPose,under,over,setQuality,lowForFrame:reducedByGame=>reducedByGame===true||qualityResolved()==='low',getState(){return {quality,resolved:qualityResolved(),reducedMotion:reduced()}}});
 })(typeof window!=='undefined'?window:globalThis);

@@ -95,7 +95,7 @@ function imageFor(src){
  if(!safeAsset(src)||typeof root.Image!=='function')return null;
  if(images.has(src))return images.get(src);
  if(images.size>=MAX_CACHE)return null;
- const entry={status:'loading',img:null};
+ const entry={src,status:'loading',img:null};
  images.set(src,entry);
  try{
   const img=new root.Image();
@@ -113,21 +113,23 @@ function idFor(enemy){
  if(ids.has(enemy.variantId))return enemy.variantId;
  return paintedFamily.get(enemy.subType)||paintedFamily.get(enemy.type)||null;
 }
-function render(ctx,enemy,tx,ty,timeMs){
+const facingAngles=Object.freeze({up:-Math.PI/2,down:Math.PI/2,left:Math.PI,right:0});
+function readyImage(src){
+ if(!src)return null;
+ const candidate=imageFor(src);
+ return candidate?.status==='ready'?candidate:null;
+}
+function renderSprite(ctx,enemy,tx,ty,timeMs,low,id,def){
  if(!enabled||!ctx||!enemy||!Number.isFinite(enemy.radius)||enemy.radius<=0)return false;
- const def=registry.get(idFor(enemy));
  if(!def||!def.body)return false;
  const phase=Number(enemy.v12Combat?.phase)||1;
  const phaseSrc=def.phases&&phase>1?def.phases[phase-2]:null;
  const hitSrc=enemy.hitFlash>0?def.hit:null;
- const stepSrc=def.step&&root.TowerEnemyMotionV17?.stepPose?.(enemy,timeMs)?def.step:null;
+ const stepSrc=def.step&&root.TowerEnemyMotionV17?.stepPose?.(enemy,timeMs,low)?def.step:null;
  const windupSrc=def.windup&&enemy.duelRockWindup>0?def.windup:null;
- const candidates=[hitSrc,windupSrc,phaseSrc,stepSrc,def.body].filter(Boolean);
- let entry=null,chosenSrc=null;
- for(const src of candidates){
-  const candidate=imageFor(src);
-  if(candidate&&candidate.status==='ready'){entry=candidate;chosenSrc=src;break;}
- }
+ // Keep the same fallback priority with no candidate list in the render loop.
+ const entry=readyImage(hitSrc)||readyImage(windupSrc)||readyImage(phaseSrc)||readyImage(stepSrc)||readyImage(def.body);
+ const chosenSrc=entry?.src;
  if(!entry)return false;
  const img=entry.img;
  // Display-only footprint: prevent transparent atlas margins and dark skins
@@ -139,13 +141,13 @@ function render(ctx,enemy,tx,ty,timeMs){
  const baseSize=enemy.radius*2*(def.scale||1);
  const size=Math.max(baseSize,Math.min(minBody,baseSize*1.9));
  const motion=root.TowerEnemyMotionV17;
- const animation=motion&&typeof motion.frame==='function'?motion.frame(enemy,timeMs):null;
+ const animation=motion&&typeof motion.frame==='function'?motion.frame(enemy,timeMs,low):null;
  try{
   ctx.save();
   try{
    // Orient a baked sprite towards the same target used by legacy combat art.
    if(Number.isFinite(tx)&&Number.isFinite(ty)&&Number.isFinite(enemy.x)&&Number.isFinite(enemy.y)){
-    const base={up:-Math.PI/2,down:Math.PI/2,left:Math.PI,right:0}[def.facing]||0;
+    const base=facingAngles[def.facing]||0;
     ctx.rotate(Math.atan2(ty-enemy.y,tx-enemy.x)-base);
    }
    // Small, deterministic movement applies only to sprites (not gameplay coordinates).
@@ -185,7 +187,7 @@ function render(ctx,enemy,tx,ty,timeMs){
     try{
      // Red/redrunner sprites on the saturated red arena need a cool neutral edge;
      // the original warm class cue remains in their tracking notch and body.
-     const hot=enemy.type==='runner'||['redrunner','amber','scorpion'].includes(idFor(enemy));
+     const hot=enemy.type==='runner'||(id==='redrunner'||id==='amber'||id==='scorpion');
      const tone=hot?'#a5f3fc':enemy.isElite?'#fff0b5':'#e0f2fe';
      const rim=Math.max(12,size*0.44);
      ctx.fillStyle='rgba(3,9,20,0.90)';
@@ -239,8 +241,14 @@ function render(ctx,enemy,tx,ty,timeMs){
   return true;
  }catch(_){return false;}
 }
-function renderPreferred(ctx,enemy,tx,ty,timeMs){
- return registry.get(idFor(enemy))?.preferred===true && render(ctx,enemy,tx,ty,timeMs);
+function render(ctx,enemy,tx,ty,timeMs,low){
+ const id=idFor(enemy);
+ return renderSprite(ctx,enemy,tx,ty,timeMs,low,id,registry.get(id));
+}
+function renderPreferred(ctx,enemy,tx,ty,timeMs,low){
+ const id=idFor(enemy);
+ const def=registry.get(id);
+ return def?.preferred===true && renderSprite(ctx,enemy,tx,ty,timeMs,low,id,def);
 }
 function preload(idsToLoad){
  for(const id of idsToLoad||[]){

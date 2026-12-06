@@ -43,3 +43,20 @@ Süreler milisaniye. WebKit çizim çağrısı kısa olsa da headless kare aral�
 | WebKit 844×390 | 3–6 | 4–6 |
 
 Bu yüzden üretim kodu, render hedefi, oyun mekanikleri ve saydam katmanlar değişmedi. Gelecek güvenilir adım fiziksel cihazda uzun savaş + ısınma ölçümü; tek turluk headless hızını garanti etmemek.
+
+## 6 Aralık, 20.03 turu: 32 canlı düşman, gömülü Cengiz teması
+
+844×390 ve 2× ölçekli headless tarayıcı, 101. dalga, 90 kare × 2 tekrar.
+Her turda 32 düşman fiilen hareket etti ve mermi üretildi; yenilgi yok.
+Süreler ms, aynı makinede ardışık çalıştırıldı; gerçek cihaz testi değil.
+
+| Tarayıcı | Draw P95 önce → sonra (iki tekrar) | RAF P95 önce → sonra |
+| --- | --- | --- |
+| Chromium | 10,0 / 10,1 → 9,9 / 11,5 | 16,7 / 16,7 → 16,8 / 16,7 |
+| WebKit | 2 / 3 → 2 / 3 | 20 / 18 → 22 / 20 |
+
+Ölçüm hız kazancını doğrulamadı. Kodun gerçek kazanımı, hareket tercihini
+düşman başına değil kare başına okuyarak geçici nesneleri azaltması ve
+oyun içi azaltılmış hareketi boyalı düşman yürüyüşünde de uygulaması.
+Uyarı çizimleri, hitbox ve simülasyon değişmedi. Gerçek mobil cihazda
+uzun oturum, termal davranış ve daha yoğun dalgalar açık.

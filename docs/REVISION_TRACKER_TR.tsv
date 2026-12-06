@@ -78,13 +78,13 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 77	19:00	menü animasyonları	Kısmen tamamlandı	Ana menü ikincil bağlantı çekmecesi: hareket açıksa 150 ms açılış, azaltılmış harekette anında. Diğer geçişler açık.
 78	19:15	savaş efektleri	Kısmen tamamlandı	Sonsuz Titan: zırh yüzünde seramik kırıntısı, yenilgide mevcut parçacık bütçesinde mat kırıklar. Diğer düşmanlar ve yoğun sahne performansı açık.
 79	19:30	ödül animasyonları	Kısmen tamamlandı	Sonsuz düello ödülü kompakt; gerçek miktar anında görünür, renkler para türlerini ayırır. Diğer ödül ekranları açık.
-80	19:45	hareket performansı	Bekliyor	
+80	19:45	hareket performansı	Kısmen tamamlandı	Hareket ayarı kare başına okunuyor, adım geçmişi nesnesi yeniden kullanılıyor ve oyundaki hareket azaltma sprite adımına uygulanıyor. Kazanç ölçümde doğrulanmadı.
 81	20:00	lisans doğrula	Tamamlandı	Mevcut gömülü metal efekt paketinin yazarı ve CC0 lisansı kaynak sayfasında doğrulandı; yeni dış kayıt yok ve kaynak zinciri AUDIO_PROVENANCE.md.
 82	20:15	savaş sesleri	Kısmen tamamlandı	Titan kaya hazırlığı ve isabeti ayrı foley; kalkan emse de tek darbe sesi. Diğer boss aileleri ve gerçek cihaz sesi açık.
 83	20:30	ödül/Fuse/UI sesleri	Kısmen tamamlandı	Sandık ve yükseltme birer kayıt sesi; Fuse opt-in ve çift tetik önleme mevcut testlerden geçti. Diğer ödüller ve doğal akışta cihaz dinlemesi açık.
 84	20:45	miks ve görsel bütünlük	Kısmen tamamlandı	Titan sesine kısa alan, 90 tetikte sade karışım; ayrı ses ayarları. Kulaklık/telefon hoparlörü ve yoğun gerçek savaş dinlemesi açık.
-85	21:00	FPS ölç	Bekliyor	
-86	21:15	yoğun düşman	Bekliyor	
+85	21:00	FPS ölç	Kısmen tamamlandı	844×390 iki headless tarayıcı ve 32 düşman, 90 kare x 2 tekrar. Tekrarlanan FPS kazanımı yok; fiziksel cihaz testi yok.
+86	21:15	yoğun düşman	Kısmen tamamlandı	Dalga 101, 32 canlı hareketli düşman; her ölçümde üretilen mermi ve yenilgi olmadığı doğrulandı. Farklı temalar ve daha yoğun uzun oturum açık.
 87	21:30	bellek/varlık optimizasyonu	Bekliyor	
 88	21:45	mobil/tablet	Bekliyor	
 89	22:00	eski kayıt uyumu	Bekliyor	
