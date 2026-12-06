@@ -51,7 +51,7 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 50	12:15	özel saldırı ve animasyon	Tamamlandı	Gerçek dört saldırı anında efektler iki tarayıcı × iki hareket tercihi ile doğrulandı. Fiziksel performans #85/#88 altında.
 51	12:30	zafer/yenilgi/ödül	Tamamlandı	Zafer/yenilgi ekranı, 22/34 yerel makbuzu ve açılan derinlik; iki tarayıcıda zafer ve kayıp. Yeni Rotaya dön ve yatay sığma.
 52	12:45	baştan sona tarayıcı testi	Tamamlandı	Son pozlarla tam zafer Chromium ve WebKit’te geçti; 55,63 sn kesintisiz oynanış/ödül kaydı. Önceki bütünleşik revizyonda zafer, yenilgi, güvenli çıkış, derin kat 8/8. Fiziksel cihaz #88 altında ayrı.
-53	13:00	ilk zindan eksiklerini kapat	Kısmen tamamlandı	Giriş bilgisi düzeltildi; yanlışlıkla çıkışta savaş durur, onay ve rota odağı korunur. Önizlemenin dışına açmadan önce gerçek cihaz ve son görsel kabul gerekli.
+53	13:00	ilk zindan eksiklerini kapat	Kısmen tamamlandı	Ayrı Kör Röle APK geliştiricinin Infinix cihazında açıldı, ilk izlenim olumlu. Hazır/zafer/yenilgi ve güvenli çıkış tarayıcıda doğrulandı. Gerçek cihazda tam karşılaşma, iPad ve normal menüye açma onayı henüz doğrulanmadı.
 54	13:15	yalnız eşiği geçerse ikinci ortam	Bekliyor	
 55	13:30	yalnız eşiği geçerse ikinci mekanik	Bekliyor	
 56	13:45	ekonomi/ilerleme	Tamamlandı	İki oynanabilir katın gerçek savaş ödülü ve ilerleme ekonomisi: 22/34 ile iki ayrı relik yükseltmesi, derin kayıp/kapasite ve tekrar korunumu; 28/28 ilgili yerel test. Yeni katlar ve üretim ayrı.
@@ -86,7 +86,7 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 85	21:00	FPS ölç	Kısmen tamamlandı	Ölçümler ve yoğun WebKit tekrarları belgelendi; görünürlük dönüşünde eski kare süresiyle savaş atlamaması ayrı regresyon. Gerçek cihaz FPS ölçülmedi.
 86	21:15	yoğun düşman	Tamamlandı	Yoğun sahne test kapsamı: 48 hareketli gerçek düşman, iki tema/iki boyut/iki motor, sekiz canlı 110 kare. WebKit takılmaları kaydedildi; #85 FPS ve gerçek cihaz açık.
 87	21:30	bellek/varlık optimizasyonu	Tamamlandı	Varlık/bellek optimizasyonu: açılışta 7→4 istek, boya için tek temizlenip yeniden kullanılan çalışma tuvali, eski atlas bitimi bırakılır. Fiziksel RAM ölçülmedi.
-88	21:45	mobil/tablet	Kısmen tamamlandı	Döndürme düzeltmesi ve Android/iPad kabul kartı hazır. Arka plandan dönüş ve sekme sahipliği Chromium/WebKit telefon boyutlarında 4/4; önceki sekme yeni kayıtla çakışırsa korunur. Fiziksel cihaz yok.
+88	21:45	mobil/tablet	Kısmen tamamlandı	Ayrı Kör Röle QA, geliştiricinin Infinix testinde açıldı. Ana oyun + iPad fiziksel turu ve ekran döndürme cihaz ölçümü açık. Tarayıcı döndürme/bellekten dönüş ve kayıt izolasyonu ayrı doğrulandı.
 89	22:00	eski kayıt uyumu	Tamamlandı	Gerçek offline sayfada eski imzasız kayıt + ham bayt yedeği, kota kesintisinde orijinal korunur; eski ekipman stoğu da ayrı göç testinde korunuyor.
 90	22:15	yeni kayıt regresyonu	Tamamlandı	Bozuk yeni kaydın ham baytları yedeklenir, kota doluyken otomatik yazma ve bulut kuyruğu ertelenir, sonra geçerli imzalı kayıt geri açılır. 4 tarayıcı + Node.
 91	22:30	Firebase/hesap test durumu	Tamamlandı	Test durumunun raporu: 2/2 yerel Auth ve 46/46 aday Firestore kuralı, hesap ayrımı. Üretim Firebase/gerçek Google ve canlı senkron doğrulanmadı, yayın engeli.
