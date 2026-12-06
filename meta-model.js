@@ -360,6 +360,14 @@ function claimSeason(m,now=Date.now()){
  settlePassCarry(m);
  return {ok:true,message:'Sezon ödülleri alındı',parts,rewards:result.rewards,skins:result.skins};
 }
+// Called inside the existing completed-wave transaction. A full wallet leaves
+// rewards claimable without discarding XP or the wave payout.
+function earnSeasonWave(m,now=Date.now()){
+ if(!addSeasonXp(m,C.waveRewards.xp,now))return null;
+ // The reward collector performs its bounds checks before changing any award.
+ const result=claimSeason(m,now);
+ return result.ok&&result.rewards?{rewards:result.rewards,skins:result.skins}:null;
+}
 // Welcome surfaces derive from saved state, not additional reward claims.
 function welcomeSignals(m, now=Date.now()) {
  const notices=[],day=localDay(now),streak=m?.streak;
@@ -395,5 +403,5 @@ function createNoticeQueue(seen = {},build=2) {
   get pending(){return pending.length;}
  });
 }
-return Object.freeze({sanitizeFx,noticeEligible,createNoticeQueue,welcomeSignals,sanitizeMeta,migrateLegacy,transaction,summon,firstEquipmentCrateReady,fuse,fuseEquipment,equipmentFuseQuotes,equip,arsenalDamage,equippedItemDamage,weaponAttachment,localDay,claimFirstDuelSignal,starterOptions,claimStarterProtocol,claimDaily,accrueOffline,claimOffline,touchReturn,claimReturn,seasonCalendar,seasonPeriod,needsSeasonSync,rollSeason,addSeasonXp,settlePassCarry,seasonRewardAt,seasonCosmetics,seasonSummary,claimSeason,openPassCrate,activatePassGold,passGoldMultiplier});
+return Object.freeze({earnSeasonWave,sanitizeFx,noticeEligible,createNoticeQueue,welcomeSignals,sanitizeMeta,migrateLegacy,transaction,summon,firstEquipmentCrateReady,fuse,fuseEquipment,equipmentFuseQuotes,equip,arsenalDamage,equippedItemDamage,weaponAttachment,localDay,claimFirstDuelSignal,starterOptions,claimStarterProtocol,claimDaily,accrueOffline,claimOffline,touchReturn,claimReturn,seasonCalendar,seasonPeriod,needsSeasonSync,rollSeason,addSeasonXp,settlePassCarry,seasonRewardAt,seasonCosmetics,seasonSummary,claimSeason,openPassCrate,activatePassGold,passGoldMultiplier});
 });

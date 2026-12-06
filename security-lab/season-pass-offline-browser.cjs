@@ -50,6 +50,38 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
    }
    await season.locator('.meta-close').tap();
    console.log('PASS painted Season parts and crystals',web?'WebKit':'Chromium',width,height);
+   const readProgress=()=>page.evaluate(()=>{
+    const m=MetaRuntime.getState();
+    return {xp:m.season.xp,tier:m.season.claimed,parts:m.currencies.parca,premium:m.season.premiumClaimed};
+   });
+   const finishWave=()=>page.evaluate(()=>{
+    isPaused=true;enemies.length=0;
+    game.waveKills=game.waveTargetKills;
+    completeWave();
+   });
+   await page.evaluate(()=>enterGameMode('endless'));
+   const beforeAuto=await readProgress();
+   await finishWave();
+   assert.deepEqual(await readProgress(),{...beforeAuto,xp:10});
+   await finishWave();
+   const credited={...beforeAuto,xp:20,tier:1,parts:beforeAuto.parts+8};
+   assert.deepEqual(await readProgress(),credited,'wave grants the threshold reward without opening Pass');
+   assert.equal(await page.evaluate(()=>MetaRuntime.action('seasonClaim').ok),false,'manual click cannot replay auto payout');
+   await page.evaluate(()=>returnToMainMenu());
+   await page.reload();
+   await page.waitForFunction(()=>window.MetaRuntime&&window.MetaUI);
+   assert.deepEqual(await readProgress(),credited,'automatic reward and watermark survive reload');
+   await page.locator('#mode-menu-season-pass').tap();
+   assert.match(await season.locator('[data-pass-auto]').textContent(),/ödüller otomatik eklenir/i);
+   assert.equal(await season.locator('[data-track="free"] [data-tier="1"]').getAttribute('data-status'),'claimed');
+   const status=season.locator('[data-pass-auto]');
+   assert.equal(await status.evaluate(n=>n.getBoundingClientRect().bottom<n.closest('.meta-body').getBoundingClientRect().bottom),true,'auto indicator visible on first screen');
+   if(process.env.SEASON_SCREEN_DIR){
+    await season.locator('[data-track="free"] .meta-track').evaluate(n=>new Promise(ok=>requestAnimationFrame(()=>{n.scrollLeft=0;ok();})));
+    await season.screenshot({path:path.join(process.env.SEASON_SCREEN_DIR,(web?'webkit':'chromium')+'-automatic-'+width+'x'+height+'.png'),animations:'disabled'});
+   }
+   await season.locator('.meta-close').tap();
+   console.log('PASS automatic Season payout from two completed waves and reload',web?'WebKit':'Chromium',width,height);
    await verifySeasonPass(page);
    await page.locator('#mode-menu-season-pass').tap();
    const pass=page.locator('#meta-center[open]');

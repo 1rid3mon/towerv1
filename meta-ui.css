@@ -1556,3 +1556,9 @@ html:not([data-meta-reduced=true]) #meta-overlay .equipment-fuse-result:not(.is-
  #main-body #meta-center.meta-relic-mode .meta-nav .meta-nav-icon,
  #main-body #meta-center.meta-relic-mode .meta-nav .meta-nav-icon svg{width:18px;height:18px}
 }
+
+#meta-center .meta-season-next .meta-pass-auto{color:#d7ddae;font-size:11px}
+@media(max-width:540px){
+ #meta-center .meta-season-next{flex-wrap:wrap;column-gap:8px}
+ #meta-center .meta-season-next .meta-pass-auto{flex-basis:100%}
+}

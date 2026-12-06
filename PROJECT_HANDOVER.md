@@ -206,3 +206,7 @@ Yeni yoldaş yalnız Kör Röle pilotunda. Kırıcı'nın eski 56 boss hasarın�
 
 ### 6 Aralık 16.30 turu — Takılı donanımın gerçek savaş katkısı
 - Kör Röle'de takılı silah ve seçili dört kalıcı relik kendi gerçek tetiklenme anında kısa bir bilgi gösterir. Siper zamanlaması ve boss uyarısıyla aynı alanı kullanmaz; eşyasız savaşta görünmez. Mevcut küçük hasar sınırları, kayıt ve ödüller değişmedi. Bu sadece pilot için; bütün oyun dengesi (67), yoldaş ilerlemesi ve gerçek cihaz incelemesi açık. [Uygulama ve test](docs/visual-preview/dungeon/pilot/README.md).
+
+### 6 Aralık 17.00 — Dalga sonrası sezon ödülü, satın alım yok
+- `MetaModel.earnSeasonWave()` yalnız mevcut Sonsuz Mod dalga işleminin içinden çağrılır. Gerçek dalga +10 XP; eşik geçildiyse ödül ve ilgili haklar aynı hesap işleminde otomatik kaydolur. Depo doluysa kazanılan XP tutulur; ödül silinmez, yer açılınca manuel toplu işlem veya sonraki uygun dalga ile alınır. Premium etkin değilse Premium ödülü yok. Açılmamış tarih/sezon ve gerçek ödeme değişmedi.
+- Önceki katalogda 33 ücretsiz ödül basamağı var; son şartnamede 30 isteniyor. Mevcut kazanılmış/bekleyen ödülleri sessizce eksiltmeden sonraki takvime uyarlanmalı. 30/60/100 setleri ve geçişte kozmetik sahipliği mevcut testlerde regresyon olarak kontrol edilir; yeni çizimler/tam UI tasarımı bu turda yapılmadı. [Teknik davranış](SEASON_PASS.md).

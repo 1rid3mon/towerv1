@@ -367,3 +367,39 @@ test('v3 migration preserves an active entitlement and settles expired earned lo
  assert.ok(delayed.passSkins.includes('pass_horizon_signal'));
  assert.deepEqual(M.sanitizeMeta(delayed,startSecond),delayed);
 });
+
+test('Season wave earns exact tier once, respects capacity, and supports manual pending recovery',()=>{
+ const start=fresh();
+ const a=transact(start,'auto:first',d=>({ok:true,pass:M.earnSeasonWave(d,now)}));
+ assert.equal(a.state.season.xp,10);
+ assert.equal(a.result.pass,null);
+ const b=transact(a.state,'auto:second',d=>({ok:true,pass:M.earnSeasonWave(d,now)}));
+ assert.equal(b.state.season.xp,20);
+ assert.equal(b.state.season.claimed,1);
+ assert.equal(b.state.currencies.parca,8);
+ assert.deepEqual(b.result.pass.rewards,{parts:8,crystals:0,crate:0,boost:0});
+ assert.equal(transact(b.state,'auto:second',d=>({ok:true,pass:M.earnSeasonWave(d,now)})).ok,false);
+ assert.equal(M.claimSeason(b.state,now).ok,false);
+ const capped=fresh();capped.season.xp=10;capped.currencies.parca=C.limits.maxCurrency;
+ const over=transact(capped,'auto:full',d=>({ok:true,pass:M.earnSeasonWave(d,now)}));
+ assert.equal(over.result.pass,null);
+ assert.equal(over.state.season.xp,20);
+ assert.equal(over.state.season.claimed,0);
+ over.state.currencies.parca-=8;
+ assert.equal(M.claimSeason(over.state,now).ok,true);
+ assert.equal(over.state.currencies.parca,C.limits.maxCurrency);
+});
+
+test('Automatic wave payout honors Premium ownership, unlocks matching cosmetics, and skips the off-season',()=>{
+ const m=fresh();m.season.xp=18*30-10;m.season.claimed=29;m.season.premiumClaimed=29;m.season.premiumUnlocked=true;
+ const paid=transact(m,'auto:premium',d=>({ok:true,pass:M.earnSeasonWave(d,now)}));
+ assert.deepEqual(paid.result.pass.skins,C.season.cosmetics.filter(c=>c.tier===30).map(c=>c.id));
+ assert.equal(paid.state.season.premiumClaimed,30);
+ assert.equal(M.claimSeason(paid.state,now).ok,false);
+ const free=fresh();free.season.xp=18*30-10;free.season.claimed=29;
+ assert.deepEqual(M.earnSeasonWave(free,now).skins,['pass_relay_copper']);
+ assert.equal(free.season.premiumClaimed,0);
+ const A=calendarModel(),gap=closeFirst+DAY,closed=A.sanitizeMeta(null,gap);
+ assert.equal(A.earnSeasonWave(closed,gap),null);
+ assert.equal(closed.season.xp,0);
+});

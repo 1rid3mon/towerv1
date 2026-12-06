@@ -1123,10 +1123,10 @@ function passRewardBreakdown(summary,words,rw,sets,number){
 }
 const passSetStyle={ash:{index:0,accent:'#f58c73'},frost:{index:1,accent:'#8bdbd8'},horizon:{index:2,accent:'#edc478'},salt:{accent:'#f0d7b2'},gully:{accent:'#a8ab73'},zenith:{accent:'#d996a8'}};
 const passCalendarWords={
- tr:{season:'Sezon',end:'Bitiş',days:'gün kaldı',carry:'Önceki sezonun kalan ödülleri',preview:'Önizleme · başlangıç tarihi duyurulmadı',between:'Yeni sezon henüz başlamadı',late:'Son günler'},
- en:{season:'Season',end:'Ends',days:'days left',carry:'Rewards remaining from last season',preview:'Preview · start date not announced',between:'The new season has not started',late:'Final days'},
- de:{season:'Saison',end:'Ende',days:'Tage verbleiben',carry:'Ausstehende Belohnungen der letzten Saison',preview:'Vorschau · Startdatum noch offen',between:'Die neue Saison hat noch nicht begonnen',late:'Letzte Tage'},
- es:{season:'Temporada',end:'Termina',days:'días restantes',carry:'Recompensas pendientes de la última temporada',preview:'Vista previa · fecha de inicio sin anunciar',between:'La próxima temporada aún no ha comenzado',late:'Últimos días'}
+ tr:{season:'Sezon',end:'Bitiş',days:'gün kaldı',carry:'Önceki sezonun kalan ödülleri',preview:'Önizleme · başlangıç tarihi duyurulmadı',between:'Yeni sezon henüz başlamadı',late:'Son günler',auto:'Ödüller otomatik eklenir'},
+ en:{season:'Season',end:'Ends',days:'days left',carry:'Rewards remaining from last season',preview:'Preview · start date not announced',between:'The new season has not started',late:'Final days',auto:'Rewards added automatically'},
+ de:{season:'Saison',end:'Ende',days:'Tage verbleiben',carry:'Ausstehende Belohnungen der letzten Saison',preview:'Vorschau · Startdatum noch offen',between:'Die neue Saison hat noch nicht begonnen',late:'Letzte Tage',auto:'Belohnungen automatisch'},
+ es:{season:'Temporada',end:'Termina',days:'días restantes',carry:'Recompensas pendientes de la última temporada',preview:'Vista previa · fecha de inicio sin anunciar',between:'La próxima temporada aún no ha comenzado',late:'Últimos días',auto:'Recompensas automáticas'}
 };
 function passSetName(c,sets){
  const index=passSetStyle[c.set]?.index;
@@ -1205,6 +1205,10 @@ function renderSeason(m){
  const remaining=el('small',full?number(config.tiers)+' / '+number(config.tiers):number(step)+' / '+number(config.xpPerTier)+' XP · '+number(config.xpPerTier-step)+' '+words.needed);
  remaining.dataset.passXp='';
  next.append(nextTier,remaining);
+ if(summary.valid){
+  const information=el('small',calendar.auto,'meta-pass-auto');
+  information.dataset.passAuto='';next.append(information);
+ }
  header.append(seasonRewardArt('part','#e6b578'),copy);
  if(summary.valid){header.append(next);progress(header,step,config.xpPerTier,words.current);}
  body.append(header);

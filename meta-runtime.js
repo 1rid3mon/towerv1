@@ -137,8 +137,9 @@ function wave(waveNumber,bossWon=false){
   d.progress.waves++;if(bossWon===true)d.progress.bosses++;
   d.currencies.kristal+=C.waveRewards.kristal;d.currencies.kredi=(BigInt(d.currencies.kredi)+BigInt(C.waveRewards.kredi)).toString();
   const salvage=M.claimFirstDuelSignal(d,waveNumber,bossWon);
-  M.addSeasonXp(d,C.waveRewards.xp,Date.now());d.offline.cleared=legacy().cleared;
-  d.offline.activeAt=Math.max(d.offline.activeAt,Date.now());d.returnEvent.lastSeenAt=Math.max(d.returnEvent.lastSeenAt,Date.now());return {ok:true,salvage};
+  const now=Date.now();
+  M.earnSeasonWave(d,now);d.offline.cleared=legacy().cleared;
+  d.offline.activeAt=Math.max(d.offline.activeAt,now);d.returnEvent.lastSeenAt=Math.max(d.returnEvent.lastSeenAt,now);return {ok:true,salvage};
  });
 }
 function relicQuote(id){
