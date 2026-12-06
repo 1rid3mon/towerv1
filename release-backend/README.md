@@ -29,3 +29,26 @@ Testlerde Google/Firebase taklidi sadece test dosyasındaki sentetik fixture'dı
 - 14 yerel senaryo: uygun satın alma ve tekrar, yanlış hesap/ürün/paket, test–üretim ayrımı, bekleyen/iptal/iade, eşzamanlı istek, tutarsız makbuz ve atomik yazma başarısızlığı. Sağlayıcı ve depo testlerde sahtedir; Google Play veya Firestore'da test işlemi yapılmadı. GitHub Actions aynı yerel testleri koşar.
 - `android-qa/stage-web.cjs` bu klasörü Android WebView varlıklarına kopyalamaz. Vercel dağıtım girdisinden de `.vercelignore` ile çıkarılır. Bir çağrı yolu/anahtar/SDK/gerçek fiyat bu revizyonla eklenmedi.
 - Mevcut oyun ücretsiz ve Premium önizlemeyi gösterir, satın alma akışı yoktur. "2×" ürünün alt bandı kaldıracağının iddiası değildir. Ödüllü reklam bağımsızdır ve [imzalı AdMob SSV](https://developers.google.com/admob/android/ssv) sonucu doğrulanıp kayıt anahtarı tekilleştirilmeden verilmez.
+
+## İsteğe bağlı ödüllü reklam: kapalı alan testi
+
+`rewarded-authority.cjs` trafik almayan sunucu mantığıdır; SDK, API rotası,
+sağlayıcı anahtar doğrulayıcısı ve kalıcı depolama bağdaştırıcısı **yoktur**.
+İstemci ödeme veya reklam sonucunu onaylayamaz. Doğrulanmış hesap için 15
+dakikalık tek kullanımlık, opak bilet üretir. [AdMob SSV](https://developers.google.com/admob/android/ssv)
+bağdaştırıcısı ancak sağlayıcının imzasını doğruladıktan sonra işlem kimliği,
+bilet, reklam birimi, ödül türü, miktar ve zaman bilgilerini iletebilir.
+Bilet tüketimi, makbuz ve kazanım yalnız atomik sunucu işlemiyle yazılmalıdır.
+Bu model başarılı tekrar bildirimi tekrar ödüllendirmez; süre sınırından önce
+işlenemeyen ilk doğrulama ödül vermez. Gerçek testte sağlayıcının gecikmiş
+bildirimleri, kullanıcı bekleme durumu ve bu politikanın etkisi ayrıca ölçülmeli.
+
+Aday ödül: sıralamasız savaşta **30 saniye aktif savaş boyunca 2× kule saldırı
+hızı**; reklam uzunluğu vaat edilmez. Zaman ölçümü ve tüketim/aktivasyon bu
+modülde uygulanmadı. Bu ödül sıralamalı oyuna taşınmamalı veya boss rövanşını
+zorlamamalı. Bağlayıcılarda ortam ayrımı, sınırlandırılmış bilet üretimi, güvenli
+makbuz saklama süresi ve sağlayıcı test reklamı gerekir. AFK bonusu/kristal bu
+çalışmada eklenmedi. Gerçek reklamlar kapalıdır.
+
+`node --test release-backend/rewarded-authority.test.cjs` dokuz bellek senaryosunu
+çalıştırır. Bunlar gerçek SSV, AdMob, cihaz, ağ veya kalıcı veritabanı testi değildir.

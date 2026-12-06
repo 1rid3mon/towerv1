@@ -218,3 +218,16 @@ Yeni yoldaş yalnız Kör Röle pilotunda. Kırıcı'nın eski 56 boss hasarın�
 ### 6 Aralık 18.00 — Satın alma karar çekirdeği taslakta
 - Önceden ayrı yama olarak duran sunucuya özel iki kalıcı ürün çekirdeği bu dala taşındı: Sezon 1 Premium ve sadece alt bandı kaldırma. Güvenilir Play/kimlik/transaction adaptörleri takılana kadar çalıştırılan ağ yolu yok; istemci/Android QA varlıklarına ve Vercel girdisine eklenmez. 14/14 bellek içi test geçti, gerçek sağlayıcı/lisans test cihazı henüz yok. [Kurulum ve canlıya geçmeme koşulları](release-backend/README.md).
 - Bir önceki Mobile meta hatasının nedeni ortak testte dalgadan kazanılmış mevcut sandık adedini sıfır saymaktı. Gerçek ödül miktarı azaltılmadı; test önceki stoğa tam artış ve ikinci tahsilatta sıfır farkı kontrol eder. 33 eski / 30 yeni sezon planı değişmedi.
+
+### 18.30 TSİ — Ödüllü reklam altyapısı (75, kısmi)
+
+- `release-backend/rewarded-authority.cjs` yalnız sunucuda kullanılacak izole alan
+  modeli: yetkili hesaba süreli bilet, beklenen reklam/ödül bilgisi ve benzersiz
+  işlem kimliği, bilet + makbuz + kazanımın tek işlemde yazılması.
+- Aday ödül sıralamasız savaşta 30 saniye aktif savaş boyunca 2× saldırı hızı.
+  Oyun süresi sayımı, ödül tüketimi, canlı bağdaştırıcı, SSV imzası, SDK,
+  AdMob test reklamı, kalıcı işlem ve fiziksel cihaz denenmedi. Oyun içi reklam
+  kapalı; oyuncuya reklam süresi garantisi yok. 9 bellek testi; ayrıntılar
+  [sunucu notlarında](release-backend/README.md).
+- Önceki satın alma/tutarlılık revizyonu (`95def69`) için GitHub Mobile Meta,
+  Android Offline QA ve Security Lab başarıyla tamamlandı.
