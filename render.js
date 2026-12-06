@@ -1529,7 +1529,31 @@ function drawCargoDrone(c, d, nowTime) {
 
 // Single bounded backing surface for the static backdrop of the active theme.
 const arenaBackdropCache = { surface: null, key: '' };
-function paintArenaBase(c, theme, width, height, tx, ty, maxDim) {
+let openingTerrainImage = null;
+function openingTerrain(theme) {
+    if (theme !== 'aurora' || typeof GameModeRuntime === 'undefined' ||
+        GameModeRuntime.isStoryActive() || GameModeRuntime.isIsolatedStoryRuntime() ||
+        typeof document === 'undefined' || document.body?.dataset?.gameMode !== 'endless' ||
+        !document.getElementById('mode-main-menu')?.classList.contains('menu-hidden') ||
+        !(game.wave >= 1 && game.wave <= 10) || typeof Image !== 'function') return null;
+    if (!openingTerrainImage) {
+        openingTerrainImage = new Image();
+        openingTerrainImage.decoding = 'async';
+        openingTerrainImage.src = 'assets/station/arena/kor-kum-relay-apron.webp';
+    }
+    return openingTerrainImage.complete && openingTerrainImage.naturalWidth > 0 ? openingTerrainImage : null;
+}
+function paintOpeningTerrain(c, image, width, height) {
+    // Cover about the playfield center, never about UI/drawer or tower movement coordinates.
+    const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+    const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
+    c.drawImage(image, (width - w) / 2, (height - h) / 2, w, h);
+    c.fillStyle = 'rgba(13,20,22,0.17)';
+    c.fillRect(0, 0, width, height);
+}
+
+function paintArenaBase(c, theme, width, height, tx, ty, maxDim, terrain) {
+    if (terrain) { paintOpeningTerrain(c, terrain, width, height); return; }
     if (theme === 'aurora') {
         const grad = c.createLinearGradient(0, 0, width, height);
         grad.addColorStop(0, '#272b28'); grad.addColorStop(0.48, '#1d2424'); grad.addColorStop(1, '#161b1c');
@@ -1546,21 +1570,21 @@ function paintArenaBase(c, theme, width, height, tx, ty, maxDim) {
         window.EndlessSectorScenery?.foundry(c, width, height, tx, ty);
     }
 }
-function drawArenaBase(c, theme, width, height, tx, ty, maxDim) {
+function drawArenaBase(c, theme, width, height, tx, ty, maxDim, terrain = null) {
     // Don't keep a large secondary backing store on unusually large canvases.
     if (width * height > 2_250_000 || typeof document === 'undefined' || typeof document.createElement !== 'function') {
-        paintArenaBase(c, theme, width, height, tx, ty, maxDim);
+        paintArenaBase(c, theme, width, height, tx, ty, maxDim, terrain);
         return;
     }
     const cache = arenaBackdropCache;
-    const key = theme === 'aurora' ? `aurora:${width}:${height}`
+    const key = theme === 'aurora' ? `aurora:${width}:${height}:${Boolean(terrain)}`
         : `cengiz:${width}:${height}:${tx}:${ty}:${Boolean(window.EndlessSectorScenery)}`;
     const surface = cache.surface || (cache.surface = document.createElement('canvas'));
     if (cache.key !== key) {
         surface.width = width; surface.height = height;
         const back = surface.getContext('2d', { alpha:false });
-        if (!back) { paintArenaBase(c, theme, width, height, tx, ty, maxDim); return; }
-        paintArenaBase(back, theme, width, height, tx, ty, maxDim);
+        if (!back) { paintArenaBase(c, theme, width, height, tx, ty, maxDim, terrain); return; }
+        paintArenaBase(back, theme, width, height, tx, ty, maxDim, terrain);
         cache.key = key;
     }
     c.drawImage(surface, 0, 0);
@@ -1644,7 +1668,10 @@ function renderGame() {
     }
     const env = window._themeEnvData;
 
-    if (window.TowerPremiumThemes?.draw(ctx, theme, canvas.width, canvas.height)) {
+    const terrain = openingTerrain(theme);
+    if (terrain) {
+        drawArenaBase(ctx, theme, canvas.width, canvas.height, tx, ty, maxDim, terrain);
+    } else if (window.TowerPremiumThemes?.draw(ctx, theme, canvas.width, canvas.height)) {
         // Premium paint is a cosmetic only; combat remains in the shared passes below.
     } else if (theme === 'aurora') {
         drawArenaBase(ctx, theme, canvas.width, canvas.height, tx, ty, maxDim);
@@ -1933,9 +1960,9 @@ function renderGame() {
         }
     }
 
-    if (window.LostSignalLivingSpace) window.LostSignalLivingSpace.draw(ctx, canvas.width, canvas.height, theme, game.wave, nowThemeTime);
-    if (window.LostSignalThemeAtmosphere) window.LostSignalThemeAtmosphere.draw(ctx, canvas.width, canvas.height, theme, game.wave, nowThemeTime);
-    if (typeof GameModeRuntime !== 'undefined' && !GameModeRuntime.isStoryActive()) {
+    if (!terrain && window.LostSignalLivingSpace) window.LostSignalLivingSpace.draw(ctx, canvas.width, canvas.height, theme, game.wave, nowThemeTime);
+    if (!terrain && window.LostSignalThemeAtmosphere) window.LostSignalThemeAtmosphere.draw(ctx, canvas.width, canvas.height, theme, game.wave, nowThemeTime);
+    if (!terrain && typeof GameModeRuntime !== 'undefined' && !GameModeRuntime.isStoryActive()) {
         window.EndlessSectorScenery?.draw(ctx, canvas.width, canvas.height, game.wave, theme);
     }
     // V2.4 visual polish: a restrained tactical frame and vignette unify all themes.
@@ -1964,7 +1991,7 @@ function renderGame() {
         ctx.moveTo(canvas.width - inset - mark, inset); ctx.lineTo(canvas.width - inset, inset); ctx.lineTo(canvas.width - inset, inset + mark);
         ctx.moveTo(inset, canvas.height - inset - mark); ctx.lineTo(inset, canvas.height - inset); ctx.lineTo(inset + mark, canvas.height - inset);
         ctx.moveTo(canvas.width - inset - mark, canvas.height - inset); ctx.lineTo(canvas.width - inset, canvas.height - inset); ctx.lineTo(canvas.width - inset, canvas.height - inset - mark);
-        ctx.stroke();
+        if (!terrain) ctx.stroke();
         ctx.restore();
     }
 

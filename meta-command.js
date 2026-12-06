@@ -210,7 +210,7 @@ function mount(){
  shortcuts.append(sectorBoss);
  const raid = btn('', () => R().startEvent(R().eventBriefing().day));
  raid.className = 'command-raid';
- raid.innerHTML = icon('boss') + '<span>Günlük Akına Gir</span>';
+ raid.innerHTML = icon('boss') + '<span data-raid-long data-no-i18n>Günlük Akına Gir</span><span data-raid-short data-no-i18n aria-hidden="true">Akın</span>';
  const tasks = btn('', () => R().route('tasks'));
  tasks.innerHTML = icon('tasks') + '<span>Görevler</span>';
  shortcuts.append(raid, tasks);
@@ -345,9 +345,18 @@ function refresh(force=false){
   const target=reward.ready?equip:preview;
   if(target.textContent!==line)target.textContent=line;
  }
- const raid = document.querySelector('.command-raid span');
+ const raid = document.querySelector('#meta-command-shortcuts .command-raid');
  const result = window.EndlessOperations.read().rush;
- raid.textContent = result?.day === MetaModel.localDay(Date.now()) && result.result ? 'Akın Sonucu' : 'Günlük Akına Gir';
+ const finished = Boolean(result?.day === MetaModel.localDay(Date.now()) && result.result);
+ const [raidLong,raidShort] = ({
+  tr:[['Günlük Akına Gir','Akın'],['Akın Sonucu','Sonuç']],
+  en:[['Enter Daily Raid','Raid'],['Raid Result','Result']],
+  de:[['Tagesraubzug starten','Raubzug'],['Raubzug-Ergebnis','Ergebnis']],
+  es:[['Entrar al asalto diario','Asalto'],['Resultado del asalto','Resultado']]
+ })[lang]?.[Number(finished)] || (finished?['Raid Result','Result']:['Enter Daily Raid','Raid']);
+ put(raid.querySelector('[data-raid-long]'),raidLong);
+ put(raid.querySelector('[data-raid-short]'),raidShort);
+ raid.setAttribute('aria-label',raidLong);
  const hp=Math.max(0,Math.min(1,tower.hp/Math.max(1,tower.maxHp)));
  const hull=fmt(tower.hp)+'/'+fmt(tower.maxHp), healthBox=bar.querySelector('.signal-health');
  const cues=combatHudCopy(), shieldMax=Number(tower.maxShield)||0, shield=Number(tower.shield)||0;

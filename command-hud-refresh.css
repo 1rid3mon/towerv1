@@ -434,3 +434,12 @@ html[data-meta-reduced=true] body[data-game-mode=endless].meta-command-active #s
 @media(max-width:660px){
  body[data-game-mode=endless].meta-command-active #meta-command-bar .signal-health .command-health-icon {display:none}
 }
+
+#meta-command-shortcuts [data-raid-short]{display:none}
+@media(orientation:landscape) and (max-width:660px){
+ body[data-game-mode=endless].meta-command-active #meta-command-shortcuts .command-raid {
+  padding-inline:8px;min-height:44px;min-width:44px;
+ }
+ #meta-command-shortcuts [data-raid-long]{display:none}
+ #meta-command-shortcuts [data-raid-short]{display:inline}
+}
