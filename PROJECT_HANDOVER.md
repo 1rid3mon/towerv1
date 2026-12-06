@@ -199,3 +199,7 @@ Yeni yoldaş yalnız Kör Röle pilotunda. Kırıcı'nın eski 56 boss hasarın�
 
 ### 6 Aralık 15.30 turu — Kör Röle çekirdeğinin isabet tepkisi
 - Kırıcı ile takip eden Mekik ayrı okunuyor; gerçek ikinci temas olmadan efekt yok. [Kare ve mevcut değerler](docs/visual-preview/dungeon/pilot/README.md). Yalnız zindan örneği sürüyor. Asıl Sonsuz Mod 61–64 bekliyor: çizim, saldırı/uyarı, animasyon, iki dalga geri/rövanş bütünlüğü ayrı modda ele alınmalı.
+
+### 6 Aralık 16.00 turu — Zindan sonuçları ve ayrı Sonsuz Mod denetimi
+- Kör Röle zaferinde ilk ödül ayrı büyük görsel; tekrar zaferde yeniden ödeme yok. Yenilgide son darbe ve o denemedeki aşama, boss'a ulaşıldıysa kalan gövde, ardından doğrudan aynı zorlukta rövanş. Kayıt şekli değişmedi. [Sonuç akışı ve kanıt](docs/visual-preview/dungeon/pilot/README.md).
+- **Sonsuz Mod'un mevcut davranışı, kod değişikliği değil:** `engine.js` içindeki `recoverFromDefeat()` geçerli boss yenilgisini iki dalga geriye, hazırlık moduna alır; `retrySectorBoss()` iki dalga iyileşme sonrası aynı bossu çağırır. Yükseltmeler korunur, hazırlık yenilgisi geri dönüşü tekrar aşağı itmez; `security-lab/overhaul-engine.test.js` bu vakaları doğrular. Bu tur ana modda 61–64 için yeni görsel/oynanış teslimi olarak sayılmaz.

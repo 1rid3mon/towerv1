@@ -28,7 +28,8 @@ button{font:inherit;color:#fff1d4;cursor:pointer;border:1px solid #cbb085;border
 .enemy[data-exposed=yes] progress::-webkit-progress-value{background:#bed5ba}
 .enemy[data-exposed=yes] progress::-moz-progress-bar{background:#bed5ba}
 @keyframes after-action{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
-@media(prefers-reduced-motion:no-preference){[data-state=lost] .cover{animation:after-action .28s .42s backwards}}
+@keyframes debrief-enter{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){[data-state=lost] .cover{animation:debrief-enter .28s .42s backwards}}
 .depart{position:absolute;z-index:4;top:max(9px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));border:none;background:#21180fc9}.depart[hidden],.trophy[hidden],#relay-pilot [data-retry][hidden]{display:none}
 #relay-pilot:has(.depart:not([hidden])) .integrity{margin-right:52px}
 .trophy{display:flex;align-items:center;justify-content:center;gap:10px;text-align:left;margin:8px auto 12px;color:#ffefcf}.trophy img{object-fit:contain;filter:drop-shadow(0 2px 4px #070505)}.trophy b,.trophy small{display:block}.trophy b{font-size:19px}.trophy small{color:#ded2ad;margin-top:3px}
@@ -81,3 +82,36 @@ button{font:inherit;color:#fff1d4;cursor:pointer;border:1px solid #cbb085;border
 .brief li{display:grid;grid-template-columns:48px 1fr;gap:9px;align-items:baseline}
 .brief b{color:#f1cd93}
 #relay-pilot:not([data-state=ready]) .brief{display:none}
+
+/* Debrief: a single reward or a useful defeat readout, not a wall of stats. */
+.field-report[hidden]{display:none}
+.field-report{display:grid;align-content:center;gap:6px;min-width:126px;text-align:left;padding:9px 0 9px 14px;border-left:1px solid #baa08080;color:#f0dcc1}
+.field-report span{font-size:11px;letter-spacing:.03em}
+.field-report b{font:700 clamp(17px,3.8vw,28px)/1.12 Georgia,serif}
+.field-report progress{width:100%;max-width:136px}
+#relay-pilot:is([data-state=won],[data-state=lost]) .cover{background:linear-gradient(90deg,#14120def,#1a160eb6 65%,#1d180d84)}
+#relay-pilot:is([data-state=won],[data-state=lost]) .cover>div{width:min(100%,510px)}
+#relay-pilot:is([data-state=won],[data-state=lost]) .cover h1{font-size:clamp(33px,8vw,53px);margin:4px 0 7px}
+#relay-pilot:is([data-state=won],[data-state=lost]) .cover [data-kicker]{letter-spacing:.18em;font-size:10px;font-weight:800;color:#e5cda1}
+#relay-pilot:is([data-state=won],[data-state=lost]) .cover [data-copy]{font-size:clamp(12px,2.6vw,17px);font-weight:600}
+.trophy b{font:700 clamp(22px,4.4vw,32px)/1.13 Georgia,serif}
+.trophy small:first-child{font-size:9px;letter-spacing:.11em;color:#f0d4a1;font-weight:800;margin:0 0 2px}
+.trophy img{width:clamp(58px,14vw,83px);height:auto;aspect-ratio:1;filter:drop-shadow(0 5px 4px #050402)}
+@media(orientation:landscape) and (min-width:480px){
+ #relay-pilot:is([data-state=won],[data-state=lost]) .cover>div:has(:is(.trophy,.field-report):not([hidden])){
+  display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);column-gap:20px;align-items:center;text-align:left;
+ }
+ #relay-pilot:is([data-state=won],[data-state=lost]) .cover>div:has(:is(.trophy,.field-report):not([hidden]))>:is([data-kicker],h1,[data-copy],[data-battle-time]){grid-column:1;margin:3px 0}
+ #relay-pilot:is([data-state=won],[data-state=lost]) .cover>div:has(:is(.trophy,.field-report):not([hidden]))>:is(.actions,[data-unlock],.fine,[data-retry]){grid-column:1/-1;justify-self:start}
+ #relay-pilot:is([data-state=won],[data-state=lost]) .cover .actions{margin-top:14px}
+ #relay-pilot:is([data-state=won],[data-state=lost]) .cover>div>:is(.trophy,.field-report):not([hidden]){grid-column:2;grid-row:1/5;justify-self:stretch}
+ .trophy:not([hidden]){margin:0}
+}
+@media(orientation:portrait), (max-width:479px){
+ .field-report{width:min(216px,100%);margin:8px auto;border-left:0;border-block:1px solid #baa08060;justify-items:center;text-align:center;padding-inline:4px}
+}
+@media(orientation:landscape) and (min-width:700px){
+ #relay-pilot:is([data-state=won],[data-state=lost]) .cover>div{width:min(100%,566px)}
+ #relay-pilot:is([data-state=won],[data-state=lost]) .cover h1{font-size:clamp(34px,6vw,48px)}
+ .trophy b{font-size:27px}
+}

@@ -4,7 +4,8 @@ const stage=p.resolve(process.argv[2]),out=process.env.RELAY_REWARD_STILLS,recor
 const base='https://relay-preview.local',k='towerEndlessOperationsV1:relay-qa';
 const kinds={'.html':'text/html','.css':'text/css','.js':'application/javascript','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2'};
 async function run(b,scenario){
- const page=await b.newPage({viewport:{width:568,height:320},hasTouch:true});
+ const viewport=process.env.RELAY_REWARD_WIDE==='1'?{width:844,height:390}:{width:568,height:320};
+ const page=await b.newPage({viewport,hasTouch:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
   await page.route('**/*',r=>{
@@ -68,10 +69,10 @@ async function run(b,scenario){
     const info=await live.evaluate((m,i)=>{
      if(i!==null)advance(i);
      const now=k=>m.querySelector('[data-skill='+k+']').dataset.ready==='now';
-     return [m.dataset.state,now('guard'),now('break')];
+     return [m.dataset.state,now('guard'),now('break'),!m.querySelector('.enemy').hidden];
     },record?null:t);
     if(info[0]!=='fight')return info[0];
-    if(policy==='play'&&(info[1]||info[2]))await shell.locator('[data-skill='+(info[1]?'guard':'break')+']').tap();
+    if((policy==='play'||policy==='no-boss-input'&&!info[3])&&(info[1]||info[2]))await shell.locator('[data-skill='+(info[1]?'guard':'break')+']').tap();
    }
    throw Error('no terminal');
   };
@@ -109,8 +110,23 @@ async function run(b,scenario){
   }
   if(scenario==='switch')await page.evaluate(()=>{currentUser={uid:'relay-qa',username:'New login',isCloud:false};});
   if(scenario==='quota')await page.evaluate(key=>{const write=Storage.prototype.setItem;window.restoreRelayStore=()=>{Storage.prototype.setItem=write;};Storage.prototype.setItem=function(k,v){if(k===key)throw new DOMException('QA','QuotaExceededError');return write.call(this,k,v);};},k);
-  const end=await play(shell,scenario==='lose'?'idle':'play');
-  if(scenario==='lose'){a.equal(end,'lost');a.equal(await get(),before);}
+  const end=await play(shell,scenario==='lose'?'idle':scenario==='boss-lose'?'no-boss-input':'play');
+  if(scenario==='lose'||scenario==='boss-lose'){
+   a.equal(end,'lost');a.equal(await get(),before);
+   a.equal(await shell.locator('[data-trophy]').isVisible(),false);
+   a.match(await shell.locator('[data-field-report]').innerText(),scenario==='boss-lose'?/Röle gövdesi[\s\S]+%[1-9]\d{0,2} kaldı/:/Hat temizliği[\s\S]+[0-8] \/ 9/);
+   a.match(await shell.locator('[data-copy]').innerText(),/Son darbe|Kesici|Siperli/);
+   const value=await shell.locator('[data-report-progress]').evaluate(el=>el.value);
+   const fact=await shell.locator('[data-report-value]').innerText();
+   a.equal(value,Number(fact.match(/\d+/)[0]),'the bar must match the visible loss fact');
+   a.equal(await shell.locator('[data-start]').innerText(),'Rövanş');
+   a.ok(await shell.locator('[data-start]').evaluate(el=>document.activeElement===el));
+   if(out){fs.mkdirSync(out,{recursive:true});await page.screenshot({path:p.join(out,engine+'-'+scenario+'.png'),animations:'disabled'});}
+   await shell.locator('[data-start]').tap();
+   a.equal(await shell.locator('[data-threat]').innerText(),'0/9');
+   a.equal(await shell.locator('[data-field-report]').isVisible(),false);
+   a.equal(await get(),before);
+  }
   else if(scenario==='switch'||scenario==='full'||scenario==='future'){
    a.equal(end,'won');a.equal(await shell.locator('[data-trophy]').isVisible(),false);
    a.match(await shell.locator('[data-copy]').innerText(),/yazılmadı|deposu dolu|doğrulanamadı/,scenario+' '+JSON.stringify({before:JSON.parse(before)?.meta?.dungeonProgress,after:JSON.parse(await get())?.meta?.dungeonProgress}));
@@ -123,6 +139,13 @@ async function run(b,scenario){
    }
    await shell.locator('[data-trophy]').waitFor({state:'visible'});
    a.match(await shell.locator('[data-trophy]').innerText(),/22 Parça/,await shell.locator('[data-copy]').innerText());
+   a.match(await shell.locator('[data-trophy]').innerText(),/İLK ZAFER ÖDÜLÜ/);
+   a.equal(await shell.locator('[data-field-report]').isVisible(),false);
+   for(const key of ['start','next']){
+    const box=await shell.locator('[data-'+key+']').boundingBox();
+    a.ok(box&&box.width>=44&&box.height>=44&&box.x>=0&&box.y>=0&&box.y+box.height<=viewport.height,'debrief action needs to be on screen: '+key);
+   }
+   if(scenario!=='quota')a.ok(await shell.locator('[data-next]').evaluate(el=>document.activeElement===el));
    const after=JSON.parse(await get()),old=JSON.parse(before);
    a.equal(after.meta.currencies.parca,old.meta.currencies.parca+22);
    a.equal(after.meta.dungeonProgress.cleared[1].paid,true);a.equal(after.meta.dungeonProgress.through,1);

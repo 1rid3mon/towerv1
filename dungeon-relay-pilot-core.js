@@ -199,7 +199,7 @@
     if(e.shield&&e.pulseAt>0&&s.time>=e.pulseAt){
      e.pulseAt=0;log(s,'screen-impact',{id:e.id,lane:e.lane,range:e.range});
      // Only district boss and direct melee supply stored counter-charge.
-     hurt(s,screenPulse.damage,'bulwark',true,false,2);
+     hurt(s,screenPulse.damage,'bulwark-pulse',true,false,2);
      if(s.phase==='lost')return false;
     }
     if(e.range>=.96&&s.time>=e.next){e.next=s.time+n.interval;log(s,'enemy-strike',{id:e.id,kind:e.kind,lane:e.lane,range:e.range,side:e.side});hurt(s,n.damage,e.kind);if(s.phase==='lost')return false;}

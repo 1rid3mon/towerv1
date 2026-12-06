@@ -360,11 +360,18 @@
   if(f==='won'||f==='lost'){
    m.dataset.state=f;updateText('.call','');updateText('[data-title]',f==='won'?'Kör Röle sustu':'Hat düştü');
    updateText('[data-kicker]',f==='won'?'SAHA TEMİZ':'GERİ ÇEKİLME');
-   updateText('[data-copy]',f==='won'?'Saha provası tamamlandı. Bu sürüm ödül vermez.':({'sweep':'Son darbe taramaydı. “Şimdi siper” yazınca bas.',rupture:'Son darbe zemin çatlağıydı. Sayaç bitmeden Siper al.',surge:'Son darbe çift vuruştu. Siper’i ilk darbeye yakın aç.',cutter:'Kesici yaklaştı. Siper için son yaklaşmayı bekle.',bulwark:'Siperli yaklaşınca Kırıcı ile kalkanını sök.',timeout:'Hat süre içinde temizlenmedi. Açık çekirdekte dolu Kırıcı’yı kullan.'}[s.enemyLastHit]||'Nöbetçi hattı tutamadı.'));
+   updateText('[data-copy]',f==='won'?'Saha provası tamamlandı. Bu sürüm ödül vermez.':({'sweep':'Son darbe taramaydı. “Şimdi siper” yazınca bas.',rupture:'Son darbe zemin çatlağıydı. Sayaç bitmeden Siper al.',surge:'Son darbe çift vuruştu. Siper’i ilk darbeye yakın aç.',cutter:'Kesici yaklaştı. Siper için son yaklaşmayı bekle.',bulwark:'Siperli yaklaşınca Kırıcı ile kalkanını sök.','bulwark-pulse':'Son darbe kalkan baskısıydı. Uyarı gelince Siper al.',timeout:'Hat süre içinde temizlenmedi. Açık çekirdekte dolu Kırıcı’yı kullan.'}[s.enemyLastHit]||'Nöbetçi hattı tutamadı.'));
    if(f==='won'&&bridge)showPayout();
-   q('[data-battle-time]').hidden=f!=='won';
-   if(f==='won')updateText('[data-battle-time]',(s.time.toFixed(1).replace('.',','))+' sn · '+s.foesDown+' düşman · '+(depth===1?'Saha keşfi':'Gömülü kat'));
-   updateText('[data-start]',f==='won'?'Tekrar oyna':'Tekrar dene');q('[data-start]').focus();
+   const report=q('[data-field-report]'),hpLeft=b?Math.max(0,Math.ceil(b.hp/b.max*100)):0;
+   report.hidden=f!=='lost';
+   if(f==='lost'){
+    updateText('[data-report-label]',b?'Röle gövdesi':'Hat temizliği');
+    updateText('[data-report-value]',b?'%'+hpLeft+' kaldı':s.foesDown+' / '+s.mode.count);
+    const meter=q('[data-report-progress]');meter.max=b?100:s.mode.count;meter.value=b?hpLeft:s.foesDown;meter.setAttribute('aria-label',b?'Kalan Röle gövdesi':'Yenilen düşman sayısı');
+   }
+   q('[data-battle-time]').hidden=false;
+   updateText('[data-battle-time]',(s.time.toFixed(1).replace('.',','))+' sn · '+(depth===1?'Saha keşfi':'Gömülü kat'));
+   updateText('[data-start]',f==='won'?'Tekrar oyna':'Rövanş');q('[data-next]').hidden?q('[data-start]').focus():q('[data-next]').focus();
   }
  }
  function readKit(){
@@ -381,7 +388,7 @@
   const reward=receipt?.ok?receipt.reward:0;
   q('[data-trophy]').hidden=!(reward>0);
   if(reward>0)updateText('[data-drop]',reward+' Parça');
-  updateText('[data-copy]',receipt?.ok?(reward>0?'İlk zafer kaydedildi. Parçalar depoya eklendi.':'Bu sahanın ilk zafer ödülü daha önce alındı.'):(receipt?.notice||'Ödül kaydedilemedi.'));
+  updateText('[data-copy]',receipt?.ok?(reward>0?'Parçalar depoya eklendi.':'Bu sahanın ilk zafer ödülü daha önce alındı.'):(receipt?.notice||'Ödül kaydedilemedi.'));
   q('[data-retry]').hidden=receipt?.ok===true||!claim;
   offerNext(receipt?.ok?bridge.choice(depth+1):null,reward>0);
  }
@@ -422,7 +429,7 @@
   const run=state;claim=bridge?.begin(()=>({
    phase:run.phase,foesDown:run.foesDown,bossDown:run.killAt!==null&&run.boss?.hp<=0,timeMs:Math.round(run.time*1000)
   }),depth)||null;
-  q('[data-trophy]').hidden=true;q('[data-retry]').hidden=true;q('[data-battle-time]').hidden=true;updateText('[data-battle-time]','');input=null;prior=null;budget=0;
+  q('[data-trophy]').hidden=true;q('[data-retry]').hidden=true;q('[data-battle-time]').hidden=true;q('[data-field-report]').hidden=true;updateText('[data-battle-time]','');input=null;prior=null;budget=0;
   q('[data-skill=guard]').focus();draw();hud();raf=requestAnimationFrame(frame);
  }
  q('[data-start]').addEventListener('click',()=>start(depth));
