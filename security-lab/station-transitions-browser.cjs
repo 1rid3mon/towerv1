@@ -60,6 +60,39 @@ async function bind(page) {
                     await page.locator(start).tap();
                     assert.equal(await page.evaluate(()=>qaBack()),true);
                     assert.ok(await page.locator(start).evaluate(active),'app Back restores focus immediately');
+                    if(variant==='candidate'){
+                        const settingsStart=page.locator('#mode-menu-settings');
+                        const settings=page.locator('#settings-modal');
+                        await settingsStart.tap();
+                        assert.ok(await settings.isVisible(),'settings is immediately operable');
+                        assert.equal(await settings.locator('.signal-settings-shell').evaluate(motion),expected(reduced,'station-surface-in'));
+                        assert.deepEqual(await settings.evaluate(e=>{
+                            e.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+                            return [e.classList.contains('hidden'),document.activeElement.id];
+                        }),[true,'mode-menu-settings'],'Escape releases settings and restores focus in the same task');
+                        await page.waitForFunction(()=>!history.state?.signalSettings);
+
+                        const storyStart=page.locator('#mode-story-button');
+                        const story=page.locator('#story-preview');
+                        await storyStart.tap();
+                        assert.ok(await story.evaluate(isOpen));
+                        assert.equal(await story.evaluate(motion),expected(reduced,'station-surface-in'));
+                        await page.locator('#story-preview-close').tap();
+                        assert.ok(await storyStart.evaluate(active));
+
+                        const archive=page.locator('#mode-menu-archive');
+                        const hub=page.locator('#meta-center');
+                        await archive.tap();
+                        assert.ok(await hub.evaluate(isOpen));
+                        assert.equal(await hub.evaluate(motion),expected(reduced,'station-surface-in'));
+                        await hub.locator('.meta-nav [data-route=menu]').tap();
+                        await hub.locator('.meta-nav [data-route=season]').tap();
+                        const season=hub.locator('.meta-season-summary');
+                        assert.equal(await season.evaluate(motion),expected(reduced,'station-section-in'),'switching sections settles the new header, not the scroll region');
+                        await hub.locator('.meta-close').tap();
+                        assert.ok(!(await hub.evaluate(isOpen)),'native dialog closes without an exit delay');
+                        await page.waitForFunction(()=>!history.state?.metaUI);
+                    }
                     if(variant==='candidate'&&!reduced){
                         await page.evaluate(()=>MetaRuntime.action('fxPreference',{reducedMotion:true}));
                         await page.reload();
@@ -67,6 +100,9 @@ async function bind(page) {
                         assert.equal(await page.locator(titlePaper).evaluate(motion),'none','saved in-game motion setting');
                         await page.locator(start).tap();
                         assert.equal(await page.locator(panel).evaluate(motion),'none','saved setting disables panel animation too');
+                        assert.equal(await page.evaluate(()=>qaBack()),true);
+                        await page.locator('#mode-menu-settings').tap();
+                        assert.equal(await page.locator('#settings-modal .signal-settings-shell').evaluate(motion),'none','saved game preference suppresses the Settings entrance');
                     }
                     assert.deepEqual(errors,[]);
                     console.log(variant,useWebkit?'WebKit':'Chromium',width,height,reduced?'reduced':'normal','PASS');

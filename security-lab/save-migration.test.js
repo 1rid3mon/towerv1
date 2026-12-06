@@ -17,7 +17,7 @@ function harness(initialRaw, initialMarker = null, verify = () => true, failSetK
   const localStorage = {
     getItem: key => store.has(key) ? store.get(key) : null,
     setItem: (key, value) => {
-      if (key === failSetKey) throw new Error('simulated storage quota/write failure');
+      if (key === failSetKey || (typeof failSetKey === 'function' && failSetKey(key))) throw new Error('simulated storage quota/write failure');
       store.set(key, String(value));
     }
   };
@@ -34,6 +34,7 @@ function harness(initialRaw, initialMarker = null, verify = () => true, failSetK
     isCompatibleSaveShape: parsed => !!parsed && typeof parsed === 'object' && !Array.isArray(parsed),
     applyParsedGameData: parsed => { sandbox.game = { ...parsed }; },
     game: {},
+    scheduleCloudSave: () => { sandbox.cloudQueued = (sandbox.cloudQueued || 0) + 1; },
     console: { warn() {} }
   };
   vm.runInNewContext(loadGameSource, sandbox);
@@ -99,4 +100,41 @@ test('primary save write failure keeps the exact recovery backup and original sa
   assert.equal(store.get('CoreTowerDefense_Save_v11_legacy_migration_backup'), legacyRaw);
   assert.equal(store.has('CoreTowerDefense_signedOnce'), false);
   assert.equal(sandbox.game.highestWave, 8, 'the in-memory load should still work');
+});
+
+
+test('unreadable JSON bytes are backed up before the next save replaces them', () => {
+  const raw = '{ "gold": 120, "wave":';
+  const key = 'CoreTowerDefense_Save_v11';
+  const {store,sandbox} = harness(raw);
+  assert.equal(store.get(key),raw);
+  assert.equal(store.get(key+'_rejected_backup'),raw);
+  sandbox.game.gold=20;
+  sandbox.saveGame();
+  assert.equal(JSON.parse(store.get(key)).gold,20);
+  assert.equal(store.get(key+'_rejected_backup'),raw);
+});
+
+test('failed backup prevents later automatic overwrite and cloud queue until recovery succeeds', () => {
+  const raw='{ unclosed legacy entry', key='CoreTowerDefense_Save_v11';
+  let quota=true;
+  const {store,sandbox}=harness(raw,null,()=>true,k=>quota&&k===key+'_rejected_backup');
+  sandbox.game.gold=20;
+  sandbox.saveGame();
+  assert.equal(store.get(key),raw);
+  assert.equal(sandbox.cloudQueued,undefined);
+  quota=false;
+  sandbox.saveGame();
+  assert.equal(store.get(key+'_rejected_backup'),raw);
+  assert.equal(JSON.parse(store.get(key)).gold,20);
+  assert.equal(sandbox.cloudQueued,1);
+});
+
+test('legacy source also survives later automatic saving when migration backup is full',()=>{
+  const key='CoreTowerDefense_Save_v11', raw='{"gold":82,"wave":4}';
+  const {store,sandbox}=harness(raw,null,()=>true,key+'_legacy_migration_backup');
+  sandbox.game.gold=90;
+  sandbox.saveGame();
+  assert.equal(store.get(key),raw);
+  assert.equal(sandbox.cloudQueued,undefined);
 });

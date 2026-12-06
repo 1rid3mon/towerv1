@@ -85,6 +85,19 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
     assert.ok(dense.every(x=>x.peak<.15),'dense raw cue headroom');
 
     await resetNotes();
+    const firstClear=await page.evaluate(()=>{
+     game.wave=1;game.highestWave=1;game.holdWave=false;enemies=[];projectiles=[];resetSectorBoss();
+     const before=MetaRuntime.getState().currencies.kristal;
+     game.waveKills=game.waveTargetKills;
+     completeWave();
+     const receipt=document.querySelector('#battle-moment .battle-reward[data-material=signal]');
+     return {wave:game.wave, amount:MetaRuntime.getState().currencies.kristal-before,
+      receipt:receipt?.textContent, animation:receipt&&getComputedStyle(receipt).animationName};
+    });
+    assert.deepEqual(firstClear,{wave:2,amount:3,receipt:'+3 SİNYAL KRİSTALİ',animation:portrait?'none':'signalRewardStamp'});
+    assert.equal((await textures('reward')).length,1,'one audible recorded cue on the credited first-wave reward');
+    assert.equal((await textures('clear')).length,0,'no duplicate generic clear cue');
+    await resetNotes();
     await page.evaluate(()=>{
      game.wave=5;game.highestWave=5;game.holdWave=false;enemies=[];projectiles=[];
      rings=[];resetSectorBoss();window._syncShadow?.();ensureSectorBoss();
@@ -151,6 +164,37 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
     await page.evaluate(()=>MetaUI.close());
     await page.locator('#meta-overlay[open]').waitFor({state:'hidden'});
     await page.waitForFunction(()=>history.state?.metaUI==='main');
+    await page.evaluate(()=>{
+     const result=EndlessOperations.transactMeta('qa:audio-forge','disposable forge fixture',m=>{
+      m.archive.equipment.weapon_0={level:1,copies:12,seen:true,stock:{1:13}};return {ok:true};
+     });
+     if(!result.ok)throw Error(result.message);
+     MetaUI.refresh();
+    });
+    const forgePanel=page.locator('#meta-center[open]');
+    const compact=forgePanel.locator('[data-archive-compact-filter]');
+    if(await compact.isVisible())await compact.selectOption('owned');
+    else await forgePanel.locator('[data-archive-filter=owned]').tap();
+    await forgePanel.locator('[data-item-id=weapon_0]').tap();
+    await resetNotes();
+    await forgePanel.locator('[data-equipment-fuse]').tap();
+    assert.equal((await textures('forge')).length,0,'opening confirmation never sounds like a successful fuse');
+    const confirmation=page.locator('#meta-overlay[open]');
+    await confirmation.locator('[data-equipment-fuse-confirm]').evaluate(btn=>{btn.click();btn.click();});
+    await confirmation.locator('[data-equipment-fuse-result]').waitFor();
+    assert.equal((await textures('forge')).length,1,'successful fuse double-tap emits exactly one recorded cue');
+    const inventory=()=>page.evaluate(()=>MetaRuntime.getState().archive.equipment.weapon_0.stock);
+    const committed=await inventory();
+    assert.deepEqual(committed,{1:3,2:1});
+    const skip=confirmation.getByRole('button',{name:'Atla',exact:true});
+    if(portrait){assert.equal(await skip.count(),0,'reduced-motion fuse has nothing to skip');}
+    else {
+     await skip.tap();
+     assert.equal((await textures('forge')).length,1,'skipping visual never replays sound');
+     assert.deepEqual(await inventory(),committed,'skipping visual never awards again');
+    }
+    await confirmation.locator('[data-equipment-fuse-done]').tap();
+    await page.waitForFunction(()=>!document.querySelector('#meta-overlay')?.open&&history.state?.metaUI==='main');
     await page.evaluate(()=>MetaUI.close());
     await page.locator('#meta-center[open]').waitFor({state:'hidden'});
     await page.waitForFunction(()=>!history.state?.metaUI);

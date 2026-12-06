@@ -71,26 +71,26 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 70	17:15	ücretsiz ve premium	Tamamlandı	Eski Sezon 1 33 hak korunuyor; tarih provasında yayınlanmamış 90 günlük Sezon 2 ücretsiz 30/Premium 100. Premium kilitli, gerçek satın alma #74/#76.
 71	17:30	30/60/100 kozmetikleri	Tamamlandı	30/60/100 setlerinde tema, kule, yoldaş; sahiplik yoksa önizleme, varsa üçü birlikte takılır ve takılı set işaretlenir. Stat/para değişmez, seçim yeniden açılışta korunur.
 72	17:45	sezon ve ödül testleri	Tamamlandı	Çevrimdışı iki tarayıcıda otomatik tek ödeme, Sezon 1→bekleme→Sezon 2, haklar, XP ve kayıt. Gerçek Premium ödeme ve üretim doğrulaması ayrı iş.
-73	18:00	mağaza tasarımı	Bekliyor	
+73	18:00	mağaza tasarımı	Tamamlandı	Oyun içi mağaza tasarımı: kristalle sandık rotası, kristal ve Premium satış kapalı ibaresi, kozmetik önizlemesi. Gerçek satın alma ayrı #74. Küçük telefon ve tablet kontrolleri.
 74	18:15	ürün/test altyapısı	Kısmen tamamlandı	İki tek seferlik ürün ve atomik sunucu hak çekirdeği bu dala alındı; sağlayıcı ve istemci bağlantısı yok
 75	18:30	ödüllü reklam test altyapısı	Kısmen tamamlandı	9 yerel sunucu kuralı testi; SSV/SDK/test reklamı, kalıcı işlem ve gerçek cihaz doğrulanmadı; kapalı.
 76	18:45	güvenlik ve yayın engelleri	Kısmen tamamlandı	14 yerel satın alma senaryosu; gerçek Play/örnek makbuz adaptörü, RTDN/iade ve AdMob doğrulaması açık
-77	19:00	menü animasyonları	Kısmen tamamlandı	Ana menü ikincil bağlantı çekmecesi: hareket açıksa 150 ms açılış, azaltılmış harekette anında. Diğer geçişler açık.
+77	19:00	menü animasyonları	Tamamlandı	İkincil menü, Ayarlar, İstasyon ve Hikâye geçişleri kısa ve sabit hedefli; sistem ve oyun ayarında azaltılmış hareket, geri/fokus. Chromium/WebKit.
 78	19:15	savaş efektleri	Kısmen tamamlandı	Sonsuz Titan: zırh yüzünde seramik kırıntısı, yenilgide mevcut parçacık bütçesinde mat kırıklar. Diğer düşmanlar ve yoğun sahne performansı açık.
-79	19:30	ödül animasyonları	Kısmen tamamlandı	Sonsuz düello ödülü kompakt; gerçek miktar anında görünür, renkler para türlerini ayırır. Diğer ödül ekranları açık.
+79	19:30	ödül animasyonları	Tamamlandı	İlk dalga ödülü bir kez damgalanır; kısa takip, kasa ve Fuse sonuçları ve atlama/az hareket tarayıcı kontrolleri. Kayıt ve ödeme aynıdır.
 80	19:45	hareket performansı	Kısmen tamamlandı	Hareket ayarı kare başına okunuyor, adım geçmişi nesnesi yeniden kullanılıyor ve oyundaki hareket azaltma sprite adımına uygulanıyor. Kazanç ölçümde doğrulanmadı.
 81	20:00	lisans doğrula	Tamamlandı	Mevcut gömülü metal efekt paketinin yazarı ve CC0 lisansı kaynak sayfasında doğrulandı; yeni dış kayıt yok ve kaynak zinciri AUDIO_PROVENANCE.md.
 82	20:15	savaş sesleri	Kısmen tamamlandı	Titan kaya hazırlığı ve isabeti ayrı foley; kalkan emse de tek darbe sesi. Diğer boss aileleri ve gerçek cihaz sesi açık.
-83	20:30	ödül/Fuse/UI sesleri	Kısmen tamamlandı	Sandık ve yükseltme birer kayıt sesi; Fuse opt-in ve çift tetik önleme mevcut testlerden geçti. Diğer ödüller ve doğal akışta cihaz dinlemesi açık.
+83	20:30	ödül/Fuse/UI sesleri	Tamamlandı	CC0 ödül, sandık, Fuse ve arayüz sesleri: doğru olayda tek tetik, iptal sessiz, atlama tekrar çalmaz. 6 tarayıcı senaryosu; fiziksel dinleme ayrı.
 84	20:45	miks ve görsel bütünlük	Kısmen tamamlandı	Titan sesine kısa alan, 90 tetikte sade karışım; ayrı ses ayarları. Kulaklık/telefon hoparlörü ve yoğun gerçek savaş dinlemesi açık.
 85	21:00	FPS ölç	Kısmen tamamlandı	844×390 iki headless tarayıcı ve 32 düşman, 90 kare x 2 tekrar. Tekrarlanan FPS kazanımı yok; fiziksel cihaz testi yok.
 86	21:15	yoğun düşman	Kısmen tamamlandı	Dalga 101, 32 canlı hareketli düşman; her ölçümde üretilen mermi ve yenilgi olmadığı doğrulandı. Farklı temalar ve daha yoğun uzun oturum açık.
 87	21:30	bellek/varlık optimizasyonu	Kısmen tamamlandı	Açılış ön yükü 7→4, ~50,6 KiB az; Titan yaklaşımda veya karşılaşmada hazırlanıyor. Fiziksel cihaz bellek/ısınma açık.
 88	21:45	mobil/tablet	Kısmen tamamlandı	İki tarayıcı, küçük/dikey/yatay telefon ve 1180×820 tablet: arşiv yedeği ve elle Fuse/iptal/yeniden açılış. Fiziksel cihaz ve tüm menüler açık.
-89	22:00	eski kayıt uyumu	Kısmen tamamlandı	Sentetik eski imzalı envanter: ham yedek, kopya göçü, Fuse ve yeniden açılış. Bu tur şema değişmedi; diğer eski kayıt aileleri ve üretim hesabı açık.
-90	22:15	yeni kayıt regresyonu	Kısmen tamamlandı	489 Node; test misafiri satın alınmış yükseltme, altın ve dalgayı yeni sayfada geri aldı. Oyuncunun gerçek profilinde test yapılmadı.
-91	22:30	Firebase/hesap test durumu	Kısmen tamamlandı	Demo yerel Auth+Firestore: iki istemci, şifre ve taklit Google oturumu, hesap ayrımı. Canlı Firebase / gerçek Google oturumu Staging olmadan doğrulanmadı.
-92	22:45	çevrimdışı ve yeniden açılış	Kısmen tamamlandı	Çevrimdışı derlemenin varlıklarıyla gerçek ilk dalga+yenileme, yeni sekmede eski kilit ve kayıt; fiziksel uygulama süreci ve bağlantı dönüşü açık.
+89	22:00	eski kayıt uyumu	Tamamlandı	Gerçek offline sayfada eski imzasız kayıt + ham bayt yedeği, kota kesintisinde orijinal korunur; eski ekipman stoğu da ayrı göç testinde korunuyor.
+90	22:15	yeni kayıt regresyonu	Tamamlandı	Bozuk yeni kaydın ham baytları yedeklenir, kota doluyken otomatik yazma ve bulut kuyruğu ertelenir, sonra geçerli imzalı kayıt geri açılır. 4 tarayıcı + Node.
+91	22:30	Firebase/hesap test durumu	Tamamlandı	Test durumunun raporu: 2/2 yerel Auth ve 46/46 aday Firestore kuralı, hesap ayrımı. Üretim Firebase/gerçek Google ve canlı senkron doğrulanmadı, yayın engeli.
+92	22:45	çevrimdışı ve yeniden açılış	Tamamlandı	Gerçek tarayıcı offline/reconnect, oyun içi yükseltme, yeni browser süreci ve eski oturum kilidiyle son kayıt korunur. Native süreç ve canlı senkron ayrı.
 93	23:00	yeni oyuncu	Tamamlandı	Yeni misafir menü → ilk yükseltme → sandık/takma → gerçek ilk dalga ve tek +3 ödül → yeniden açılış: 8/8, Chromium ve WebKit. Gerçek telefon ayrı yayın kapısı.
 94	23:15	ilerlemiş oyuncu	Tamamlandı	İlerlemiş test kaydı: Dalga 210 rövanş kaydı, prestij ve kota, bozuk eski kota onarımı, eski dolu ödül defteri ve tekrar engeli; iki tarayıcı ve tablet boyutu.
 95	23:30	son hata ve regresyonlar	Kısmen tamamlandı	489 Node, kapsamlı iki motor tarayıcı regresyonu ve sezon arayüzü düzeltmeleri geçti. Son kaynak SHA için üç GitHub Actions sonucu ve son geçiş denetimi bekliyor.

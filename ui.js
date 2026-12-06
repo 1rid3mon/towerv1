@@ -183,11 +183,12 @@ function renderBattleMoment(kind, data) {
         }
         // The first clear already pays this currency in the archive ledger.
         // Show that real reward on the receipt without adding another payout.
-        if (!duelVictory && Number(data.wave) === 1 && Number(data.signalCrystals) > 0)
+        const earnedFirstSignal = !duelVictory && Number(data.wave) === 1 && Number(data.signalCrystals) > 0;
+        if (earnedFirstSignal)
             addBattleReward(signalLabel, Number(data.signalCrystals), false, 'signal');
         if (Number(data.gold) > 0) addBattleReward('ALTIN', Number(data.gold), !duelVictory, duelVictory ? 'gold' : '');
         if (Number(data.crystals) > 0) addBattleReward('KRİSTAL', Number(data.crystals), !duelVictory, duelVictory ? 'crystal' : '');
-        playBattleCue(duelVictory ? 'bossKill' : Number(data.crystals) > 0 ? 'reward' : 'clear');
+        playBattleCue(duelVictory ? 'bossKill' : (earnedFirstSignal || Number(data.crystals) > 0 ? 'reward' : 'clear'));
     } else {
         const wave = Math.max(1, Number(data.wave) || 1);
         const criticalWave = wave % 10 === 0;
@@ -2299,12 +2300,43 @@ function canPersistEndlessState() {
         !GameModeRuntime.isStoryActive() && !GameModeRuntime.isIsolatedStoryRuntime();
 }
 
+// Keep raw bytes per save scope until a rejected/legacy record has a backup.
+const endlessRecoveryPending = new Map();
+function preserveEndlessSaveBytes(key, raw, suffix) {
+    try {
+        const backup = key + suffix;
+        if (suffix === '_legacy_migration_backup' && localStorage.getItem(backup) !== null) return true;
+        localStorage.setItem(backup, raw);
+        return true;
+    } catch (error) { return false; }
+}
+function protectEndlessSaveBytes(key, raw, suffix) {
+    const preserved = preserveEndlessSaveBytes(key, raw, suffix);
+    if (!preserved) endlessRecoveryPending.set(key, { raw, suffix });
+    return preserved;
+}
+function rejectEndlessSave(key, raw, reason) {
+    const preserved = protectEndlessSaveBytes(key, raw, '_rejected_backup');
+    console.warn(reason);
+    try {
+        if (typeof showToast === 'function') showToast(preserved
+            ? '⚠️ Kayıt okunamadı. Yedeği saklandı.'
+            : '⚠️ Kayıt okunamadı. Yedek yazılamadı; orijinal kayda dokunulmadı.');
+    } catch (error) {}
+    return false;
+}
 function persistEndlessSave(key) {
+    const pending = endlessRecoveryPending.get(key);
+    if (pending && localStorage.getItem(key) === pending.raw &&
+            !preserveEndlessSaveBytes(key, pending.raw, pending.suffix)) {
+        throw new Error('ENDLESS_BACKUP_UNAVAILABLE');
+    }
     game._sigVersion = 2;
     if (typeof window._generateSaveSignature === 'function') {
         game._sig = window._generateSaveSignature(game);
     }
     localStorage.setItem(key, JSON.stringify(game));
+    endlessRecoveryPending.delete(key);
     if (key === SAVE_KEY && game._sig) localStorage.setItem(SIGNED_MARK_KEY, '1');
 }
 
@@ -2324,19 +2356,15 @@ function loadGame() {
         if (!GameModeRuntime.isIsolatedStoryRuntime()) endlessStateReady = true;
         const raw = localStorage.getItem(saveKey);
         if (!raw) return false;
-        const parsed = JSON.parse(raw);
+        let parsed;
+        try { parsed = JSON.parse(raw); } catch (error) {
+            return rejectEndlessSave(saveKey, raw, 'Kayıt JSON olarak okunamadı.');
+        }
         if (!isCompatibleSaveShape(parsed)) {
-            console.warn('Kayıt yapısı geçersiz; yükleme reddedildi.');
-            try { localStorage.setItem(saveKey + '_rejected_backup', raw); } catch (e2) {}
-            try { if (typeof showToast === 'function') showToast('⚠️ Kayıt yapısı bozuk. Yedek korundu; kayıt yüklenmedi.'); } catch (e3) {}
-            return;
+            return rejectEndlessSave(saveKey, raw, 'Kayıt yapısı geçersiz; yükleme reddedildi.');
         }
         if ((saveKey !== SAVE_KEY && !parsed._sig) || typeof window._verifySaveSignature !== 'function' || !window._verifySaveSignature(parsed)) {
-            console.warn('Kayıt imzası doğrulanamadı, varsayılan durum korunuyor.');
-            // Hiçbir şeyi kaybetmemek için reddedilen kaydı yedekle (otomatik kayıt ana anahtarın üzerine yazacak)
-            try { localStorage.setItem(saveKey + '_rejected_backup', raw); } catch (e2) {}
-            try { if (typeof showToast === 'function') showToast('🛡️ Kayıt imzası geçersiz. Hesabın varsa bulut kaydın yüklenecek.'); } catch (e3) {}
-            return;
+            return rejectEndlessSave(saveKey, raw, 'Kayıt imzası doğrulanamadı.');
         }
         const isUnsignedLegacySave = !parsed._sig;
         applyParsedGameData(parsed);
@@ -2345,10 +2373,7 @@ function loadGame() {
         // unsigned legacy save. Cloud saves and imported save codes use separate, stricter paths.
         if (saveKey === SAVE_KEY && isUnsignedLegacySave && canPersistEndlessState() && typeof window._generateSaveSignature === 'function') {
             try {
-                const legacyBackupKey = saveKey + '_legacy_migration_backup';
-                if (!localStorage.getItem(legacyBackupKey)) {
-                    localStorage.setItem(legacyBackupKey, raw);
-                }
+                if (!protectEndlessSaveBytes(saveKey, raw, '_legacy_migration_backup')) return true;
                 game._sigVersion = 2;
                 game._sig = window._generateSaveSignature(game);
                 if (game._sig) {
@@ -5639,6 +5664,8 @@ function applyGameLanguage(language) {
     translateGameNode(document.body, selected);
     const eventsLabel = document.querySelector('#mode-menu-events .mode-menu-tool-label');
     if (eventsLabel) eventsLabel.textContent = {tr:'Etkinlikler',en:'Events',de:'Events',es:'Eventos'}[selected];
+    const shopLabel = document.querySelector('#mode-menu-shop .mode-menu-tool-label');
+    if (shopLabel) shopLabel.textContent = {tr:'Mağaza',en:'Shop',de:'Shop',es:'Tienda'}[selected];
     refreshEndlessMenu(selected);
     const selector = document.getElementById('language-select');
     if (selector) selector.value = selected;

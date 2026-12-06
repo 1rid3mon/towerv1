@@ -17,7 +17,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
     });
     await page.addInitScript(()=>localStorage.setItem('towerDefenseLanguage','tr'));
     await page.goto(origin+'/index.html');await page.waitForFunction(()=>window.MetaRuntime&&window.MetaUI);
-    await page.evaluate(()=>{
+    const start=await page.evaluate(()=>{
      MetaRuntime.prepare();
      let r=EndlessOperations.transactMeta('qa:supply-film','disposable crate fixture',m=>{
       m.passStock.crate=1;m.currencies.kristal=1500;return {ok:true};
@@ -27,12 +27,12 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
      const seeds=[.03,.01,.09,.01,.16,.22,.28,.8,.4,.25,.59,.52,.7,.12,.83,.22,.94,.4,.999,.39];
      Math.random=()=>seeds.shift()??.04;
      try{document.querySelectorAll('#meta-center .meta-footer button')[1].click();}finally{Math.random=f;}
+     // Sample before the reveal timer and a slow browser round trip can race.
+     const film=document.querySelector('.meta-crate-theater');
+     return {film:Boolean(film),rare:film?.dataset.rare==='true',inert:document.querySelector('#meta-overlay .meta-crate').inert};
     });
     const ov=page.locator('#meta-overlay');
-    if(reducedMotion!=='reduce'){
-     assert.equal(await ov.locator('.meta-crate-theater[data-rare=true]').isVisible(),true);
-     assert.ok(await ov.locator('.meta-crate').evaluate(el=>el.inert));
-    }else assert.equal(await ov.locator('.meta-crate-theater').count(),0);
+    assert.deepEqual(start,reducedMotion==='reduce'?{film:false,rare:false,inert:false}:{film:true,rare:true,inert:true});
     const read=()=>page.evaluate(()=>{const m=MetaRuntime.getState();return [m.currencies.kristal,m.passStock.crate,m.progress.summons,m.archive.equipment];});
     const opened=await read();assert.equal(opened[0],600);assert.equal(opened[1],1);assert.equal(opened[2],10);
     assert.equal(await ov.locator('.meta-result').count(),10);

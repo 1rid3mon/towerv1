@@ -124,19 +124,19 @@
     }
     function close(fromHistory=false,after) {
         if(!modal||closing||modal.classList.contains('hidden'))return;
-        closing=true;modal.classList.add('signal-settings-closing');
-        const reduced=window.Fx?.settings().reduced;
-        setTimeout(()=>{
-            modal.classList.add('hidden');modal.classList.remove('signal-settings-closing');document.body.classList.remove('signal-settings-open');
-            if(resume&&isPaused&&!isDefeated&&document.getElementById('mode-main-menu')?.classList.contains('menu-hidden'))togglePause();
-            resume=false;closing=false;
-            if(pushing&&!fromHistory&&history.state?.signalSettings){
-                pushing=false;
-                if(after)addEventListener('popstate',after,{once:true});
-                history.back();
-            }else {pushing=false;if(after)after();}
-            if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});
-        },reduced?120:180);
+        // Dismiss synchronously; a decorative exit must not hold focus or
+        // consume the next tap. History navigation still owns its callback.
+        closing=true;
+        modal.classList.add('hidden');document.body.classList.remove('signal-settings-open');
+        if(resume&&isPaused&&!isDefeated&&document.getElementById('mode-main-menu')?.classList.contains('menu-hidden'))togglePause();
+        resume=false;
+        const unwind=pushing&&!fromHistory&&history.state?.signalSettings;
+        pushing=false;closing=false;
+        if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});
+        if(unwind){
+            if(after)addEventListener('popstate',after,{once:true});
+            history.back();
+        }else if(after)after();
     }
     window.SignalSettings={open,close};
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();

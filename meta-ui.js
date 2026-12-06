@@ -302,7 +302,7 @@ function showResults(results,kind,priorOwned,cost,crate='archive'){
  timer=setTimeout(()=>finish(),rarity>=4?1190:930);
 }
 function footerAction(label,fn,primary=false){const control=button(label,fn,primary?'meta-primary':'');footer.append(control);return control;}
-function refresh(){motionReduced();if(!dialog?.open)return;dialog.classList.toggle('meta-daily-supply',view==='streak'||view==='field'||view==='camp');dialog.classList.toggle('meta-relic-mode',view==='relic');const m=state(),curr=m.currencies||{};wallet.replaceChildren(...Object.entries({kredi:'credit',kristal:'crystal',parca:'part'}).map(([k,mark])=>{const balance=el('span'),art=el('i',null,'material-mark material-mark--'+mark);art.setAttribute('aria-hidden','true');balance.append(art,n(curr[k])+' '+t(k));return balance;}));title.textContent=view==='relic'?relicWords().title:view==='camp'?campCopy().title:view==='field'&&window.FieldSurvey?FieldSurvey.labels(getGameLanguage()).name:view==='archive'&&type==='equipment'?gearGallery().title:t(view);nav.replaceChildren();body.replaceChildren();footer.replaceChildren();body.className='meta-body';body.onclick=null;footer.hidden=false;const entries=view==='relic'?['equipment','skills','companion','menu','relic']:view==='archive'?(type==='equipment'?['equipment','skills','companion','menu','relic','trait']:['menu','equipment','skills','companion','relic','trait']):['menu','archive','supply','season','return','event','notice'];entries.forEach(key=>{const companionLabel={tr:'Yoldaşlar',en:'Companions',de:'Begleiter',es:'Compañeros'};const b=button(key==='companion'?companionLabel[getGameLanguage()]||companionLabel.tr:key==='equipment'?gearGallery().title:key==='relic'?({tr:'Relikler',en:'Relics',de:'Relikte',es:'Reliquias'})[getGameLanguage()]||'Relics':t(key),()=>{if(key==='companion'){R().route('companions');return;}if(key==='trait'){notify(t('noSignal'));return;}if(key==='relic'){open('relic');return;}if((view==='archive'||view==='relic')&&['equipment','skills'].includes(key)){view='archive';type=key;selected=null;resetArchivePane();refresh();}else open(key);});b.dataset.route=key;b.setAttribute('aria-pressed',String(view==='archive'?type===key:view===key));b.prepend(navIcon(key));nav.append(b);});if(view==='archive')renderArchive(m);else if(view==='relic')renderRelics(m);else if(view==='supply')renderSupply(m);else if(view==='camp')renderAfkCamp(m);else if(view==='streak')renderStreak(m);else if(view==='field')renderField();else if(view==='season')renderSeason(m);else if(view==='return')renderReturn(m);else if(view==='notice')renderNotices();else if(view==='event')renderEvent();else renderMenu();if(!footer.childElementCount)footer.hidden=true;}
+function refresh(){motionReduced();if(!dialog?.open)return;dialog.classList.toggle('meta-daily-supply',view==='streak'||view==='field'||view==='camp');dialog.classList.toggle('meta-relic-mode',view==='relic');const m=state(),curr=m.currencies||{};wallet.replaceChildren(...Object.entries({kredi:'credit',kristal:'crystal',parca:'part'}).map(([k,mark])=>{const balance=el('span'),art=el('i',null,'material-mark material-mark--'+mark);art.setAttribute('aria-hidden','true');balance.append(art,n(curr[k])+' '+t(k));return balance;}));title.textContent=view==='shop'?shopWords().title:view==='relic'?relicWords().title:view==='camp'?campCopy().title:view==='field'&&window.FieldSurvey?FieldSurvey.labels(getGameLanguage()).name:view==='archive'&&type==='equipment'?gearGallery().title:t(view);nav.replaceChildren();body.replaceChildren();footer.replaceChildren();body.className='meta-body';body.onclick=null;footer.hidden=false;const entries=view==='relic'?['equipment','skills','companion','menu','relic']:view==='archive'?(type==='equipment'?['equipment','skills','companion','menu','relic','trait']:['menu','equipment','skills','companion','relic','trait']):['menu','archive','shop','supply','season','return','event','notice'];entries.forEach(key=>{const companionLabel={tr:'Yoldaşlar',en:'Companions',de:'Begleiter',es:'Compañeros'};const b=button(key==='companion'?companionLabel[getGameLanguage()]||companionLabel.tr:key==='equipment'?gearGallery().title:key==='relic'?({tr:'Relikler',en:'Relics',de:'Relikte',es:'Reliquias'})[getGameLanguage()]||'Relics':key==='shop'?shopWords().title:t(key),()=>{if(key==='companion'){R().route('companions');return;}if(key==='trait'){notify(t('noSignal'));return;}if(key==='relic'){open('relic');return;}if((view==='archive'||view==='relic')&&['equipment','skills'].includes(key)){view='archive';type=key;selected=null;resetArchivePane();refresh();}else open(key);});b.dataset.route=key;b.setAttribute('aria-pressed',String(view==='archive'?type===key:view===key));b.prepend(navIcon(key));nav.append(b);});if(view==='archive')renderArchive(m);else if(view==='relic')renderRelics(m);else if(view==='shop')renderShop();else if(view==='supply')renderSupply(m);else if(view==='camp')renderAfkCamp(m);else if(view==='streak')renderStreak(m);else if(view==='field')renderField();else if(view==='season')renderSeason(m);else if(view==='return')renderReturn(m);else if(view==='notice')renderNotices();else if(view==='event')renderEvent();else renderMenu();if(!footer.childElementCount)footer.hidden=true;}
 const relicText={
  tr:{title:'Sinyal Relikleri',sub:'Kayıp teknolojiler',tag:'KALICI KOLEKSİYON',hint:'Tek yuva · yalnız Sonsuz Mod',locked:'Keşfedilmedi',ready:'Keşfe hazır',equipped:'Takılı',shelf:'Koleksiyon',lv:'Seviye',sector:'Sektör {n} ana boss’unu yen',discover:'Reliki keşfet',fit:'Tak',unfit:'Çıkar',improve:'Geliştir',max:'Son seviye',parts:'Parça',short:'Yetersiz parça',need:'gereken / eldeki',old:'Şu an',next:'Sonraki',role:'İşlev',place:'Edinme',stable:'Zindan içi geçici desteklerden ayrı tutulur.',up:'Geliştirme tamamlandı',names:['Röle Dişi','Yörünge Prizması','Yırtık Diyafram','Yörünge Pusulası'],fx:['Boss’a doğrudan mermi hasarı (sekme hariç)','Her 4 ana atış isabetinde yakındaki bir düşmana ek hasar','Zırh sonrası, kalkan öncesi hasar azaltma','Savaş yoldaşlarının verdiği hasar']},
  en:{title:'Signal Relics',sub:'Recovered technology',tag:'PERMANENT COLLECTION',hint:'One slot · Endless only',locked:'Undiscovered',ready:'Ready to discover',equipped:'Equipped',shelf:'Collection',lv:'Level',sector:'Defeat the main boss of Sector {n}',discover:'Discover relic',fit:'Equip',unfit:'Unequip',improve:'Upgrade',max:'Max level',parts:'Parts',short:'Not enough parts',need:'needed / owned',old:'Current',next:'Next',role:'Effect',place:'Source',stable:'Separate from temporary dungeon perks.',up:'Upgrade complete',names:['Relay Tine','Orbital Prism','Torn Diaphragm','Orbital Compass'],fx:['Direct projectile damage to bosses (not bounces)','Every 4 primary-shot hits, extra damage to one nearby enemy','Damage reduction after armor and before shields','Damage dealt by combat companions']},
@@ -924,6 +924,56 @@ function renderAfkCamp(m){
  dim.dataset.afkDim='';
  footer.append(dim,back);
 }
+const shopCopy={
+ tr:{title:'Mağaza',line:'İstasyon pazarı',intro:'Arşivde oyun içi kristallerini kullan. Gerçek para ile satış açık değil.',available:'Oyun içi',locked:'Satışta değil',
+  archive:['Ekipman sandığı','Sinyal Kristali ile açılır. Ücret ve olasılıkları Arşiv’de gör.','Arşiv’e git'],
+  crystals:['Kristal paketleri','Paketler satışa açılmadı. Sinyal Kristali, Sonsuz Mod dalgalarından da kazanılır.'],
+  pass:['Sezon Geçidi','Ücretsiz yol oynanarak ilerler. Premium ve 30/60/100 setlerini satış olmadan incele.','Geçidi incele'],
+  outfits:['Kozmetikler','Tema, kule ve yoldaş görünümleri. Kazanılmış haklar korunur; ayrı paket satışı yok.','Setleri incele']},
+ en:{title:'Shop',line:'Station market',intro:'Spend in-game crystals in the Archive. Real-money sales are off.',available:'In game',locked:'Not for sale',
+  archive:['Equipment crate','Open with Signal Crystals. See prices and odds in the Archive.','Open Archive'],
+  crystals:['Crystal packs','Packs are not on sale. Earn Signal Crystals by clearing Endless waves.'],
+  pass:['Season Pass','Play to advance the free track. Preview Premium and its tier 30/60/100 sets without buying.','Preview pass'],
+  outfits:['Cosmetics','Themes, towers and companions. Earned cosmetics stay yours; no separate packs are on sale.','Preview sets']},
+ de:{title:'Shop',line:'Stationsmarkt',intro:'Verwende Spielkristalle im Archiv. Kein Echtgeldverkauf.',available:'Im Spiel',locked:'Nicht erhältlich',
+  archive:['Ausrüstungskiste','Öffne sie mit Signalkristallen. Preise und Chancen stehen im Archiv.','Archiv öffnen'],
+  crystals:['Kristallpakete','Nicht im Verkauf. Verdiene Signalkristalle in Endloswellen.'],
+  pass:['Saisonpass','Spiele für die Gratisstufen. Sieh dir Premium und die Sets für 30/60/100 an.','Pass ansehen'],
+  outfits:['Designs','Designs für Arena, Turm und Begleiter. Verdientes bleibt; keine Einzelpakete.','Sets ansehen']},
+ es:{title:'Tienda',line:'Mercado de la estación',intro:'Usa cristales del juego en el Archivo. No hay ventas con dinero real.',available:'En el juego',locked:'No está a la venta',
+  archive:['Cofre de equipo','Ábrelo con cristales de señal. Consulta el precio y las probabilidades en el Archivo.','Abrir Archivo'],
+  crystals:['Paquetes de cristales','No están a la venta. Gana cristales de señal completando oleadas infinitas.'],
+  pass:['Pase de temporada','Juega para avanzar en la ruta gratis. Previsualiza Prémium y los conjuntos 30/60/100 sin comprar.','Ver pase'],
+  outfits:['Aspectos','Temas, torres y compañeros. Conservas lo ganado; no hay paquetes independientes.','Ver conjuntos']}
+};
+function shopWords(){
+ const language=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ return shopCopy[language]||shopCopy.en;
+}
+function renderShop(){
+ const w=shopWords(),head=el('section',null,'meta-shop-intro'),grid=el('div',null,'meta-shop-grid');
+ body.classList.add('meta-shop');
+ head.append(el('h3',w.line),el('p',w.intro));
+ const offerings=[
+  ['archive','delivery-archive-closed','archive',true],
+  ['crystals','season-crystal-matte',null,false],
+  ['pass','season-parts-matte','season',false],
+  ['outfits','enkaz-yoldasi','sets',false]
+ ];
+ for(const [id,asset,route,available] of offerings){
+  const [name,desc,cta]=w[id],tile=el('article',null,'meta-shop-card'),copy=el('div',null,'meta-shop-copy');
+  tile.dataset.shopOffer=id;tile.dataset.shopState=available?'in-game':'unavailable';
+  const badge=el('span',available?w.available:w.locked,'meta-shop-badge');
+  copy.append(badge,el('h4',name),el('p',desc));
+  if(route){
+   const link=button(cta,()=>{open(route==='sets'?'season':route);body.scrollTop=0;if(route==='sets')showSeasonPreview();},available?'meta-primary':'');
+   link.dataset.shopRoute=route;copy.append(link);
+  }
+  tile.append(stationSprite(asset,'meta-shop-art',()=>outlineGlyph({id,rarity:0},'equipment')),copy);
+  grid.append(tile);
+ }
+ body.append(head,grid);
+}
 function renderSupply(m){
  body.classList.add('meta-cards');
  const pending=m.offline?.pending||0;
@@ -1431,7 +1481,7 @@ upgrade.append(button(level>=C().creditUpgrade.maxLevel?t('maxLevel'):t('upgrade
 
 const controls=card(body,t('battleControls'),'');
 controls.append(button(t('settings'),()=>closeForRoute(openSettingsModal)),button(t('workshop'),()=>closeForRoute(()=>{if(!isDrawerOpen)toggleUpgradeDrawer();})),button(t('mainMenu'),()=>R()?.route?.('main')));
-for(const v of ['archive','supply','streak','season','return','event','notice']){const c=card(body,t(v),'');c.append(button(t(v),()=>open(v)));}}
+for(const v of ['archive','shop','supply','streak','season','return','event','notice']){const label=v==='shop'?shopWords().title:t(v);const c=card(body,label,'');c.append(button(label,()=>open(v)));}}
 // Radio cards stay outside the modal layer and never change pause state.
 let radioQueue,radioCard,radioBadge,radioId='',radioOwner='',radioTimer;
 const radioHistory=new Map();

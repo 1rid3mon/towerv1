@@ -402,3 +402,24 @@ tarayıcı regresyonları; gerçek cihaz, ödeme, reklam ve oyun yayını ayrı.
   `starter-protocol-browser.cjs`, `sector-route-browser.cjs`,
   `late-reward-replay-browser.cjs`, `relic-browser.cjs`,
   `progression-loop-polish.browser.cjs` ve `crate-reveal-browser.cjs`.
+
+### 20.35 sonrası — İkinci sekiz ana iş: mağaza, hareket, ses, kayıt
+
+- Mağaza önizlemesi: Arşiv sandığının oyun içi kristal rotası çalışır.
+  Kristal paketi ve Premium satışta değil; kozmetik önizlemesi ayrı açılır.
+  Fiyat tahmini, sahte satın alma veya gerçek ödeme ağı yok.
+- Menü hareketleri kısa, dokunma alanını oynatmıyor. Sistem ya da oyun içi
+  hareket azaltmada geçişler kalkar. Ayarlar kapanınca odak bekletilmez.
+- İlk ödülün tutarı sabit kalırken kısa bir fiş animasyonu ve gerçek kayıt
+  sesi yalnız bir kez görünür/duyulur. Sandık ve Fuse, atla/kapama ve
+  hareket azaltmada ödülü ikinci kez vermez. Sesin kökeni AUDIO_PROVENANCE.md.
+- Sonradan gelen otomatik kayıt, parse edilemeyen veya eski imzasız kaydın
+  saklanamamış orijinalini ezmiyor. Kota düzelince orijinal baytlar yerel
+  yedekte doğrulanıp sonraki geçerli imzalı kayıt yazılır. Bu koruma misafir
+  ve hesap anahtarlarını karıştırmaz; yedeksiz başarılı eşitleme bildirilmez.
+- Firebase: yerel demo Auth/Firestore ve aday kuralların testi ile **canlı
+  proje/gerçek Google/hesap silme/ağ geri dönüşü kabulü ayrıdır**. Gerekli
+  canlı doğrulama, staging ve Play yayın işleri açık; üretime işlem yok.
+- Çevrimdışı QA: araçla ağ kesme, aynı yerel profili tarayıcı kapanıp
+  yeniden açılınca yükleme, eski oturum kilidinin temizlenmesi ve bağlantı
+  gelince kayıt değişmezliği. Fiziksel Android süreç öldürme testi değil.

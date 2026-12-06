@@ -20,3 +20,28 @@
         animation:station-paper-in 140ms cubic-bezier(.2,.75,.3,1);
     }
 }
+
+/* The next surface is operable as soon as it opens. A short opacity settle
+ * does not shift touch targets, leave ghost layers, or animate the backdrop. */
+@keyframes station-surface-in {
+    from { opacity:.84; }
+    to { opacity:1; }
+}
+@keyframes station-section-in {
+    from { opacity:.88; }
+    to { opacity:1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-station-motion-reduced="true"],[data-meta-reduced="true"])
+        :is(#meta-center[open],#story-preview[open],#settings-modal:not(.hidden) .signal-settings-shell) {
+        animation:station-surface-in 135ms ease-out;
+    }
+
+    /* Route panels rebuild their leading blocks. Do not touch reward cards,
+     * persistent backdrops or the scroll container itself. */
+    html:not([data-station-motion-reduced="true"],[data-meta-reduced="true"])
+        #meta-center[open] .meta-body > :is(.meta-archive-intro,.meta-season-summary,.meta-card:first-of-type) {
+        animation:station-section-in 110ms ease-out;
+    }
+}

@@ -1573,3 +1573,32 @@ html:not([data-meta-reduced=true]) #meta-overlay .equipment-fuse-result:not(.is-
 @media(max-width:540px){
  #meta-center .meta-season-next .meta-pass-next-reward {flex-basis:100%;max-width:none}
 }
+
+/* Station shop: truthful preview cards use the same painted archive materials. */
+#meta-center .meta-shop {display:block;background:radial-gradient(ellipse at top,#403b2b66,transparent 65%),#222821}
+#meta-center .meta-shop-intro {margin:0 0 10px;padding:4px 0 9px;border-bottom:1px solid #716851;color:#f5e0bb}
+#meta-center .meta-shop-intro h3 {margin:0;font-size:19px}
+#meta-center .meta-shop-intro p {margin:4px 0 0;line-height:1.35;color:#e3d4b7}
+#meta-center .meta-shop-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#meta-center .meta-shop-card {display:grid;grid-template-columns:minmax(38px,62px) minmax(0,1fr);align-items:start;gap:8px;padding:9px;border:1px solid #71644c;border-radius:5px;background:#34332a}
+#meta-center .meta-shop-card[data-shop-state="in-game"] {border-color:#b8a879;background:#424031}
+#meta-center .meta-shop-art {display:block;aspect-ratio:1;max-width:62px;align-self:start}
+#meta-center .meta-shop-art img {width:100%;height:100%;object-fit:contain}
+#meta-center .meta-shop-copy h4 {margin:4px 0;color:#f6e4c3;line-height:1.15;font-size:15px}
+#meta-center .meta-shop-copy p {margin:4px 0 7px;font-size:13px;line-height:1.35;color:#e7d9bb;overflow-wrap:anywhere}
+#meta-center .meta-shop-badge {display:inline-block;color:#efd6ab;font-size:11px;border-bottom:1px solid #a79165}
+#meta-center .meta-shop-card[data-shop-state="in-game"] .meta-shop-badge {color:#d9e9b2;border-color:#acbb80}
+#meta-center .meta-shop-copy button {display:block;width:100%;min-height:44px;padding:4px 6px;text-align:center;white-space:normal}
+@media(max-width:620px) {
+ #meta-center .meta-shop-card {grid-template-columns:minmax(31px,42px) minmax(0,1fr);gap:5px;padding:6px}
+}
+@media(orientation:portrait) and (max-width:540px) {
+ #meta-center .meta-shop-grid {grid-template-columns:1fr}
+ #meta-center .meta-shop-card {grid-template-columns:55px minmax(0,1fr)}
+}
+@media(orientation:landscape) and (max-height:480px) {
+ #meta-center:has(.meta-shop) .meta-wallet {max-width:none;gap:4px;flex-wrap:nowrap}
+ #meta-center:has(.meta-shop) .meta-wallet span {font-size:11px;padding:3px 5px}
+ #meta-center .meta-shop-intro {padding:1px 0 6px;margin-bottom:7px}
+ #meta-center .meta-shop-card p {font-size:12px;line-height:1.3}
+}

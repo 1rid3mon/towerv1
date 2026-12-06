@@ -15,7 +15,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png'
  await p.addInitScript(()=>localStorage.setItem('towerDefenseLanguage','tr'));
  await p.goto(origin+'/index.html');await p.waitForFunction(()=>window.MetaRuntime&&window.MetaUI);
  const details=p.locator('#mode-menu-more'),summary=details.locator('summary'),secondary=details.locator('.mode-menu-secondary-links button');
- await p.waitForFunction(()=>document.querySelectorAll('#mode-menu-more button').length===9);
+ await p.waitForFunction(()=>document.querySelectorAll('#mode-menu-more button').length===10);
  assert.equal(await details.getAttribute('open'),null);
  assert.equal(await p.locator('#mode-main-menu .mode-menu-tools button').filter({visible:true}).count(),5);
  assert.equal(await p.locator('#mode-main-menu #ls-space-setting').count(),0);
@@ -23,7 +23,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png'
  assert.equal(await p.locator('#mode-menu-afk-camp,#meta-command-rail [data-view="camp"]').count(),0);
  await p.screenshot({path:path.join(out,'menu-'+width+'x'+height+'.png')});
  await summary.tap();
- assert.equal(await secondary.filter({visible:true}).count(),9);
+ assert.equal(await secondary.filter({visible:true}).count(),10);
+ assert.equal(await secondary.filter({hasText:'Mağaza'}).isVisible(),true);
  assert.equal(await secondary.filter({hasText:'Zindan'}).isVisible(),true);
  await secondary.filter({hasText:'Tehdit Dosyaları'}).tap();
  await p.locator('#ls-archive').filter({visible:true}).waitFor();
