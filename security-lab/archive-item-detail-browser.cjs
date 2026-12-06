@@ -6,6 +6,11 @@ const host='https://appassets.androidplatform.net';
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'};
 const engine=process.env.BROWSER_ENGINE==='webkit'?'webkit':'chromium';
 const viewports=[[568,320],[390,780],[1180,820]];
+async function chooseFilter(panel,key){
+ const compact=panel.locator('[data-archive-compact-filter]');
+ if(await compact.isVisible())await compact.selectOption(key);
+ else await panel.locator('[data-archive-filter='+key+']').tap();
+}
 async function fixture(browser,root,width,height){
  const context=await browser.newContext({viewport:{width,height},hasTouch:true,locale:'tr-TR'});
  const page=await context.newPage(),errors=[],external=[];
@@ -22,7 +27,7 @@ async function fixture(browser,root,width,height){
   const result=EndlessOperations.transactMeta('qa:gear-readout','isolated layout fixture',d=>{
    d.archive.equipment.weapon_0={level:1,copies:15,seen:true};
    d.archive.equipment.weapon_53={level:1,copies:0,seen:true};
-   d.archive.equipment.weapon_59={level:1,copies:0,seen:true};
+   d.archive.equipment.weapon_59={level:20,copies:3,seen:true};
    return {ok:true};
   });
   if(!result.ok)throw new Error(result.message);
@@ -35,7 +40,7 @@ async function fixture(browser,root,width,height){
   await page.locator('#inventory-open-archive').tap();
  }
  const panel=page.locator('#meta-center[open]');
- await panel.locator('[data-archive-filter=owned]').tap();
+ await chooseFilter(panel,'owned');
  await panel.locator('[data-item-id=weapon_53]').tap();
  await page.evaluate(()=>document.fonts.ready);
  return {context,page,panel,errors,external};
@@ -66,6 +71,8 @@ async function fixture(browser,root,width,height){
     assert.ok(d.art>=58&&d.fit,JSON.stringify(d));
     assert.ok(d.action.w>=44&&d.action.h>=44&&d.action.bottom<=d.viewportBottom+1,JSON.stringify(d));
     assert.equal(await detail.locator('details').getAttribute('open'),null,'stats secondary by default');
+    assert.match(await detail.locator('.meta-gear-fusion').innerText(),/2 kopya daha gerek/);
+
     if(evidence&&engine==='chromium'&&width===1180)await page.screenshot({path:path.join(evidence,'Lost-Signal-Arsiv-Sonra.png'),animations:'disabled'});
     if(evidence&&engine==='chromium'&&width===390)await page.screenshot({path:path.join(evidence,'Lost-Signal-Arsiv-Telefon.png'),animations:'disabled'});
     await detail.locator('summary').tap();
@@ -74,16 +81,28 @@ async function fixture(browser,root,width,height){
     await detail.getByRole('button',{name:'Tak',exact:true}).tap();
     assert.equal(await page.evaluate(()=>MetaRuntime.getState().archive.equippedWeapon),'weapon_53');
     assert.match(await detail.locator('.meta-gear-decision').innerText(),/Şu an takılı/);
+    if(width<height)await panel.locator('.meta-archive-back').tap();
     await panel.locator('[data-item-id=weapon_0]').tap();
     const fuse=detail.getByRole('button',{name:'Birleştir',exact:true});
+    assert.match(await detail.locator('.meta-gear-fusion').innerText(),/Yükseltmeye hazır/);
+    const balance=await page.evaluate(()=>MetaRuntime.getState().currencies);
     await fuse.tap();
+    assert.deepEqual(await page.evaluate(()=>MetaRuntime.getState().currencies),balance);
     assert.equal(await page.evaluate(()=>MetaRuntime.getState().archive.equipment.weapon_0.level),2);
     assert.match(await detail.locator('.meta-gear-fusion').innerText(),/0[\s]*\/[\s]*15/);
-    await panel.locator('[data-archive-filter=all]').tap();
+    assert.match(await detail.locator('.meta-gear-fusion').innerText(),/15 kopya daha gerek/);
+    if(width<height)await panel.locator('.meta-archive-back').tap();
+    await chooseFilter(panel,'all');
     await panel.locator('[data-item-id=weapon_1]').tap();
     assert.match(await detail.locator('.meta-gear-preview').innerText(),/1\. seviye önizleme/);
     assert.equal(await detail.getByRole('button',{name:'Tak',exact:true}).count(),0);
     assert.equal(await page.evaluate(()=>MetaRuntime.getState().archive.equippedWeapon),'weapon_53');
+    if(width<height)await panel.locator('.meta-archive-back').tap();
+    await chooseFilter(panel,'owned');
+    await panel.locator('[data-item-id=weapon_59]').tap();
+    assert.match(await detail.locator('.meta-gear-fusion').innerText(),/Maks\. seviye/);
+    assert.equal(await detail.locator('.meta-gear-fusion progress').count(),0);
+    assert.equal(await detail.getByRole('button',{name:'Birleştir',exact:true}).isDisabled(),true);
     assert.deepEqual(f.errors,[]);assert.deepEqual(f.external,[]);
     console.log('PASS comparison/locked/equip/fusion/layout',engine,width,height,JSON.stringify(d));
    }finally{await f.context.close();}

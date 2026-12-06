@@ -54,14 +54,16 @@
         header.append(title,closeButton); panel = node('div', 'signal-settings-scroll'); shell.append(header,panel); modal.append(shell);
         const sound = section('soundSection',true);
         toggle(sound,'effects',()=>battleSfxEnabled,()=>toggleBattleSfx());
-        if (radio) { radio.className = 'signal-existing-toggle'; sound.append(radio); }
+        const supplementalSound = node('div', 'signal-sound-pair');
+        if (radio) { radio.className = 'signal-existing-toggle'; supplementalSound.append(radio); }
         if (consoleButton) {
-            consoleButton.className = 'signal-existing-toggle'; sound.append(consoleButton);
+            consoleButton.className = 'signal-existing-toggle'; supplementalSound.append(consoleButton);
             let enabled = false; try { enabled = localStorage.getItem('lostSignal:console') === 'on'; } catch {}
             TowerCommandSounds.setEnabled(enabled); consoleButton.setAttribute('aria-pressed',String(enabled));
             consoleButton.textContent = t('consoleSound')+' · '+t(enabled?'on':'off');
             consoleButton.addEventListener('click',()=> { try { localStorage.setItem('lostSignal:console',TowerCommandSounds.isEnabled()?'on':'off'); } catch {} });
         }
+        if (supplementalSound.childElementCount) sound.append(supplementalSound);
         const camp = node('button','signal-settings-camp'); camp.type = 'button'; camp.id = 'settings-afk-mode';
         camp.setAttribute('aria-haspopup','dialog');
         camp.onclick = () => close(false, () => window.MetaRuntime?.route('camp'));

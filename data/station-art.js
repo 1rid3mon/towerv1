@@ -89,7 +89,34 @@
         br:['#9f8e6d','#c8b796','#e9dec1'],
         ru:['#8d675a','#b48976','#e6cdbc']
     });
+    // Two early tools read as whole objects at collection size: porcelain
+    // insulators against copper on the relay, and cool glass on the finder.
+    const starterPaint = Object.freeze({
+        weapon_0: `<g stroke="#322a25" stroke-width="3.4" stroke-linejoin="round">
+           <path fill="#604837" d="M21 63 66 58l17 9-5 13-57 1-10-8z"/>
+           <path fill="#a96f45" d="M10 46 26 27l49-4 12 11 1 24-13 12-47 3-17-11z"/>
+           <path fill="#d29b60" d="M11 46 26 28l47-4 12 10-11 10-47 5z"/>
+           <path fill="#78513b" d="m15 53 12 7 46-4 12-12 1 14-12 10-46 4-14-10z"/>
+           <path fill="#434b45" d="M28 43 36 33l33-2 7 8-6 12-33 3z"/>
+           <path fill="#e4cfab" d="m37 42 4-10 6-1-3 18-7 3zm14-2 4-10 6-1-3 18-7 3z"/>
+           <path fill="#8caaa4" d="m64 38 4-6 7 7-6 10-6 1z"/>
+           <path fill="#b57f52" d="M34 60h12l-2 5H33z"/>
+          </g><path fill="#ecd2a2" d="m17 46 8-9 5-1-4 7zm48-19 7-1 7 6-8-3z"/>`,
+        weapon_34: `<g stroke="#2c2927" stroke-width="3.4" stroke-linejoin="round">
+           <path fill="#705747" d="M20 70 63 63l13 12-4 8-51 1-7-7z"/>
+           <path fill="#ba8d59" d="m34 64 8-17 12 3 7 19-13 6z"/>
+           <path fill="#be9763" d="M21 28 32 15l18-4 19 5 11 12-1 24-13 12-26 2-15-10-7-16z"/>
+           <path fill="#715447" d="M77 31 78 51 66 63l-26 2-12-11 18 3 16-2z"/>
+           <path fill="#668985" d="m30 32 9-10 14-2 14 7 4 13-8 12-16 6-16-7-5-9z"/>
+           <path fill="#a7c1a7" d="m31 33 9-9 13-2 8 4-5 4-12 3-10 10-5-1z" stroke="none"/>
+           <path fill="#dcbf88" d="m35 20 6-4 10-2 4 3-10 1-8 5z" stroke="none"/>
+           <path fill="#465d5e" d="m48 54 12-6 7-11 2 5-8 10z" stroke="none"/>
+           <circle cx="23" cy="43" r="2" fill="#debe83" stroke-width="1.4"/>
+           <circle cx="73" cy="27" r="2" fill="#debe83" stroke-width="1.4"/>
+          </g>`
+    });
     function svg(key,options={}){
+        if (Object.hasOwn(starterPaint,key)) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" aria-hidden="true" focusable="false" data-station-art="${key}"><ellipse cx="48" cy="85" rx="33" ry="4" fill="#32251b" opacity=".34"/>${starterPaint[key]}</svg>`;
         const weapon=/^weapon_(\d+)$/.exec(String(key));
         const requested=weapon ? Number(weapon[1]) : 0;
         const forgeModel=weapon&&key==='weapon_'+requested?forge[requested]:null;
@@ -167,6 +194,16 @@
         maxHp: 'hull',
         range: 'radar',
         part: 'salvage',
+        weapon_0: 'copper-echo-paint',
+        weapon_1: 'dust-caster-paint',
+        weapon_2: 'current-fork-paint',
+        weapon_3: 'relay-probe-paint',
+        weapon_4: 'balance-barrel-paint',
+        weapon_16: 'folding-scope-paint',
+        weapon_17: 'riveted-hull-paint',
+        weapon_18: 'relay-wheel-paint',
+        weapon_19: 'sand-mallet-paint',
+        weapon_20: 'hull-collar-paint',
         weapon_33: 'tin-shield',
         weapon_38: 'crescent-visor',
         weapon_50: 'leadglass-sight',
