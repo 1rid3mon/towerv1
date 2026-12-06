@@ -1529,19 +1529,13 @@ function drawCargoDrone(c, d, nowTime) {
 
 // Single bounded backing surface for the static backdrop of the active theme.
 const arenaBackdropCache = { surface: null, key: '' };
-let openingTerrainImage = null;
 function openingTerrain(theme) {
     if (theme !== 'aurora' || typeof GameModeRuntime === 'undefined' ||
         GameModeRuntime.isStoryActive() || GameModeRuntime.isIsolatedStoryRuntime() ||
         typeof document === 'undefined' || document.body?.dataset?.gameMode !== 'endless' ||
         !document.getElementById('mode-main-menu')?.classList.contains('menu-hidden') ||
-        !(game.wave >= 1 && game.wave <= 10) || typeof Image !== 'function') return null;
-    if (!openingTerrainImage) {
-        openingTerrainImage = new Image();
-        openingTerrainImage.decoding = 'async';
-        openingTerrainImage.src = 'assets/station/arena/kor-kum-relay-apron.webp';
-    }
-    return openingTerrainImage.complete && openingTerrainImage.naturalWidth > 0 ? openingTerrainImage : null;
+        !(game.wave >= 1 && game.wave <= 10)) return null;
+    return window.EndlessSectorScenery?.openingTerrain() || null;
 }
 function paintOpeningTerrain(c, image, width, height) {
     // Cover about the playfield center, never about UI/drawer or tower movement coordinates.

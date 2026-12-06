@@ -1257,3 +1257,37 @@ body:has(#meta-overlay.meta-afk-dim[open]) *::after{animation-play-state:paused!
  #meta-center .meta-equipment-archive .archive-earn-short{display:inline}
  #meta-center .meta-equipment-archive .meta-rarity-heading{margin-top:7px}
 }
+
+/* Field catalogue: quiet emblems, status visible without opening a detail panel. */
+#meta-center .meta-equipment-archive .meta-item[data-item-id^="weapon_"]{
+ border-inline-start:3px solid color-mix(in srgb,var(--rarity) 56%,#514935);
+}
+#meta-center .meta-equipment-archive .meta-item[data-equipped=true]{background:#3a3427}
+#meta-center .meta-equipment-archive .meta-item-record {
+ display:flex;flex-flow:row wrap;align-items:center;justify-content:flex-start;gap:3px 6px;text-align:start;
+}
+#meta-center .meta-equipment-archive .meta-item-record .meta-tier-tag{flex:0 0 100%}
+#meta-center .meta-equipment-archive .meta-item-record :is(.meta-item-copy-stock,.meta-item-equipped-mark,.meta-item-fuse-ready){
+ font-size:11px;font-weight:700;line-height:1.2;color:#d4c6aa;
+}
+#meta-center .meta-equipment-archive .meta-item-record .meta-item-equipped-mark{color:#e5d193}
+#meta-center .meta-equipment-archive .meta-item-record .meta-item-fuse-ready{color:#bbd6b2;flex:0 0 100%}
+#meta-center .meta-gear-collection-actions{margin-top:14px;padding:7px 0;border-top:1px solid var(--gear-rule)}
+#meta-center .meta-gear-collection-actions button{min-height:44px}
+@media(orientation:portrait) and (max-width:540px){
+ #meta-center .meta-equipment-archive .meta-gear-control-row{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;
+ }
+ #meta-center .meta-equipment-archive :is(.meta-gear-control-row .meta-gear-count,.meta-archive-filters){display:none}
+ #meta-center .meta-equipment-archive .meta-gear-control-row select{display:block;max-width:none;width:100%}
+ #meta-center .meta-equipment-archive .meta-gear-control-row .archive-gear-wallet{grid-column:1 / -1;padding-inline:0}
+ #meta-center .meta-equipment-archive .archive-gear-wallet .archive-earn-help{min-height:44px}
+ #meta-center .meta-equipment-archive .archive-earn-full{display:none}
+ #meta-center .meta-equipment-archive .archive-earn-short{display:inline}
+ #meta-center:has(.meta-equipment-archive) .meta-footer{
+  grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,.8fr);
+ }
+ #meta-center:has(.meta-equipment-archive) .meta-footer button{
+  min-width:0;min-height:44px;padding:4px;white-space:normal;overflow-wrap:anywhere;
+ }
+}

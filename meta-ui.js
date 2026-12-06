@@ -403,6 +403,12 @@ function renderArchive(m){
  }
  earn.append(tally,help);
  collection.append(earn);
+ const cardCopy=({
+  tr:['Keşfedilmedi','Birleştirmeye hazır','Kopya','Koleksiyon işlemleri'],
+  en:['Undiscovered','Ready to fuse','Copies','Collection actions'],
+  de:['Unentdeckt','Bereit zum Verbinden','Kopien','Sammlung verwalten'],
+  es:['Sin descubrir','Listo para fusionar','Copias','Gestionar colección']
+ })[language]||['Undiscovered','Ready to fuse','Copies','Collection actions'];
  const starter=skillMode?starterProtocolPicker(m,language):null;
  if(starter)collection.append(starter);
  const [allFilter,ownedFilter,emptyOwned,filterLabel]=({
@@ -464,7 +470,7 @@ function renderArchive(m){
   const grid=el('div',null,'meta-grid');
   for(const item of items){
    const rec=owned[item.id],has=rec?.level>0,equipped=skillMode?a.skillSlots?.includes(item.id):a.equippedWeapon===item.id;
-   const name=role(item)[0],status=has?t('level')+' '+rec.level:skillMode?t('locked'):gearGallery().locked;
+   const name=role(item)[0],status=has?t('level')+' '+rec.level:skillMode?t('locked'):cardCopy[0];
    const b=button('',()=>{
     const position=collection.scrollTop;
     if(isNarrowEquipment){archiveListTop=body.scrollTop;archiveInspect=true;}
@@ -491,10 +497,22 @@ function renderArchive(m){
    }
    const record=el('span',null,'meta-item-record');record.append(el('span',status,'meta-item-level'));
    if(skillMode)record.append(el('small',(rec?.copies||0)+'/'+item.fuseCopies,'meta-item-count'));
-   else record.prepend(tierTag(item.rarity));
+   else {
+    record.prepend(tierTag(item.rarity));
+    if(has){
+     const canFuse=rec.level<C().fusion.maxLevel&&rec.copies>=item.fuseCopies;
+     const copies=el('small',n(rec.copies||0)+' '+cardCopy[2],'meta-item-copy-stock');
+     record.append(copies);
+     if(equipped)record.append(el('small',t('equipped'),'meta-item-equipped-mark'));
+     if(canFuse){record.append(el('small',cardCopy[1],'meta-item-fuse-ready'));b.dataset.fuseReady='true';}
+     b.setAttribute('aria-label',b.getAttribute('aria-label')+' · '+copies.textContent+(canFuse?' · '+cardCopy[1]:''));
+    }
+   }
    b.append(appearance,identity,record);
    if(skillMode)progress(b,rec?.copies||0,item.fuseCopies,item.name);
-   if(equipped&&!skillMode){record.querySelector('.meta-item-level').textContent=t('equipped');}else if(equipped)b.append(badge(t('equipped')));else if(has&&!rec.seen)b.append(badge(t('newRecord')));else if(has&&rec.copies>=item.fuseCopies)b.append(badge(t('ready')));
+   if(equipped&&skillMode)b.append(badge(t('equipped')));
+   else if(has&&!rec.seen)b.append(badge(t('newRecord')));
+   else if(skillMode&&has&&rec.copies>=item.fuseCopies)b.append(badge(t('ready')));
    grid.append(b);
   }
   collection.append(heading,grid);
@@ -578,6 +596,13 @@ function renderArchive(m){
    detail.append(slots,actions,el('p',item.fuseCopies+' '+t('fusionNote'),'meta-note'));
   }
  }
+ if(!skillMode){
+  const utility=el('section',null,'meta-gear-collection-actions');
+  utility.setAttribute('aria-label',cardCopy[3]);
+  const fuseAll=button(t('fuseAll'),()=>action('fuse',{type,id:null}));
+  fuseAll.disabled=!catalog.some(item=>{const rec=owned[item.id];return rec?.level>0&&rec.level<C().fusion.maxLevel&&rec.copies>=item.fuseCopies;});
+  utility.append(fuseAll);collection.append(utility);
+ }
  body.append(detail,collection);
  const prices=C().summon?.[skillMode?'skill':type]||{};
  const [crateOne,crateTen]=({tr:['Sandık aç','10 sandık aç'],en:['Open crate','Open 10 crates'],
@@ -588,8 +613,7 @@ function renderArchive(m){
   single.prepend(stationSprite('arsiv-sandik-mat-kapali','archive-crate-open-icon',()=>itemArt('crate','#5e4a35')));
  }
  footerAction((skillMode?t('summonTen'):crateTen)+' · '+n(prices.ten),()=>action('summon',{type,count:10}));
- const fuseAll=footerAction(t('fuseAll'),()=>action('fuse',{type,id:null}));
- if(!skillMode)fuseAll.disabled=!catalog.some(item=>{const rec=owned[item.id];return rec?.level>0&&rec.level<C().fusion.maxLevel&&rec.copies>=item.fuseCopies;});
+ if(skillMode)footerAction(t('fuseAll'),()=>action('fuse',{type,id:null}));
  footerAction(t('probability'),probabilities);
 }
 const afkLabels={

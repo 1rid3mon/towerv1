@@ -40,7 +40,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
     return [...el.querySelectorAll('.meta-item')].filter(e=>{const r=e.getBoundingClientRect();return r.height&&r.top>=frame.top&&r.bottom<=frame.bottom;}).length;
    });
    if(preview)await p.screenshot({path:path.join(preview,'catalog-'+width+'.png')});
-   if(portrait)assert.ok(count>=4,'at least four complete cards in mobile list, got '+count);
+   if(portrait)assert.ok(count>=6,'at least six complete cards in mobile list, got '+count);
    if(width===844)assert.ok(count>=2,'two complete compact landscape cards, got '+count);
    assert.match(await panel.locator('.meta-gear-count').textContent(),/1 \/ 60 sende/);
    assert.ok(await panel.getByRole('button',{name:'Hepsini birleştir',exact:true}).isDisabled());
@@ -65,7 +65,9 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
    const look=card(50);
    await look.scrollIntoViewIfNeeded();
    const scroll=await body.evaluate(e=>e.scrollTop);
-   assert.match(await look.getAttribute('aria-label'),/TAKILI/);
+   assert.match(await look.getAttribute('aria-label'),/TAKILI.*1 Kopya/i);
+   assert.match(await look.locator('.meta-item-record').innerText(),/Sv.*2|Seviye 2/i);
+   assert.equal(await look.locator('.meta-item-fuse-ready').count(),0);
    await look.tap();
    assert.equal(await detail.isVisible(),true);
    const heading=detail.locator('h3');
@@ -86,6 +88,29 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
    }
    assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    assert.deepEqual(await p.evaluate(()=>[MetaRuntime.getState().archive.equippedWeapon,MetaRuntime.getState().archive.equipment.weapon_50.copies]),['weapon_50',1]);
+   const resultAfter=await p.evaluate(()=>{
+    const item=MetaConfig.equipment.find(i=>i.id==='weapon_50');
+    const out=EndlessOperations.transactMeta('qa:pane-ready','disposable fusion preview',m=>{
+     m.archive.equipment.weapon_50.copies=item.fuseCopies;
+     return {ok:true};
+    });
+    return [out.ok,item.fuseCopies];
+   });
+   assert.equal(resultAfter[0],true);
+   await panel.locator('.meta-close').tap();
+   await p.evaluate(()=>MetaUI.open('archive'));
+   await look.scrollIntoViewIfNeeded();
+   assert.match(await look.getAttribute('aria-label'),new RegExp(resultAfter[1]+' Kopya.*Birleştirmeye hazır','i'));
+   assert.equal(await look.locator('.meta-item-fuse-ready').innerText(),'Birleştirmeye hazır');
+   assert.equal(await panel.getByRole('button',{name:'Hepsini birleştir',exact:true}).isEnabled(),true);
+   if(preview)await p.screenshot({path:path.join(preview,'stock-'+width+'.png')});
+   assert.deepEqual(await p.evaluate(()=>[MetaRuntime.getState().archive.equippedWeapon,MetaRuntime.getState().archive.equipment.weapon_50.level,MetaRuntime.getState().archive.equipment.weapon_50.copies]),['weapon_50',2,resultAfter[1]]);
+   if(width===390||width===844)for(const [lang,expected] of [['en','Ready to fuse'],['de','Bereit zum Verbinden'],['es','Listo para fusionar']]){
+    await panel.locator('.meta-close').tap();
+    await p.evaluate(lang=>{setGameLanguage(lang);MetaUI.open('archive');},lang);
+    assert.equal(await look.locator('.meta-item-fuse-ready').textContent(),expected);
+    assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   }
    assert.deepEqual(errors,[]);
    console.log('PASS',isWebKit?'WebKit':'Chromium',width+'x'+height,'catalog',count,'complete cards, actual battle HUD and no gear mutation');
   }finally{await ctx.close();}

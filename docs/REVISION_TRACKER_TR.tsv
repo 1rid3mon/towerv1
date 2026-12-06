@@ -15,8 +15,8 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 14	03:15	yükseltme mevcut/yeni/fiyat	Tamamlandı	Gerçek yatay/dikey teklif; x1/x10/MAX, gerçek altın ve stat; docs/visual-preview/combat
 15	03:30	özgün arena düzeni	Tamamlandı	Özgün raster Kör Kum, gerçek oynanış, 8 tarayıcı testi ve fallback; docs/visual-preview/arena
 16	03:45	küçük yatay/dikey ve dokunma	Tamamlandı	Dar yatay Akın kısayolu ve mevcut 44px; 10 dokunma + 6 telsiz/sis senaryosu
-17	04:00	envanter yerleşimi	Bekliyor	
-18	04:15	eşya kartları	Bekliyor	
+17	04:00	envanter yerleşimi	Tamamlandı	Telefon önce/sonra: 4→6 tam kart, filtre ve alt şerit; docs/visual-preview/archive
+18	04:15	eşya kartları	Kısmen tamamlandı	Kopya/takılı/seviye/hazır gerçek; 15 boyalı ve 45 eski çizim, 25–28’e devredildi
 19	04:30	detay ve karşılaştırma	Bekliyor	
 20	04:45	filtre/tak/çıkar testleri	Bekliyor	
 21	05:00	yoldaş ve kozmetik	Bekliyor	

@@ -14,6 +14,9 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('**/*',route=>{
      const url=new URL(route.request().url()),file=path.resolve(root,'.'+url.pathname);
+     // Force only the new terrain to fail; the zipped opening-arena test
+     // verifies the same path succeeds normally. All legacy sprites must still paint.
+     if(url.pathname.endsWith('/kor-kum-relay-apron.webp'))return route.abort();
      if(url.origin!==origin||!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();
      return route.fulfill({path:file,contentType:types[path.extname(file)]||'application/octet-stream'});
     });
