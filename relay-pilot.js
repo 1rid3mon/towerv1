@@ -14,6 +14,20 @@
   clearTiming();exitConfirm.showModal();return true;
  }
  window.RelayPilotBack=askWithdrawal;
+ // Standalone offline QA exit should return to the phone without leaving an
+ // unconfirmed fight. No local account or reward bridge is created.
+ let allowNativeBack=false;
+ if(!bridge){
+  window.qaBack=()=>{
+   if(allowNativeBack||m.dataset.state!=='fight')return false;
+   return askWithdrawal();
+  };
+  q('[data-stay]').addEventListener('click',()=>exitConfirm.close());
+  q('[data-confirm-exit]').addEventListener('click',()=>{
+   exitConfirm.close();clearTiming();cancelAnimationFrame(raf);m.dataset.state='ready';
+   allowNativeBack=true;q('[data-start]').focus({preventScroll:true});
+  });
+ }
  let audio=null, mix=null, muted=false, lastCue=null;
  function enableSound(){
   try{const A=window.AudioContext||window.webkitAudioContext;if(!audio&&A){audio=new A();mix=audio.createGain();mix.gain.value=muted?0:.68;mix.connect(audio.destination);}if(audio?.state==='suspended')audio.resume().catch(()=>{});}catch{}
@@ -521,7 +535,7 @@
   try{await art;}catch{updateText('[data-copy]','Savaş varlıkları yüklenemedi.');return;}
   if(m.dataset.state==='fight')return;
   if(runDepth!==1&&!bridge?.choice(runDepth)?.unlocked)return;
-  depth=runDepth;
+  depth=runDepth;allowNativeBack=false;
   cancelAnimationFrame(raf);kit=showKit();gearEvent=null;gearQueue=[];gearUntil=0;seenGear=new Set();
   state=g.create(kit,depth);lastCue=null;m.dataset.state='fight';
   progress.threat.max=state.mode.count;

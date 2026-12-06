@@ -18,10 +18,27 @@ out="$(cd "$out" && pwd)"
 tmp="$(mktemp -d "$out/tmp.XXXXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp"/{assets,classes,dex}
+manifest=AndroidManifest.xml
+output=Lost-Signal-QA.apk
+java_src=src
+if [[ "${QA_RELAY_ONLY:-0}" == 1 ]]; then
+    # Separate app id and save sandbox; never replace the ordinary QA APK.
+    if [[ -n "${BUNDLETOOL_JAR:-}" ]]; then
+        echo 'Relay device preview is APK-only and not a Play build.' >&2; exit 1
+    fi
+    manifest="$tmp/AndroidManifest.xml"
+    output=Lost-Signal-Role-QA.apk
+    sed -e 's/package="dev.lostsignal.towerv1.qa"/package="dev.lostsignal.towerv1.relayqa"/' \
+        -e 's/android:name=".MainActivity"/android:name="dev.lostsignal.towerv1.qa.MainActivity"/' \
+        -e 's/android:label="Lost Signal QA"/android:label="Lost Signal Röle QA"/' AndroidManifest.xml > "$manifest"
+    java_src="$tmp/source"
+    mkdir -p "$java_src"
+    sed 's@/index.html";@/relay-pilot.html";@' src/dev/lostsignal/towerv1/qa/MainActivity.java > "$java_src/MainActivity.java"
+fi
 node stage-web.cjs "$tmp/assets/web"
 "$tools/aapt2" compile --dir res -o "$tmp/resources.zip"
-"$tools/aapt2" link -I "$platform" --manifest AndroidManifest.xml -A "$tmp/assets" -o "$tmp/unsigned.apk" "$tmp/resources.zip"
-javac --release 8 -classpath "$platform" -d "$tmp/classes" $(find src -name '*.java' -print)
+"$tools/aapt2" link -I "$platform" --manifest "$manifest" -A "$tmp/assets" -o "$tmp/unsigned.apk" "$tmp/resources.zip"
+javac --release 8 -classpath "$platform" -d "$tmp/classes" $(find "$java_src" -name '*.java' -print)
 jar cf "$tmp/code.jar" -C "$tmp/classes" .
 "$tools/d8" --min-api 26 --lib "$platform" --output "$tmp/dex" "$tmp/code.jar"
 (cd "$tmp/dex" && zip -q "$tmp/unsigned.apk" classes.dex)
@@ -52,5 +69,5 @@ if [[ -n "${BUNDLETOOL_JAR:-}" ]]; then
     mv "$tmp/Lost-Signal-QA-unsigned.aab" "$out/Lost-Signal-QA-unsigned.aab"
     echo "$out/Lost-Signal-QA-unsigned.aab"
 fi
-mv "$tmp/Lost-Signal-QA.apk" "$out/Lost-Signal-QA.apk"
-echo "$out/Lost-Signal-QA.apk"
+mv "$tmp/Lost-Signal-QA.apk" "$out/$output"
+echo "$out/$output"
