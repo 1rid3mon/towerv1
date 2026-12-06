@@ -1,0 +1,25 @@
+plugins {
+    id 'com.android.application' version '8.13.2'
+}
+android {
+    namespace 'dev.lostsignal.providerprobe'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'dev.lostsignal.providerprobe'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0-test'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+// No production variant; no signing keys or production application ID.
+androidComponents.beforeVariants(androidComponents.selector().withBuildType('release')) {
+    it.enable = false
+}
+dependencies {
+    implementation 'com.google.android.gms:play-services-ads:25.5.0'
+}
