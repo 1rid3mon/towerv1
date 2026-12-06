@@ -178,3 +178,35 @@
  font-size:12px;font-weight:750;font-variant-numeric:tabular-nums;
 }
 #daily-missions-modal #daily-missions-ready[hidden]{display:none}
+
+/* A compact next-delivery line separates today's deposited rewards from tomorrow. */
+#meta-center .streak-outlook{
+ display:flex;justify-content:space-between;gap:6px;align-items:center;
+ margin:6px 0 0;padding:5px 3px 0;border-top:1px solid #706449;
+ color:#ded0b4;font:550 12px/1.25 Inter,system-ui,sans-serif;
+}
+#meta-center .streak-outlook strong{color:#ead1a1;text-align:end;font-size:12px}
+#meta-center .streak-day[data-state=upcoming]{border-color:#b89a69}
+
+#meta-center .streak-outlook{margin:2px 0 5px;padding:0 3px 4px;border-top:0;border-bottom:1px solid #706449}
+@media(orientation:landscape) and (max-width:900px) and (max-height:430px){
+ #meta-center:has(.meta-streak,.meta-afk-camp) .meta-header .meta-wallet{display:none}
+ #meta-center .streak-transmission .streak-scene{height:51px}
+ #meta-center .streak-transmission .streak-crate{height:50px;width:50px}
+ #meta-center .streak-hero h3{font-size:21px}
+ #meta-center .streak-transmission{row-gap:4px}
+}
+@media(orientation:landscape) and (max-width:900px) and (max-height:430px){
+ #meta-center.meta-daily-supply:has(.meta-streak,.meta-afk-camp) > .meta-header > .meta-wallet+.meta-close{margin-inline-start:auto}
+ #meta-center .streak-transmission{
+  grid-template-columns:minmax(0,1fr) 52px minmax(0,1.04fr);gap:0 7px;padding:7px;
+ }
+ #meta-center .streak-transmission .streak-loot{
+  grid-column:3;grid-template-columns:1fr;margin:0;padding:1px 3px;gap:0;
+ }
+ #meta-center .streak-transmission .streak-loot li{
+  grid-template-columns:19px 41px minmax(0,1fr);min-height:24px;padding:1px 4px;
+ }
+ #meta-center .streak-transmission .streak-loot-art{width:19px;height:19px;grid-row:auto}
+ #meta-center .streak-transmission .streak-loot strong{font-size:16px}
+}

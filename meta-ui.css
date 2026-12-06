@@ -1297,3 +1297,30 @@ body:has(#meta-overlay.meta-afk-dim[open]) *::after{animation-play-state:paused!
 #meta-center .meta-gear-decision dd{
  white-space:normal;font-variant-numeric:tabular-nums;
 }
+
+/* The AFK ledger has one balance; hourly rules aren't competing reward cards. */
+#meta-center .afk-camp-readout{
+ grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;
+}
+#meta-center .afk-camp-readout > .afk-depot-balance{
+ grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:8px;
+ min-height:48px;padding:6px 10px;border-radius:4px;
+ background:#cfb382;color:#241c13;border:1px solid #a1845b;
+}
+#meta-center .afk-depot-balance dt{font-size:13px;font-weight:700;color:#241c13}
+#meta-center .afk-depot-balance dd{margin:0;font-family:Inter,system-ui,sans-serif;color:#241c13;font-size:24px}
+#meta-center .afk-camp-readout:not([data-ready=true]) .afk-depot-balance{
+ background:#353128;border-color:#665b48;
+}
+#meta-center .afk-camp-readout:not([data-ready=true]) .afk-depot-balance :is(dt,dd){color:#e8d9bd}
+#meta-center .afk-camp-readout > .afk-depot-rule{
+ display:flex;align-items:center;justify-content:space-between;gap:5px;
+ min-height:33px;padding:3px 2px;background:none;border:0;border-bottom:1px solid #665b48;border-radius:0;
+}
+#meta-center .afk-depot-rule dd{
+ white-space:nowrap;margin:0;color:#e8d9bd;font:700 12px/1.25 Inter,system-ui,sans-serif
+}
+#meta-center .afk-camp-note .afk-camp-state{
+ margin:0 0 3px;font-weight:650;
+}
+#meta-center .afk-camp-note [data-afk-status=ready]{color:#e7c98c}

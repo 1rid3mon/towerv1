@@ -698,18 +698,20 @@ function renderAfkCamp(m){
  const inBattle=document.getElementById('mode-main-menu')?.classList.contains('menu-hidden')&&typeof game!=='undefined';
  const transmission=el('section',null,'afk-camp-transmission'),info=el('div',null,'afk-camp-info');
  const art=stationSprite('enkaz-yoldasi','afk-camp-beacon afk-scout',()=>itemArt('shield','#79c4ba'));
- info.append(el('span',inBattle?copy.wave+' '+n(game.wave):copy.title,'afk-camp-signal'),
-   el('h3',copy.name),el('p',inBattle?copy.paused:copy.standby));
+ if(inBattle)info.append(el('span',copy.wave+' '+n(game.wave),'afk-camp-signal'));
+ info.append(el('h3',copy.name),el('p',inBattle?copy.paused:copy.standby));
  transmission.append(info,art);
- const readout=el('dl',null,'afk-camp-readout');
+ const readout=el('dl',null,'afk-camp-readout');readout.dataset.ready=String(pending>0);
  for(const [key,label,value] of [['pending',copy.available,n(pending)],['rate',copy.rate,n(rate)],['limit',copy.limit,n(cfg.maxHours||12)+' '+copy.hour]]){
-  const item=el('div');
+  const item=el('div',null,key==='pending'?'afk-depot-balance':'afk-depot-rule');
   const output=el('dd',value);output.dataset.afkValue=key;
   item.append(el('dt',label),output);readout.append(item);
  }
  const note=el('div',null,'afk-camp-note');
  note.append(el('p',copy.note),el('p',lastCampClaim?copy.collected+': +'+n(lastCampClaim)+' '+t('parca'):pending?copy.ready:rate?copy.empty:copy.first,'afk-camp-state'));
  const status=note.lastElementChild;status.setAttribute('role','status');
+ status.dataset.afkStatus=lastCampClaim?'claimed':pending?'ready':rate?'waiting':'locked';
+ note.prepend(status);
  body.append(transmission,readout,note);
  const claim=button(copy.claim+' · '+n(pending),()=>{
   const result=action('offline');
@@ -770,6 +772,11 @@ function renderStreak(m){
   es:['SUMINISTRO DE LA ESTACIÓN','Caja de suministros entregada','Suministro de hoy','días de racha','Ciclo de suministros']
  })[lang]||['STATION SUPPLY','Supply crate delivered','Today’s supply','day streak','Supply cycle'];
  const nextIndex=received?day-1:!day||key-streak.lastClaimDay>=cfg.resetGapDays?0:day%rewards.length;
+ const tomorrow=received&&rewards.length?day%rewards.length:-1;
+ const outlook=({
+  tr:['Bugün otomatik eklendi.','Sonraki ikmal'],en:['Added automatically today.','Next supply'],
+  de:['Heute automatisch hinzugefügt.','Nächster Vorrat'],es:['Añadido hoy automáticamente.','Próximo suministro']
+ })[lang]||['Added automatically today.','Next supply'];
  const transmission=el('section',null,'streak-transmission');
  if(celebrate)transmission.classList.add('is-new');
  const scene=el('div',null,'streak-scene');
@@ -778,8 +785,7 @@ function renderStreak(m){
  scout.src=window.FieldSurvey?.asset||'assets/operations/piko-supply.png';scout.alt='';scout.width=110;scout.height=110;
  scene.append(stationSprite('gunluk-odul-rozeti','streak-crate',()=>itemArt('crate','#f6c67f')),scout);
  const hero=el('div',null,'streak-hero');
- const supplyLine={tr:'Kum Feneri ikmali rıhtıma ulaştırdı.',en:'Sand Lantern brought the supply to the dock.',de:'Sandlaterne hat den Vorrat zum Dock gebracht.',es:'Farol de Arena trajo los suministros al muelle.'};
- hero.append(el('span',eyebrow,'streak-kicker'),el('h3',received?ready:pending),el('p',received?supplyLine[lang]||supplyLine.tr:t('dailyAuto')));
+ hero.append(el('span',eyebrow,'streak-kicker'),el('h3',received?ready:pending),el('p',received?outlook[0]:t('dailyAuto')));
  const loot=el('ul',null,'streak-loot');
  for(const [asset,label,amount,color] of [['part','parca',rewards[nextIndex],'#dcb084'],['crystal','kristal',cfg.kristal,'#79e5ff'],['credits','kredi',cfg.kredi,'#ffd27f']]){
   const row=el('li');row.style.setProperty('--loot-color',color);
@@ -795,14 +801,21 @@ function renderStreak(m){
  const rail=el('ol',null,'streak-rail');
  rewards.forEach((count,index)=>{
   const tile=el('li',null,'streak-day');
-  tile.dataset.state=index===nextIndex?'current':index<nextIndex?'past':'next';
+  tile.dataset.state=index===nextIndex?'current':index===tomorrow?'upcoming':index<nextIndex?'past':'next';
   if(index===nextIndex)tile.setAttribute('aria-current','step');
   const dayLabel=t('day')+' '+(index+1);
   tile.append(el('span',received&&index===nextIndex?'✓ '+dayLabel:dayLabel),el('strong',n(count)));
   tile.setAttribute('aria-label',dayLabel+': '+n(count)+' '+t('parca')+(received&&index===nextIndex?' · '+t('claimed'):''));
   rail.append(tile);
  });
- schedule.append(header,rail);body.append(schedule);
+ schedule.append(header);
+ if(tomorrow>=0){
+  const next=el('p',null,'streak-outlook');
+  next.dataset.streakNext=String(tomorrow+1);
+  next.append(el('span',outlook[1]),el('strong',t('day')+' '+n(tomorrow+1)+' · +'+n(rewards[tomorrow])+' '+t('parca')));
+  schedule.append(next);
+ }
+ schedule.append(rail);body.append(schedule);
  const freshBattle=total===1&&typeof game!=='undefined'&&game.wave===1&&
   game.upgrades?.damage===1&&game.upgrades?.maxHp===1&&document.body.classList.contains('meta-command-active');
  if(freshBattle){
