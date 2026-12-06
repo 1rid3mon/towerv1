@@ -42,7 +42,7 @@ async function run(b,scenario){
     currentUser={uid:'relay-qa',username:'Relay QA',isCloud:false};
    });
   };
-  const launch=async()=>{
+  const launch=async(choose='start')=>{
    await page.locator('#mode-menu-dungeon').press('Enter');
    await page.locator('[data-act=inspect]').tap();
    await page.locator('[data-act=pilot]').tap();
@@ -54,7 +54,8 @@ async function run(b,scenario){
     a.match(await shell.locator('[data-kit]').innerText(),/Röle Dişi/);
     if(out){fs.mkdirSync(out,{recursive:true});await page.screenshot({path:p.join(out,engine+'-gear.png')});}
    }
-   await shell.locator('[data-start]').tap();
+   if(scenario==='depth'&&choose==='start')a.equal(await shell.locator('[data-next]').isVisible(),false);
+   await shell.locator('[data-'+choose+']').tap();
    await shell.locator('[data-state=fight]').waitFor();
    return shell;
   };
@@ -147,6 +148,27 @@ async function run(b,scenario){
     }
     const list=frames.map(([f,t],i)=>"file '"+f+"'\nduration "+(i+1<frames.length?Math.max(.012,frames[i+1][1]-t):1).toFixed(3)+'\n').join('');
     fs.writeFileSync(p.join(record,'frames.ffconcat'),list+"file '"+frames.at(-1)[0]+"'\n");
+   }
+   if(scenario==='depth'){
+    a.match(await shell.locator('[data-unlock]').innerText(),/Açıldı: Gömülü kat/);
+    if(out){fs.mkdirSync(out,{recursive:true});await page.screenshot({path:p.join(out,engine+'-unlocked.png'),animations:'disabled'});}
+    await shell.locator('[data-next]').tap();
+    a.equal(await shell.locator('[data-threat]').innerText(),'0/11');
+    a.equal(await play(shell),'won');
+    await shell.locator('[data-trophy]').waitFor({state:'visible'});
+    a.match(await shell.locator('[data-trophy]').innerText(),/34 Parça/,await shell.locator('[data-copy]').innerText()+' '+JSON.stringify(JSON.parse(await get()).meta.dungeonProgress));
+    a.equal(await shell.locator('[data-next]').isVisible(),false);
+    const second=JSON.parse(await get());
+    a.equal(second.meta.currencies.parca,old.meta.currencies.parca+56);
+    a.equal(second.meta.dungeonProgress.through,2);
+    a.deepEqual(second.meta.dungeonProgress.cleared[1],after.meta.dungeonProgress.cleared[1]);
+    a.deepEqual(second.meta.archive,old.meta.archive);a.deepEqual(second.meta.permanentRelics,old.meta.permanentRelics);
+    a.equal(await page.evaluate(key=>_verifySaveSignature(JSON.parse(localStorage.getItem(key))),k),true);
+    if(out)await page.screenshot({path:p.join(out,engine+'-depth-2.png'),animations:'disabled'});
+    await boot();await page.evaluate(()=>EndlessOperations.read());
+    const resume=await launch('next');a.equal(await play(resume),'won');
+    a.notEqual(await resume.locator('[data-trophy]').getAttribute('hidden'),null);
+    a.equal(JSON.parse(await get()).meta.currencies.parca,second.meta.currencies.parca);
    }
    if(scenario==='win'&&!record){
     await boot();await page.evaluate(()=>EndlessOperations.read());

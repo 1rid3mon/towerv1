@@ -14,6 +14,18 @@
   [1.8,'cutter',0],[4.8,'bulwark',1],[5.4,'cutter',1],[8.5,'cutter',0],
   [10.2,'bulwark',0],[11.2,'cutter',1],[14.1,'cutter',1],[16.1,'bulwark',1],[17.6,'cutter',0]
  ];
+ // The same field at higher pressure: shielded pairs cover opposing lanes,
+ // then the double-pulse attack leads before the core shifts into overdrive.
+ const buried=[
+  [1.4,'bulwark',0],[2.05,'cutter',1],[5.2,'cutter',0],[6.1,'bulwark',1],
+  [8.1,'cutter',1],[9.6,'cutter',0],[11.1,'bulwark',0],[13.4,'cutter',1],
+  [14.3,'bulwark',1],[16.7,'cutter',0],[18.2,'cutter',1]
+ ];
+ const modes=Object.freeze({
+  1:Object.freeze({depth:1,count:waves.length,bossHp:615,minMs:36000,maxMs:88000}),
+  2:Object.freeze({depth:2,count:buried.length,bossHp:662,minMs:36000,maxMs:88000})
+ });
+ const spec=depth=>Number.isInteger(depth)&&Object.hasOwn(modes,depth)?modes[depth]:null;
  const tracks=[
   Object.freeze({id:'sweep',prepare:1.32,recover:1.45,damage:25}),
   Object.freeze({id:'rupture',prepare:1.82,recover:2.18,damage:32}),
@@ -29,8 +41,9 @@
   const goal=lane===0?-1:lane===1?1:0;
   if(goal!==s.goal){s.goal=goal;log(s,'reposition',{lane});}
  }
- function create(loadout){
-  return {phase:'waves',time:0,frames:0,s:0,id:0,hp:100,targets:[],foesDown:0,nextShot:.3,aim:null,
+ function create(loadout,depth=1){
+  const mode=spec(depth)||modes[1];
+  return {phase:'waves',mode,time:0,frames:0,s:0,id:0,hp:100,targets:[],foesDown:0,nextShot:.3,aim:null,
    guardUntil:0,guardReady:0,breakReady:0,charge:0,boss:null,introAt:0,endingAt:0,killAt:null,
    enemyLastHit:null,support:null,events:[],gear:tune(loadout),stance:0,goal:0};
  }
@@ -85,7 +98,7 @@
   if(rage&&!b.rage){b.rage=true;log(s,'phase-two');}
   if(s.time<b.until)return;
   if(b.state==='closed'){
-   const spec=tracks[b.rage?(b.index%2?1:2):b.index%2];b.current=spec;b.state='tell';
+   const spec=tracks[s.mode.depth===2?(b.rage?[2,0,1][b.index%3]:[2,1,0][b.index%3]):b.rage?(b.index%2?1:2):b.index%2];b.current=spec;b.state='tell';
    b.until=s.time+spec.prepare;log(s,'tell',{kind:spec.id,until:b.until});
   }else if(b.state==='tell'||b.state==='pulse'){
    const spec=b.current,double=spec.id==='surge',second=b.state==='pulse';
@@ -125,7 +138,8 @@
   if(input)action(s,input);
   if(s.phase==='waves'||s.phase==='boss')supportBeat(s);
   if(s.phase==='waves'){
-   while(s.s<waves.length&&waves[s.s][0]<=s.time)minion(s,waves[s.s++]);
+   const lead=s.mode.depth===2?buried:waves;
+   while(s.s<lead.length&&lead[s.s][0]<=s.time)minion(s,lead[s.s++]);
    autofire(s);
    for(const e of s.targets){
     if(e.hp<=0){s.foesDown++;log(s,'wreck',{id:e.id,kind:e.kind,lane:e.lane,range:e.range,shield:e.shield});continue;}
@@ -135,14 +149,14 @@
     if(e.range>=.96&&s.time>=e.next){e.next=s.time+n.interval;log(s,'enemy-strike',{id:e.id,kind:e.kind,lane:e.lane,range:e.range});hurt(s,n.damage,e.kind);if(s.phase==='lost')return false;}
    }
    s.targets=s.targets.filter(e=>e.hp>0);
-   if(s.s===waves.length&&!s.targets.length){s.phase='intro';s.introAt=s.time;track(s,null);log(s,'intro');}
+   if(s.s===lead.length&&!s.targets.length){s.phase='intro';s.introAt=s.time;track(s,null);log(s,'intro');}
   }else if(s.phase==='intro'&&s.time>=s.introAt+2.6){
-   s.boss={hp:615,max:615,rage:false,index:0,state:'closed',until:s.time+2.5,current:null};
+   s.boss={hp:s.mode.bossHp,max:s.mode.bossHp,rage:false,index:0,state:'closed',until:s.time+2.5,current:null};
    s.phase='boss';log(s,'boss');
   }else if(s.phase==='boss'){autofire(s);bossBeat(s);}
   else if(s.phase==='collapse'&&s.time>=s.endingAt){s.phase='won';log(s,'won');}
   const delta=s.goal-s.stance;s.stance+=Math.sign(delta)*Math.min(Math.abs(delta),.16);
   return !['won','lost'].includes(s.phase);
  }
- return Object.freeze({create,step,action,tick,threatCount:waves.length});
+ return Object.freeze({create,step,action,tick,spec,threatCount:waves.length});
 });

@@ -70,3 +70,10 @@ button{font:inherit;color:#fff1d4;cursor:pointer;border:1px solid #cbb085;border
  .signal{left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:23%}
  .dock{bottom:max(10%,env(safe-area-inset-bottom))}
 }
+.actions{display:flex;justify-content:center;align-items:stretch;gap:8px;flex-wrap:wrap}
+.actions [hidden],.field-unlock[hidden]{display:none}
+.actions [data-next]{background:#d3b582;color:#241c13;border-color:#e4c79a}
+.actions:has([data-next]:not([hidden])) [data-start]{background:#362c21}
+.cover .field-unlock{font-size:12px;color:#e8d7ae;margin:7px 0}
+
+.cover .field-record{font-size:12px;color:#eedab2;margin:3px 0 10px;font-variant-numeric:tabular-nums}

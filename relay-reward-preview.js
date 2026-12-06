@@ -25,7 +25,13 @@
  function connect(child){
   const entry=live;
   if(!entry||entry.frame.contentWindow!==child||!stillOpen(entry))return null;
+  function choice(depth){
+   if(!stillOpen(entry)||!window.RelayPilotCore?.spec(depth))return null;
+   const doc=window.EndlessOperations?.read()?.meta;
+   return doc?window.DungeonProgress?.quote(doc,depth)??null:null;
+  }
   return Object.freeze({
+   choice,
    close(){if(live===entry)entry.dialog.close();},
    loadout(){
     if(!stillOpen(entry))return null;
@@ -41,8 +47,10 @@
      relicLabel:relic?.active&&relic.level?relic.label:''
     });
    },
-   begin(readTerminal){
+   begin(readTerminal,depth){
     if(!stillOpen(entry)||typeof readTerminal!=='function')return null;
+    const spec=window.RelayPilotCore?.spec(depth);
+    if(!spec||depth!==1&&!choice(depth)?.unlocked)return null;
     const nonce=Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('');
     const attempt={nonce,readTerminal};entry.attempt=attempt;
     let settled=null;
@@ -50,12 +58,12 @@
      if(settled)return settled;
      if(!stillOpen(entry)||entry.attempt!==attempt)return unavailable();
      const finish=readTerminal();
-     if(finish?.phase!=='won'||finish.foesDown!==9||finish.bossDown!==true||
-        !Number.isSafeInteger(finish.timeMs)||finish.timeMs<36000||finish.timeMs>=88000)return unavailable();
-     const proof={phase:'won',stage:'blind-relay',depth:1,timeMs:finish.timeMs};
+     if(finish?.phase!=='won'||finish.foesDown!==spec.count||finish.bossDown!==true||
+        !Number.isSafeInteger(finish.timeMs)||finish.timeMs<spec.minMs||finish.timeMs>=spec.maxMs)return unavailable();
+     const proof={phase:'won',stage:'blind-relay',depth,timeMs:finish.timeMs};
      const ops=window.EndlessOperations,model=window.DungeonProgress,limits=window.MetaConfig?.limits;
      if(!ops||!model||!limits)return unavailable();
-     const tx=ops.transactMeta('dungeon:blind-relay:1:'+nonce,'dungeon-first-clear',draft=>{
+     const tx=ops.transactMeta('dungeon:blind-relay:'+depth+':'+nonce,'dungeon-first-clear',draft=>{
       if(!stillOpen(entry))return {ok:false,message:unavailable().notice};
       const result=model.settle(draft,proof,limits.maxCurrency);
       if(!result.ok)return {ok:false,message:result.reason==='wallet-full'?'Parça deposu dolu. Kayıt değişmedi.':unavailable().notice};

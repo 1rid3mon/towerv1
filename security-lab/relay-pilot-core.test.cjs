@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),a=require('node:assert/strict'),g=require('../dungeon-relay-pilot-core');
-function play(policy='active',gear){
- const s=g.create(gear),timeline={};
+function play(policy='active',gear,depth=1){
+ const s=g.create(gear,depth),timeline={};
  while(!['won','lost'].includes(s.phase)){
   let input;
   if(['active','guard-only'].includes(policy)&&s.guardReady<=s.time){
@@ -102,4 +102,17 @@ test('Permanent gear is bounded, no damage ceiling bypass on closed boss, all fo
  }
  const s=g.create({aura:'invalid',weapon:-1,relic:50});
  a.deepEqual(s.gear,{weapon:0,aura:null,relic:0});
+});
+
+test('Gömülü kat is the same field with a new shield pattern and early double pulse',()=>{
+ const first=play(),second=play('active',null,2),s=second.s;
+ a.equal(s.phase,'won');a.equal(s.foesDown,11);
+ a.equal(s.mode,g.spec(2));a.equal(g.spec(3),null);
+ a.equal(second.timeline.spawn[0].kind,'bulwark');
+ a.equal(second.timeline.tell[0].kind,'surge');
+ a.notEqual(second.timeline.tell[0].kind,first.timeline.tell[0].kind);
+ a.equal(second.timeline.release.find(e=>e.kind==='surge'&&e.pulse===2).pulse,2);
+ a.ok(s.time>=45&&s.time<88);
+ a.ok(s.hp>0&&s.hp<first.s.hp);
+ for(const policy of ['idle','guard-only','break-only'])a.equal(play(policy,null,2).s.phase,'lost');
 });

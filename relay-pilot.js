@@ -5,7 +5,7 @@
  const files={scene:'field/blind-relay-arena',idle:'pilot/sentinel-idle',charge:'pilot/sentinel-charge',fire:'pilot/sentinel-fire',guard:'pilot/sentinel-guard',track:'pilot/sentinel-track',stepA:'pilot/sentinel-step-a',stepB:'pilot/sentinel-step-b',heavy:'pilot/sentinel-heavy',precision:'pilot/sentinel-precision',hit:'pilot/sentinel-hit',down:'pilot/sentinel-down',clear:'pilot/sentinel-clear',mekik:'pilot/mekik-idle',mekikAim:'pilot/mekik-aim',mekikManeuver:'pilot/mekik-maneuver',mekikVent:'pilot/mekik-vent',cutter:'pilot/cutter',cutterStrike:'pilot/cutter-strike',bulwark:'pilot/bulwark',bulwarkOpen:'pilot/bulwark-open',cutterWalkA:'pilot/cutter-walk-a',cutterWalkB:'pilot/cutter-walk-b',cutterHit:'pilot/cutter-hit',cutterDown:'pilot/cutter-down',bulwarkWalkA:'pilot/bulwark-walk-a',bulwarkWalkB:'pilot/bulwark-walk-b',bulwarkHit:'pilot/bulwark-hit',bulwarkDown:'pilot/bulwark-down',bulwarkOpenWalkA:'pilot/bulwark-open-walk-a',bulwarkOpenWalkB:'pilot/bulwark-open-walk-b',bulwarkOpenHit:'pilot/bulwark-open-hit',bulwarkOpenDown:'pilot/bulwark-open-down',relay:'pilot/relay-closed',relayCharge:'pilot/relay-charge',relayOpen:'pilot/relay-open',relayCollapse:'pilot/relay-collapse'};
  let bridge=null, claim=null;
  try{if(parent!==window)bridge=parent.RelayRewardPreview?.connect(window)||null;}catch{}
- const imgs={};let state=null,raf=0,prior=null,budget=0,input=null;
+ const imgs={};let state=null,raf=0,prior=null,budget=0,input=null,depth=1;
  let audio=null, mix=null, muted=false, lastCue=null;
  function enableSound(){
   try{const A=window.AudioContext||window.webkitAudioContext;if(!audio&&A){audio=new A();mix=audio.createGain();mix.gain.value=muted?0:.68;mix.connect(audio.destination);}if(audio?.state==='suspended')audio.resume().catch(()=>{});}catch{}
@@ -203,9 +203,9 @@
  function hud(){
   const s=state,b=s.boss,f=s.phase;
   q('.approach').hidden=f!=='waves';
-  gauge(progress.threat,s.foesDown);updateText('[data-threat]',s.foesDown+'/'+g.threatCount);
+  gauge(progress.threat,s.foesDown);updateText('[data-threat]',s.foesDown+'/'+s.mode.count);
   q('.enemy').hidden=!b;
-  if(b)gauge(progress.enemy,Math.max(0,b.hp));
+  if(b){if(progress.enemy.max!==b.max)progress.enemy.max=b.max;gauge(progress.enemy,Math.max(0,b.hp));}
   q('.enemy').dataset.exposed=b?.state==='open'?'yes':'';
   q('[data-boss-phase]').hidden=!b?.rage;
   q('[data-charge]').hidden=s.charge===0;updateText('[data-charge]',s.charge);
@@ -231,7 +231,8 @@
    updateText('[data-kicker]',f==='won'?'SAHA TEMİZ':'GERİ ÇEKİLME');
    updateText('[data-copy]',f==='won'?'Saha provası tamamlandı. Bu sürüm ödül vermez.':'Nöbetçi hattı tutamadı. Siper ve Kırıcı’nın zamanlamasını değiştir.');
    if(f==='won'&&bridge)showPayout();
-   if(f==='won')updateText('[data-battle-time]',(s.time.toFixed(1).replace('.',','))+' sn · '+s.foesDown+' düşman');
+   q('[data-battle-time]').hidden=f!=='won';
+   if(f==='won')updateText('[data-battle-time]',(s.time.toFixed(1).replace('.',','))+' sn · '+s.foesDown+' düşman · '+(depth===1?'Saha keşfi':'Gömülü kat'));
    updateText('[data-start]',f==='won'?'Tekrar oyna':'Tekrar dene');q('[data-start]').focus();
   }
  }
@@ -251,11 +252,21 @@
   if(reward>0)updateText('[data-drop]',reward+' Parça');
   updateText('[data-copy]',receipt?.ok?(reward>0?'İlk zafer kaydedildi. Parçalar depoya eklendi.':'Bu sahanın ilk zafer ödülü daha önce alındı.'):(receipt?.notice||'Ödül kaydedilemedi.'));
   q('[data-retry]').hidden=receipt?.ok===true||!claim;
+  offerNext(receipt?.ok?bridge.choice(depth+1):null,reward>0);
+ }
+ function offerNext(next,earned=false){
+  const selectable=next?.unlocked===true;
+  q('[data-next]').hidden=!selectable;
+  q('[data-unlock]').hidden=!selectable;
+  if(selectable){
+   updateText('[data-next]',next.title+' →');
+   updateText('[data-unlock]',(earned?'Açıldı: ':'Açık: ')+next.title+' · Kalkan baskını ve çift darbe');
+  }
  }
  if(bridge){
   q('[data-depart]').hidden=false;
   q('[data-depart]').addEventListener('click',()=>bridge.close());
-  updateText('.fine','Yerel hesap önizlemesi · Derecesiz');showKit();
+  updateText('.fine','Yerel hesap önizlemesi · Derecesiz');showKit();offerNext(bridge.choice(2));
   q('[data-retry]').addEventListener('click',()=>{if(state?.phase==='won')showPayout();});
  }
  function frame(t){
@@ -267,16 +278,24 @@
   }
   if(m.dataset.state==='fight')raf=requestAnimationFrame(frame);
  }
- q('[data-start]').addEventListener('click',async()=>{
+ async function start(runDepth){
   enableSound();
   try{await art;}catch{updateText('[data-copy]','Savaş varlıkları yüklenemedi.');return;}
-  cancelAnimationFrame(raf);state=g.create(showKit());lastCue=null;m.dataset.state='fight';
+  if(m.dataset.state==='fight')return;
+  if(runDepth!==1&&!bridge?.choice(runDepth)?.unlocked)return;
+  depth=runDepth;
+  cancelAnimationFrame(raf);state=g.create(showKit(),depth);lastCue=null;m.dataset.state='fight';
+  progress.threat.max=state.mode.count;
+  updateText('.location small',depth===1?'KARANTİNA · 07':'GÖMÜLÜ KAT · 07');
+  q('[data-next]').hidden=true;q('[data-unlock]').hidden=true;
   const run=state;claim=bridge?.begin(()=>({
    phase:run.phase,foesDown:run.foesDown,bossDown:run.killAt!==null&&run.boss?.hp<=0,timeMs:Math.round(run.time*1000)
-  }))||null;
-  q('[data-trophy]').hidden=true;q('[data-retry]').hidden=true;updateText('[data-battle-time]','');input=null;prior=null;budget=0;
+  }),depth)||null;
+  q('[data-trophy]').hidden=true;q('[data-retry]').hidden=true;q('[data-battle-time]').hidden=true;updateText('[data-battle-time]','');input=null;prior=null;budget=0;
   q('[data-skill=guard]').focus();draw();hud();raf=requestAnimationFrame(frame);
- });
+ }
+ q('[data-start]').addEventListener('click',()=>start(depth));
+ q('[data-next]').addEventListener('click',()=>start(depth+1));
  for(const k of ['guard','break'])q('[data-skill='+k+']').addEventListener('click',()=>{if(m.dataset.state==='fight')input=k;});
  document.addEventListener('keydown',e=>{if(m.dataset.state==='fight'&&!e.repeat&&['KeyS','KeyK'].includes(e.code)){e.preventDefault();input=e.code==='KeyS'?'guard':'break';}});
  q('[data-audio]').addEventListener('click',()=>{muted=!muted;enableSound();if(mix)mix.gain.value=muted?0:.68;q('[data-audio]').setAttribute('aria-pressed',String(!muted));updateText('[data-audio]',muted?'Ses kapalı':'Ses açık');});

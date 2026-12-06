@@ -168,3 +168,7 @@ Yeni yoldaş yalnız Kör Röle pilotunda. Kırıcı'nın eski 56 boss hasarın�
 ### 6 Aralık 10.30 turu — Tek Kör Röle karşılaşmasında karar HUD'ı
 - İlk 9 tehdidi sayan gösterge boss gelince kalkar; isimli can çubukları ayrıdır. Bir küçük sayaç bossun darbeye kalan gerçek süresini, ardından Kırıcı için çekirdek açığını gösterir. Eylem hedefleri yatay iki boyutta ve dar dikey ekranda 44 CSS px ve çakışmasız; ortamı ayrı bir panelle örtmez. [Önce/sonra ve sınırlar](docs/visual-preview/dungeon/pilot/README.md).
 - Başarı ölçütü görsel/kullanıcı kabulü hâlâ açık; sıradaki çalışma aynı karşılaşmanın zafer ekranı, tekrar ve kilidi gerçekten açılabilen sonraki zorluk. Yeni dungeon/üretim/ödeme yok. Mevcut kayda dokunmadan ilk veri geçişi riskini kontrol et; pilot ve normal üç odalı rota ayrılığını koru.
+
+### 6 Aralık 11.00 turu — Gömülü Kat seçimi, ödülü ve kaydı
+- Yeni bir zindan değil, aynı Kör Röle sahasının ikinci zorluğu. İlk zafer kaydı onaylanırsa seçim açılır. Erken çift darbe, farklı kalkan dizisi ve 11 düşman. Balans kontrolü ve yeniden oturum testleri için [pilot notuna bak](docs/visual-preview/dungeon/pilot/README.md).
+- İlk temizlemeler 22 ve 34 Parça; aynı imzalı yerel zarf üzerinden, tekrar ödeme yok. Simülasyon ve köprü ortak pilot spec'i kullanır; yalnız 1/2 etkin, üçüncü zorluk depoda tanımlı olsa da sunulmaz. Normal rota, prod, cihazlar, çevrimiçi sıralama ve ödemeler değişmedi.
