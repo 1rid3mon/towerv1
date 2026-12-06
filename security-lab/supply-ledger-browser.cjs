@@ -10,9 +10,13 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
  const browser=await ({chromium,webkit})[engine].launch({headless:true,executablePath:engine==='chromium'?process.env.CHROMIUM_PATH:undefined});
  if(out)fs.mkdirSync(out,{recursive:true});
  try {for(const [width,height,locale] of [[568,320,'tr'],[390,780,'tr'],[844,390,'de'],[1180,820,'es']]){
-  const context=await browser.newContext({viewport:{width,height},hasTouch:true,locale});
+  const context=await browser.newContext({viewport:{width,height},hasTouch:true,locale,timezoneId:"UTC"});
   try{
    const page=await context.newPage(),errors=[];
+   // AFK QA temporarily jumps 13 hours forward and then restores the clock.
+   // Keep that exercise within the same 04:00 reward day; otherwise it grants
+   // tomorrow's daily reward in the fixture and comes back with a future receipt.
+   await page.clock.setFixedTime(new Date('2026-12-06T08:00:00Z'));
    page.on('pageerror',e=>errors.push(e.message));
    await page.route('**/*',r=>{
     const u=new URL(r.request().url()),f=path.resolve(root,'.'+u.pathname);
@@ -41,8 +45,9 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
 
    const wallet=await page.evaluate(()=>MetaRuntime.getState().currencies);
    await page.evaluate(()=>MetaRuntime.route('streak'));
-   const live=await page.evaluate(()=>({day:MetaRuntime.getState().streak.day,rewards:MetaConfig.daily.rewards}));
+   const live=await page.evaluate(()=>({day:MetaRuntime.getState().streak.day,rewards:MetaConfig.daily.rewards,claimed:MetaRuntime.getState().streak.lastClaimDay,today:MetaModel.localDay(Date.now())}));
    const highlight=dialog.locator('[data-streak-next]');
+   assert.equal(live.claimed,live.today,'the actual automatic deposit belongs to the current supply day');
    const next=live.day%live.rewards.length;
    assert.equal(await highlight.getAttribute('data-streak-next'),String(next+1));
    assert.match(await highlight.innerText(),new RegExp('\\+'+live.rewards[next]));

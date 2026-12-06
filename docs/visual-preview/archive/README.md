@@ -31,3 +31,9 @@ Test boyutları: 360×760, 390×780, 844×390 ve 1180×820. TR ana matris; 390×
 - [844×390 gerçek Arşiv, yeni ikonlardan örnekler](painted-catalogue-844.webp). Görüntü geçici profilin mevcut Arşiv filtresinden. Açıklama: 25/60 boyalı; kalan 35 eski. Bu turda hasar odaklı beş eksik ikon ile beş savunma ikonu eklendi.
 - İki aday küçük ölçekte benzer kontur verdiği için elendi. 60 eşyanın gerçek tarayıcı varlıkları 32px'de, aynı eşiklerle kontrol edildi (Chromium/WebKit 6/6). Yeni rastgele ödül yok; aynı 60 eşya, fiyat, kayıt ve nadirlik kaldı.
 - Aynı ekranı yeniden almak için: `node docs/visual-preview/archive/painted-evidence.cjs "$STAGE" /tmp/ls-archive-paint`.
+
+### İkinci boyalı tur: savunma, menzil ve hız
+- Son Frekans, aynı gerçek eşya ekranında [önce](frequency-before-390.webp) · [sonra](frequency-after-390.webp). Ham beyaz seramik ve kırık kablonun silueti küçük ölçekte de korunuyor.
+- [844×390 gerçek Arşiv](range-defense-speed-844.webp). Rezonans Yayı sol detayda; Kısa Mekik, Kireç Plakası ve Çift Mercek sağ listede.
+- 17 ek özgün bitmap: 6 savunma, 5 menzil, 6 hız. Toplam 42/60; eksikler 1 savunma, 8 menzil, 9 hız. Önceki çizimler yerinde, tam katalog revizyonu henüz bitmedi. Tüm kimlikler, kayıtlar, ekonomi ve nadirlikler aynı.
+- Bu kadrajı yeniden almak için `ARCHIVE_ART_IDS=6,7,9,12,14,15,21,23,24,25,26,29,30,36,37,46,55 ARCHIVE_ART_DETAIL=15 node docs/visual-preview/archive/painted-evidence.cjs "$STAGE" /tmp/ls-archive-wave2`. Aynı test profili önce/sonra kullanılır.

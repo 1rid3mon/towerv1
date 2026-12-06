@@ -5,7 +5,9 @@ const {chromium}=require('playwright');
 const [stageArg,output]=process.argv.slice(2),stage=path.resolve(stageArg);
 const origin='https://appassets.androidplatform.net';
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'};
-const ids=[22,27,31,35,40,44,47,49,51,58];
+const ids=(process.env.ARCHIVE_ART_IDS||'22,27,31,35,40,44,47,49,51,58').split(',').map(Number);
+const focus=Number(process.env.ARCHIVE_ART_DETAIL||22);
+assert.ok(ids.includes(focus));
 (async()=>{
  const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
  fs.mkdirSync(output,{recursive:true});
@@ -33,12 +35,12 @@ const ids=[22,27,31,35,40,44,47,49,51,58];
    assert.equal(await cards.count(),ids.length);
    await cards.locator('img').evaluateAll(xs=>Promise.all(xs.map(x=>x.decode())));
    await p.screenshot({path:path.join(output,'catalogue-'+width+'.png'),animations:'disabled'});
-   const card=panel.locator('[data-item-id=weapon_22]');
+   const card=panel.locator('[data-item-id=weapon_'+focus+']');
    await card.tap();
    const detail=panel.locator('[data-foundry-detail]');
    await detail.locator('h3').waitFor();
    await detail.locator('img').evaluateAll(xs=>Promise.all(xs.map(x=>x.decode())));
-   await p.screenshot({path:path.join(output,'triple-impact-'+width+'.png'),animations:'disabled'});
+   await p.screenshot({path:path.join(output,(focus===22?'triple-impact':'item-'+focus)+'-'+width+'.png'),animations:'disabled'});
   }finally{await p.close();}
  }}finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -16,7 +16,7 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 15	03:30	özgün arena düzeni	Tamamlandı	Özgün raster Kör Kum, gerçek oynanış, 8 tarayıcı testi ve fallback; docs/visual-preview/arena
 16	03:45	küçük yatay/dikey ve dokunma	Tamamlandı	Dar yatay Akın kısayolu ve mevcut 44px; 10 dokunma + 6 telsiz/sis senaryosu
 17	04:00	envanter yerleşimi	Tamamlandı	Telefon önce/sonra: 4→6 tam kart, filtre ve alt şerit; docs/visual-preview/archive
-18	04:15	eşya kartları	Kısmen tamamlandı	Kopya/takılı/seviye/hazır gerçek; 25 boyalı, 35 eski; 26–28 görsel kabul açık
+18	04:15	eşya kartları	Kısmen tamamlandı	Kopya/takılı/seviye/hazır gerçek; 42/60 boyalı, 18 eski; görsel kabul açık
 19	04:30	detay ve karşılaştırma	Tamamlandı	Gerçek menzil/hasar takıp çıkarma öngörüsü; docs/visual-preview/archive
 20	04:45	filtre/tak/çıkar testleri	Tamamlandı	6/6 detay dokunma; 6/6 filtre/kayıt/yeniden açma, Chromium/WebKit
 21	05:00	yoldaş ve kozmetik	Tamamlandı	Hangar: takılı/elde/kilitli ayrı; gerçek yoldaş seçimi, güç ve para değişmez; 6/6
@@ -24,9 +24,9 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 23	05:30	günlük/AFK	Tamamlandı	İkmal bugün/sonra ve AFK bakiye; gerçek kayıt/kararma/tek ödeme; docs/visual-preview/supply
 24	05:45	tutarlılık kontrolü	Tamamlandı	Ortak ödül hiyerarşisi; 568×320 çizelge ve 7→1; 8 tarayıcı
 25	06:00	saldırı eşya çizimleri	Tamamlandı	8/8 düz hasar ikonu boyalı; kalan 5 özgün raster; görsel ve 6/6 tarayıcı
-26	06:15	savunma eşya çizimleri	Kısmen tamamlandı	5 yeni savunma ikonu; 2 aday elendi; tüm savunma çizimleri bitmedi
-27	06:30	hız/menzil çizimleri	Bekliyor	
-28	06:45	özel eşya ve 60'lık katalog kalite kontrolü	Bekliyor	
+26	06:15	savunma eşya çizimleri	Kısmen tamamlandı	Savunmada 6 yeni boyalı; 17/18, Nova Çiçeği açık
+27	06:30	hız/menzil çizimleri	Kısmen tamamlandı	Menzil 9/17 ve hız 8/17 boyalı; küçük gerçek Arşiv ve 32px testi
+28	06:45	özel eşya ve 60'lık katalog kalite kontrolü	Kısmen tamamlandı	Tüm 60 gerçek ikon ölçüldü; 18 eski ikon nedeniyle genel görsel kabul açık
 29	07:00	eşya kopyaları ve migration	Bekliyor	
 30	07:15	nadirliğe göre manuel Fuse	Bekliyor	
 31	07:30	Fuse UI ve atlanabilir animasyon	Bekliyor	

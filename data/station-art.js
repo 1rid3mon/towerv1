@@ -218,7 +218,24 @@
         weapon_40: 'lock-wedge-paint',
         weapon_44: 'rubber-base-paint',
         weapon_51: 'porcelain-stopper-paint',
-        weapon_58: 'iron-rib-paint'
+        weapon_58: 'iron-rib-paint',
+        weapon_6: 'resonance-arch-paint',
+        weapon_12: 'anomaly-hook-paint',
+        weapon_14: 'lost-mark-paint',
+        weapon_21: 'twin-lens-paint',
+        weapon_24: 'interference-loop-paint',
+        weapon_7: 'copper-trident',
+        weapon_9: 'tread-buffer',
+        weapon_15: 'ceramic-crook',
+        weapon_25: 'slate-elbow',
+        weapon_29: 'lead-seal',
+        weapon_37: 'chalk-cowl',
+        weapon_23: 'twin-pistons',
+        weapon_26: 'axial-turbine',
+        weapon_30: 'survey-wing',
+        weapon_36: 'short-shuttle',
+        weapon_46: 'thrust-hub',
+        weapon_55: 'hourglass-valve'
     });
 
     function markup(key, options) {

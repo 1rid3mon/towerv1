@@ -9,3 +9,9 @@ Bespoke generated raster paintings, produced for Lost Signal only. Warm industri
 - Combat: weapon_22, _27, _31, _47, _49.
 - First defense batch: weapon_35, _40, _44, _51, _58.
 - Two proposed defense paintings were held because their outlines resembled other existing items too closely. They are not included.
+
+## Second batch: defense, acquisition and speed
+Three independently generated original sheets, held to the same muted materials and off-axis silhouettes. Prior rejected silhouettes for items 15 and 37 were replaced with distinctly rebuilt objects. Transparent WebP crops; no Slime Idle pixels, branded icons or copied assets.
+- Defense: 7 copper-trident, 9 tread-buffer, 15 ceramic-crook, 25 slate-elbow, 29 lead-seal, 37 chalk-cowl.
+- Range: 6 resonance-arch-paint, 12 anomaly-hook-paint, 14 lost-mark-paint, 21 twin-lens-paint, 24 interference-loop-paint.
+- Speed: 23 twin-pistons, 26 axial-turbine, 30 survey-wing, 36 short-shuttle, 46 thrust-hub, 55 hourglass-valve.
