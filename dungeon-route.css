@@ -27,3 +27,5 @@
 #dungeon-route .dr-top button:focus-visible{outline-color:#e5cb9a}
 @media(orientation:portrait){#dungeon-route .dr-body{place-items:start center}#dungeon-route .dr-sheet{grid-template-columns:minmax(0,1fr)}#dungeon-route .dr-scene{height:auto}}
 @media(orientation:landscape) and (max-height:400px){#dungeon-route section{padding:10px}#dungeon-route .dr-body{padding-top:8px;padding-bottom:8px}}
+#dungeon-route .dr-old{color:#382d20;background:transparent;border-color:#807051}
+#dungeon-route [data-act=back]{order:2}

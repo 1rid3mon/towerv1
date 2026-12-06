@@ -1,0 +1,42 @@
+#dungeon-field:not([open]),#dungeon-field [hidden]{display:none!important}
+#dungeon-field{
+ position:fixed;inset:0;margin:0;width:100%;height:100%;width:100dvw;height:100dvh;max-width:none;max-height:none;border:0;
+ box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:auto;overscroll-behavior:contain;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ background:#1b1d19;color:#f4e6c9;font:500 13px/1.3 Inter,system-ui,sans-serif;color-scheme:dark
+}
+#dungeon-field::backdrop{background:#1b1d19}
+#dungeon-field .df-head,#dungeon-field .df-foot{background:#26271f;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 10px}
+#dungeon-field .df-head{border-bottom:1px solid #70634a}
+#dungeon-field .df-head small,#dungeon-field .df-head strong{display:block}
+#dungeon-field .df-head small{font:700 16px Georgia,serif;color:#e0bc79}
+#dungeon-field .df-health{margin-left:auto;text-align:right}
+#dungeon-field progress{display:block;width:clamp(64px,17vw,140px);height:7px;accent-color:#cfab67}
+#dungeon-field .df-foot{border-top:1px solid #70634a}
+#dungeon-field[data-signal=disc] [data-v=warning],#dungeon-field[data-signal=row] [data-v=warning],#dungeon-field[data-signal=column] [data-v=warning]{font-weight:750;color:#ffda95}
+#dungeon-field button{min-width:44px;min-height:44px;border:1px solid #97754b;border-radius:5px;padding:4px 10px;color:#faeed4;background:#67432c;font-weight:700}
+#dungeon-field button:focus-visible,#dungeon-field canvas:focus-visible{outline:2px solid #f6d18b;outline-offset:-3px}
+#dungeon-field button:disabled{opacity:.62}
+#dungeon-field .df-stage{position:relative;min-height:0;display:grid;place-items:center;overflow:hidden}
+#dungeon-field canvas{display:block;width:100%;height:100%;min-height:0;object-fit:fill;touch-action:none;cursor:crosshair}
+#dungeon-field .df-boss{margin-left:auto;white-space:nowrap;background:#24231b;color:#ffe6af;font-weight:750;padding:3px 9px;border:1px solid #88694a;pointer-events:none}
+#dungeon-field .df-result{display:none}
+#dungeon-field[data-phase=won] .df-result,#dungeon-field[data-phase=lost] .df-result,#dungeon-field[data-phase=error] .df-result{position:absolute;inset:54px 0 0;display:grid;place-content:center;justify-items:center;padding:14px;text-align:center;background:#1c1d19ef;gap:6px}
+#dungeon-field .df-result h2{font:700 clamp(24px,6vw,42px)/1.1 Georgia,serif;margin:0;color:#eed49f}
+#dungeon-field .df-result p{margin:0}
+#dungeon-field .df-result div{display:flex;gap:8px;margin-top:7px}
+#dungeon-field[data-phase=loading] .df-stage{visibility:hidden}
+#dungeon-field[data-phase=error] [data-f=retry]{display:none}
+@media(orientation:portrait){
+ #dungeon-field{grid-template-rows:auto minmax(0,1fr) auto}
+ #dungeon-field canvas{height:auto;aspect-ratio:880/480}
+ #dungeon-field .df-foot{align-self:start}
+}
+@supports(width:1cqh){
+ #dungeon-field .df-stage{container-type:size}
+ #dungeon-field canvas{width:min(100cqw, calc(100cqh * 1.833333));height:auto;aspect-ratio:880/480}
+}
+#dungeon-field progress{appearance:none;border:0;background:#524939;color:#d0ac6a}
+#dungeon-field progress::-webkit-progress-bar{background:#524939}
+#dungeon-field progress::-webkit-progress-value{background:#d0ac6a}
+#dungeon-field progress::-moz-progress-bar{background:#d0ac6a}
