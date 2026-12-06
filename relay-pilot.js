@@ -228,13 +228,31 @@
   q('.enemy').dataset.exposed=b?.state==='open'?'yes':'';
   q('[data-boss-phase]').hidden=!b?.rage;
   q('[data-charge]').hidden=s.charge===0;updateText('[data-charge]',s.charge);
+  const breaker=q('[data-skill=break]'),hint='Karşılık şarjı: '+s.charge+' / 2';
+  if(breaker.getAttribute('aria-description')!==hint)breaker.setAttribute('aria-description',hint);
   gauge(progress.hp,s.hp);updateText('[data-hp]',s.hp+'%');
   q('.integrity').dataset.low=s.hp<=29?'yes':'';
   const tell=b?.state==='tell',breakNow=(b?.state==='open'&&s.charge>0)||s.targets.some(e=>e.shield&&e.range>=.42&&e.range<=.88);
   const guardNow=(tell&&b.until-s.time<=.54&&s.guardUntil<b.until)||s.targets.some(e=>e.range>.925&&e.next<=s.time+.22);
   const active=['waves','boss'].includes(f);
   const actGuard=active&&guardNow&&s.guardReady<=s.time,actBreak=active&&breakNow&&s.breakReady<=s.time;
-  const cue=f==='intro'?'Röle uyanıyor':f==='collapse'?'Çekirdek sönüyor':b?.state==='pulse'?'İkinci darbe':tell?cues[b.current.id]+(actGuard?' · Şimdi siper':' · Hazırlan'):b?.state==='open'?(s.charge?'Çekirdek açık · Kırıcı':'Çekirdek açık'):actGuard?'Şimdi siper al':actBreak?'Zırhlı hedef · Kırıcı':'';
+  const readEvent=(kind,span)=>s.events.findLast(e=>e.type===kind&&s.time-e.time<span);
+  const absorb=readEvent('deflect',.92),broke=readEvent('shatter',.75);
+  const raised=s.guardUntil>s.time;
+  let cue='';
+  if(f==='intro')cue='Röle uyanıyor';
+  else if(f==='collapse')cue='Çekirdek sönüyor';
+  else if(b?.state==='pulse')cue=raised?'İkinci darbeye siper açık':'İkinci darbe geliyor';
+  else if(tell)cue=cues[b.current.id]+(actGuard?' · Şimdi siper':raised?' · Siper açık':' · Hazırlan');
+  else if(b?.state==='open'){
+   cue=actBreak?(absorb?.chargeGained?'Şarj +1 · Kırıcı!':'Çekirdek açık · Kırıcı'):
+    s.charge?'Çekirdek açık · Kırıcı doluyor':'Çekirdek açık · Nöbetçi ateşte';
+  }else if(actGuard)cue='Şimdi siper al';
+  else if(actBreak)cue='Zırhlı hedef · Kırıcı';
+  else if(broke)cue='Kalkan düştü · Mekik takipte';
+  else if(absorb?.chargeGained)cue='Siper tuttu · Şarj +1';
+  else if(absorb)cue='Siper tuttu';
+  else if(raised&&active)cue='Siper açık';
   updateText('.call',cue);
   statusWindow(f==='boss'?b:null,s.time);
   q('[data-skill=guard]').dataset.ready=actGuard?'now':'';
@@ -248,7 +266,7 @@
   if(f==='won'||f==='lost'){
    m.dataset.state=f;updateText('.call','');updateText('[data-title]',f==='won'?'Kör Röle sustu':'Hat düştü');
    updateText('[data-kicker]',f==='won'?'SAHA TEMİZ':'GERİ ÇEKİLME');
-   updateText('[data-copy]',f==='won'?'Saha provası tamamlandı. Bu sürüm ödül vermez.':'Nöbetçi hattı tutamadı. Siper ve Kırıcı’nın zamanlamasını değiştir.');
+   updateText('[data-copy]',f==='won'?'Saha provası tamamlandı. Bu sürüm ödül vermez.':({'sweep':'Son darbe taramaydı. “Şimdi siper” yazınca bas.',rupture:'Son darbe zemin çatlağıydı. Sayaç bitmeden Siper al.',surge:'Son darbe çift vuruştu. Siper’i ilk darbeye yakın aç.',cutter:'Kesici yaklaştı. Siper için son yaklaşmayı bekle.',bulwark:'Siperli yaklaşınca Kırıcı ile kalkanını sök.',timeout:'Hat süre içinde temizlenmedi. Açık çekirdekte dolu Kırıcı’yı kullan.'}[s.enemyLastHit]||'Nöbetçi hattı tutamadı.'));
    if(f==='won'&&bridge)showPayout();
    q('[data-battle-time]').hidden=f!=='won';
    if(f==='won')updateText('[data-battle-time]',(s.time.toFixed(1).replace('.',','))+' sn · '+s.foesDown+' düşman · '+(depth===1?'Saha keşfi':'Gömülü kat'));

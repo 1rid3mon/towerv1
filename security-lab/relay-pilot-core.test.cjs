@@ -45,6 +45,7 @@ test('Phase two has two real, guardable hits but grants charge only once',()=>{
  a.equal(s.hp,96);a.equal(s.charge,1);a.equal(s.boss.state,'pulse');
  while(s.boss.state==='pulse')g.step(s);
  a.equal(s.hp,92);a.equal(s.charge,1);a.equal(s.boss.state,'open');
+ a.deepEqual(s.events.filter(e=>e.type==='deflect').map(e=>e.chargeGained),[1,0]);
 });
 test('No input, only guarding, and only breaking are all losing policies',()=>{
  for(const policy of ['idle','guard-only','break-only'])a.equal(play(policy).s.phase,'lost',policy);

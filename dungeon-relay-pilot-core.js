@@ -77,7 +77,7 @@
  }
  function hurt(s,damage,source,braceable=true,recharge=true){
   const saved=braceable&&s.time<=s.guardUntil;
-  if(saved){if(recharge)s.charge=Math.min(2,s.charge+1);log(s,'deflect',{source});}
+  if(saved){const prior=s.charge;if(recharge)s.charge=Math.min(2,s.charge+1);log(s,'deflect',{source,chargeGained:s.charge-prior});}
   const shield=gearPower(s,'impactGuard');
   const dealt=saved?Math.max(1,Math.min(4,damage)-shield):damage;
   if(saved&&shield)log(s,'guard-relief',{source});

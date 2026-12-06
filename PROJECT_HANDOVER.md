@@ -175,3 +175,6 @@ Yeni yoldaş yalnız Kör Röle pilotunda. Kırıcı'nın eski 56 boss hasarın�
 
 ### 6 Aralık 11.30 turu — Tarama ve çift darbede farklı gövde, sahada gerçek enkaz
 - Bu tek savaşta üç boyalı Röle karesi ve saldırı temasının daha net görünmesi. Ana mantık, ödül ve diğer savaşlar değişmedi. [Kareler, teknik ayrım ve açık ürün kabulü](docs/visual-preview/dungeon/pilot/README.md).
+
+### 6 Aralık 12.00 turu — İlk iki hamleyi ve kazanılan şarjı anlat
+- [Kör Röle test girişi ve güncel durum](docs/visual-preview/dungeon/pilot/README.md). Siper/Kırıcı açıklaması yalnız girişte; şarj bildirimi ve yenilgi ipucu gerçekten o koşul oluşursa görünür. Hasar ve ekonomi değişmedi. Sırada yeni oyuncu için yardımsız oynama provası ve sahnenin ritmi, ürün onayı iddia edilmez.

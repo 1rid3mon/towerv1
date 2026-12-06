@@ -77,3 +77,7 @@ button{font:inherit;color:#fff1d4;cursor:pointer;border:1px solid #cbb085;border
 .cover .field-unlock{font-size:12px;color:#e8d7ae;margin:7px 0}
 
 .cover .field-record{font-size:12px;color:#eedab2;margin:3px 0 10px;font-variant-numeric:tabular-nums}
+.cover .brief{list-style:none;text-align:left;display:grid;gap:5px;margin:10px auto 12px;padding:0;max-width:370px;font-size:clamp(11px,2.25vw,13px);color:#ede2c8}
+.brief li{display:grid;grid-template-columns:48px 1fr;gap:9px;align-items:baseline}
+.brief b{color:#f1cd93}
+#relay-pilot:not([data-state=ready]) .brief{display:none}

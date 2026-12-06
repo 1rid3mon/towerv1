@@ -1,5 +1,5 @@
 # Kör Röle · tek kuşatma, yeniden tasarım
-Durum: **oynanış prototipi, görsel kabul değil.** 07.30 videosu geliştirici tarafından reddedildi. Eski üç odalı rota ve kayıt mekanikleri açıkça sabit bırakıldı; yeni prova izole, kullanıcı kaydı yok, ödül yok. Normal oyundan doğrudan bağlanmadı; denetim geliştirici yoluyla `relay-pilot.html`.
+Durum: **oynanabilir, ayrı test dalında; nihai ürün kabulü değil.** Eski üç odalı rota ve ana kayıt korunur. Doğrudan `relay-pilot.html` tek, ödülsüz prova. `index.html?relay-preview=1` ile Türkçe yerel test hesabında Zindan → Rota dosyası → Yeni Kör Röle, iki oynanabilir zorluk ve yalnız ilk zaferlerde 22/34 Parça. Main ve canlıya çıkmadı. Aşağıdaki saatli notlar geçmiş gelişimi, son bölümler güncel davranışı gösterir.
 
 ## Referanstan ölçü ve karar
 - Kullanıcıya ait 720×1640 iki video tekrar izlendi. Klip 1: 01:58 (çok sayıda rakip ve hedefe bağlı mermi), 02:04 (saldırı bitiminde ödülden farklı yoğun sıcak darbe), 02:24 (alınan/gelecek ödül ikonları). Oda görünümü dikey ekranın yaklaşık üst %48'inde, aktiviteler yataydaki iki zıt grupta; arena panelinin kendi iki yanında boş şerit yok. Küçük yardımcılar ana hedefi gölgelemiyor. Klibin 02:04 karesinde büyük darbe yaklaşık arena genişliğinin üçte biri, 02:24'te ödül krokisi bağımsız.
@@ -8,9 +8,9 @@ Durum: **oynanış prototipi, görsel kabul değil.** 07.30 videosu geliştirici
 - 4 özgün raster Nöbetçi karesi: boşta, mekanik şarj kapakları, atış ve açılan fiziksel siper; aynı gövde ve perspektif. Tam hareket/hasar/zafer seti değildir. Savaş efektleri ve HUD prototip düzeyinde; ticari kabul, ham mekanik veya daha iri resimle verilmez.
 
 ## Yeni gerçek savaş kararı
-Kule kendisi ateş eder. Kesici yakın mesafede seri tehdit, Siperli yavaş ama zırhı tutar ve daha ağır saldırır. **Kırıcı** zırha ciddi karar; **Siper** röle uyarısı vurduğu anda hasarı emer ve karşı saldırıyı besler. Röle kapandığında normal atış sekebilir; doğru anda açığa güçlü karşılık. İleri evrede ikinci ritim ve üçüncü tehlike; seviye yalnız can artışı değil. Joystick veya sürekli yön seçme yok. Aynı süre içinde gerçek beceri seçimi ve karar almayan kayıp; hiçbir ödül veya kalıcı veri yazmaz.
+Kule kendisi ateş eder. Kesici yakın mesafede seri tehdit, Siperli yavaş ama zırhı tutar ve daha ağır saldırır. **Kırıcı** zırha ciddi karar; **Siper** röle uyarısı vurduğu anda hasarı emer ve karşı saldırıyı besler. Röle kapandığında normal atış sekebilir; doğru anda açığa güçlü karşılık. İleri evrede ikinci ritim ve üçüncü tehlike; seviye yalnız can artışı değil. Joystick veya sürekli yön seçme yok. Aynı süre içinde gerçek beceri seçimi ve karar almayan kayıp. Yalnız doğrudan prova ödülsüz; yerel test hesabının ilerlemesi yukarıdaki önizleme yoluna özel.
 
-## Doğrulama / kalan iş
+## İlk taslaktaki doğrulama / kalan işler (tarihsel)
 ```sh
 out="$(mktemp -d)"
 node android-qa/stage-web.cjs "$out/web"
@@ -35,7 +35,7 @@ RELAY_STILLS="$out/stills" BROWSER_ENGINE=webkit node security-lab/relay-pilot-b
 - Saf testte uyarı→gerçek darbe→çekirdek açılması, çift darbe/tek şarj, giriş/çöküş ve kayıt izolasyonu **6/6**. Chromium/WebKit 568×320 ve 844×390 dokunmatik, gerçek cihaz değil. [Hazırlık](568-charge-stage.webp) ve [karşı saldırı penceresi](844-open-stage.webp).
 - **Kısmi:** zaferde gerçek hesap ödülü yok. Eski zindanın rota ve kayıt şemaları değişmedi. Yoldaş, düşmanların tam hareket/ölüm kareleri, gerçek ödül ve tamamlanmış 45–90 sn kabul klibi açık. Sonraki adım doğrulanmış tek ödül ve boyalı ikonlarla sonuç akışı.
 
-## 09.00 turu: zaferin hesabı ve ödülü
+## 09.00 turu: zaferin hesabı ve ödülü (ikinci zorluk 11.00 bölümünde)
 - Taslak yerel hesapta Türkçe dev önizleme: index adresine `?relay-preview=1` ekle, yerel hesapla gir, Zindan → Rota dosyası → Yeni Kör Röle · Önizleme. Ana menünün normal yolu eski provaya gider. Tek başına relay-pilot.html her zaman ödülsüz; misafir, cloud oturumu ve başka dilde önizleme düğmesi görünmez.
 - Sadece yeni tam savaşın 9 normal rakip + gerçek boss çöküşüyle biten ilk zaferi, aynı açık oturumun cihazdaki imzalı operasyon kaydına 22 Parça ve ilk derinliği birlikte yazar. Aynı karşılaşmanın tekrarı ikinci kez ödemiyor. Savaş terk edilirse veya kimlik değişirse yazılmaz. Yazma hatasında para verilmiş gösterilmez; aynı başarılı karşılaşmanın sonucu sayfadan ayrılmadan yeniden kaydedilebilir.
 - Arka planda değişmiş kaydı önbellekteki eski kayıt artık ezmez. Bilinmeyen yeni şema yazılmaz; imzası ve baytları olduğu gibi kalır. Bu cihaz içi tutarlılık, server-backed anti-cheat veya cloud transferi değildir. Eski derlemeye geri dönmeden önce yeni şema/ödül migrasyonunu yayına hazırlayın. İkinci derinlik kapsamda değil ve oynamaya açılmadı.
@@ -78,3 +78,8 @@ Bu yeni küçük yoldaş Kum Feneri değildir. Kırıcı ile açılan düşman z
 - Kule saldırılarında simülasyon hasarı anlık idi ama mermi görünümü hedefe geç ulaşıyordu. Bu fark giderildi: gerçek isabetin ilk karesinde temas ve iz aynı anda görünür, iz sonrasında çekilir. Kırıcı daha kısa, geniş bakır darbe; hassas vuruş daha dar mat mor; zırh teması küçük, kırık bir kıvılcım. Azaltılmış harekette yanma ve parlama azaltıldı. Hasar, saldırı süreleri, ödeme veya zorluk modeli değişmedi.
 - [568×320 tarama/darbe pozu](568-boss-strike-frame.webp) · [568×320 yenilgi ve yerde kalan enkaz](568-boss-breakdown-frame.webp). Her ikisi gerçek savaşın kareleri; üst üste bindirilmiş tasarım görseli değil. Boyut, ayak hizası ve renk sızıntısı oyunda gözle kontrol edildi.
 - Karşılaştırma: [eski karşılaşma](before.webp) ile yenide aynı yaklaşım yok; Nöbetçi ve Röle aynı zemin ve ışıkta daha büyük okunur, kalkanlı ve hızlı düşmanın görevleri ayrı, iki zamanlamalı beceri açık çekirdeğe dönüşür, Mekik ayrı takip yapar, Röle artık gerçekten çöküp çekirdek söndüğünde yerinde kalır. Hâlâ ikinci bir boss modeli veya süreklilik gösteren animasyon sayfası yok; 3/4 perspektif ve kısıtlı kareli stil. Fiziksel cihaz ve yeni oyuncunun kendi başına oynadığı kalite testi yapılmadı.
+
+## 12.00 turu: ilk oyunda iki hamlenin anlamı
+- [Sahaya inmeden önce iki kısa talimat](568-field-brief.webp): Nöbetçi otomatik ateş eder. Siper, darbe anına denk gelirse karşılık şarjı verir. Kırıcı, normal kalkanı sökebilir; bossun açık çekirdeğinde şarj gerekir. Ek pencere, zorunlu bekleme veya öğretici sırasında bağışıklık yok.
+- [Darbeyi karşılayınca gerçek şarj](568-earned-charge.webp) tek satırda görünür; şarjı tavanına ulaşmış vuruş ve çift darbenin ikinci parçası yeni şarj gibi sunulmaz. Kırıcı bekleme süresindeyken metin “doluyor” der, basmaya çağırmaz. Yenilgide son saldırıya özel kısa ipucu çıkar. Bunlar mevcut simülasyon olaylarıdır; hasar/denge/ödül aynı.
+- Küçük yatayda görüntü gözle incelendi. Saf test 11/11; iki tarayıcıda gerçek eylem ve şarj bildirimi, kayıp ve dikey yerleşim doğrulandı. Fiziksel cihaz, yardımsız yeni oyuncu ve nihai ürün kabulü hâlâ ayrı.
