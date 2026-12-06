@@ -102,6 +102,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
    await look.scrollIntoViewIfNeeded();
    assert.match(await look.getAttribute('aria-label'),new RegExp(resultAfter[1]+' Kopya.*Birleştirmeye hazır','i'));
    assert.equal(await look.locator('.meta-item-fuse-ready').innerText(),'Birleştirmeye hazır');
+   assert.ok(await look.locator('.meta-item-fuse-ready').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=12));
+   assert.ok(await look.locator('.meta-item-copy-stock').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=12));
    assert.equal(await panel.getByRole('button',{name:'Hepsini birleştir',exact:true}).isEnabled(),true);
    if(preview)await p.screenshot({path:path.join(preview,'stock-'+width+'.png')});
    assert.deepEqual(await p.evaluate(()=>[MetaRuntime.getState().archive.equippedWeapon,MetaRuntime.getState().archive.equipment.weapon_50.level,MetaRuntime.getState().archive.equipment.weapon_50.copies]),['weapon_50',2,resultAfter[1]]);

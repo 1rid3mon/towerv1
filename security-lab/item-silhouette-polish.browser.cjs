@@ -89,11 +89,16 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
     assert.ok(topOfList.filters.length>0&&topOfList.filters.every(h=>h>=44),'all filters remain touch targets');
     if(width===390)assert.ok(topOfList.visible>=2,'two full item cards visible without scrolling: '+JSON.stringify(topOfList));
     if(width===390){
-     const owned=archive.locator('[data-archive-filter="owned"]');
-     await owned.tap();
-     assert.equal(await owned.getAttribute('aria-pressed'),'true');
+     const compact=archive.locator('[data-archive-compact-filter]');
+     if(await compact.isVisible()){
+      await compact.selectOption('owned');assert.equal(await compact.inputValue(),'owned');
+     }else{
+      const owned=archive.locator('[data-archive-filter="owned"]');
+      await owned.tap();assert.equal(await owned.getAttribute('aria-pressed'),'true');
+     }
      assert.equal(await archive.locator('.meta-item[data-item-id^="weapon_"]').count(),0);
-     await archive.locator('[data-archive-filter="all"]').tap();
+     if(await compact.isVisible())await compact.selectOption('all');
+     else await archive.locator('[data-archive-filter="all"]').tap();
      assert.equal(await archive.locator('.meta-item[data-item-id^="weapon_"]').count(),60);
     }
     if(preview){

@@ -570,6 +570,11 @@ function formatNumber(num) {
     document.addEventListener('click', (e) => {
         // Satın alma butonuna doğrudan basıldıysa popup açma, sadece kartın/eşyanın gövdesine basılınca aç
         if (e.target.closest && e.target.closest('#cyber-inspect-popup')) return;
+        // Hangar controls already show notes inline; don't cover them with the legacy inspector.
+        if (e.target.closest?.('.cosmetic-inventory-card, #inv-sub-skins, #inv-sub-compskins')) {
+            document.getElementById('cyber-inspect-popup')?.classList.remove('active');
+            return;
+        }
         const card = e.target.closest('div, li, article');
         if (!card) return;
         // Büyük kapsayıcılarda pahalı innerText (yeniden düzen hesabı) çalışmasın

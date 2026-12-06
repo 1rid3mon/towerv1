@@ -172,3 +172,9 @@
 #daily-missions-modal .daily-ops-step .daily-ops-state { color:#bdc3a7; white-space:nowrap; }
 #daily-missions-modal .daily-ops-footer { color:#d4cbb8; border-top-color:#48463b; }
 #daily-missions-modal .daily-ops-footer button { font-size:12px; }
+
+#daily-missions-modal #daily-missions-ready{
+ color:#31231a;background:#e8c889;padding:2px 7px;border-radius:3px;
+ font-size:12px;font-weight:750;font-variant-numeric:tabular-nums;
+}
+#daily-missions-modal #daily-missions-ready[hidden]{display:none}

@@ -1268,7 +1268,7 @@ body:has(#meta-overlay.meta-afk-dim[open]) *::after{animation-play-state:paused!
 }
 #meta-center .meta-equipment-archive .meta-item-record .meta-tier-tag{flex:0 0 100%}
 #meta-center .meta-equipment-archive .meta-item-record :is(.meta-item-copy-stock,.meta-item-equipped-mark,.meta-item-fuse-ready){
- font-size:11px;font-weight:700;line-height:1.2;color:#d4c6aa;
+ font-size:12px;font-weight:700;line-height:1.2;color:#d4c6aa;
 }
 #meta-center .meta-equipment-archive .meta-item-record .meta-item-equipped-mark{color:#e5d193}
 #meta-center .meta-equipment-archive .meta-item-record .meta-item-fuse-ready{color:#bbd6b2;flex:0 0 100%}

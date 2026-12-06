@@ -1361,7 +1361,9 @@ function selectTowerSkin(skinId) {
     const skin = SKIN_DATABASE[skinId];
     showToast(localizeGameMessage(`Kule Skini Kuşanıldı: ${skin.emoji} ${cosmeticName(skin)}`));
     buildInventoryUI();
-    if (restoreFocus) document.getElementById('skin-card-' + skinId)?.focus({preventScroll:true});
+    const equippedCard=document.getElementById('skin-card-' + skinId);
+    if (restoreFocus) equippedCard?.focus({preventScroll:true});
+    equippedCard?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
     saveGame(true);
 }
 
@@ -1376,7 +1378,9 @@ function selectCompanionSkin(skinId) {
     const cSkin = COMPANION_SKIN_DATABASE[skinId];
     showToast(localizeGameMessage(`Yoldaş Skini Kuşanıldı: ${cSkin.emoji} ${cosmeticName(cSkin)}`));
     buildInventoryUI();
-    if (restoreFocus) document.getElementById('compskin-card-' + skinId)?.focus({preventScroll:true});
+    const equippedCard=document.getElementById('compskin-card-' + skinId);
+    if (restoreFocus) equippedCard?.focus({preventScroll:true});
+    equippedCard?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
     buildCompanionsUI(); saveGame(true);
 }
 
@@ -1417,6 +1421,24 @@ function renderInventoryCosmetic(skin, owned, active, companion) {
         </span>
         ${!owned && notes ? `<details class="cosmetic-card-details"><summary>${detailLabel}</summary><p>${notes}</p></details>` : ''}
     </${tag}>`;
+}
+
+// Pin the worn skin and keep unowned looks separate from wearable options.
+function cosmeticCollectionMarkup(all, owns, activeId, companion) {
+    const copy = ({
+        tr:['Kuşanılan','Hangardaki görünümler','Keşfedilecek görünümler','Görünüm savaş gücünü değiştirmez.'],
+        en:['Equipped','Available in the hangar','Looks to discover','Appearance does not change combat power.'],
+        de:['Ausgerüstet','Im Hangar verfügbar','Zu entdecken','Das Aussehen ändert die Kampfkraft nicht.'],
+        es:['Equipado','Disponibles en el hangar','Aspectos por descubrir','El aspecto no cambia la potencia de combate.']
+    })[getGameLanguage()] || ['Equipped','Available in the hangar','Looks to discover','Appearance does not change combat power.'];
+    const lanes = [[],[],[]];
+    for (const skin of all) {
+        const owned=owns(skin.id),active=owned&&skin.id===activeId;
+        lanes[active?0:owned?1:2].push(renderInventoryCosmetic(skin,owned,active,companion));
+    }
+    return lanes.map((cards,i)=>cards.length ?
+        '<h4 class="cosmetic-shelf-label">'+copy[i]+(i?'<small>'+cards.length+'</small>':'')+'</h4>'+
+        cards.join('')+(i===0?'<p class="cosmetic-power-note">'+copy[3]+'</p>':'') : '').join('');
 }
 
 function switchInventorySubTab(sub) {
@@ -1603,12 +1625,11 @@ function buildInventoryUI() {
         const rOrder = typeof RARITY_ORDER !== 'undefined' ? RARITY_ORDER : { rare: 1, super_rare: 2, epic: 3, mythic: 4, legendary: 5 };
         const allSkins = Object.values(SKIN_DATABASE).sort((a, b) => (rOrder[b.rarity] || 0) - (rOrder[a.rarity] || 0));
         const activeId=activeOwnedTowerSkin(), activeSkinDef=SKIN_DATABASE[activeId]||SKIN_DATABASE.default_cyber;
-        if (activeSkinDef) setElText('active-skin-title', `${activeSkinDef.emoji} ${cosmeticName(activeSkinDef)}`);
+        if (activeSkinDef) setElText('active-skin-title', cosmeticName(activeSkinDef));
 
         const skinsListEl = document.getElementById('skins-inventory-list');
         if (skinsListEl) {
-            const markup = allSkins.map(skin =>
-                renderInventoryCosmetic(skin, hasTowerSkin(skin.id), activeId === skin.id, false)).join('');
+            const markup = cosmeticCollectionMarkup(allSkins, hasTowerSkin, activeId, false);
             const changed = skinsListEl._cosmeticMarkup !== markup;
             if (changed) {
                 skinsListEl.innerHTML = markup;
@@ -1634,13 +1655,12 @@ function buildInventoryUI() {
         const rOrder = typeof RARITY_ORDER !== 'undefined' ? RARITY_ORDER : { rare: 1, super_rare: 2, epic: 3, mythic: 4, legendary: 5 };
         const allCompSkins = Object.values(COMPANION_SKIN_DATABASE).sort((a, b) => (rOrder[b.rarity] || 0) - (rOrder[a.rarity] || 0));
         const activeCompSkinDef = COMPANION_SKIN_DATABASE[activeOwnedCompanionSkin()] || COMPANION_SKIN_DATABASE.default_tech;
-        if (activeCompSkinDef) setElText('active-compskin-title', `${activeCompSkinDef.emoji} ${cosmeticName(activeCompSkinDef)}`);
+        if (activeCompSkinDef) setElText('active-compskin-title', cosmeticName(activeCompSkinDef));
 
         const compSkinsListEl = document.getElementById('compskins-inventory-list');
         if (compSkinsListEl) {
             const activeId = activeOwnedCompanionSkin();
-            const markup = allCompSkins.map(skin =>
-                renderInventoryCosmetic(skin, hasCompanionSkin(skin.id), activeId === skin.id, true)).join('');
+            const markup = cosmeticCollectionMarkup(allCompSkins, hasCompanionSkin, activeId, true);
             const changed = compSkinsListEl._cosmeticMarkup !== markup;
             if (changed) {
                 compSkinsListEl.innerHTML = markup;
@@ -3677,6 +3697,13 @@ function renderDailyMissions() {
         .filter(row => row.period === dailyMissionPeriod);
     const claimedCount = missions.filter(m => state.claimed.includes(m.id)).length + operations.filter(m => m.status==='claimed').length;
     const total = missions.length+operations.length;
+    const battleReady=missions.filter(m=>!state.claimed.includes(m.id)&&m.progress>=m.target).length;
+    const readyCount=battleReady+operations.filter(m=>m.status==='ready').length;
+    const rewardReady=({tr:'Alınabilir ödül',en:'Rewards ready',de:'Belohnungen verfügbar',es:'Recompensas listas'})[getGameLanguage()]||'Rewards ready';
+    const readyLine=document.getElementById('daily-missions-ready');
+    if(readyLine){readyLine.hidden=readyCount===0;readyLine.textContent=readyCount+' · '+rewardReady;}
+    const stateRank={ready:0,open:1,locked:2,claimed:3};
+    const byState=(a,b)=>(stateRank[a.status]??1)-(stateRank[b.status]??1);
     setElText('daily-missions-kicker', '');
     setElText('daily-missions-title', words.title);
     const resetHour = String(window.MetaConfig?.daily.resetHour ?? 4).padStart(2,'0');
@@ -3714,8 +3741,8 @@ function renderDailyMissions() {
         return {status,html:taskRow({id:m.id,icon:icons[index],title:labels[index*2+1],note:'',value,target:m.target,amount:current+' / '+target,
             reward:`<span>+${formatNumber(m.rewardGold)} ${gold}</span><span>+${m.rewardCrystals} ${crystal}</span>`,status,
             claim:`<button type="button" data-daily-claim="${m.id}" onclick="claimDailyMission('${m.id}')">${words.claim}</button>`})};
-    }).sort((a,b)=>Number(b.status==='ready')-Number(a.status==='ready')).map(row=>row.html);
-    const xp = operations.slice().sort((a,b)=>Number(b.status==='ready')-Number(a.status==='ready')).map(m => taskRow({id:m.period+':'+m.stat,operation:true,icon:m.stat==='bosses'?'damage':m.stat==='sectors'?'signal':'range',
+    }).sort(byState).map(row=>row.html);
+    const xp = operations.slice().sort(byState).map(m => taskRow({id:m.period+':'+m.stat,operation:true,icon:m.stat==='bosses'?'damage':m.stat==='sectors'?'signal':'range',
         title:m.title,note:'',value:m.count,target:m.target,amount:m.count+' / '+m.target,reward:`<span>+${m.xp} ${words.xp}</span>`,status:m.status,
         claim:`<button type="button" data-ops-claim="${m.period}:${m.stat}" onclick="claimMissionBoardOperation('${m.period}','${m.stat}')">${words.claim}</button>`}));
     const group = (title,items) => items.length?`<section class="daily-ops-group"><h3>${title}</h3>${items.join('')}</section>`:'';

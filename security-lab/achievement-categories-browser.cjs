@@ -36,6 +36,9 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp
     });
     assert.ok(fixture.success);
     const button=page.locator('#mode-main-menu [onclick*="openAchievementsModal"]');
+    const more=page.locator('#mode-menu-more');
+    if(!await button.isVisible())await more.locator('summary').tap();
+    assert.equal(await button.isVisible(),true);
     await button.tap();
     const modal=page.locator('#achievements-modal');
     await modal.waitFor({state:'visible'});
