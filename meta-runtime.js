@@ -123,7 +123,7 @@ function bonus(stat){
 function compareWeapon(id) {
  if(!allowed()||!ready||typeof getTowerDamage!=='function')return null;
  const m=state(), target=C.equipment.find(item=>item.id===id);
- if(!target||!m.archive.equipment[id]?.level)return null;
+ if(id!==null&&(!target||!m.archive.equipment[id]?.level))return null;
  const active=m.archive.equippedWeapon,current=M.arsenalDamage(m),newGear=M.arsenalDamage(m,id);
  // The collection bonus stays owned either way; only the equipped contribution changes.
  const diff=newGear.equipped-current.equipped;
@@ -137,7 +137,7 @@ function compareWeapon(id) {
   attachmentStats.push({stat,before:getter(),after:getter(undefined,nextAmount-currentAmount)});
  }
  return {id,active,activeName:C.equipment.find(item=>item.id===active)?.name||'',
-  name:target.name,currentDamage:getTowerDamage(),nextDamage:getTowerDamage(undefined,diff),
+  name:target?.name||'',currentDamage:getTowerDamage(),nextDamage:getTowerDamage(undefined,diff),
   currentBonus:current.equipped,nextBonus:newGear.equipped,delta:diff,
   currentAttachment,nextAttachment,attachmentStats};
 }

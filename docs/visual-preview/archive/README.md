@@ -20,3 +20,8 @@ BROWSER_ENGINE=webkit ARCHIVE_PREVIEW=/tmp/ls-archive-wk node security-lab/archi
 ```
 
 Test boyutları: 360×760, 390×780, 844×390 ve 1180×820. TR ana matris; 390×780 ve 844×390'da EN/DE/ES etiketler ve yatay taşma. Filtre, stok değişikliğiyle hazır işareti, kayıt değişmeden göz atma, küçük ekranda detay geri dönüşü, odak ve kaydırma doğrulanır.
+
+## Eşya kararı
+- [Takmadan önce mevcut donanımla karşılaştırma](detail-equip-390.webp) · [Takılı eşyayı çıkarmadan önce sonuç](detail-remove-390.webp).
+- Vuruş ve destek istatistikleri gerçek oyun hesaplamasından gelir. Sadece takılı katkısı kalkar; sahiplik bonusu ve envanter aynı. Çıkar → tekrar tak sonrası aktif kimlik ve menzil test edildi. Eylemden sonra klavye odağı aynı kontrolü izler.
+- Uçtan uca komut: `node security-lab/archive-item-detail-browser.cjs "$STAGE"` (aynı komut `BROWSER_ENGINE=webkit` ile çalışır). 568×320, 390×780, 1180×820. Android CI aynı provayı APK'nın içinden çıkan varlıklarla yürütür.

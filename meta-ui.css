@@ -1291,3 +1291,9 @@ body:has(#meta-overlay.meta-afk-dim[open]) *::after{animation-play-state:paused!
   min-width:0;min-height:44px;padding:4px;white-space:normal;overflow-wrap:anywhere;
  }
 }
+#meta-center .meta-gear-decision :is(.meta-gear-before,.meta-gear-arrow){
+ color:var(--gear-muted);
+}
+#meta-center .meta-gear-decision dd{
+ white-space:normal;font-variant-numeric:tabular-nums;
+}

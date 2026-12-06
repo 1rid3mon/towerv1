@@ -80,7 +80,23 @@ async function fixture(browser,root,width,height){
     await detail.locator('summary').tap();
     await detail.getByRole('button',{name:'Tak',exact:true}).tap();
     assert.equal(await page.evaluate(()=>MetaRuntime.getState().archive.equippedWeapon),'weapon_53');
-    assert.match(await detail.locator('.meta-gear-decision').innerText(),/Şu an takılı/);
+    assert.match(await detail.locator('.meta-gear-decision').innerText(),/Şu an takılı.*Çıkarınca/);
+    if(evidence&&engine==='chromium'&&width===390){
+     await page.locator('#meta-toast').waitFor({state:'hidden'});
+     await page.screenshot({path:path.join(evidence,'Lost-Signal-Arsiv-Cikarma.png'),animations:'disabled'});
+    }
+    const rangeRemoval=await page.evaluate(()=>{
+     const forecast=MetaRuntime.compareWeapon(null);
+     return forecast.attachmentStats.find(x=>x.stat==='range').after;
+    });
+    assert.match(await detail.locator('[data-gear-metric=range]').innerText(),/Menzil[\s\S]*→/);
+    const toggle=detail.locator('[data-archive-equip]');
+    assert.equal(await toggle.evaluate(e=>e===document.activeElement),true);
+    await toggle.tap();
+    assert.equal(await page.evaluate(()=>MetaRuntime.getState().archive.equippedWeapon),null);
+    assert.equal(await page.evaluate(()=>getTowerRange()),rangeRemoval);
+    await toggle.tap();
+    assert.equal(await page.evaluate(()=>MetaRuntime.getState().archive.equippedWeapon),'weapon_53');
     if(width<height)await panel.locator('.meta-archive-back').tap();
     await panel.locator('[data-item-id=weapon_0]').tap();
     const fuse=detail.getByRole('button',{name:'Birleştir',exact:true});

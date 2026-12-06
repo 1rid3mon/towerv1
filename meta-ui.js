@@ -342,7 +342,11 @@ function fusionWords(locale,missing){
 function foundryDecision(comp,mainStat,locale,equipped,currentName){
  if(!comp)return null;
  const w=foundryWords(locale),view=el('section',null,'meta-gear-decision');
- view.append(el('h4',equipped?w[1]:w[0]));
+ const label=({
+  tr:['Çıkarınca','Şimdi','Sonra'],en:['After removing','Now','After'],
+  de:['Nach dem Ablegen','Jetzt','Danach'],es:['Al quitarlo','Ahora','Después']
+ })[locale]||['After removing','Now','After'];
+ view.append(el('h4',equipped?w[1]+' · '+label[0]:w[0]));
  if(!equipped){
   const noGear=({tr:'Eşya takılı değil',en:'No item equipped',de:'Kein Teil ausgerüstet',es:'Sin equipo'})[locale]||'No item equipped';
   view.append(el('p',currentName?w[1]+': '+currentName:noGear,'meta-gear-compare-base'));
@@ -355,15 +359,19 @@ function foundryDecision(comp,mainStat,locale,equipped,currentName){
  const rows=el('dl');
  for(const item of values){
   if(!Number.isFinite(item.before)||!Number.isFinite(item.after))continue;
-  if(equipped&&item.id!==mainStat)continue;
   const fmt=new Intl.NumberFormat(locale,{maximumFractionDigits:item.id==='speed'||item.id==='range'?2:0});
   const unit=item.id==='speed'?' / '+w[5]:'';
   const before=fmt.format(item.before)+unit,after=fmt.format(item.after)+unit;
   if(item.id!==mainStat&&before===after)continue;
   const row=el('div'),value=el('dd');row.dataset.gearMetric=item.id;
   row.dataset.change=item.after<item.before?'down':item.after>item.before?'up':'same';
-  if(!equipped&&before!==after)value.append(el('span',before),el('span',' → '));
-  value.append(el('strong',after));
+  if(before!==after){
+   const first=el('span',before,'meta-gear-before');first.setAttribute('aria-label',label[1]+': '+before);
+   value.append(first,el('span',' → ','meta-gear-arrow'));
+  }
+  const next=el('strong',after);
+  if(before!==after)next.setAttribute('aria-label',label[2]+': '+after);
+  value.append(next);
   row.append(el('dt',item.label),value);rows.append(row);
  }
  if(!rows.childElementCount)return null;
@@ -547,7 +555,15 @@ function renderArchive(m){
   const values=el('dl',null,'meta-archive-values');
   const row=(label,value)=>{const group=el('div');group.append(el('dt',label),el('dd',value));values.append(group);};
   const actions=el('div',null,'meta-detail-actions');
-  const equipButton=button(equipped?t('remove'):t('equip'),()=>action('equip',{type,id:equipped?null:item.id,slot}));
+  const equipButton=button(equipped?t('remove'):t('equip'),()=>{
+   const scroll=collection.scrollTop;
+   const result=action('equip',{type,id:equipped?null:item.id,slot});
+   if(!skillMode&&result?.ok){
+    body.querySelector('.meta-collection').scrollTop=scroll;
+    body.querySelector('[data-archive-equip]')?.focus({preventScroll:true});
+   }
+  });
+  if(!skillMode)equipButton.dataset.archiveEquip='';
   const fuseButton=button(t('fuse'),()=>action('fuse',{type,id:item.id}));
   equipButton.disabled=!has||Boolean(skillMode&&(m.offline?.cleared||legacy().cleared||0)<(C().skillUnlockSectors||[])[slot]&&!equipped);
   fuseButton.disabled=!has||(rec?.copies||0)<item.fuseCopies||rec.level>=C().fusion.maxLevel;
@@ -556,7 +572,7 @@ function renderArchive(m){
    const w=foundryWords(language),level=has?rec.level:1,stat=item.attachment?.stat||'damage';
    const equippedDamage=window.MetaModel.equippedItemDamage(item,level);
    const attachment=window.MetaModel.weaponAttachment(m,item.id,level);
-   const forecast=has?foundryDecision(R().compareWeapon?.(item.id),stat,language,equipped,catalog.find(gear=>gear.id===a.equippedWeapon)?.name):null;
+   const forecast=has?foundryDecision(R().compareWeapon?.(equipped?null:item.id),stat,language,equipped,catalog.find(gear=>gear.id===a.equippedWeapon)?.name):null;
    if(forecast)detail.append(forecast);
    else if(!has){
     const preview=el('section',null,'meta-gear-decision meta-gear-preview');
