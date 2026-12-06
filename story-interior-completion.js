@@ -38,5 +38,35 @@ window.addEventListener('message',event=>{
     : 'Kayıt doğrulandı. Görev panosuna dönülüyor.');
  }
 });
+// In touch WebKit an iframe can receive a genuine pointer tap without the
+// synthesized click. Keep the normal click/keyboard path and bridge only a
+// stationary primary touch on the visible completion button. A drag, a second
+// finger, a replaced button or a cancelled gesture must not save a mission.
+let touchPress=null;
+const fromTarget=event=>event.target instanceof Element?event.target.closest('#done, #complete'):null;
+document.addEventListener('pointerdown',event=>{
+ if(event.pointerType!=='touch')return;
+ if(!event.isPrimary){touchPress=null;return;}
+ const btn=fromTarget(event);
+ touchPress=btn&&btn===button()&&!btn.disabled
+  ?{id:event.pointerId,btn,x:event.clientX,y:event.clientY}:null;
+},true);
+document.addEventListener('pointermove',event=>{
+ const press=touchPress;
+ if(press?.id===event.pointerId&&Math.hypot(event.clientX-press.x,event.clientY-press.y)>12)touchPress=null;
+},true);
+document.addEventListener('pointercancel',event=>{
+ if(touchPress?.id===event.pointerId)touchPress=null;
+},true);
+document.addEventListener('pointerup',event=>{
+ const press=touchPress;
+ if(event.pointerType!=='touch'||!press||press.id!==event.pointerId)return;
+ touchPress=null;
+ if(fromTarget(event)!==press.btn||press.btn!==button()||press.btn.disabled||
+    Math.hypot(event.clientX-press.x,event.clientY-press.y)>12)return;
+ const hit=document.elementFromPoint(event.clientX,event.clientY);
+ if(!hit||!press.btn.contains(hit))return;
+ press.btn.click();
+},true);
 window.StoryInteriorCompletion={submit};
 })();

@@ -114,6 +114,9 @@ jobs:
           node --check render.js
           for file in *.js; do node --check "$file"; done
 
+      - name: Verify story completion touch fallback
+        run: node --test security-lab/story-touch-completion.test.cjs
+
       - name: Verify isolated purchase entitlement ledger
         run: node --test release-backend/*.test.cjs
 
