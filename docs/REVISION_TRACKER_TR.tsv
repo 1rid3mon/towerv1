@@ -42,19 +42,19 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 41	10:00	eski zindan denetimi	Tamamlandı	Eski prova, üç oda/tek itki, route ve kayıt sınırı denetlendi; referans kesitleri tekrar incelendi
 42	10:15	izole tam ekran mimari	Tamamlandı	İzole tam ekran rota, ayrı 20 ms Canvas savaşı ve Android geri/odak testi
 43	10:30	zindan seçimi/giriş	Tamamlandı	Telefon boyutunda özgün boyalı tek rota ve açıkça ödülsüz prova dosyası
-44	10:45	zorluk/ödül modeli	Kısmen tamamlandı	Aynı Kör Röle karşılaşmasında doğrulanmış ilk zaferle Gömülü kat; ilk iki derinliğin 22/34 Parça kaydı. Denge ve fiziksel kabul açık
+44	10:45	zorluk/ödül modeli	Tamamlandı	Oynanabilir iki derinliğe 22/34 yalnız ilk zafer; üçüncü derinlik teklifi yok, eski kayıt korunur. Yerel dengeleme ve Chromium/WebKit derinlik senaryoları.
 45	11:00	özgün ilk zindan ortamı	Tamamlandı	Üç özgün boyalı ortam gerçek savaşta, 568×320 kanıt
-46	11:15	düşman rolleri	Kısmen tamamlandı	Aynı hattaki Siperli–Kesici formasyonu, 820 ms tek baskı ve Kırıcı sonrası 240/480 ms atılma; özgün pozlar ve iki tarayıcı. Ürün/cihaz kabulü açık
-47	11:30	savaş etkileşimi	Kısmen tamamlandı	Önceki kompozisyon reddedildi; idle karşılaşma, Siper/Kırıcı ve gerçek karar testi prototipte
-48	11:45	boss karşılaşması	Kısmen tamamlandı	Üç ayrı uyarı ve saldırı, derin kat çift darbe ile başlar; gerçek 44+12 iki isabet için boyalı gövde tepkisi. Ürün/cihaz açık
-49	12:00	tam ekran HUD	Kısmen tamamlandı	Tek karşılaşmada ilk 9 tehdit, canlı saldırı/açık çekirdek süresi, 44 px etkileşim ve 568/844 kanıtı; görsel ürün ve fiziksel cihaz kabulü yok
-50	12:15	özel saldırı ve animasyon	Kısmen tamamlandı	Darbe, baskı ve sıyrılma için ayrı boyalı pozlar; Kırıcı ve Mekik gerçek iki isabet için farklı iz/ses. Ürün/cihaz kabulü açık
-51	12:30	zafer/yenilgi/ödül	Kısmen tamamlandı	Gerçek 22/34 Parça ve ilk-zafer makbuzu, kayıpta son hasar ve ölçülen aşama; aynı zorlukta rövanş hesabı değiştirmiyor. Ürün/fiziksel kabul açık
-52	12:45	baştan sona tarayıcı testi	Kısmen tamamlandı	Güncel tam video 55,08 sn (15.00), gerçek yerel ödül; iki derinlik ve iki tarayıcı, fiziksel/üretim kabulü açık
-53	13:00	ilk zindan eksiklerini kapat	Bekliyor	
+46	11:15	düşman rolleri	Tamamlandı	Gösterilen Siperli ve Kesici bağı, en yakın gerçek baskı kaynağı ve kalkan hedefi eşleşiyor. İki motorda savaş + 21 hedefli çekirdek testi.
+47	11:30	savaş etkileşimi	Tamamlandı	Siper/Kırıcı klavye-dokunma aynı bekleme kurallarını kullanır. Aynı anda hızlı girdi ve eski girdi senaryoları iki motorda geçti.
+48	11:45	boss karşılaşması	Tamamlandı	Tarama, zemin çatlağı ve iki darbeli evre; ayrı boyalı pozlar ve gerçek temas penceresi. Siper yetişemiyorsa oyuncuya söyler. İki tarayıcı.
+49	12:00	tam ekran HUD	Tamamlandı	568 ve 844 yatay savaş HUD’u, okunur uyarı/sağlık ve 44 px kontrol; iki tarayıcı. Fiziksel cihaz kabulü #88 altında.
+50	12:15	özel saldırı ve animasyon	Tamamlandı	Gerçek dört saldırı anında efektler iki tarayıcı × iki hareket tercihi ile doğrulandı. Fiziksel performans #85/#88 altında.
+51	12:30	zafer/yenilgi/ödül	Tamamlandı	Zafer/yenilgi ekranı, 22/34 yerel makbuzu ve açılan derinlik; iki tarayıcıda zafer ve kayıp. Yeni Rotaya dön ve yatay sığma.
+52	12:45	baştan sona tarayıcı testi	Tamamlandı	Son pozlarla tam zafer Chromium ve WebKit’te geçti; 55,63 sn kesintisiz oynanış/ödül kaydı. Önceki bütünleşik revizyonda zafer, yenilgi, güvenli çıkış, derin kat 8/8. Fiziksel cihaz #88 altında ayrı.
+53	13:00	ilk zindan eksiklerini kapat	Kısmen tamamlandı	Ayrı Kör Röle APK geliştiricinin Infinix cihazında açıldı, ilk izlenim olumlu. Hazır/zafer/yenilgi ve güvenli çıkış tarayıcıda doğrulandı. Gerçek cihazda tam karşılaşma, iPad ve normal menüye açma onayı henüz doğrulanmadı.
 54	13:15	yalnız eşiği geçerse ikinci ortam	Bekliyor	
 55	13:30	yalnız eşiği geçerse ikinci mekanik	Bekliyor	
-56	13:45	ekonomi/ilerleme	Bekliyor	
+56	13:45	ekonomi/ilerleme	Tamamlandı	İki oynanabilir katın gerçek savaş ödülü ve ilerleme ekonomisi: 22/34 ile iki ayrı relik yükseltmesi, derin kayıp/kapasite ve tekrar korunumu; 28/28 ilgili yerel test. Yeni katlar ve üretim ayrı.
 57	14:00	kule çizimleri	Tamamlandı	Ana kule Nöbetçi ve Seramik Röle: 6 özgün boyalı WebP gövde/başlık/namlu, gerçek dönüş, geri tepme ve çoklu atış. İki tarayıcı/telefon+tablet. Diğer koleksiyon skinleri mevcut sanatta.
 58	14:15	düşman çizimleri	Tamamlandı	21/21 düzenli düşmanda farklı boyalı raster gövde, her biri gerçek Canvas, ID/hash ayrımı. Ana oyun çizimlerinin tamamının yeni veya stüdyo onaylı olduğu iddia edilmez.
 59	14:30	hareket/saldırı animasyonu	Tamamlandı	21/21 normal düşman, ayrı 42 boyalı hareket/saldırı pozu. Canlı Canvas 568×320 Chromium/WebKit ve 844×390 Chromium; tüm varlıklar tek oturum yükleme sınırında sınandı. Tam kare dizisi veya fiziksel cihaz değil.
@@ -86,7 +86,7 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 85	21:00	FPS ölç	Kısmen tamamlandı	Ölçümler ve yoğun WebKit tekrarları belgelendi; görünürlük dönüşünde eski kare süresiyle savaş atlamaması ayrı regresyon. Gerçek cihaz FPS ölçülmedi.
 86	21:15	yoğun düşman	Tamamlandı	Yoğun sahne test kapsamı: 48 hareketli gerçek düşman, iki tema/iki boyut/iki motor, sekiz canlı 110 kare. WebKit takılmaları kaydedildi; #85 FPS ve gerçek cihaz açık.
 87	21:30	bellek/varlık optimizasyonu	Tamamlandı	Varlık/bellek optimizasyonu: açılışta 7→4 istek, boya için tek temizlenip yeniden kullanılan çalışma tuvali, eski atlas bitimi bırakılır. Fiziksel RAM ölçülmedi.
-88	21:45	mobil/tablet	Kısmen tamamlandı	Döndürme düzeltmesi ve Android/iPad kabul kartı hazır. Arka plandan dönüş ve sekme sahipliği Chromium/WebKit telefon boyutlarında 4/4; önceki sekme yeni kayıtla çakışırsa korunur. Fiziksel cihaz yok.
+88	21:45	mobil/tablet	Kısmen tamamlandı	Ayrı Kör Röle QA, geliştiricinin Infinix testinde açıldı. Ana oyun + iPad fiziksel turu ve ekran döndürme cihaz ölçümü açık. Tarayıcı döndürme/bellekten dönüş ve kayıt izolasyonu ayrı doğrulandı.
 89	22:00	eski kayıt uyumu	Tamamlandı	Gerçek offline sayfada eski imzasız kayıt + ham bayt yedeği, kota kesintisinde orijinal korunur; eski ekipman stoğu da ayrı göç testinde korunuyor.
 90	22:15	yeni kayıt regresyonu	Tamamlandı	Bozuk yeni kaydın ham baytları yedeklenir, kota doluyken otomatik yazma ve bulut kuyruğu ertelenir, sonra geçerli imzalı kayıt geri açılır. 4 tarayıcı + Node.
 91	22:30	Firebase/hesap test durumu	Tamamlandı	Test durumunun raporu: 2/2 yerel Auth ve 46/46 aday Firestore kuralı, hesap ayrımı. Üretim Firebase/gerçek Google ve canlı senkron doğrulanmadı, yayın engeli.
@@ -94,4 +94,4 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 93	23:00	yeni oyuncu	Tamamlandı	Yeni misafir menü → ilk yükseltme → sandık/takma → gerçek ilk dalga ve tek +3 ödül → yeniden açılış: 8/8, Chromium ve WebKit. Gerçek telefon ayrı yayın kapısı.
 94	23:15	ilerlemiş oyuncu	Tamamlandı	İlerlemiş test kaydı: Dalga 210 rövanş kaydı, prestij ve kota, bozuk eski kota onarımı, eski dolu ödül defteri ve tekrar engeli; iki tarayıcı ve tablet boyutu.
 95	23:30	son hata ve regresyonlar	Kısmen tamamlandı	574/574 yerel Node, 6 yerel Firestore ticari test; son paket HUD ve ilk boss/rövanş kontrolleri. Son kaynak SHA için GitHub ve fiziksel cihaz sonuçları ayrı.
-96	23:45	nihai rapor, video, teslim	Kısmen tamamlandı	Devir, APK/web, imzasız AAB, gerçek oyun kayıtları ve 8 yerel TR/EN tanıtım karesi. Nihai toplu teslim ve gerçek cihaz/mağaza engelleri ayrı.
+96	23:45	nihai rapor, video, teslim	Tamamlandı	Teknik devir, doğrulanmış f8e994f QA APK/Web ZIP, imzasız AAB, fragman ve gerçek yerel oynanış kanıtları 22.26 TSİ teslim; #163/#164 ayrı. Üretim ve cihaz onayı değildir.

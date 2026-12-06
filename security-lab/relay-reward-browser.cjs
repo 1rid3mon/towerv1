@@ -53,6 +53,8 @@ async function run(b,scenario){
   const launch=async(choose='start')=>{
    await page.locator('#mode-menu-dungeon').press('Enter');
    await page.locator('[data-act=inspect]').tap();
+   a.match(await page.locator('#dungeon-route [data-preview-note]').innerText(),/bulut kaydını etkilemez/);
+   a.equal(await page.locator('[data-act=pilot]').evaluate(el=>el===document.activeElement),true);
    await page.locator('[data-act=pilot]').tap();
    const shell=page.frameLocator('iframe[title="Kör Röle · Savaş"]');
    await shell.locator('[data-depart]').waitFor();
@@ -129,7 +131,25 @@ async function run(b,scenario){
   }
   const before=await get(),shell=await launch();
   if(scenario==='exit'){
-   await shell.locator('[data-depart]').tap();await page.locator('iframe[title="Kör Röle · Savaş"]').waitFor({state:'detached'});
+   const leave=shell.locator('[data-depart]'),confirm=shell.locator('.relay-exit-confirm'),live=shell.locator('main');
+   await leave.tap();await confirm.waitFor({state:'visible'});
+   const snap=()=>live.evaluate(m=>[m.querySelector('[data-hp]').textContent,m.querySelector('[data-threat]').textContent]);
+   const frozen=await snap();
+   await live.evaluate(()=>{for(let i=0;i<=10000;i+=100)advance(i);});
+   a.deepEqual(await snap(),frozen,'confirmation must pause live combat');
+   await shell.locator('[data-stay]').tap();await confirm.waitFor({state:'hidden'});
+   a.equal(await live.getAttribute('data-state'),'fight');
+   // The parent handles native Android Back; it must use the same confirmation.
+   a.equal(await page.evaluate(()=>RelayRewardPreview.back()),true);
+   await confirm.waitFor({state:'visible'});
+   a.equal(await page.evaluate(()=>RelayRewardPreview.back()),true);
+   await confirm.waitFor({state:'hidden'});
+   a.equal(await live.getAttribute('data-state'),'fight');
+   await leave.tap();await shell.locator('[data-confirm-exit]').tap();
+   await page.locator('iframe[title="Kör Röle · Savaş"]').waitFor({state:'detached'});
+   const returned=page.locator('#dungeon-route[open][data-view=brief] [data-act=pilot]');
+   await returned.waitFor({state:'visible'});
+   a.equal(await returned.evaluate(el=>el===document.activeElement),true,'focus must return to the action that launched the fight');
    a.equal(await get(),before);a.deepEqual(errors,[]);return;
   }
   if(scenario==='switch')await page.evaluate(()=>{currentUser={uid:'relay-qa',username:'New login',isCloud:false};});

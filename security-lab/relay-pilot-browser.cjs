@@ -106,9 +106,15 @@ async function run(b,width,height,policy){
    if(out&&policy==='play'&&info[6]&&!seenWreck){seenWreck=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-wreck.png')});}
    if(out&&policy==='play'&&info[7]&&!seenHeavy){seenHeavy=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-heavy.png')});}
    if(out&&policy==='play'&&info[12]==='relay-sweep-strike.webp'&&!seenStrike){seenStrike=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-strike.png')});}
+   if(out&&policy==='play'&&['relay-rupture-strike.webp','relay-surge-counterstroke.webp'].includes(info[12])){
+    const proof=p.join(out,engine+'-'+width+'-'+info[12].replace('.webp','.png'));
+    if(!fs.existsSync(proof))await page.screenshot({path:proof});
+   }
    if(out&&policy==='play'&&info[12]==='relay-breakdown.webp'&&!seenBreakdown){seenBreakdown=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-breakdown.png')});}
    if(info[0]!=='fight'){a.equal(info[0],policy==='play'?'won':'lost');if(out&&policy==='play')a.equal(seenW&&seenB&&seenOpen&&seenWreck&&seenHeavy&&seenStrike&&seenBreakdown,true);break;}
-   if(policy==='play'&&(info[1]||info[2]))await page.locator('[data-skill='+(info[1]?'guard':'break')+']').tap();
+   // Cover the live pressure attack in this route; the core tests separately
+   // exercise the newly legal active interruption before that attack lands.
+   if(policy==='play'&&(info[1]||(info[2]&&seenPulse)))await page.locator('[data-skill='+(info[1]?'guard':'break')+']').tap();
    if(t>=89900)throw Error('never finished');
   }
   if(stream){
@@ -127,7 +133,7 @@ async function run(b,width,height,policy){
    a.ok(seenIncoming&&seenOpening&&ticks.some((v,i)=>i>0&&v<ticks[i-1]),'real attack and vulnerability windows must update');
    const drawn=await page.evaluate(()=>[...relayPainted]);
    a.equal(await page.evaluate(()=>window.relayBossPaint),'relay-breakdown.webp');
-   for(const f of ['cutter-walk-a','cutter-walk-b','cutter-down','cutter-brace','cutter-lunge','bulwark-walk-a','bulwark-walk-b','bulwark-brace','bulwark-pulse','bulwark-open-down','sentinel-step-a','sentinel-step-b','sentinel-heavy','sentinel-precision','relay-sweep-strike','relay-surge-brace','relay-collapse','relay-breakdown','relay-stagger','mekik-aim','mekik-vent'])
+   for(const f of ['cutter-walk-a','cutter-walk-b','cutter-down','cutter-brace','cutter-lunge','bulwark-walk-a','bulwark-walk-b','bulwark-brace','bulwark-pulse','bulwark-open-down','sentinel-step-a','sentinel-step-b','sentinel-heavy','sentinel-precision','relay-sweep-strike','relay-rupture-strike','relay-surge-brace','relay-surge-counterstroke','relay-collapse','relay-breakdown','relay-stagger','mekik-aim','mekik-vent'])
     a.ok(drawn.includes(f+'.webp'),'never rendered '+f);
   }
   a.deepEqual(await page.evaluate(()=>Object.entries(localStorage)),saved);a.deepEqual(errors,[]);
