@@ -184,3 +184,6 @@ Yeni yoldaş yalnız Kör Röle pilotunda. Kırıcı'nın eski 56 boss hasarın�
 
 ### 6 Aralık 13.00 turu — Hat savunması ve gerçek düşman etkileşimi
 - Sadece tek Kör Röle arenasında, işaretli Kesici-Siperli çifti aynı hatta taktik oluşturur. Kalkan hasarı yakalar; kalkan açılınca Kesici hızlanır. Normal hareket ve ödül kuralları korunur. [Oyunda ekran görüntüsü](docs/visual-preview/dungeon/pilot/README.md).
+
+### 6 Aralık 13.30 turu — Düşmanı boyalı çevreye bağla
+- Servis ağzı önce/sonra kareleri, zemine göre çizim ve konuma bağlı izler: [Kör Röle pilot notları](docs/visual-preview/dungeon/pilot/README.md). Savaş dengesi ve kayıt değişmedi. Bu revizyon yalnız tek test arenasında; sonraki görsel çalışma açılışın boş kalması ve farklı düşmanların saldırı duruşlarının okunurluğu.

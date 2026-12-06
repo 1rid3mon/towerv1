@@ -29,7 +29,41 @@
  fade.addColorStop(0,'#100b07c9');fade.addColorStop(1,'#100b0700');pen.fillStyle=fade;pen.fillRect(0,0,64,64);
  function ground(x,y,w){ctx.drawImage(shadow,x-w*.52,y-w*.156,w*1.04,w*.312);}
  function sprite(img,x,y,w,v=1){if(!img)return;const h=w*img.naturalHeight/img.naturalWidth;ctx.globalAlpha=v;ground(x,y,w);ctx.drawImage(img,x-w*.5,y-h*.87,w,h);ctx.globalAlpha=1;}
- function mob(e){return [870-e.range*550,(e.lane===0?300+e.range*48:410-e.range*26)-(e.formation&&e.kind==='cutter'?24:0)];}
+ // Match the existing painted service rim. The approach joins the normal
+ // battle path before units may be shot; the core's time and range stay intact.
+ const entryEnd=.16;
+ function mob(e){
+  const reveal=Math.max(0,1-e.range/entryEnd);
+  return [870-e.range*550+112*reveal*reveal,
+   (e.lane===0?300+e.range*48-33*reveal:410-e.range*26+20*reveal)-(e.formation&&e.kind==='cutter'?24:0)];
+ }
+ function entryMask(){
+  ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(856,0);ctx.lineTo(856,201);
+  ctx.lineTo(878,219);ctx.lineTo(875,246);ctx.lineTo(892,269);
+  ctx.lineTo(899,314);ctx.lineTo(887,364);ctx.lineTo(862,432);ctx.lineTo(826,510);
+  ctx.lineTo(805,H);ctx.lineTo(0,H);ctx.closePath();ctx.clip();
+ }
+ // Two low-contrast prints use the same cached stamp as the contact
+ // shadows. Key to distance: idle/stunned legs do not throw new dust.
+ function floorSigns(e,x,y){
+  if(tm.matches||e.range>=.91||e.range<.012)return;
+  const heavy=e.kind==='bulwark',stride=heavy?.047:.037;
+  for(let n=0;n<2;n++){
+   const step=Math.floor(e.range/stride)-n, r=step*stride;
+   if(step<0)continue;
+   const age=(e.range-r)/stride;
+   const [px,py]=mob({...e,range:r});
+   ctx.globalAlpha=(heavy?.23:.16)*Math.max(0,1-age/2.05);
+   ground(px+(heavy?22:19),py+((step+e.id)%2?9:-2),heavy?39:26);
+  }
+  ctx.globalAlpha=1;
+  const beat=(e.range/stride)%1;
+  if(heavy&&e.range>=entryEnd&&beat<.21){
+   ctx.fillStyle='#b9a477';ctx.globalAlpha=.15*(1-beat/.21);ctx.beginPath();
+   ctx.ellipse(x+21+beat*56,y+7,9+beat*28,2+beat*7,-.11,0,Math.PI*2);ctx.fill();
+   ctx.globalAlpha=1;
+  }
+ }
  function sparks(px,py,life,seed,count,color){
   if(tm.matches)count=Math.min(4,count);
   ctx.save();ctx.strokeStyle=color;ctx.lineWidth=2.1;ctx.globalAlpha=Math.max(0,1-life*2.4);
@@ -122,8 +156,13 @@
    const age=t-e.time;
    if(e.type==='wreck'&&age<(e.kind==='bulwark'?1.5:.86))wreck(e,age);
   }
-  for(const e of [...s.targets].sort((a,b)=>a.lane-b.lane)){
-   const [ex,ey]=mob(e);sprite(imgs[walkPose(e,t,ev)],ex,ey,e.kind==='cutter'?160:205);
+  const enemies=s.targets.map(e=>({e,xy:mob(e)})).sort((a,b)=>a.xy[1]-b.xy[1]);
+  for(const {e,xy:[ex,ey]} of enemies){
+   const crossing=e.range<entryEnd;
+   if(crossing){ctx.save();entryMask();}
+   floorSigns(e,ex,ey);
+   sprite(imgs[walkPose(e,t,ev)],ex,ey,e.kind==='cutter'?160:205);
+   if(crossing)ctx.restore();
    const strike=ev.findLast(v=>v.type==='enemy-strike'&&v.id===e.id&&t-v.time<.25);
    if(strike&&e.kind==='bulwark')sparks(ex-64,ey-3,t-strike.time,e.id,8,'#ddbd89');
    if(e.shield){

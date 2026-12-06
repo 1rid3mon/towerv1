@@ -13,7 +13,9 @@ async function run(b,width,height,policy){
     return r.fulfill({path:f,contentType:known[p.extname(f)]||'application/octet-stream'});
   });
   await page.addInitScript(()=>{
-   const native=CanvasRenderingContext2D.prototype.drawImage;
+   const native=CanvasRenderingContext2D.prototype.drawImage,clip=CanvasRenderingContext2D.prototype.clip;
+   window.relayEntryMasks=0;
+   CanvasRenderingContext2D.prototype.clip=function(...args){window.relayEntryMasks++;return clip.apply(this,args);};
    window.relayPainted=new Set();
    CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
     const url=image.currentSrc||'';
@@ -81,6 +83,7 @@ async function run(b,width,height,policy){
    if(info[8]==='opening'&&info[9]>0)seenOpening=true;
    if(info[3])a.equal(info[11],true,'regular threat meter remains in boss fight');
    if(out&&policy==='play'){
+    if(t===2100)await page.screenshot({path:p.join(out,engine+'-'+width+'-entry-rim.png')});
     if(t===8500&&!seenW){a.match(info[10],/^[1-8]\/9$/);seenW=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-waves.png')});}
     if(info[3]&&info[1]&&!seenB){seenB=true;await page.screenshot({path:p.join(out,engine+'-'+width+'-boss.png')});}
    }
@@ -102,6 +105,7 @@ async function run(b,width,height,policy){
   if(policy==='play'){
    a.ok(seenCharge,'successful guard never explained earned charge');
    a.ok(seenFormation,'real pair formation never appeared');
+   a.ok(await page.evaluate(()=>window.relayEntryMasks>8),'shared arena edge never masked the incoming enemies');
    a.ok(seenIncoming&&seenOpening&&ticks.some((v,i)=>i>0&&v<ticks[i-1]),'real attack and vulnerability windows must update');
    const drawn=await page.evaluate(()=>[...relayPainted]);
    a.equal(await page.evaluate(()=>window.relayBossPaint),'relay-breakdown.webp');

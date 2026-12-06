@@ -93,3 +93,9 @@ Bu yeni küçük yoldaş Kum Feneri değildir. Kırıcı ile açılan düşman z
 - [İlk karşılaşmada kalkanlı ön hat](568-shield-escort.webp). Belirli bir Kesici, eşleştiği Siperli arkasında onun hızına uyar; Nöbetçi o Kesici'ye ateş ederse atış kalkana seker. Kırıcı kalkanı açınca Kesici tekrar tam hızına çıkar. Diğer hattan yaklaşan Kesici etkilenmez. Aynı kurala Gömülü Kat'ta da daha geç ve öbür hatta rastlanır.
 - İki düşman yalnız farklı siluetler değil, tek bir karar oluşturuyor: kalkanı kırınca arkadaki hafif düşman yerinde durmuyor. İki rolün silueti küçük ekranda ayrılıyor. İki zorlukta düşman sayısı ve ilk zafer ödülleri aynı; yeni zindan, otomatik yardım veya gerçek ödeme yok.
 - Kural; eşleşme ve hat kontrolü, atışın doğru hedefe sekmesi, kalkan gidince hız farkı ve daha önceki 600 ms başlangıç toleransı ile sınandı. Fiziksel cihaz ve ürün onayı hâlâ ayrı.
+
+### 13.30 — Açılışta sağ servis ağzından giriş
+
+[Aynı 2,1 saniye: önce (568×320)](568-rim-before.webp) · [sonra (568×320)](568-rim-after.webp) · [WebKit (844×390)](844-rim-after.webp).
+Düşman görünür zeminde bir anda belirmek yerine boyalı servis girişinin arkasından gelir ve saldırı menziline girmeden aynı savaş hattına bağlanır. Ayak/kalkan izi mesafeyle kayar, duran birim iz üretmeye devam etmez; iki hattın çizim sırası ayak noktasına göre. Boyanan karakter ve alan varlıkları aynı. Reduced motion'da iz/kum yok; mekânsal örtme kalır. Bu çevreye oturma düzeltmesidir, daha dolu karşılaşma veya ürün onayı değildir.
+Saf savaş 13/13; Chromium + WebKit 8/8 (yatay iki galibiyet, girdisiz yenilgi, dar dikey/reduced-motion, her tarayıcı için). Eski ekran yalnız kıyas için alındı: yeni örtme denetiminde beklenen şekilde başarısız. Kural, hasar ve kayıt değişmedi. Fiziksel cihaz testi değil.
