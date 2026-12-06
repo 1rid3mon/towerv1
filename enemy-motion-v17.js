@@ -4,6 +4,8 @@
  */
 (function(root){'use strict';
 const phaseHistory=new WeakMap();
+const walkHistory=new WeakMap();
+const strikeHistory=new WeakMap();
 const TAU=Math.PI*2;
 let quality='auto';
 function clamp(v,min,max){return Math.max(min,Math.min(max,Number.isFinite(v)?v:min));}
@@ -17,14 +19,48 @@ function qualityResolved(){
  const memory=Number(root.navigator&&root.navigator.deviceMemory);
  return memory>0&&memory<=2?'low':'normal';
 }
-function frame(enemy,timeMs){
+// A painted step advances with distance, not an idle clock. Ignore resize
+// jumps; a still or reduced-motion actor holds its normal stance.
+function stepPose(enemy,ms,low=qualityResolved()==='low'){
+ if(!enemy||low||!Number.isFinite(enemy.x)||!Number.isFinite(enemy.y)||!Number.isFinite(ms)||!Number.isFinite(enemy.radius)||enemy.radius<=0)return false;
+ const prev=walkHistory.get(enemy);
+ const stride=Math.max(16,enemy.radius*1.7);
+ const gap=prev?ms-prev.ms:0;
+ const distance=prev?Math.hypot(enemy.x-prev.x,enemy.y-prev.y):0;
+ if(prev&&gap===0&&distance===0)return prev.active&&prev.travel>=stride/2;
+ const active=gap>0&&gap<180&&distance>.015&&distance<enemy.radius*1.5;
+ const travel=active?((prev?.travel||0)+distance)%stride:0;
+ if(prev){prev.ms=ms;prev.x=enemy.x;prev.y=enemy.y;prev.active=active;prev.travel=travel;}
+ else walkHistory.set(enemy,{ms,x:enemy.x,y:enemy.y,active,travel});
+ return active&&travel>=stride/2;
+}
+// Read the real attack countdown without touching it. Stationary freezes or
+// actors that haven't reached attack range do not invent a strike. The same
+// painted pose bridges the last anticipation frames and the first recoil frames.
+function attackPose(enemy,ms,low=qualityResolved()==='low'){
+ if(!enemy||enemy.type==='boss')return false;
+ if(low){strikeHistory.delete(enemy);return false;}
+ const left=enemy.attackCooldown;
+ if(!Number.isFinite(left)||!Number.isFinite(ms))return false;
+ let prev=strikeHistory.get(enemy);
+ if(!prev){strikeHistory.set(enemy,{ms,left,active:false,until:-Infinity});return false;}
+ const gap=ms-prev.ms;
+ if(gap===0&&prev.left===left)return prev.active;
+ const valid=gap>0&&gap<180;
+ const firing=valid&&left-prev.left>.22&&prev.left<=.20;
+ if(firing)prev.until=ms+140;
+ else if(!valid)prev.until=-Infinity;
+ const tell=valid&&left>0&&left<=.15&&left<prev.left;
+ prev.ms=ms;prev.left=left;prev.active=tell||ms<prev.until;
+ return prev.active;
+}
+function frame(enemy,timeMs,low=qualityResolved()==='low'){
  if(!enemy||!Number.isFinite(enemy.radius)||enemy.radius<=0)return null;
  const ms=Number.isFinite(timeMs)?timeMs:0;
  const boss=enemy.type==='boss';
  const phase=clamp(Number(enemy.v12Combat&&enemy.v12Combat.phase)||1,1,3);
  const hp=Number(enemy.maxHp)>0?clamp(Number(enemy.hp)/enemy.maxHp,0,1):1;
  const hit=clamp(Number(enemy.hitFlash)||0,0,1);
- const low=qualityResolved()==='low';
  const seed=Number.isFinite(enemy.animPhase)?enemy.animPhase:0;
  let transition=0;
  if(boss){
@@ -88,5 +124,5 @@ function over(ctx,enemy,f,size){
  // Desaturated damaged armor is handled by the sprite material filter; no burn particles.
 }
 function setQuality(v){if(['auto','normal','low'].includes(v))quality=v;return quality;}
-root.TowerEnemyMotionV17=Object.freeze({frame,under,over,setQuality,getState(){return {quality,resolved:qualityResolved(),reducedMotion:reduced()}}});
+root.TowerEnemyMotionV17=Object.freeze({frame,stepPose,attackPose,under,over,setQuality,lowForFrame:reducedByGame=>reducedByGame===true||qualityResolved()==='low',getState(){return {quality,resolved:qualityResolved(),reducedMotion:reduced()}}});
 })(typeof window!=='undefined'?window:globalThis);

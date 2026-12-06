@@ -62,8 +62,13 @@ async function verifySeasonPass(page){
  assert.equal(final.s.claimed,100);assert.equal(final.s.premiumClaimed,100);
  assert.deepEqual(final.skins,await page.evaluate(()=>MetaConfig.season.cosmetics.map(c=>c.id)));
  assert.equal(await pass.locator('[data-equip-pass-set]').count(),3);
+ assert.equal(await page.evaluate(()=>MetaRuntime.action('seasonClaim').ok),false);
+ assert.deepEqual(await data(),final,'retry cannot credit Premium or Free a second time');
  assert.deepEqual(final.currencies,{...before.currencies,parca:before.currencies.parca+287,kristal:before.currencies.kristal+380});
- assert.equal(final.stock.crate,9);assert.equal(final.stock.boost,6);
+ // Other test flows can already have earned crates from real completed waves.
+ // Assert the full, exact grant without discarding that earned stock.
+ assert.equal(final.stock.crate,before.stock.crate+9);
+ assert.equal(final.stock.boost,before.stock.boost+6);
  await pass.locator('.meta-close').tap();
  await page.waitForFunction(()=>!document.querySelector('#meta-center')?.open&&!history.state?.metaUI);
  await page.reload();await page.waitForFunction(()=>window.MetaRuntime&&window.MetaUI);

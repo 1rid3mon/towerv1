@@ -1,6 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const {createHash}=require('node:crypto');
 const path=require('node:path');
 const repoFile=(p)=>path.join(__dirname,'..',p);
 const vm=require('node:vm');
@@ -48,7 +49,7 @@ art[2].naturalWidth=128;art[2].naturalHeight=128;art[2].onload();
 assert.equal(sprites.render(ctx,{type:'boss',subType:'tank_boss',radius:40,v12Combat:{phase:2}}),true,'phase error falls back to ready base sprite');
 const render=fs.readFileSync(repoFile('render.js'),'utf8');
 assert.match(render,/if \(!v17SpriteDrawn\) \{\s*drawCustomEnemy\(/);
-assert.match(render,/TowerEnemySpritesV17\.render\(ctx, e, tx, ty, nowCompTime\)/);
+assert.match(render,/TowerEnemySpritesV17\.render\(ctx, e, tx, ty, nowCompTime, enemyMotionLow\)/);
 const index=fs.readFileSync(repoFile('index.html'),'utf8');
 assert(index.indexOf('enemy-sprites-v17.js')>index.indexOf('enemy-visual-v4.js'));
 const binaryAssets=['scout','tank_boss'];
@@ -181,11 +182,17 @@ vm.runInNewContext(source,{window:modern,globalThis:modern});
 vm.runInNewContext(manifest,{window:modern,globalThis:modern});
 const painted=modern.TowerEnemySpritesV17;
 assert.equal(painted.getState().registered,26);
-assert.equal(painted.getState().cacheSize,7,'first screen only preloads early art');
+assert.equal(painted.getState().cacheSize,4,'first screen only preloads four early bodies');
+assert.ok(!art.slice(oldCount).some(a=>/(tank_boss|titan-charge|raider|amber)\.webp$/.test(a.src)), 'no deferred bodies on cold boot');
+painted.preload(['tank_boss'],true);
+assert.equal(painted.getState().cacheSize,10,'four opening enemies plus the Titan body and five authored poses');
+assert.deepEqual(art.slice(oldCount+4).map(a=>a.src.split('/').at(-1)),[
+ 'tank_boss.webp','titan-charge.webp','titan-strike.webp','titan-enter.webp','titan-down.webp','titan-hit.webp'
+],'only the upcoming boss base and its specific poses are warmed');
 let total=0;
 for(const id of [...painted.VARIANTS,...painted.BOSSES]){
  const boss=painted.BOSSES.includes(id);
- const file='assets/enemies/v17/'+(['ranged_boss','frost_boss','leviathan','pulse','bubble','butterfly','candy','nebula','violet'].includes(id)?'studio':['scout','drone','shield','redrunner','prism','ice'].includes(id)?'repaint':'gemini')+'/'+id+'.webp';
+ const file='assets/enemies/v17/'+(['scout','shield','drone','sand','tank_boss'].includes(id)?'dustworks':['ranged_boss','frost_boss','leviathan','pulse','bubble','butterfly','candy','nebula','violet'].includes(id)?'studio':['scout','drone','shield','redrunner','prism','ice'].includes(id)?'repaint':'gemini')+'/'+id+'.webp';
  const bytes=fs.readFileSync(repoFile(file));
  total+=bytes.length;
  if (['nebula','violet'].includes(id)) {
@@ -208,13 +215,53 @@ for(const id of [...painted.VARIANTS,...painted.BOSSES]){
 assert(total<550*1024,'all painted enemies fit within half a MiB-ish budget');
 assert.match(render,/bossFamilyDrawn = !texturedEnemyDrawn && window.TowerBossFamiliesV17/);
 
+const configured=new Map();
+const capture={TowerEnemySpritesV17:{register:d=>configured.set(d.id,d),preload(){}}};
+vm.runInNewContext(manifest,{window:capture});
+const motionSprites=painted.VARIANTS.map(id=>configured.get(id)).filter(d=>d.step&&d.attack);
+assert.equal(motionSprites.length,21,'count only variants with distinct authored travel and strike');
+const motionAssets=motionSprites.flatMap(d=>[d.step,d.attack]);
+assert.equal(new Set(motionAssets).size,42);
+let motionBytes=0;
+const poseHashes=new Set();
+for(const file of motionAssets){
+ const raster=fs.readFileSync(repoFile(file));
+ assert.equal(raster.toString('ascii',8,16),'WEBPVP8X',file+' is extended WebP');
+ assert(raster[20]&0x10,file+' has transparent background');
+ assert(raster.length<20*1024,file+' uses a bounded WebP budget');
+ poseHashes.add(createHash('sha256').update(raster).digest('hex'));
+ motionBytes+=raster.length;
+}
+assert.equal(poseHashes.size,motionAssets.length,'no two movement/strike frames share the same bytes');
+assert(motionBytes<400*1024,'all authored regular motion poses are under 400 KiB');
+// Exercise lazy loading over the whole roster in one context, not one clean
+// scene per family. Prevent the final families silently falling back after the
+// image cache fills; the opening/menu preload asserted above remains small.
+const beforeRoster=art.length;
+let simulateStrike=false;
+modern.TowerEnemyMotionV17={stepPose:()=>!simulateStrike,attackPose:()=>simulateStrike};
+for(const wantsStrike of [false,true]){
+ simulateStrike=wantsStrike;
+ for(const d of motionSprites){
+  const unit={type:'green',variantId:d.id,radius:13};
+  painted.renderPreferred(tileCtx,unit);
+  const src=wantsStrike?d.attack:d.step;
+  const image=art.slice(oldCount).find(a=>a.src===src);
+  assert(image,src+' did not load after other families filled the cache');
+  image.naturalWidth=image.naturalHeight=160;image.onload();
+  assert(painted.renderPreferred(tileCtx,unit),src+' now draws');
+ }
+}
+assert.equal(art.length-beforeRoster,motionAssets.length);
+
 // Preferred ordinary sprites bake the matte contour once and keep their
 // original bitmap, rotation and game radius. A boss never draws this layer.
 const layers=[];
 root.document={createElement(tag){
  assert.equal(tag,'canvas');
- const layer={dataset:{},stamps:[],getContext(){return {
+ const layer={dataset:{},stamps:[],clears:0,getContext(){return {
   drawImage(...args){layer.stamps.push(args);},
+  clearRect(){layer.clears++;},
   fillRect(){}
  };}};
  layers.push(layer);
@@ -250,9 +297,35 @@ assert.equal(layers.length,2,'no boss canvas allocation');
 const withAlternateHit={...paintedEnemy,hitFlash:1};
 assert.equal(sprites.register({id:'circuit',body:'assets/enemies/v17/test/edge.webp',hit:'assets/enemies/v17/test/hit.webp',preferred:true}),true);
 assert.equal(sprites.renderPreferred(battle,withAlternateHit),true,'base body still available while alternate hit bitmap loads');
+assert.equal(layers.length,3,'new paint definition adds only one finished tile; charcoal scratch is reused');
+assert.equal(layers[1].clears,1,'scratch is reset before re-use so silhouettes cannot bleed together');
+assert.equal(tracedActions.at(-1)[0],layers[2],'re-registered art does not retain the old baked tile');
 const alternateHit=markArtReady('/test/hit.webp');
 const preHitDraws=tracedActions.length;
 assert.equal(sprites.renderPreferred(battle,withAlternateHit),true);
 assert.equal(tracedActions.length,preHitDraws+1,'alternate hit frame draws once without old silhouette');
 assert.equal(tracedActions.at(-1)[0],alternateHit);
+
+// Both authored travel and strike sprites keep the matte outline, but neither
+// may reuse the original silhouette or build another contour on warm frames.
+root.TowerEnemyMotionV17={stepPose:()=>true,attackPose:()=>false};
+assert.equal(sprites.register({id:'raider',body:'assets/enemies/v17/test/edge.webp',preferred:true,
+ step:'assets/enemies/v17/test/step.webp',attack:'assets/enemies/v17/test/strike.webp'}),true);
+const articulating={...paintedEnemy,variantId:'raider'};
+assert.equal(sprites.renderPreferred(battle,articulating),true,'rest available while step decodes');
+const step=markArtReady('/test/step.webp');
+sprites.renderPreferred(battle,articulating);
+const stepTile=tracedActions.at(-1)[0];
+assert.equal(stepTile.dataset.enemySpriteSource,step.src);
+sprites.renderPreferred(battle,articulating);
+assert.equal(tracedActions.at(-1)[0],stepTile,'separate travel contour is cached');
+root.TowerEnemyMotionV17.attackPose=()=>true;
+assert.equal(sprites.renderPreferred(battle,articulating),true,'travel available while strike decodes');
+const strike=markArtReady('/test/strike.webp');
+sprites.renderPreferred(battle,articulating);
+const strikeTile=tracedActions.at(-1)[0];
+assert.equal(strikeTile.dataset.enemySpriteSource,strike.src);
+assert.notEqual(strikeTile,stepTile,'strike keeps its own contour, not rest or travel');
+sprites.renderPreferred(battle,articulating);
+assert.equal(tracedActions.at(-1)[0],strikeTile,'separate strike contour is cached');
 console.log('V17 sprite registry/loader/fallback and raster assets checks passed');

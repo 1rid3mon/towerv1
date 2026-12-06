@@ -156,8 +156,8 @@ test('console and radio cues are short quiet material buffers, not pitched seque
 });
 
 test('the recorded foley pack has bounded finite peaks and clean ends at device sample rates',()=>{
- const cues=['shot','impact','critical','towerHit','wave','criticalWave','clear','reward','boss','bossKill','upgrade','ui',
-  'collect','crystal','consoleConfirm','consoleWarning','radioTap','radioDiscover','radioBoss','radioClear','crate','crateRare'];
+ const cues=['shot','impact','enemyDown','armorImpact','guardImpact','critical','towerHit','wave','criticalWave','clear','reward','boss','bossKill','upgrade','ui',
+  'collect','crystal','titanLoad','titanImpact','consoleConfirm','consoleWarning','radioTap','radioDiscover','radioBoss','radioClear','crate','crateRare'];
  for(const rate of [44100,48000]){
   const starts=new Set();
   for(const name of cues){
@@ -178,4 +178,47 @@ test('the recorded foley pack has bounded finite peaks and clean ends at device 
   };
   assert.deepEqual(shape('crate'),shape('crateRare'),'rare and regular crates share the same physical first latch');
  }
+});
+
+test('forge cue is short recorded foley with isolated opt-in and debounce',()=>{
+ const {log,mixer,buffers,notes,advance,battle}=fixture();
+ assert.equal(mixer.play('forge'),false);
+ log.get('pointerdown')();battle(false);
+ assert.equal(mixer.play('forge'),false,'console opt-in is independent of gameplay audio');
+ mixer.setEnabled(true);
+ assert.equal(mixer.play('forge'),true);
+ assert.equal(mixer.play('forge'),false,'same result cannot stack a second cue');
+ assert.deepEqual(buffers,[13920]);
+ assert.deepEqual(notes,[],'no oscillator layer');
+ const sample=makeMaterial('forge',48000);
+ assert.equal(sample[0],0);assert.equal(sample.at(-1),0);
+ assert.ok(Math.max(...sample.map(Math.abs))<.10);
+ advance(400);mixer.setEnabled(false);assert.equal(mixer.play('forge'),false);
+});
+
+
+test('Mekik follow-up is its own finite recorded material, not the loot chime',()=>{
+ const cue=makeMaterial('mekikPulse',48000), crystal=makeMaterial('crystal',48000);
+ assert.ok(cue&&cue.length>crystal.length);
+ assert.ok(cue.every(n=>Number.isFinite(n)&&Math.abs(n)<.11));
+ assert.ok(cue.some(n=>Math.abs(n)>.09));assert.equal(cue[0],0);assert.equal(cue.at(-1),0);
+});
+
+test('important combat cues briefly duck even active textures without muting the console',()=>{
+ const {Audio,stopped}=fixture(),ctx=new Audio(),steps=[];
+ ctx.createGain=()=>({
+  gain:{value:1,cancelScheduledValues(t){steps.push(['cancel',t]);},
+   setValueAtTime(v,t){steps.push(['set',v,t]);},
+   linearRampToValueAtTime(v,t){steps.push(['ramp',v,t]);}},
+  connect(){},disconnect(){}
+ });
+ try{
+  assert.equal(playFoley(ctx,ctx.destination,'shot',true),true);
+  assert.equal(playFoley(ctx,ctx.destination,'consoleConfirm',false),true);
+  assert.deepEqual(steps,[]);
+  assert.equal(playFoley(ctx,ctx.destination,'boss',true),true);
+  const rounded=steps.map(event=>event.map(value=>typeof value==='number'?Math.round(value*100)/100:value));
+  assert.deepEqual(rounded,[['cancel',1],['set',1,1],['ramp',.24,1.02],['set',.24,1.14],['ramp',1,1.21]]);
+  assert.equal(stopped.length,0,'subdued textures fade instead of cutting');
+ }finally{stopBattleFoley();}
 });

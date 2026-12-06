@@ -155,12 +155,14 @@ test('opening the paused upgrade drawer refreshes stale affordability and permit
   const ui=fs.readFileSync(path.join(__dirname,'..','ui.js'),'utf8');
   sandbox.updateLootboxCollectionCounters=()=>{};
   vm.runInContext(ui.slice(ui.indexOf('function toggleUpgradeDrawer()'),ui.indexOf('function setDeviceMode(')),sandbox);
+  vm.runInContext(ui.slice(ui.indexOf('function legacyUpgradeQuote('),ui.indexOf('function buildUpgradesUI()')),sandbox);
   vm.runInContext(ui.slice(ui.indexOf('function refreshUpgradeButtonsState()'),ui.indexOf('function renderCompanionStars(')),sandbox);
   run('game.gold=0;isDrawerOpen=false;isPaused=true;refreshUpgradeButtonsState()');
   assert.equal(nodes.get('upg-btn-damage').disabled,true);
   run('game.gold=180;toggleUpgradeDrawer()');
   assert.equal(nodes.get('upg-btn-damage').disabled,false);
   const level=run('game.upgrades.damage');
+  assert.equal(nodes.get('upg-next-damage').textContent,run('UPGRADE_DEFS.damage.getValueText(game.upgrades.damage+1)'));
   run("buyUpgrade('damage')");
   assert.equal(run('game.upgrades.damage'),level+1);
   assert.ok(run('game.gold')<180);

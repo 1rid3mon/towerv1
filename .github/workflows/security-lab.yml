@@ -9,6 +9,7 @@ on:
   pull_request:
     paths:
       - "security-lab/**"
+      - "release-backend/**"
       - "firestore.rules"
       - "firebase.json"
       - "firebase-auth-save-e2e.json"
@@ -46,6 +47,7 @@ on:
       - "release/**"
     paths:
       - "security-lab/**"
+      - "release-backend/**"
       - "firestore.rules"
       - "firebase.json"
       - "firebase-auth-save-e2e.json"
@@ -111,6 +113,12 @@ jobs:
           node --check engine.js
           node --check render.js
           for file in *.js; do node --check "$file"; done
+
+      - name: Verify story completion touch fallback
+        run: node --test security-lab/story-touch-completion.test.cjs
+
+      - name: Verify isolated purchase entitlement ledger
+        run: node --test release-backend/*.test.cjs
 
       - name: Verify the Firebase staging build cannot select production
         run: node --test security-lab/firebase-staging-build.test.cjs

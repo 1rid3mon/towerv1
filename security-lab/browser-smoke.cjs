@@ -9,7 +9,9 @@ assert.ok(['chromium','webkit'].includes(browserName));
 
 const root = path.resolve(__dirname, '..');
 const live = process.argv.includes('--live');
-const target = live ? 'https://towerv1-murex.vercel.app/' : 'http://127.0.0.1:4173/';
+const localPort = Number(process.env.STORY_SMOKE_PORT || 4173);
+assert.ok(Number.isInteger(localPort) && localPort > 0 && localPort < 65536);
+const target = live ? 'https://towerv1-murex.vercel.app/' : 'http://127.0.0.1:' + localPort + '/';
 const evidence = path.join(__dirname, 'browser-evidence', browserName, live ? 'live' : 'local');
 fs.mkdirSync(evidence, { recursive: true });
 const results = [];
@@ -25,7 +27,7 @@ const server = http.createServer((request, response) => {
 });
 
 async function main() {
-  if (!live) await new Promise(resolve => server.listen(4173, '127.0.0.1', resolve));
+  if (!live) await new Promise(resolve => server.listen(localPort, '127.0.0.1', resolve));
   if (live) {
     // Test exactly the checked-out production revision, not a stale deployment.
     let matches = false;
@@ -409,6 +411,7 @@ async function main() {
         const dimensions = await frame.evaluate(() => ({ width: canvas.width, height: canvas.height, overflow: document.documentElement.scrollWidth > innerWidth }));
         assert.ok(dimensions.width > 0 && dimensions.height > 0);
         assert.equal(dimensions.overflow, false);
+        assert.equal(await frame.locator('#mode-main-menu').isVisible(), false, 'the arrival scene must never overlay the Story iframe');
         await frame.locator('#btn-pause').click();
         assert.equal(await frame.evaluate(() => isPaused), true);
         await frame.locator('#btn-pause').click();

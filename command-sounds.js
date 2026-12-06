@@ -15,7 +15,8 @@
   warning:{gap:520,priority:2,foley:'consoleWarning'},
   boss:{gap:780,battle:true,priority:3,foley:'boss'},
   discover:{gap:600,priority:2,foley:'radioDiscover'},
-  crate:{gap:560,battle:true,priority:3,foley:'crate'}
+  crate:{gap:560,battle:true,priority:3,foley:'crate'},
+  forge:{gap:330,priority:2,foley:'forge'}
  };
  const radioCues={tap:'radioTap',discover:'radioDiscover',boss:'radioBoss',clear:'radioClear'};
 
@@ -34,6 +35,9 @@
  const recordings=Object.freeze({
   shot:[0+.044,0.085,[['snap',0,1.31,1],['plate',0.01,1.23,0.2]]],
   impact:[0+.066,0.095,[['hit',0,1.09,1]]],
+  enemyDown:[.118,.074,[['drag',0,1.69,.54],['snap',.047,1.08,.52]]],
+  armorImpact:[.086,.106,[['hit',0,.91,.8],['plate',.012,1.53,.4]]],
+  guardImpact:[.142,.128,[['plate',0,1.59,.85],['latch',.041,1.62,.35]]],
   critical:[.003+.103,0.154,[['plate',0,1.1,1],['snap',0.031,1.1,0.35]]],
   towerHit:[0+.16,0.17,[['hull',0,1.0,1],['hit',0.031,0.83,0.44]]],
   wave:[.075+.109,0.073,[['snap',0,1.08,0.6],['latch',0.053,1.22,1]]],
@@ -41,11 +45,14 @@
   clear:[.082+.14,0.08,[['latch',0,1.13,1],['plate',0.086,1.2,0.34]]],
   reward:[.105+.145,0.088,[['latch',0,1.25,1],['snap',0.099,1.48,0.6]]],
   boss:[0+.44,0.246,[['hull',0,0.81,1],['rumble',0.071,0.91,1],['drag',0.22,0.87,0.29]]],
+  titanLoad:[.236,.110,[['drag',0,1.11,.73],['latch',.126,1.37,.48]]],
+  titanImpact:[.268,.193,[['hull',0,1.16,.90],['plate',.023,1.37,.60],['hit',.092,1.32,.21]]],
   bossKill:[.155+.22,0.214,[['hull',0,0.89,1],['drag',0.061,0.82,0.48],['plate',0.168,0.84,0.35]]],
   upgrade:[.075+.126,0.085,[['hit',0,1.37,0.58],['latch',0.064,1.3,1]]],
   ui:[.001+.033,0.036,[['snap',0,1.64,1]]],
   collect:[0+.058,0.044,[['latch',0,1.52,1]]],
   crystal:[0+.118,0.055,[['snap',0,1.26,0.5],['latch',0.031,1.52,0.88]]],
+  mekikPulse:[.147,0.107,[['latch',0,1.86,.55],['hit',.038,1.57,.80],['snap',.060,1.60,.44]]],
   consoleConfirm:[.012+.096,0.059,[['snap',0,1.3,0.72],['latch',0.035,1.31,0.56]]],
   consoleWarning:[.077+.134,0.076,[['hit',0,0.8,0.77],['plate',0.081,0.9,1]]],
   radioTap:[.009+.068,0.042,[['snap',0,1.13,1]]],
@@ -53,12 +60,40 @@
   radioBoss:[.14+.11,0.087,[['rumble',0,1.17,1],['plate',0.122,0.92,0.54]]],
   radioClear:[.027+.103,0.057,[['drag',0,1.45,0.29],['latch',0.048,1.48,1]]],
   crate:[.183+.23,0.185,[['snap',0,1.01,0.59],['drag',0.071,1.0,0.83],['latch',0.22,0.88,1]]],
+  forge:[.29,0.090,[['drag',0,1.3,0.24],['latch',0.119,1.08,0.85],['plate',0.176,1.16,0.42]]],
   crateRare:[.24+.30,0.194,[['snap',0,1.01,0.59],['drag',0.071,1.0,0.83],['latch',0.22,0.88,1],['plate',0.35,1.07,0.38]]],
  });
- const weight={impact:0,shot:0,collect:0,crystal:0,ui:0,wave:1,clear:1,reward:1,upgrade:1,
+ const weight={impact:0,shot:0,enemyDown:1,armorImpact:0,guardImpact:1,collect:0,crystal:0,mekikPulse:2,ui:0,wave:1,clear:1,reward:1,upgrade:1,
   consoleConfirm:1,consoleWarning:2,radioTap:0,radioDiscover:1,radioBoss:2,radioClear:1,
-  towerHit:2,critical:2,criticalWave:2,boss:3,bossKill:3,lootbox:3,crate:3,crateRare:3};
+  forge:2,towerHit:2,titanLoad:2,titanImpact:3,critical:2,criticalWave:2,boss:3,bossKill:3,lootbox:3,crate:3,crateRare:3};
  const materials=new WeakMap(), foleyVoices=new Set();
+ const softBattleTextures=new Set(['shot','impact','armorImpact','collect','crystal']);
+ const frontBattleCues=new Set(['boss','bossKill','titanLoad','titanImpact','criticalWave','reward']);
+ function textureControl(ctx,source,destination,key,battle){
+  if(battle&&softBattleTextures.has(key)&&typeof ctx.createGain==='function'){
+   const node=ctx.createGain();
+   if(node?.gain&&typeof node.gain.linearRampToValueAtTime==='function'&&
+      typeof node.gain.cancelScheduledValues==='function'&&typeof node.gain.setValueAtTime==='function'){
+    node.connect(destination);source.connect(node);return node;
+   }
+  }
+  source.connect(destination);
+  return null;
+ }
+ function makeRoomForBattleCue(ctx,key){
+  if(!frontBattleCues.has(key))return;
+  const now=ctx.currentTime;
+  for(const voice of foleyVoices){
+   if(voice.ctx!==ctx||!voice.textureGain)continue;
+   const gain=voice.textureGain.gain;
+   const current=Number.isFinite(gain.value)?gain.value:1;
+   gain.cancelScheduledValues(now);
+   gain.setValueAtTime(current,now);
+   gain.linearRampToValueAtTime(.24,now+.02);
+   gain.setValueAtTime(.24,now+.14);
+   gain.linearRampToValueAtTime(1,now+.21);
+  }
+ }
  const decodedRecordings=new Map();
  function decodeRecording(key){
   if(decodedRecordings.has(key))return decodedRecordings.get(key);
@@ -95,7 +130,7 @@
  function evict(voice){
   foleyVoices.delete(voice);
   try{voice.source.stop();}catch{}
-  try{voice.source.disconnect();}catch{}
+  try{voice.source.disconnect();voice.textureGain?.disconnect();}catch{}
  }
  function stopBattleFoley(){for(const voice of foleyVoices)if(voice.battle)evict(voice);}
  function playFoley(ctx,destination,key,battle=false,variation,lane=battle?'battle':'console'){
@@ -122,10 +157,11 @@
    if(source.playbackRate&&(key==='shot'||key==='impact'||key==='collect')){
     source.playbackRate.value=[1,.973,1.018,.989][(variation??Math.floor(ctx.currentTime*997))%4];
    }
-   source.connect(destination);
-   const voice={source,battle,priority,ctx,lane};
-   source.onended=()=>{foleyVoices.delete(voice);try{source.disconnect();}catch{}};
+   const textureGain=textureControl(ctx,source,destination,key,battle);
+   const voice={source,battle,priority,ctx,lane,textureGain};
+   source.onended=()=>{foleyVoices.delete(voice);try{source.disconnect();textureGain?.disconnect();}catch{}};
    source.start();
+   if(battle)makeRoomForBattleCue(ctx,key);
    foleyVoices.add(voice);
    return true;
   }catch{return false;}
@@ -213,6 +249,8 @@
   }
   return Object.freeze({play,setEnabled,isEnabled:()=>enabled,setRadioEnabled,playRadio,nextCollectStep});
  }
+ // Standalone previews own their gain and context without installing a second gesture listener.
+ if(root.document?.currentScript?.hasAttribute('data-foley-material-only'))return Object.freeze({createSoundMixer,makeMaterial,playFoley,stopBattleFoley});
  const mixer=createSoundMixer();
  return Object.freeze({...mixer,createSoundMixer,makeMaterial,playFoley,stopBattleFoley});
 });

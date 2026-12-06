@@ -2,6 +2,22 @@
 (function(){'use strict';
 let bar,rail,skills,shelf,drawer,prestigePane,opened=false,holdTimer=0,heldAt=0,heldKey=null,lastStamp='',lastSeasonTier=null,workshopCategory='attack',workshopOpener=null;
 const workshopRows=new Map();
+const dockEnglish={archive:'Archive',station:'Station',season:'Season',supply:'Depot',protocols:'Protocols',
+ equip:'Equip a protocol',equipped:n=>n+' equipped',ready:'Ready',seconds:'s',target:'Single target'};
+const dockTurkish={archive:'Arşiv',station:'İstasyon',season:'Sezon',supply:'Depo',protocols:'Protokoller',
+ equip:'Protokol tak',equipped:n=>n+' takılı',ready:'Hazır',seconds:'sn',target:'Tek hedef'};
+const englishQuick=Object.freeze({damage:'Damage',maxHp:'Hull',attackSpeed:'Fire rate',range:'Range',
+ critChance:'Crit chance',critMult:'Crit power',multishot:'Multishot',bounce:'Ricochet',knockback:'Shockwave',
+ hpRegen:'Repair',armor:'Armor',shield:'Shield',lifesteal:'Life steal',thorns:'Thorns',
+ goldBonus:'Loot',waveGold:'Wave reward',crystalChance:'Drilling',interest:'Interest'});
+const dockCopies={
+ tr:dockTurkish,en:dockEnglish,
+ de:{archive:'Archiv',station:'Station',season:'Saison',supply:'Depot',protocols:'Protokolle',
+  equip:'Protokoll ausrüsten',equipped:n=>n+' aktiv',ready:'Bereit',seconds:'s',target:'Einzelziel'},
+ es:{archive:'Archivo',station:'Estación',season:'Temporada',supply:'Depósito',protocols:'Protocolos',
+  equip:'Equipar protocolo',equipped:n=>n+' equipados',ready:'Listo',seconds:'s',target:'Objetivo único'}
+};
+const isEnglish=()=>typeof getGameLanguage==='function'&&getGameLanguage()==='en';
 const R=()=>window.MetaRuntime, fmt=v=>formatNumber(v), message=m=>window.MetaUI?.notify(m), t=k=>window.MetaStrings[k]||k;
 const iconPaths={
  archive:'M5 4h14v16H5z M8 8h8 M8 12h6 M8 16h4 M3 7h2 M3 17h2',
@@ -31,9 +47,10 @@ const iconPaths={
 };
 function icon(name){if(['gold','credit','crystal'].includes(name))return '<i class="material-mark material-mark--'+name+'" aria-hidden="true"></i>';if(name==='camp')return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 20h18L12 5 3 20Zm9-8 4 8m-4-8-4 8M5 7h3M6.5 5.5v3M18 7h3M19.5 5.5v3"/></svg>';return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+(iconPaths[name]||iconPaths.pulse)+'"/></svg>';}
 function upgradeMarkup(button,key,info){
- const label=UPGRADE_DEFS[key].name,price=info.maxed?'MAKS':fmt(info.totalCost),onShelf=button.closest('#meta-command-shelf');
- const stamp=key+':'+price+':'+!!onShelf+':'+!!info.maxed+':'+!!info.lockedReason;
- if(button.dataset.surface!==stamp){button.dataset.surface=stamp;button.innerHTML='<span class="command-upgrade-icon">'+(window.StationArt?.markup(key)||icon('upgrade'))+'</span><span class="command-upgrade-copy">'+(onShelf?'<span class="command-upgrade-name"></span>':'')+'<strong class="command-upgrade-price"></strong></span><span class="command-upgrade-arrow">'+icon(info.maxed?'check':info.lockedReason?'lock':'plus')+'</span>';if(onShelf)button.querySelector('.command-upgrade-name').textContent=window.MetaStrings.quickUpgradeNames[key]||label;const cost=button.querySelector('.command-upgrade-price');cost.innerHTML=(info.maxed?'':icon('gold'))+'<span></span>';cost.querySelector('span').textContent=price;}
+ const en=isEnglish(),label=(en&&englishQuick[key])||UPGRADE_DEFS[key].name;
+ const price=info.maxed?(en?'MAX':'MAKS'):fmt(info.totalCost),onShelf=button.closest('#meta-command-shelf');
+ const stamp=key+':'+price+':'+!!onShelf+':'+!!info.maxed+':'+!!info.lockedReason+':'+en;
+ if(button.dataset.surface!==stamp){button.dataset.surface=stamp;button.innerHTML='<span class="command-upgrade-icon">'+(window.StationArt?.markup(key)||icon('upgrade'))+'</span><span class="command-upgrade-copy">'+(onShelf?'<span class="command-upgrade-name"></span>':'')+'<strong class="command-upgrade-price"></strong></span><span class="command-upgrade-arrow">'+icon(info.maxed?'check':info.lockedReason?'lock':'plus')+'</span>';if(onShelf)button.querySelector('.command-upgrade-name').textContent=(en&&englishQuick[key])||window.MetaStrings.quickUpgradeNames[key]||label;const cost=button.querySelector('.command-upgrade-price');cost.innerHTML=(info.maxed?'':icon('gold'))+'<span></span>';cost.querySelector('span').textContent=price;}
  button.dataset.affordable=String(info.canAfford);button.disabled=!!(info.maxed||info.lockedReason);button.dataset.maxed=String(!!info.maxed);button.setAttribute('aria-label',label+' · '+price+' '+t('battleGold'));button.title=label+' · '+price;
 }
 function sectorBossState(descriptor,active){
@@ -139,10 +156,27 @@ function inspectUpgrade(key){
  const purchase=row.querySelector('[data-upgrade]');
  if(purchase&&!purchase.disabled)purchase.focus({preventScroll:true});
 }
+const combatCopy = {
+ tr:{wave:'Dalga',hp:'Can',shield:'Kalkan',now:'Şimdi',next:'Sonra',cost:'Bedel'},
+ en:{wave:'Wave',hp:'Hull',shield:'Shield',now:'Now',next:'Next',cost:'Cost'},
+ de:{wave:'Welle',hp:'Hülle',shield:'Schild',now:'Jetzt',next:'Danach',cost:'Kosten'},
+ es:{wave:'Oleada',hp:'Casco',shield:'Escudo',now:'Ahora',next:'Después',cost:'Coste'}
+};
+function combatHudCopy(){
+ const language=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ return combatCopy[language]||combatCopy.tr;
+}
+function put(node, value){if(node.textContent!==value)node.textContent=value;}
 function refreshWorkshopRow(key,info){
  const row=workshopRows.get(key);if(!row)return;
  const def=UPGRADE_DEFS[key],level=game.upgrades[key],count=info.maxed?0:Math.max(1,info.count||1),target=Math.min(def.maxLevel,level+count);
+ const copy=combatHudCopy();
  row.querySelector('.workshop-level').textContent=t('level')+' '+fmt(level);
+ put(row.querySelector('[data-workshop-now]'),copy.now);
+ put(row.querySelector('[data-workshop-next]'),copy.next);
+ put(row.querySelector('[data-workshop-cost]'),copy.cost);
+ row.querySelector('[data-workshop-next]').parentElement.hidden=Boolean(info.maxed);
+ row.querySelector('[data-workshop-cost]').hidden=Boolean(info.maxed);
  row.querySelector('.workshop-current').textContent=def.getValueText(level);
  row.querySelector('.workshop-next').textContent=info.maxed?t('maxLevel'):def.getValueText(target);
  row.querySelector('.workshop-gain').textContent=info.maxed?t('maxLevel'):info.lockedReason||'+'+count+' '+t('level');
@@ -153,7 +187,7 @@ function mount(){
  if(!document.getElementById('canvas-container'))return;
  bar=document.createElement('div');bar.id='meta-command-bar';
  const status=document.createElement('div');status.id='meta-command-status';
- status.innerHTML='<div class="signal-sector"><span class="command-sector-caption">'+t('sector')+'</span><strong id="signal-sector-label"></strong><span class="signal-stage-dots">'+Array.from({length:10},()=>'<i></i>').join('')+'</span><span id="signal-wave-meter" role="progressbar" aria-label="Dalga ilerlemesi" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><span class="signal-wave-track"><i></i></span><small data-wave-count aria-hidden="true">0/1</small></span></div><div class="signal-health"><span class="command-health-icon">'+icon('health')+'</span><span id="signal-health-label"></span><i id="signal-health-fill"></i></div>'+['gold','credit','crystal','power'].map((key,i)=>'<div class="signal-pill" data-currency="'+key+'"><span aria-hidden="true">'+icon(key)+'</span><b id="signal-'+key+'"></b></div>').join('');
+ status.innerHTML='<div class="signal-sector"><strong id="signal-wave-title" data-no-i18n></strong><strong id="signal-sector-label"></strong><span class="signal-stage-dots">'+Array.from({length:10},()=>'<i></i>').join('')+'</span><span id="signal-wave-meter" role="progressbar" aria-label="Dalga ilerlemesi" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><span class="signal-wave-track"><i></i></span><small data-wave-count aria-hidden="true">0/1</small></span></div><div class="signal-health"><span class="command-health-icon">'+icon('health')+'</span><span class="signal-health-cluster" data-no-i18n><span id="signal-health-label"></span><span id="signal-shield-label" hidden></span></span><i id="signal-health-fill"></i><i id="signal-shield-fill" hidden></i></div>'+['gold','credit','crystal','power'].map((key,i)=>'<div class="signal-pill" data-currency="'+key+'"><span aria-hidden="true">'+icon(key)+'</span><b id="signal-'+key+'"></b></div>').join('');
  const speed=btn('1×',()=>{toggleGameSpeed();refresh(true);});speed.setAttribute('aria-label',t('speed'));
  const pause=btn('Ⅱ',()=>{togglePause();refresh(true);});
  const settings=btn('',event=>openSettingsModal(event.currentTarget));settings.id='command-settings-button';settings.innerHTML=icon('settings');settings.setAttribute('aria-label',t('settings'));
@@ -193,8 +227,9 @@ function mount(){
  shortcuts.append(sectorBoss);
  const raid = btn('', () => R().startEvent(R().eventBriefing().day));
  raid.className = 'command-raid';
- raid.innerHTML = icon('boss') + '<span>Günlük Akına Gir</span>';
+ raid.innerHTML = icon('boss') + '<span data-raid-long data-no-i18n>Günlük Akına Gir</span><span data-raid-short data-no-i18n aria-hidden="true">Akın</span>';
  const tasks = btn('', () => R().route('tasks'));
+ tasks.className = 'command-tasks';
  tasks.innerHTML = icon('tasks') + '<span>Görevler</span>';
  shortcuts.append(raid, tasks);
  const retry = btn('Boss’a dön', retrySectorBoss);
@@ -219,7 +254,7 @@ function mount(){
  skills.setAttribute('aria-label', 'Savaş protokolleri');
  const configure = btn('', () => R().route('skills'));
  configure.className = 'command-protocols';
- configure.innerHTML = icon('settings') + '<span>Protokoller <small></small></span>';
+ configure.innerHTML = icon('settings') + '<span><span data-dock-protocols>Protokoller</span> <small></small></span>';
  skills.append(configure);
  for (let i = 0; i < 6; i++) {
   const use = btn('', () => message(R().useSkill(i).message));
@@ -248,9 +283,9 @@ function mount(){
   const row=document.createElement('article');row.className='meta-upgrade-row workshop-card';row.dataset.category=def.category;row.dataset.upgradeRow=key;
   const art=document.createElement('div');art.className='workshop-art';art.setAttribute('aria-hidden','true');art.innerHTML=window.StationArt?.markup(key)||icon('upgrade');
   const copy=document.createElement('div');copy.className='workshop-copy';
-  copy.innerHTML='<div class="workshop-name-line"><h3></h3><span class="workshop-level"></span></div><p class="workshop-description"></p><div class="workshop-preview"><span class="workshop-current"></span><span class="workshop-value-arrow" aria-hidden="true">→</span><strong class="workshop-next"></strong></div>';
+  copy.innerHTML='<div class="workshop-name-line"><h3></h3><span class="workshop-level"></span></div><p class="workshop-description"></p><div class="workshop-preview"><span class="workshop-stat"><small data-workshop-now data-no-i18n></small><span class="workshop-current"></span></span><span class="workshop-value-arrow" aria-hidden="true">→</span><span class="workshop-stat"><small data-workshop-next data-no-i18n></small><strong class="workshop-next"></strong></span></div>';
   copy.querySelector('h3').textContent=def.name;copy.querySelector('p').textContent=def.desc;copy.querySelector('p').title=def.desc;
-  const action=document.createElement('div');action.className='workshop-purchase';const gain=document.createElement('span');gain.className='workshop-gain';action.append(upgradeButton(key),gain);
+  const action=document.createElement('div');action.className='workshop-purchase';const gain=document.createElement('span');gain.className='workshop-gain';const cost=document.createElement('small');cost.dataset.workshopCost='';cost.setAttribute('data-no-i18n','');action.append(cost,upgradeButton(key),gain);
   row.append(art,copy,action);rows.append(row);workshopRows.set(key,row);
  }
  prestigePane = document.createElement('section');
@@ -277,9 +312,20 @@ function refresh(force=false){
  const wave=game.wave,sector=Math.ceil(wave/10),step=(wave-1)%10+1;
  const descriptor=EndlessSectors.describe(wave), boss=typeof enemies==='undefined' ? null : enemies.find(e=>e.type==='boss'&&e.hp>0), bossActive=Boolean(boss);
  const lang=typeof getGameLanguage==='function'?getGameLanguage():'tr';
+ const words=dockCopies[lang]||dockTurkish;
+ if(rail.dataset.dockLanguage!==lang){
+  rail.dataset.dockLanguage=lang;
+  for(const id of ['archive','station','season','supply']){
+   const button=rail.querySelector('[data-view="'+id+'"]');
+   if(button){put(button.lastElementChild,words[id]);button.setAttribute('aria-label',words[id]);}
+  }
+  const d=skills.querySelector('.command-protocols [data-dock-protocols]');
+  if(d)put(d,words.protocols);
+ }
  const regionName=EndlessSectors.label(descriptor,lang);
  const sectorLabel=document.getElementById('signal-sector-label');
- sectorLabel.textContent=regionName+' · '+step+'/10';sectorLabel.title=regionName+' · '+(bossActive?t('bossActive'):descriptor.bossName);
+ put(document.getElementById('signal-wave-title'),combatHudCopy().wave+' '+fmt(wave));
+ put(sectorLabel,regionName);sectorLabel.title=regionName+' · '+step+'/10 · '+(bossActive?t('bossActive'):descriptor.bossName);
  if(window.FieldSurvey){
   const scan=rail.querySelector('[data-view=field]'),labels=FieldSurvey.labels(lang);
   if(scan&&scan.dataset.language!==lang){scan.dataset.language=lang;scan.querySelector('[data-scan-label]').textContent=labels.button;scan.setAttribute('aria-label',labels.button+' · '+labels.name);}
@@ -290,7 +336,7 @@ function refresh(force=false){
  const target=duel?1:Math.max(1,Number(game.waveTargetKills)||1);
  const kills=duel?0:Math.min(target,Math.max(0,Number(game.waveKills)||0));
  const percent=Math.floor(kills/target*100);
- const waveLabel=duel?'Tek hedef':kills+'/'+target;
+ const waveLabel=duel?words.target:kills+'/'+target;
  if(waveMeter.querySelector('[data-wave-count]').textContent!==waveLabel){
   waveMeter.style.setProperty('--wave-fill',percent+'%');
   waveMeter.setAttribute('aria-valuenow',String(kills));
@@ -327,17 +373,39 @@ function refresh(force=false){
   const target=reward.ready?equip:preview;
   if(target.textContent!==line)target.textContent=line;
  }
- const raid = document.querySelector('.command-raid span');
+ const raid = document.querySelector('#meta-command-shortcuts .command-raid');
  const result = window.EndlessOperations.read().rush;
- raid.textContent = result?.day === MetaModel.localDay(Date.now()) && result.result ? 'Akın Sonucu' : 'Günlük Akına Gir';
- const hp=Math.max(0,Math.min(1,tower.hp/Math.max(1,tower.maxHp)));document.body.dataset.healthLow=String(hp<.25&&!isDefeated);document.getElementById('signal-health-label').textContent=(hp<.25?'! ':'')+fmt(tower.hp);document.getElementById('signal-health-fill').style.width=hp*100+'%';document.querySelector('.signal-health').dataset.low=String(hp<.25);
+ const finished = Boolean(result?.day === MetaModel.localDay(Date.now()) && result.result);
+ const [raidLong,raidShort] = ({
+  tr:[['Günlük Akına Gir','Akın'],['Akın Sonucu','Sonuç']],
+  en:[['Enter Daily Raid','Raid'],['Raid Result','Result']],
+  de:[['Tagesraubzug starten','Raubzug'],['Raubzug-Ergebnis','Ergebnis']],
+  es:[['Entrar al asalto diario','Asalto'],['Resultado del asalto','Resultado']]
+ })[lang]?.[Number(finished)] || (finished?['Raid Result','Result']:['Enter Daily Raid','Raid']);
+ put(raid.querySelector('[data-raid-long]'),raidLong);
+ put(raid.querySelector('[data-raid-short]'),raidShort);
+ raid.setAttribute('aria-label',raidLong);
+ const hp=Math.max(0,Math.min(1,tower.hp/Math.max(1,tower.maxHp)));
+ const hull=fmt(tower.hp)+'/'+fmt(tower.maxHp), healthBox=bar.querySelector('.signal-health');
+ const cues=combatHudCopy(), shieldMax=Number(tower.maxShield)||0, shield=Number(tower.shield)||0;
+ const shieldText=document.getElementById('signal-shield-label'), shieldFill=document.getElementById('signal-shield-fill');
+ const shieldShown=shieldMax>0, shieldRatio=shieldShown?Math.max(0,Math.min(1,shield/shieldMax)):0;
+ document.body.dataset.healthLow=String(hp<.25&&!isDefeated);
+ put(document.getElementById('signal-health-label'),(hp<.25?'! ':'')+hull);
+ document.getElementById('signal-health-fill').style.width=hp*100+'%';
+ shieldText.hidden=shieldFill.hidden=!shieldShown;
+ if(shieldShown){put(shieldText,fmt(shield)+'/'+fmt(shieldMax));shieldFill.style.width=shieldRatio*100+'%';}
+ healthBox.dataset.shield=String(shieldShown);
+ healthBox.dataset.low=String(hp<.25);
+ healthBox.setAttribute('aria-label',cues.hp+' '+hull+(shieldShown?', '+cues.shield+' '+fmt(shield)+'/'+fmt(shieldMax):''));
+ healthBox.title=healthBox.getAttribute('aria-label');
  for(const [key,value,label]of[['gold',window.Fx?.displayValue?.('gold',game.gold)??game.gold,t('battleGold')],['credit',m.currencies.kredi,t('kredi')],['crystal',m.currencies.kristal,t('kristal')],['power',getTowerDamage(),t('power')]]){const el=document.getElementById('signal-'+key),next=fmt(value);if(el.textContent!==next){el.textContent=next;if(!window.Fx?.settings().reduced)el.animate?.([{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:120});}el.parentElement.setAttribute('aria-label',label+' '+next);el.parentElement.title=label;}
  const xp=Math.min(100,m.season.xp/(MetaConfig.season.tiers*MetaConfig.season.xpPerTier)*100);const progress=document.getElementById('signal-season-progress');progress.style.setProperty('--season-progress',xp+'%');progress.setAttribute('aria-valuenow',String(Math.round(xp)));const seasonTier=Math.floor(m.season.xp/MetaConfig.season.xpPerTier);if(lastSeasonTier!==null&&seasonTier>lastSeasonTier){window.Fx?.haptic?.(20);window.TowerCommandSounds?.play('discover');if(!window.Fx?.settings().reduced)progress.animate?.([{filter:'brightness(2)'},{filter:'brightness(1)'}],{duration:400});}lastSeasonTier=seasonTier;
  bar.children[1].textContent=gameSpeed+'×';if(bar.children[2].dataset.paused!==String(isPaused)){bar.children[2].dataset.paused=String(isPaused);bar.children[2].innerHTML=icon(isPaused?'play':'pause');}bar.children[2].setAttribute('aria-label',isPaused?t('resume'):t('pause'));bar.children[2].setAttribute('aria-pressed',String(isPaused));
  // Keep Hasar and Gövde where the player learned them for the entire
  // first sector. Veterans still get the cheapest available upgrades.
  const starterShelf=(game.highestWave||wave)<=10&&!game.stats?.prestiges;
- const stamp=game.gold+':'+JSON.stringify(game.upgrades)+':'+buyMultiplier+':'+starterShelf;
+ const stamp=game.gold+':'+JSON.stringify(game.upgrades)+':'+buyMultiplier+':'+starterShelf+':'+lang;
  if(force===true||stamp!==lastStamp){lastStamp=stamp;
   const offers=new Map(Object.keys(UPGRADE_DEFS).map(k=>[k,getBulkUpgradeInfo(k)]));
   const available=k=>!offers.get(k)?.maxed&&!offers.get(k)?.lockedReason;
@@ -358,7 +426,7 @@ function refresh(force=false){
   if (button.hidden) return;
   equipped++;
   const left = Math.ceil(R().cooldown(i));
-  const status = left > 0 ? left + ' sn' : 'Hazır';
+  const status = left > 0 ? left + ' ' + words.seconds : words.ready;
   if (button.dataset.surface !== item.id + ':' + status) {
    button.dataset.surface = item.id + ':' + status;
    button.innerHTML = (window.StationArt?.markup(item.id) || icon('pulse')) + '<span></span>';
@@ -368,7 +436,7 @@ function refresh(force=false){
   button.dataset.state = left > 0 ? 'cooldown' : 'ready';
   button.style.setProperty('--ready', Math.max(0, 1 - left / item.cooldown) * 100 + '%');
  });
- skills.querySelector('.command-protocols small').textContent = equipped ? equipped + ' takılı' : 'Protokol tak';
+ put(skills.querySelector('.command-protocols small'),equipped ? words.equipped(equipped) : words.equip);
  const auto = skills.lastElementChild;
  auto.hidden = !equipped;
  auto.setAttribute('aria-pressed', String(m.autoSkills));

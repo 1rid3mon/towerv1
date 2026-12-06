@@ -96,7 +96,7 @@
   };
  }
  const tr=()=>!/^en|^de|^es/.test(document.documentElement.lang);
- let dialog=null,live=null,frame=0,opener=null,pausedHere=false,chosen='siper',fightClock=null;
+ let dialog=null,live=null,frame=0,opener=null,pausedHere=false,returnTo=null,chosen='siper',fightClock=null;
  const $=s=>dialog.querySelector(s);
  // Load on first dungeon entry, not on the main menu. Ship with the offline assets.
  const sprite=src=>{const image=new Image();image.src=src;return image;};
@@ -245,17 +245,19 @@
   dialog.addEventListener('close',()=>{
    cancelAnimationFrame(frame);frame=0;fightClock=null;live=null;arenaGrid=null;
    if(pausedHere&&typeof isPaused!=='undefined'&&isPaused&&document.getElementById('mode-main-menu')?.classList.contains('menu-hidden'))togglePause();
-   pausedHere=false;opener?.isConnected&&opener.focus({preventScroll:true});opener=null;
+   pausedHere=false;const restore=returnTo;returnTo=null;
+   if(restore)restore();else if(opener?.isConnected)opener.focus({preventScroll:true});
+   opener=null;
   });
  }
- function open(button){
+ function open(button,onReturn){
   if(typeof document==='undefined')return false;
   mount();if(dialog.open)return false;
   bossSprite??=sprite('assets/dungeon/blind-relay.webp');
   petSprite??=sprite('assets/dungeon/sand-scout.webp');
   walkerSprite??=sprite('assets/dungeon/rust-walker.webp');
   skimmerSprite??=sprite('assets/dungeon/sage-skimmer.webp');
-  opener=button||document.activeElement;
+  opener=button||document.activeElement;returnTo=typeof onReturn==='function'?onReturn:null;
   pausedHere=typeof isPaused!=='undefined'&&!isPaused&&document.getElementById('mode-main-menu')?.classList.contains('menu-hidden');
   if(pausedHere)togglePause();
   $('#dungeon-trial-title').textContent=loc('Kör Röle Zindanı','Blind Relay Dungeon');

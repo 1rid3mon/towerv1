@@ -65,6 +65,24 @@ function resizeCanvas() {
     tower.y = nextHeight / 2;
 }
 window.addEventListener('resize', resizeCanvas);
+// Responsive HUD and safe areas can settle after the window resize event.
+if (typeof ResizeObserver === 'function') {
+    const canvasContainer = document.getElementById('canvas-container');
+    if (canvasContainer) {
+        let pendingFrame = null;
+        new ResizeObserver(() => {
+            // Canvas intrinsic-size writes can alter its container. Defer the
+            // write past this delivery so it cannot resize an observed element
+            // within the browser's ResizeObserver delivery loop.
+            if (pendingFrame !== null) return;
+            pendingFrame = requestAnimationFrame(() => {
+                pendingFrame = null;
+                resizeCanvas();
+            });
+        }).observe(canvasContainer);
+    }
+}
+
 
 // Bir merminin başlangıç (x1,y1) ve bitiş (x2,y2) noktaları arasındaki doğru parçasının düşmana değip değmediğini ölçer
 function distToSegment(px, py, x1, y1, x2, y2) {
@@ -266,7 +284,14 @@ function ensureSectorBoss() {
     const key = JSON.stringify([sectorBossOwner(), game.stats.prestiges, game.wave]);
     if (sectorBossWaveKey === key) return;
     sectorBossWaveKey = key;
-    if (!duel) return;
+    if (!duel) {
+        // Warm the upcoming boss on the approach, not on initial page load.
+        if (game.wave % 5 === 4) {
+            const incoming = window.EndlessSectors.describe(game.wave + 1).boss;
+            if (incoming) window.TowerEnemySpritesV17?.preload?.([incoming],true);
+        }
+        return;
+    }
     // A lone boss starts without a leftover normal-enemy frost debuff.
     if (tower.normalFrostCooldown > 0) {
         tower.freezeTimer = 0; tower.freezeImmunityTimer = 0;
@@ -490,6 +515,9 @@ function spawnEnemy(isBoss = false) {
     }
     if (isBoss && window.TowerFourSystemsV12) window.TowerFourSystemsV12.bossCue({type:'boss',subType});
     if (isBoss) {
+        // This is art IO only. Boss mechanics and arrival don't wait for decoding.
+        window.TowerEnemySpritesV17?.preload?.([subType],true);
+        if (isEndlessBossDuel()) window.TowerEnemySpritesV17?.markBossEnter?.(enemies[enemies.length - 1], performance.now());
         // A short, original arrival burst gives each boss a physical entrance without changing combat stats.
         rings.push({ x, y, radius: Math.max(18, radius * .82), color: '#cbb187', life: .82, bossArrival: true });
         createParticles(x, y, '#978670', 16, 61, true);
@@ -519,14 +547,14 @@ function applyFrostToTower(freezeDur = 0, slowDur = 3.0, normalEnemy = false) {
     createParticles(tower.x, tower.y, '#38bdf8', 8, 65);
 }
 
-function createParticles(x, y, color, count = 8, speed = 70, matte = false) {
+function createParticles(x, y, color, count = 8, speed = 70, matte = false, material = null) {
     if (particles.length > 120) count = Math.min(count, 3);
     if (particles.length > 180) return;
 
     for (let i = 0; i < count; i++) {
         const ang = Math.random() * Math.PI * 2;
         const spd = (0.3 + Math.random() * 0.7) * speed;
-        particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, radius: 1.5 + Math.random() * 2.5, color, matte, alpha: 1, life: 0.35 + Math.random() * 0.25 });
+        particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, radius: 1.5 + Math.random() * 2.5, color, matte, material, alpha: 1, life: 0.35 + Math.random() * 0.25 });
     }
 }
 
@@ -780,8 +808,18 @@ function updateGame(dt) {
                     } else {
                         if (p.fromTower && window.TowerHardV10) window.TowerHardV10.onHit(e, p.damage, {enemies,dealDamageToEnemy,tower,getTowerRange,lightningBeams});
                         if (frameInvalidated()) return;
-                        dealDamageToEnemy(e, p.damage, p.isCrit, p.isCrit ? '#c084fc' : '#60a5fa', true, 'tower');
+                        const primary=p.fromTower&&!p.hitList?.length;
+                        const mark=primary&&e.type==='boss'?(window.MetaRuntime?.relicBonus?.('bossImpact')||0):0;
+                        dealDamageToEnemy(e, mark?Math.round(p.damage*(1+mark)):p.damage, p.isCrit, p.isCrit ? '#c084fc' : '#60a5fa', true, 'tower');
                         if (frameInvalidated()) return;
+                        if(primary&&p.relicPrime!==false){
+                            const echo=window.MetaRuntime?.relicEcho?.(enemies,e,p.damage);
+                            if(echo){
+                                lightningBeams.push({x1:e.x,y1:e.y,x2:echo.target.x,y2:echo.target.y,color:'#c5a176',life:.13});
+                                dealDamageToEnemy(echo.target,echo.damage,false,'#c5a176',false,'relic');
+                                if(frameInvalidated()) return;
+                            }
+                        }
                         createParticles(e.x, e.y, p.color, 5, 50);
                     }
 
@@ -846,6 +884,7 @@ function updateGame(dt) {
 
         const dist = Math.hypot(tower.x - e.x, tower.y - e.y);
         const ang = Math.atan2(tower.y - e.y, tower.x - e.x);
+        if (e.type === 'boss' && e.isRanged) e.duelAttackInRange = bossDuel && dist <= targetStopDist;
         if (bossDuel && e.type === 'boss' && e.subType === 'tank_boss' &&
             tickTitanBoulder(e,simDt,dist,currentTowerRange)) continue;
 
@@ -911,6 +950,9 @@ function updateGame(dt) {
                             frostSlowDuration: e.frostSlowDuration || 0
                         });
                     }
+                    if (bossDuel && e.type === 'boss') {
+                        window.TowerEnemySpritesV17?.markBossAttack?.(e, performance.now());
+                    }
                     if (isBossFan) {
                         rings.push({ x: e.x, y: e.y, radius: 10, color: e.color || '#c084fc', life: 0.32 });
                         createParticles(e.x, e.y, e.secColor || '#ffffff', 4, 42);
@@ -922,6 +964,7 @@ function updateGame(dt) {
                     if (e.type === 'boss') {
                         rings.push({ x: tower.x, y: tower.y, radius: 14, color: e.color, life: 0.5 });
                         if (e.subType === 'tank_boss') {
+                            if (bossDuel) window.TowerEnemySpritesV17?.markBossAttack?.(e, performance.now());
                             // Heavy titan impact: strong feedback without adding hidden bonus damage.
                             rings.push({ x: tower.x, y: tower.y, radius: 30, color: '#fbbf24', life: 0.72 });
                             createParticles(tower.x, tower.y, '#fbbf24', 14, 105);
@@ -991,7 +1034,7 @@ function fireTowerProjectile(startX, startY, target, barrelIdx = 0, totalBarrels
         x: spawnX, y: spawnY,
         vx: Math.cos(aimAngle) * speed, vy: Math.sin(aimAngle) * speed,
         radius: isCrit ? 5 : 4.0, color: projColor, damage: dmg, isCrit,
-        bouncesLeft: window.TowerHardV10 ? window.TowerHardV10.bounces(game.upgrades.bounce) : game.upgrades.bounce, hitList: [], life: 2.0, fromEnemy: false, fromTower: true
+        bouncesLeft: window.TowerHardV10 ? window.TowerHardV10.bounces(game.upgrades.bounce) : game.upgrades.bounce, hitList: [], life: 2.0, fromEnemy: false, fromTower: true, relicPrime:barrelIdx===0
     });
     if (typeof playBattleCue === 'function') playBattleCue('shot');
 }
@@ -1002,9 +1045,10 @@ function updateCompanions(simDt) {
         const star = Math.min(5, Math.max(0, st.unlocked ? (st.level || 1) : 0));
         if (star <= 0) continue;
         const def = COMPANION_DEFS[key];
+        if (!def || !Number.isInteger(star)) continue;
         const idx = star - 1;
 
-        if (!st.angle) st.angle = Math.random() * Math.PI * 2;
+        if (!Number.isFinite(st.angle)) st.angle = Math.random() * Math.PI * 2;
         st.angle += def.orbitSpeed * simDt;
         st.x = tower.x + Math.cos(st.angle) * def.orbitRadius;
         st.y = tower.y + Math.sin(st.angle) * def.orbitRadius;
@@ -1013,7 +1057,7 @@ function updateCompanions(simDt) {
         st.cooldown -= simDt;
         if (st.cooldown > 0) continue;
 
-        const compBoost = getCompanionBoost();
+        const compBoost = getCompanionBoost() * (1 + (window.MetaRuntime?.relicBonus?.('companion') || 0));
         const towerDmg = getTowerDamage();
 
         if (key === 'laserDrone' && enemies.length > 0) {
@@ -1028,7 +1072,6 @@ function updateCompanions(simDt) {
                 lightningBeams.push({ x1: st.x, y1: st.y, x2: target.x, y2: target.y, color: isCrit ? '#facc15' : '#ef4444', life: 0.11 });
             }
         } else if (key === 'frostOrb' && enemies.length > 0) {
-            st.cooldown = Math.max(1.1, 1.8 - star * 0.12);
             const frostRadius = 135 + star * 18;
             const slowRatio = 1 - (def.slowPcts[idx] / 100);
             const frostDmg = Math.max(1, Math.round(towerDmg * def.damageMults[idx] * compBoost));
@@ -1036,14 +1079,22 @@ function updateCompanions(simDt) {
             for (let i = enemies.length - 1; i >= 0; i--) {
                 const e = enemies[i];
                 if (Math.hypot(e.x - st.x, e.y - st.y) <= frostRadius) {
-                    e.slowFactor = Math.min(e.slowFactor, slowRatio);
-                    e.slowTimer = 2.2 + star * 0.25;
+                    const currentSlow = e.slowTimer > 0 ? e.slowFactor : 1;
+                    // Frost must not consume or refresh a stronger active protocol (e.g. EMP).
+                    if (slowRatio <= currentSlow) {
+                        const duration = 2.2 + star * 0.25;
+                        e.slowFactor = slowRatio;
+                        e.slowTimer = slowRatio === currentSlow ? Math.max(e.slowTimer, duration) : duration;
+                    }
                     dealDamageToEnemy(e, frostDmg, false, '#38bdf8', false, 'frost');
                     if (enemies !== companionEnemies || isPaused || isDefeated) return;
                     hitAny = true;
                 }
             }
-            if (hitAny) rings.push({ x: st.x, y: st.y, radius: 15, color: '#38bdf8', life: 0.65 });
+            if (hitAny) {
+                st.cooldown = Math.max(1.1, 1.8 - star * 0.12);
+                rings.push({ x: st.x, y: st.y, radius: 15, color: '#38bdf8', life: 0.65 });
+            }
         } else if (key === 'missileBot' && enemies.length > 0) {
             const target = getClosestEnemy(st.x, st.y, 260);
             if (target) {
@@ -1057,17 +1108,15 @@ function updateCompanions(simDt) {
                 });
             }
         } else if (key === 'repairDrone') {
-            st.cooldown = 2.0;
             const healPct = def.healPcts[idx] / 100;
-            if (tower.hp < tower.maxHp) {
-                const heal = Math.max(1, Math.round(tower.maxHp * healPct));
-                tower.hp = Math.min(tower.maxHp, tower.hp + heal);
-                addFloatingText(tower.x, tower.y - 18, `+${formatNumber(heal)} HP`, '#10b981', 12);
+            const heal = Math.min(tower.maxHp - tower.hp, Math.max(1, Math.round(tower.maxHp * healPct)));
+            const shieldHeal = Math.min(tower.maxShield - tower.shield, Math.max(1, Math.round(tower.maxShield * healPct)));
+            if (heal > 0 || shieldHeal > 0) st.cooldown = 2.0;
+            if (heal > 0) {
+                tower.hp += heal;
+                addFloatingText(tower.x, tower.y - 18, `+${formatNumber(Math.round(heal))} HP`, '#10b981', 12);
             }
-            if (tower.maxShield > 0 && tower.shield < tower.maxShield) {
-                const sHeal = Math.max(1, Math.round(tower.maxShield * healPct));
-                tower.shield = Math.min(tower.maxShield, tower.shield + sHeal);
-            }
+            if (shieldHeal > 0) tower.shield += shieldHeal;
         } else if (key === 'plasmaSatellite' && enemies.length > 0) {
             const chainCount = def.chainCounts[idx];
             // Both the satellite's own range and the visible tower radar are hard limits.
@@ -1110,7 +1159,10 @@ function signalBossBeat(enemy,key,color,lifetime) {
         de:{aim:'KANONE LÄDT',cool:'KANONE KÜHLT',dash:'ANSTURM BEREIT'},
         es:{aim:'CARGANDO CAÑÓN',cool:'CAÑÓN ENFRIÁNDOSE',dash:'EMBESTIDA EN PREPARACIÓN'}
     };
-    addFloatingText(enemy.x,enemy.y-enemy.radius-8,(copy[language]||copy.tr)[key],color,12);
+    // Charging attacks are named in the HUD; keep the arena clear around the sprite.
+    if (key === 'cool' || !isEndlessBossDuel()) {
+        addFloatingText(enemy.x,enemy.y-enemy.radius-8,(copy[language]||copy.tr)[key],color,12);
+    }
     rings.push({x:enemy.x,y:enemy.y,radius:enemy.radius+5,color,life:lifetime,duelTell:true});
 }
 
@@ -1152,11 +1204,39 @@ function performEnemyDash(e) {
     createParticles(dashStartX,dashStartY,'#ef4444',7,72);
     createParticles(dashStartX,dashStartY,'#fecaca',4,48);
     e.x += Math.cos(ang)*dashDist; e.y += Math.sin(ang)*dashDist;
+    if (e.type === 'boss' && isEndlessBossDuel()) window.TowerEnemySpritesV17?.markBossAttack?.(e, performance.now());
     rings.push({x:dashStartX,y:dashStartY,radius:18,color:'#ef4444',life:.45});
     rings.push({x:e.x,y:e.y,radius:25,color:'#fca5a5',life:.58});
     createParticles(e.x,e.y,'#ef4444',12,105);
     createParticles(e.x,e.y,'#fecaca',6,62);
     addFloatingText(e.x,e.y,'⚡ ATILDI!','#fca5a5',11);
+}
+
+// Presentation both in the arena and in the compact HUD uses one source.
+function titanThreatCue(boss) {
+    if (boss?.type !== 'boss' || boss.subType !== 'tank_boss') return '';
+    if (boss.duelRockWindup > 0) return 'boulder';
+    if (boss.attackCooldown > 0 && boss.attackCooldown <= .55 &&
+        Math.hypot(tower.x - boss.x, tower.y - boss.y) <= (boss.stopDistOverride || 30)) return 'contact';
+    return '';
+}
+
+// Read existing combat state; warnings never start or delay an attack.
+function endlessBossThreatCue(boss) {
+    if (boss?.type !== 'boss' || boss.hp <= 0 || isDefeated) return '';
+    switch (boss.subType) {
+        case 'tank_boss': return titanThreatCue(boss);
+        case 'speed_boss':
+            return boss.duelDashWindup > 0 && Math.hypot(tower.x-boss.x,tower.y-boss.y) > 75 ? 'dash' : '';
+        case 'ranged_boss':
+        case 'leviathan':
+        case 'frost_boss':
+            if (!boss.duelAttackInRange) return '';
+            if (boss.subType === 'ranged_boss' && boss.v12Combat?.artilleryWindup > 0) return 'cannon';
+            if (!(boss.attackCooldown > 0 && boss.attackCooldown <= .48)) return '';
+            return boss.subType === 'frost_boss' ? 'frost' : 'volley';
+        default: return '';
+    }
 }
 
 // Titan trades a normal attack beat for a clearly telegraphed heavy projectile.
@@ -1170,6 +1250,7 @@ function tickTitanBoulder(boss, dt, distance, range) {
         projectiles.push({x:boss.x,y:boss.y,vx:Math.cos(aim)*(near ? 110 : speed),vy:Math.sin(aim)*(near ? 110 : speed),
             fromEnemy:true,duelBoulder:true,damage:boss.dmg,radius:10,color:'#e7aa70',life:2.8});
         boss.duelRockWindup = 0;
+        window.TowerEnemySpritesV17?.markBossAttack?.(boss, performance.now());
         boss.duelRockCooldown = boss.v12Combat?.phase === 3 ? 4.4 : 5.6;
         boss.attackCooldown = boss.attackInterval || 1.15;
         return true;
@@ -1179,20 +1260,27 @@ function tickTitanBoulder(boss, dt, distance, range) {
     if (boss.duelRockCooldown > 0 || !visible || distance > Math.max(110,range+18)) return false;
     // The reticle and HUD are rendered from the live windup, not a lingering damage label.
     boss.duelRockWindup = .7;
+    if (typeof playBattleCue === 'function') playBattleCue('titanLoad');
     return true;
 }
 
 function dealDamageToEnemy(enemy, amount, isCrit = false, color = '#ffffff', applyLS = false, source = null) {
     if (!enemies.includes(enemy)) return;
+    let armorReduced = false;
     if (window.TowerCombatDirectorV12) {
         const combo = window.TowerCombatDirectorV12.bonus(enemy, amount, source, game.companions);
         if (combo.bonus > 0) { amount += combo.bonus; addFloatingText(enemy.x, enemy.y - (enemy.radius || 12) - 8, combo.label + ' +' + formatNumber(combo.bonus), '#e5b36b', 9); }
-        amount = window.TowerCombatDirectorV12.mitigation(enemy, amount);
+        const mitigated = window.TowerCombatDirectorV12.mitigation(enemy, amount);
+        armorReduced = mitigated < amount;
+        amount = mitigated;
     }
-    enemy.hp -= amount; enemy.hitFlash = 1; enemy.impactCritical = isCrit;
+    enemy.hp -= amount; enemy.hitFlash = 1; enemy.impactCritical = isCrit; enemy.impactGuarded = armorReduced;
     if (window.TowerCombatV12) window.TowerCombatV12.hit(enemy.x, enemy.y, color, isCrit, enemy.type === 'boss');
     if (isCrit) window.Fx?.emit('critical');
-    if (typeof playBattleCue === 'function') playBattleCue(isCrit ? 'critical' : 'impact');
+    if ((enemy.hp > 0 || enemy.type === 'boss') && typeof playBattleCue === 'function') {
+        playBattleCue(isCrit ? 'critical' : armorReduced ? 'guardImpact' :
+            (enemy.type === 'boss' || enemy.type === 'tank' || enemy.isElite ? 'armorImpact' : 'impact'));
+    }
     addFloatingText(enemy.x, enemy.y, formatNumber(amount) + (isCrit ? '!' : ''), color, isCrit ? 14 : 11);
 
     if (applyLS) { const ls = getTowerLifesteal(); if (ls > 0 && tower.hp < tower.maxHp) tower.hp = Math.min(tower.maxHp, tower.hp + amount * ls); }
@@ -1202,6 +1290,7 @@ function dealDamageToEnemy(enemy, amount, isCrit = false, color = '#ffffff', app
 function killEnemy(enemy) {
     const idx = enemies.indexOf(enemy); if (idx === -1) return;
     enemies.splice(idx, 1);
+    if (enemy.type !== 'boss' && typeof playBattleCue === 'function') playBattleCue('enemyDown');
     if (window.TowerCombatV12) window.TowerCombatV12.death(enemy.x, enemy.y, enemy.color, enemy.type === 'boss');
 
     const sectorBossLoot = enemy.type === 'boss' && isEndlessBossDuel() && game.wave % 10 === 0;
@@ -1219,7 +1308,10 @@ function killEnemy(enemy) {
         creditGameplayCrystals(c); visualCrystals = c; game.stats.bossKills++;
         if (!sectorBossLoot) addFloatingText(enemy.x, enemy.y - 24, `+${formatNumber(c)} 💎`, '#22d3ee', 15);
         const defeated = { name: enemy.name || 'Boss', gold: goldEarned, crystals: c };
-        if (isEndlessBossDuel()) duelVictory = defeated;
+        if (isEndlessBossDuel()) {
+            duelVictory = defeated;
+            window.TowerEnemySpritesV17?.markBossDown?.(enemy, tower.x, tower.y, performance.now());
+        }
         else showToast(`${enemy.name || 'Boss'} İmha Edildi! +${formatNumber(c)} Kristal!`);
         if (typeof showBattleMoment === 'function') {
             if (!duelVictory) showBattleMoment('bossKill', defeated);
@@ -1235,10 +1327,11 @@ function killEnemy(enemy) {
 
     window.Fx?.emit('enemyKill', { x: enemy.x, y: enemy.y, gold: goldEarned, crystals: visualCrystals, boss: enemy.type === 'boss', receiptOnly:sectorBossLoot });
     const bossDefeat = enemy.type === 'boss';
+    const titanFracture = duelVictory && enemy.subType === 'tank_boss';
     // The Fx director owns the single boss ring. Preserve RNG use, but keep
     // classic death sparks in a subdued material family and close to the wreck.
     createParticles(enemy.x, enemy.y, bossDefeat ? '#92816b' : enemy.color,
-        sectorBossLoot ? 6 : bossDefeat ? 24 : 10, sectorBossLoot ? 42 : bossDefeat ? 48 : 85, bossDefeat);
+        sectorBossLoot ? 6 : bossDefeat ? 24 : 10, sectorBossLoot ? 42 : bossDefeat ? 48 : 85, bossDefeat, titanFracture ? 'titanArmor' : null);
     if (!bossDefeat) rings.push({ x: enemy.x, y: enemy.y, radius: enemy.radius * 0.5, color: enemy.color, life: 1.0 });
     if (bossDefeat && !sectorBossLoot) createParticles(enemy.x, enemy.y, '#b8aa91', 12, 59, true);
     if (enemy.isElite) {
@@ -1260,7 +1353,8 @@ function damageTower(rawDamage, attacker, hitKind = '') {
     if (window.TowerOverhaulV11) rawDamage = window.TowerOverhaulV11.incoming(rawDamage);
     const armorVal = getTowerArmor();
     const flatReduced = Math.max(rawDamage * 0.25, rawDamage - armorVal);
-    const reduced = Math.max(1, Math.round(flatReduced));
+    const guard=window.MetaRuntime?.relicBonus?.('impactGuard')||0;
+    const reduced = Math.max(1, Math.round(flatReduced*(1-guard)));
     if (attacker && game.upgrades.thorns > 0) {
         const ref = Math.round((rawDamage + armorVal * 0.4) * (getTowerThorns() / 100));
         if (ref > 0) {
@@ -1271,8 +1365,15 @@ function damageTower(rawDamage, attacker, hitKind = '') {
     }
 
     let rem = window.MetaRuntime ? window.MetaRuntime.absorb(reduced) : reduced;
+    const shielded = rem > 0 && tower.shield > 0;
+    if (shielded) {
+        tower.shieldStrikeUntil = performance.now() + 165;
+        tower.shieldStrikeAngle = attacker ? Math.atan2(attacker.y - tower.y, attacker.x - tower.x) : null;
+    }
     if (tower.shield > 0) { if (tower.shield >= rem) { tower.shield -= rem; rem = 0; } else { rem -= tower.shield; tower.shield = 0; } }
-    if (rem > 0) { tower.hp -= rem; if (window.TowerCombatV12) window.TowerCombatV12.incoming(tower.x, tower.y, '#e5b36b'); createParticles(tower.x, tower.y, '#ef4444', 5, 50); if (typeof playBattleCue === 'function') playBattleCue('towerHit'); }
+    if (hitKind === 'boulder' && typeof playBattleCue === 'function') playBattleCue('titanImpact');
+    if (rem > 0) { tower.hp -= rem; if (window.TowerCombatV12) window.TowerCombatV12.incoming(tower.x, tower.y, '#e5b36b'); createParticles(tower.x, tower.y, '#ef4444', 5, 50); if (hitKind !== 'boulder' && typeof playBattleCue === 'function') playBattleCue('towerHit'); }
+    else if (shielded && hitKind !== 'boulder' && typeof playBattleCue === 'function') playBattleCue('guardImpact');
     if (tower.hp <= 0) { tower.hp = 0; triggerTowerDefeat(hitKind || (attacker?.type === 'boss' ? 'contact' : '')); }
 }
 
@@ -1389,12 +1490,14 @@ function completeWave(bossDefeated = false, bossReward = null) {
         // Report the first clear to the presentation hook without creating a new overlay.
         const sectorCleared = sectorBossWon && sectorReward ? window.EndlessSectors?.describe(completedWaveNumber) : null;
         if (typeof showBattleMoment === 'function') {
+            const showBaseSignalReward = sectorCleared || completedWaveNumber === 1;
+            const baseSignalReward = showBaseSignalReward ? Number(window.MetaConfig?.waveRewards?.kristal || 0) : 0;
             showBattleMoment('clear', {
                 wave: completedWaveNumber, nextWave: game.wave, quietSector: sectorBossWon,
                 gold: waveRewardGold + (duel ? bossReward?.gold || 0 : 0),
                 crystals: milestoneCrystalsAwarded + (duel ? bossReward?.crystals || 0 : 0),
                 duelVictory: duel ? bossReward?.name || null : null,
-                signalCrystals: stationReceipt?.ok ? Number(stationReceipt.salvage || 0) + (sectorCleared ? Number(window.MetaConfig?.waveRewards?.kristal || 0) : 0) : 0,
+                signalCrystals: stationReceipt?.ok ? Number(stationReceipt.salvage || 0) + baseSignalReward : 0,
                 sector: sectorCleared,
                 nextSector: sectorCleared ? window.EndlessSectors.describe(game.wave) : null,
                 sectorReward
@@ -1571,9 +1674,10 @@ const combatFramePacer = window.TowerFluidityV16 ? window.TowerFluidityV16.creat
 let combatFrameRequest = null;
 let engineFramesReady = false;
 let campDimmed = false;
+let pageSuspended = false;
 
 function canRunCombatFrames() {
-    return engineFramesReady && !isDuplicateTab && !document.hidden && !campDimmed;
+    return engineFramesReady && !isDuplicateTab && !document.hidden && !campDimmed && !pageSuspended;
 }
 
 function reconcileCombatFrames() {
@@ -1636,12 +1740,12 @@ function claimActiveTab() {
     return true;
 }
 
-function showDuplicateTabScreen() {
+function showDuplicateTabScreen(saveChanged = false) {
     if (isDuplicateTab) return;
     isDuplicateTab = true;
 
-    if (gameSaveTimer !== null) clearInterval(gameSaveTimer);
-    if (tabHeartbeat !== null) clearInterval(tabHeartbeat);
+    stopEndlessTabTimers();
+    reconcileCombatFrames();
 
     const overlay = document.createElement('div');
     overlay.id = 'duplicate-tab-warning';
@@ -1655,8 +1759,8 @@ function showDuplicateTabScreen() {
 
     overlay.innerHTML = `
         <div>
-            <h2>Oyun başka bir sekmede açık</h2>
-            <p>Oynamak için diğer oyun sekmesini kapatıp bu sayfayı yenile.</p>
+            <h2>${saveChanged ? 'Oyun kaydı değişti' : 'Oyun başka bir sekmede açık'}</h2>
+            <p>${saveChanged ? 'Son kaydı açmak için bu sayfayı yenile.' : 'Oynamak için diğer oyun sekmesini kapatıp bu sayfayı yenile.'}</p>
         </div>
     `;
 
@@ -1702,7 +1806,7 @@ function gameLoop(now) {
 
 window.addEventListener('storage', event => {
     if (GameModeRuntime.isIsolatedStoryRuntime()) return;
-    if (event.key !== ACTIVE_TAB_KEY || isDuplicateTab) return;
+    if (event.key !== ACTIVE_TAB_KEY || isDuplicateTab || pageSuspended) return;
 
     const active = readActiveTab();
 
@@ -1712,15 +1816,75 @@ window.addEventListener('storage', event => {
     }
 });
 
-window.addEventListener('pagehide', () => {
+function stopEndlessTabTimers() {
     if (gameSaveTimer !== null) clearInterval(gameSaveTimer);
     if (tabHeartbeat !== null) clearInterval(tabHeartbeat);
+    gameSaveTimer = tabHeartbeat = null;
+}
+
+function startEndlessTabTimers() {
+    if (GameModeRuntime.isIsolatedStoryRuntime() || isDuplicateTab) return;
+    if (gameSaveTimer === null) {
+        gameSaveTimer = setInterval(() => {
+            if (GameModeRuntime.isStoryActive() || document.body?.dataset?.gameMode === 'story') return;
+            if (!isDuplicateTab) {
+                const active = readActiveTab();
+                if (active && active.id === TAB_ID) saveGame(false);
+                else showDuplicateTabScreen();
+            }
+        }, 15000);
+    }
+    if (tabHeartbeat === null) {
+        tabHeartbeat = setInterval(() => {
+            if (isDuplicateTab) return;
+            const active = readActiveTab();
+            if (!active || active.id !== TAB_ID) {
+                showDuplicateTabScreen();
+                return;
+            }
+            localStorage.setItem(ACTIVE_TAB_KEY, JSON.stringify({ id: TAB_ID, time: Date.now() }));
+        }, 2000);
+    }
+}
+
+function readParkedEndlessSave() {
+    try {
+        const key = getEndlessStorageKey();
+        return { key, raw:localStorage.getItem(key) };
+    } catch (_) { return null; }
+}
+let parkedEndlessSave = null;
+
+window.addEventListener('pagehide', event => {
+    pageSuspended = true;
+    reconcileCombatFrames();
+    stopEndlessTabTimers();
+    if (GameModeRuntime.isIsolatedStoryRuntime()) return;
+    if (event.persisted) parkedEndlessSave = readParkedEndlessSave();
 
     const active = readActiveTab();
+    if (active?.id === TAB_ID) localStorage.removeItem(ACTIVE_TAB_KEY);
+});
 
-    if (active && active.id === TAB_ID) {
-        localStorage.removeItem(ACTIVE_TAB_KEY);
+window.addEventListener('pageshow', event => {
+    if (!event.persisted || !pageSuspended || !engineFramesReady || isDuplicateTab) return;
+    if (!GameModeRuntime.isIsolatedStoryRuntime()) {
+        const current = readParkedEndlessSave(), parked = parkedEndlessSave;
+        parkedEndlessSave = null;
+        // Another tab may have played and already closed; never overwrite its save.
+        if (!current || !parked || current.key !== parked.key || current.raw !== parked.raw) {
+            showDuplicateTabScreen(true);
+            return;
+        }
+        if (!claimActiveTab()) {
+            showDuplicateTabScreen();
+            return;
+        }
+        startEndlessTabTimers();
     }
+    window.Fx?.resetSampling();
+    pageSuspended = false;
+    reconcileCombatFrames();
 });
 
 window.onload = function () {
@@ -1748,27 +1912,8 @@ window.onload = function () {
     buildInventoryUI();
     updateHUD();
 
-    // An isolated Story iframe must never claim the Endless tab lock or start Endless autosaves.
-    if (!isolatedStory) {
-        gameSaveTimer = setInterval(() => {
-            if (GameModeRuntime.isStoryActive() || document.body?.dataset?.gameMode === 'story') return;
-            if (!isDuplicateTab) {
-                const active = readActiveTab();
-                if (active && active.id === TAB_ID) saveGame(false);
-                else showDuplicateTabScreen();
-            }
-        }, 15000);
-
-        tabHeartbeat = setInterval(() => {
-            if (isDuplicateTab) return;
-            const active = readActiveTab();
-            if (!active || active.id !== TAB_ID) {
-                showDuplicateTabScreen();
-                return;
-            }
-            localStorage.setItem(ACTIVE_TAB_KEY, JSON.stringify({ id: TAB_ID, time: Date.now() }));
-        }, 2000);
-    }
+    // Story iframe runtimes never claim the Endless lock or start auto-saves.
+    if (!isolatedStory) startEndlessTabTimers();
 
     // Initialize Story only after loadGame() has read the saved Endless progression
     // used by the unlock gate; the Story mission then runs in this page's isolated realm.

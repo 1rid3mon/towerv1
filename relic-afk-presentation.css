@@ -1,0 +1,126 @@
+/* Two separate in-world surfaces: a specimen tray and a salvage depot. */
+#meta-center .relic-collection{--spec-ink:#ede3cd;--spec-edge:#746b59;gap:8px}
+#meta-center .relic-heading{align-items:center;border-bottom-color:#837755}
+#meta-center .relic-heading h3{color:#f1e6ce;font-family:var(--world-display,Georgia),serif}
+#meta-center .relic-heading small{color:#e0c68e;font-size:10px;letter-spacing:.09em}
+#meta-center .relic-tally{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;justify-content:end;text-align:end;color:#e4d9be;font-size:11px}
+#meta-center .relic-tally strong{color:#f6dfad;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#meta-center .relic-bench{grid-template-columns:minmax(164px,1fr) minmax(0,2fr);gap:10px;align-items:start}
+#meta-center .relic-shelf{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;align-content:start;
+ background:#202823;border:1px solid #69634e;border-radius:9px;padding:5px
+}
+#meta-center .relic-record{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:0;justify-items:center;text-align:center;align-content:center;
+ min-height:76px;padding:4px 3px;background:#292f27;border:1px solid transparent;border-bottom-color:#575847;
+ border-radius:5px;color:var(--spec-ink);box-shadow:none
+}
+#meta-center .relic-record[aria-pressed=true]{
+ background:#3d4132;border:1px solid var(--relic-side,#c6ad77);box-shadow:inset 0 -2px 0 #161d15
+}
+#meta-center .relic-record[data-relic-state=active] .relic-record-meta small{color:#ddd399}
+#meta-center .relic-record[data-relic-state=ready] .relic-record-meta small{color:#e6c58e}
+#meta-center .relic-record-meta strong{font-size:11px}
+#meta-center .relic-record-meta small{color:#d2c5a7}
+#meta-center .relic-record .relic-mini{width:36px;height:36px;filter:drop-shadow(0 2px 2px #111a)}
+#meta-center .relic-record[data-relic-state=locked] .relic-mini{filter:saturate(.44) brightness(.8)}
+#meta-center .relic-detail{
+ grid-template-columns:minmax(74px,.52fr) minmax(0,1fr);align-items:center;align-content:start;gap:10px;
+ border:1px solid var(--spec-edge);border-top-color:#9c8b61;background:#262c26;color:var(--spec-ink);
+ padding:9px;border-radius:8px;box-shadow:inset 0 1px #d7c39422
+}
+#meta-center .relic-pedestal{
+ align-self:stretch;grid-template-rows:minmax(0,1fr) auto;
+ padding:4px;border:0;border-radius:5px;overflow:hidden;
+ background:radial-gradient(ellipse at 50% 68%,#756748 0%,#4f4a37 50%,#32382a 80%)
+}
+#meta-center .relic-hero{width:min(100%,152px);max-height:148px;filter:drop-shadow(0 6px 4px #14160dd0)}
+#meta-center .relic-level-pips{display:flex;gap:4px;align-self:end;justify-content:center;padding-block:7px}
+#meta-center .relic-level-pips span{width:7px;height:4px;background:#303527;border-radius:2px}
+#meta-center .relic-level-pips span[data-lit=true]{background:#e5c893}
+#meta-center .relic-title h4{color:#f1e4c8;font-size:17px;line-height:1.12}
+#meta-center .relic-detail :is(.relic-source,.relic-effect){color:#e3d8be;font-size:11px;line-height:1.23}
+#meta-center .relic-detail .relic-effect{color:#f4e8cf;font-weight:640}
+#meta-center .relic-forecast{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:5px 7px;
+ border:0;border-top:1px solid #74694f;padding:4px 0 0
+}
+#meta-center .relic-forecast div{padding-inline-start:5px;border-inline-start:2px solid #7f795d}
+#meta-center .relic-forecast [data-relic-stat=next]{border-color:#bfd09b}
+#meta-center .relic-forecast [data-relic-stat=next] b{color:#d7dfa9}
+#meta-center .relic-forecast [data-affordable=false] b{color:#f1ba9f}
+#meta-center .relic-forecast small{font-size:10px;color:#e8d8b7}
+#meta-center .relic-forecast b{font-size:15px;color:#f4e4c6}
+#meta-center .relic-actions{gap:5px}
+#meta-center .relic-actions button{min-width:44px}
+#meta-center .relic-permanent-note{color:#e2d6b9}
+#meta-center .relic-upgraded{color:#e1e7b4}
+
+#meta-center .meta-afk-camp{gap:7px}
+#meta-center .afk-camp-transmission{
+ min-height:64px;padding:7px 13px;border:1px solid #857556;border-radius:8px;
+ background:
+ linear-gradient(90deg,#202721 0%,#202721f9 37%,#2733298c 72%,#27332988 100%),
+ url('assets/station/menu/observation-station.webp') center 48%/cover no-repeat;
+}
+#meta-center .afk-camp-info h3{
+ font-family:var(--world-display,Georgia),serif;color:#f0e5cb;line-height:1.12
+}
+#meta-center .afk-camp-info p{color:#e4ddc5}
+#meta-center .afk-camp-signal{color:#e4c78e}
+#meta-center .afk-camp-beacon{
+ width:clamp(39px,9vw,74px);background:none;aspect-ratio:1;filter:drop-shadow(1px 4px 3px #13150cbb)
+}
+#meta-center .afk-camp-readout>.afk-depot-balance{
+ display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:8px;min-height:48px;
+ border-radius:6px;background:var(--world-fibers),#d4be8b;border-color:#a98153;
+ box-shadow:inset 0 -2px #80674660
+}
+#meta-center .afk-camp-readout:not([data-ready=true])>.afk-depot-balance{background:#303830;border-color:#6c735b}
+#meta-center .afk-depot-part-art{display:grid;place-items:center}
+#meta-center .afk-depot-part-art :is(img,svg){width:38px;height:38px;object-fit:contain}
+#meta-center .afk-camp-readout:not([data-ready=true]) .afk-depot-part-art{filter:saturate(.55)}
+#meta-center .afk-camp-readout>.afk-depot-rule{
+ min-height:28px;background:none;border:0;border-bottom:1px solid #746751;box-shadow:none
+}
+#meta-center .afk-camp-readout>.afk-depot-rule dt{font-size:11px}
+#meta-center .afk-camp-note [data-afk-status=claimed]{color:#e3d7a7}
+#meta-center .afk-camp-note p{line-height:1.25}
+#meta-center .afk-supply-entry{display:flow-root}
+#meta-center .afk-supply-crate-art{
+ display:grid;place-items:center;float:right;float:inline-end;width:clamp(48px,19%,92px);margin:0 0 5px 8px
+}
+#meta-center .afk-supply-crate-art :is(img,svg){width:100%;height:auto;object-fit:contain}
+
+#settings-modal #settings-afk-mode:not([hidden]){
+ display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;
+ padding:5px 11px!important;min-height:54px;border-color:#868064!important;
+ background:#333a2d!important;box-shadow:inset 0 -2px #1d241b
+}
+#settings-modal #settings-afk-mode .signal-camp-art{width:42px;height:42px;object-fit:contain}
+#settings-modal #settings-afk-mode .signal-camp-art[hidden]{display:none}
+#settings-modal #settings-afk-mode .signal-camp-copy{display:grid;gap:2px;min-width:0}
+#settings-modal #settings-afk-mode :is(strong,small){display:block;color:#f0e4c8;line-height:1.18}
+#settings-modal #settings-afk-mode small{color:#dfd7bd;font-size:11px;text-align:start}
+#settings-modal #settings-afk-mode .signal-camp-arrow{color:#ead6ad;font-size:21px;line-height:1}
+#settings-modal #settings-afk-mode:focus-visible{outline-color:#ead6ad}
+@media(orientation:portrait) and (max-width:530px){
+ #meta-center .relic-bench{grid-template-columns:1fr}
+ #meta-center .relic-shelf{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #meta-center .relic-record{grid-template-columns:35px minmax(0,1fr);min-height:54px;column-gap:4px;text-align:start;justify-items:start;align-items:center}
+}
+@media(orientation:landscape) and (max-height:380px){
+ #meta-center .relic-collection{gap:4px}
+ #meta-center .relic-bench{grid-template-columns:minmax(156px,1fr) minmax(0,2.18fr);gap:5px}
+ #meta-center .relic-record{min-height:62px}
+ #meta-center .relic-record .relic-mini{width:29px;height:29px}
+ #meta-center .relic-tally{font-size:10px}
+ #meta-center .relic-tally strong{font-size:13px}
+ #meta-center .relic-detail{grid-template-columns:minmax(65px,.43fr) minmax(0,1fr);gap:6px;padding:5px}
+ #meta-center .relic-forecast b{font-size:13px;white-space:nowrap}
+ #meta-center .relic-title h4{font-size:14px}
+ #meta-center .afk-camp-transmission{min-height:50px;padding:4px 9px}
+ #meta-center .afk-camp-info p{margin-block:2px 0}
+ #meta-center .afk-camp-beacon{width:42px}
+ #meta-center .afk-camp-readout>.afk-depot-balance{min-height:42px;padding-block:2px}
+}

@@ -11,6 +11,8 @@ function rng(seed){return ()=>{seed=(1664525*seed+1013904223)>>>0;return seed/42
 const launch=Date.UTC(2026,11,3),closeFirst=launch+200*DAY,startSecond=closeFirst+14*DAY;
 function calendarModel(secondReleaseAt=startSecond){
  const window={MetaConfig:{...C,season:{...C.season,releaseAt:launch,secondReleaseAt}}};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../data/equipment-stock.js'),'utf8'),{window});
+ vm.runInNewContext(fs.readFileSync(require.resolve('../data/relics.js'),'utf8'),{window});
  vm.runInNewContext(fs.readFileSync(require.resolve('../meta-model.js'),'utf8'),{window,Date,BigInt});
  return window.MetaModel;
 }
@@ -80,10 +82,27 @@ for(let i=0;i<1000;i++){const r=M.summon(m,'equipment',1,random);assert.equal(r.
 C.rarities.forEach((r,i)=>assert.ok(Math.abs(counts[i]-r.probability*10)<60));
 });
 
-test('fusion exact thresholds, threshold-minus1, multi level and fuseAll use copies without parts',()=>{
-const m=fresh();m.archive.equipment.weapon_0={level:1,copies:14,seen:false};assert.equal(transact(m,'below',d=>M.fuse(d,'equipment','weapon_0')).ok,false);
-m.archive.equipment.weapon_0.copies=30;m.archive.equipment.weapon_15={level:1,copies:2,seen:true};const r=transact(m,'all',d=>M.fuse(d,'equipment'));
-assert.equal(r.ok,true);assert.equal(r.state.archive.equipment.weapon_0.level,3);assert.equal(r.state.archive.equipment.weapon_15.level,3);assert.equal(r.state.currencies.parca,0);assert.equal(r.result.changed,2);assert.equal(r.state.progress.fusions,4);
+test('manual equipment fusion consumes exact same-level stock, once, with no parts charge',()=>{
+ const m=fresh();m.archive.equipment.weapon_0={level:1,copies:8,seen:true};
+ assert.equal(transact(m,'below',d=>M.fuseEquipment(d,'weapon_0',1,M.equipmentFuseQuotes(d,'weapon_0')[0])).ok,false);
+ m.archive.equipment.weapon_0={level:1,copies:12,seen:true};m.archive.equippedWeapon='weapon_0';
+ const q=M.equipmentFuseQuotes(m,'weapon_0')[0];
+ assert.equal(transact(m,'old-all',d=>M.fuse(d,'equipment')).ok,false);
+ const r=transact(m,'manual',d=>M.fuseEquipment(d,'weapon_0',1,q));
+ assert.equal(r.ok,true);
+ assert.deepEqual(r.state.archive.equipment.weapon_0.stock,{1:3,2:1});
+ assert.equal(r.state.archive.equippedWeapon,'weapon_0');
+ assert.equal(r.state.archive.equipment.weapon_0.level,2);
+ assert.equal(r.state.currencies.parca,0);
+ assert.equal(r.state.progress.fusions,1);
+ assert.equal(transact(r.state,'same-button',d=>M.fuseEquipment(d,'weapon_0',1,q)).ok,false);
+});
+
+test('legacy protocol fuse keeps its original threshold and count',()=>{
+ const m=fresh();m.archive.skills.ark={level:1,copies:C.skills.find(x=>x.id==='ark').fuseCopies*2,seen:true};
+ const r=transact(m,'protocol-bulk',d=>M.fuse(d,'skill'));
+ assert.equal(r.ok,true);assert.equal(r.state.archive.skills.ark.level,3);
+ assert.equal(r.state.archive.skills.ark.copies,0);
 });
 
 test('single weapon and six unique skills respect two free slots and sector gates',()=>{
@@ -197,7 +216,7 @@ test('claim inventory is durable; free crate and non-stacking 5-min boost redeem
  assert.equal(save.passStock.boost,1);
 });
 test('browser globals expose same frozen model/config without CommonJS',()=>{
-const window={};const context=vm.createContext({window,Date,BigInt});vm.runInContext(fs.readFileSync(require.resolve('../data/meta-config.js'),'utf8'),context);vm.runInContext(fs.readFileSync(require.resolve('../meta-model.js'),'utf8'),context);assert.equal(window.MetaConfig.equipment.length,60);assert.equal(window.MetaModel.sanitizeMeta(null,now).currencies.kredi,'0');assert.equal(Object.isFrozen(window.MetaConfig),true);
+const window={};const context=vm.createContext({window,Date,BigInt});vm.runInContext(fs.readFileSync(require.resolve('../data/meta-config.js'),'utf8'),context);vm.runInContext(fs.readFileSync(require.resolve('../data/equipment-stock.js'),'utf8'),context);vm.runInContext(fs.readFileSync(require.resolve('../data/relics.js'),'utf8'),context);vm.runInContext(fs.readFileSync(require.resolve('../meta-model.js'),'utf8'),context);assert.equal(window.MetaConfig.equipment.length,60);assert.equal(window.MetaModel.sanitizeMeta(null,now).currencies.kredi,'0');assert.equal(Object.isFrozen(window.MetaConfig),true);
 });
 
 test('first-section actual duels credit each permanent signal-crystal reward once; no replay or pretend clear',()=>{
@@ -284,7 +303,7 @@ test('200-day Season 1 closes; no gap XP; explicitly published Season 2 lasts 90
  const m=M.sanitizeMeta(null,end-1);
  m.season.xp=1080;m.season.premiumUnlocked=true;
  m.passSkins=['pass_relay_copper','pass_horizon_signal'];
- m.archive.equipment.weapon_0={level:2,copies:1,seen:true};
+ m.archive.equipment.weapon_0={level:2,copies:1,seen:true,stock:{1:1,2:1}};
  m.archive.equippedWeapon='weapon_0';m.creditLevel=5;m.offline.pending=10;
  m.passStock.boost=2;assert.equal(M.activatePassGold(m,end-12345).ok,true);
  const pending=M.seasonSummary(m,end-1);
@@ -347,4 +366,67 @@ test('v3 migration preserves an active entitlement and settles expired earned lo
  assert.equal(delayed.season.period,2);assert.equal(delayed.season.premiumUnlocked,false);
  assert.ok(delayed.passSkins.includes('pass_horizon_signal'));
  assert.deepEqual(M.sanitizeMeta(delayed,startSecond),delayed);
+});
+
+test('Season wave earns exact tier once, respects capacity, and supports manual pending recovery',()=>{
+ const start=fresh();
+ const a=transact(start,'auto:first',d=>({ok:true,pass:M.earnSeasonWave(d,now)}));
+ assert.equal(a.state.season.xp,10);
+ assert.equal(a.result.pass,null);
+ const b=transact(a.state,'auto:second',d=>({ok:true,pass:M.earnSeasonWave(d,now)}));
+ assert.equal(b.state.season.xp,20);
+ assert.equal(b.state.season.claimed,1);
+ assert.equal(b.state.currencies.parca,8);
+ assert.deepEqual(b.result.pass.rewards,{parts:8,crystals:0,crate:0,boost:0});
+ assert.equal(transact(b.state,'auto:second',d=>({ok:true,pass:M.earnSeasonWave(d,now)})).ok,false);
+ assert.equal(M.claimSeason(b.state,now).ok,false);
+ const capped=fresh();capped.season.xp=10;capped.currencies.parca=C.limits.maxCurrency;
+ const over=transact(capped,'auto:full',d=>({ok:true,pass:M.earnSeasonWave(d,now)}));
+ assert.equal(over.result.pass,null);
+ assert.equal(over.state.season.xp,20);
+ assert.equal(over.state.season.claimed,0);
+ over.state.currencies.parca-=8;
+ assert.equal(M.claimSeason(over.state,now).ok,true);
+ assert.equal(over.state.currencies.parca,C.limits.maxCurrency);
+});
+
+test('Automatic wave payout honors Premium ownership, unlocks matching cosmetics, and skips the off-season',()=>{
+ const m=fresh();m.season.xp=18*30-10;m.season.claimed=29;m.season.premiumClaimed=29;m.season.premiumUnlocked=true;
+ const paid=transact(m,'auto:premium',d=>({ok:true,pass:M.earnSeasonWave(d,now)}));
+ assert.deepEqual(paid.result.pass.skins,C.season.cosmetics.filter(c=>c.tier===30).map(c=>c.id));
+ assert.equal(paid.state.season.premiumClaimed,30);
+ assert.equal(M.claimSeason(paid.state,now).ok,false);
+ const free=fresh();free.season.xp=18*30-10;free.season.claimed=29;
+ assert.deepEqual(M.earnSeasonWave(free,now).skins,['pass_relay_copper']);
+ assert.equal(free.season.premiumClaimed,0);
+ const A=calendarModel(),gap=closeFirst+DAY,closed=A.sanitizeMeta(null,gap);
+ assert.equal(A.earnSeasonWave(closed,gap),null);
+ assert.equal(closed.season.xp,0);
+});
+
+test('Season 2 bundles only later same-kind Free rewards and retains the total payout',()=>{
+ const A=calendarModel(),total=(track,period)=>Array.from({length:100},(_,index)=>A.seasonRewardAt(track,index+1,false,period)).filter(Boolean).reduce((s,r)=>({...s,[r.kind]:(s[r.kind]||0)+r.amount}),{});
+ assert.equal(A.seasonRewardCount('free',1),33);
+ assert.equal(A.seasonRewardCount('free',2),30);
+ assert.equal(A.seasonRewardCount('premium',2),100);
+ assert.deepEqual(total('free',2),total('free',1));
+ assert.deepEqual(total('premium',2),total('premium',1));
+ for(const [from,target,kind,amount] of [[37,51,'crystals',60],[62,65,'boost',2],[92,100,'crate',2]]){
+  assert.ok(A.seasonRewardAt('free',from,false,1));
+  assert.equal(A.seasonRewardAt('free',from,false,2),null);
+  assert.deepEqual(json(A.seasonRewardAt('free',target,false,2)),{kind,amount});
+ }
+ const first=A.sanitizeMeta(null,closeFirst-1);
+ first.season.xp=37*18;first.season.claimed=36;
+ assert.equal(A.seasonSummary(first,closeFirst-1).rewards.crystals,25);
+ assert.equal(A.rollSeason(first,closeFirst),true);
+ assert.equal(first.currencies.kristal,25,'already earned S1 extra reward is banked, not bundled away');
+ assert.equal(A.rollSeason(first,closeFirst),false);
+ assert.equal(first.currencies.kristal,25);
+ const next=A.sanitizeMeta(null,startSecond);
+ next.season.xp=1800;
+ const paid=A.claimSeason(next,startSecond);
+ assert.deepEqual(json(paid.rewards),total('free',1));
+ assert.deepEqual(json(paid.skins),['pass_relay_ceramic']);
+ assert.equal(A.claimSeason(next,startSecond).ok,false);
 });

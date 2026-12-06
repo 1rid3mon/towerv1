@@ -15,16 +15,17 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png'
  await p.addInitScript(()=>localStorage.setItem('towerDefenseLanguage','tr'));
  await p.goto(origin+'/index.html');await p.waitForFunction(()=>window.MetaRuntime&&window.MetaUI);
  const details=p.locator('#mode-menu-more'),summary=details.locator('summary'),secondary=details.locator('.mode-menu-secondary-links button');
- await p.waitForFunction(()=>document.querySelectorAll('#mode-menu-more button').length===9);
+ await secondary.filter({hasText:'Tehdit Dosyaları'}).waitFor({state:'attached'});
  assert.equal(await details.getAttribute('open'),null);
- assert.equal(await p.locator('#mode-main-menu .mode-menu-tools button').filter({visible:true}).count(),5);
+ for(const id of ['#mode-menu-archive','#mode-menu-settings','#mode-menu-season-pass','#mode-menu-daily-missions'])
+  assert.equal(await p.locator('#mode-main-menu .mode-menu-tools '+id).isVisible(),true,id+' stays primary');
  assert.equal(await p.locator('#mode-main-menu #ls-space-setting').count(),0);
  assert.equal(await p.locator('#settings-modal #ls-space-setting').count(),1);
  assert.equal(await p.locator('#mode-menu-afk-camp,#meta-command-rail [data-view="camp"]').count(),0);
  await p.screenshot({path:path.join(out,'menu-'+width+'x'+height+'.png')});
  await summary.tap();
- assert.equal(await secondary.filter({visible:true}).count(),9);
- assert.equal(await secondary.filter({hasText:'Zindan'}).isVisible(),true);
+ assert.equal(await secondary.filter({hasText:'Mağaza'}).isVisible(),true);
+ assert.equal(await p.locator('#mode-menu-dungeon').isVisible(),true,'Dungeon remains reachable');
  await secondary.filter({hasText:'Tehdit Dosyaları'}).tap();
  await p.locator('#ls-archive').filter({visible:true}).waitFor();
  await p.locator('#ls-archive button').first().tap();

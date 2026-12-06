@@ -1,12 +1,26 @@
 /* Pure domain model. Mutators operate on a transaction draft only; callers persist
  * the resulting state and legacy envelope together with one atomic storage write. */
-(function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./data/meta-config.js'):root.MetaConfig);if(typeof module==='object'&&module.exports)module.exports=api;if(root)root.MetaModel=api;})(typeof window!=='undefined'?window:globalThis,function(C){
+(function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./data/meta-config.js'):root.MetaConfig,typeof module==='object'&&module.exports?require('./data/equipment-stock.js'):root.EquipmentStock,typeof module==='object'&&module.exports?require('./data/relics.js'):root.RelicCatalog,typeof module==='object'&&module.exports?require('./data/dungeon-progress.js'):root.DungeonProgress);if(typeof module==='object'&&module.exports)module.exports=api;if(root)root.MetaModel=api;})(typeof window!=='undefined'?window:globalThis,function(C,S,Relics,Dungeon){
 'use strict';
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const integer=(v,f=0,max=C.limits.maxCounter)=>Number.isSafeInteger(v)&&v>=0?Math.min(v,max):f;
 const timestamp=(v,f=0)=>integer(v,f,8640000000000000);
 const ok=(message='Tamam')=>({ok:true,message}), fail=message=>({ok:false,message});
+const EQUIPMENT_STOCK_CAP=C.limits.maxCounter+1;
+function stockEntry(entry,stock){
+ const {level,copies}=S.mirror(stock,EQUIPMENT_STOCK_CAP);
+ return {level,copies,seen:entry.seen===true,stock};
+}
+function equipmentStock(entry){
+ return own(entry,'stock')?S.clean(entry.stock,EQUIPMENT_STOCK_CAP):S.fromLegacy(entry,EQUIPMENT_STOCK_CAP);
+}
+function equipmentFuseQuotes(m,id){
+ const item=C.equipment.find(x=>x.id===id),entry=m?.archive?.equipment?.[id];
+ if(!item||!entry)return [];
+ const stock=equipmentStock(entry);
+ return Object.keys(stock).map(n=>S.inspect(stock,item.rarity,Number(n),EQUIPMENT_STOCK_CAP));
+}
 const catalog=t=>t==='equipment'?C.equipment:t==='skill'?C.skills:null;
 const bucket=(m,t)=>t==='equipment'?m.archive.equipment:m.archive.skills;
 const validId=id=>typeof id==='string'&&id.length>0&&id.length<=C.limits.maxIdLength&&!['__proto__','prototype','constructor'].includes(id);
@@ -81,7 +95,7 @@ function pendingSeason(s,owned,legacy=false){
   if(unlocked) {
    rewards.parts=track==='free'?s.legacyFreeCarry:s.legacyPremiumCarry;
    for(let t=claimed+1;t<=level;t++){
-    const r=seasonRewardAt(track,t,legacy);if(r)rewards[r.kind]+=r.amount;
+    const r=seasonRewardAt(track,t,legacy,s.period);if(r)rewards[r.kind]+=r.amount;
    }
   }
   const skins=unlocked?seasonCosmetics(s.period).filter(c=>c.track===track&&c.tier<=level&&!owned.includes(c.id)).map(c=>c.id):[];
@@ -141,13 +155,26 @@ function addSeasonXp(m,amount,now=Date.now()){
  m.season.xp=Math.min(C.limits.maxCounter,m.season.xp+integer(amount));
  return true;
 }
-function seasonRewardAt(track,tier,legacy=false){
+function seasonRewardAt(track,tier,legacy=false,period=1){
  if(!Number.isInteger(tier)||tier<1||tier>C.season.tiers)return null;
  const c=C.season;
- if(track==='free'&&!c.legacyFreeParts[tier]&&(legacy||!c.extraFreeTiers.includes(tier)))return null;
  if(track!=='free'&&track!=='premium')return null;
+ if(track==='free'&&!c.legacyFreeParts[tier]&&(legacy||period>1||!c.extraFreeTiers.includes(tier)))return null;
  const special=(track==='free'?c.freeSpecial:c.premiumSpecial)[tier];
- return special?{kind:special[0],amount:special[1]}:{kind:'parts',amount:track==='free'?c.legacyFreeParts[tier]:c.premiumPartsPerTier};
+ if(!special)return {kind:'parts',amount:track==='free'?c.legacyFreeParts[tier]:c.premiumPartsPerTier};
+ const [kind,value]=special;
+ let amount=value;
+ if(track==='free'&&!legacy&&period>1){
+  for(const [from,to] of Object.entries(c.bundledFreeTiers)){
+   if(to===tier&&c.freeSpecial[from]?.[0]===kind)amount+=c.freeSpecial[from][1];
+  }
+ }
+ return {kind,amount};
+}
+function seasonRewardCount(track,period){
+ let count=0;
+ for(let tier=1;tier<=C.season.tiers;tier++)if(seasonRewardAt(track,tier,false,period))count++;
+ return count;
 }
 function sanitizePassStock(raw){
  const s=object(raw),goldStarted=timestamp(s.goldStarted),goldUntil=timestamp(s.goldUntil);
@@ -184,15 +211,17 @@ function seasonSummary(m,now=Date.now()){
 function sanitizeMeta(raw,now=Date.now()){
 raw=object(raw);now=timestamp(now);const money=object(raw.currencies),a=object(raw.archive),s=object(raw.streak),o=object(raw.offline),r=object(raw.returnEvent);
 const kredi=typeof money.kredi==='string'&&/^\d+$/.test(money.kredi)&&money.kredi.length<=C.limits.maxKrediDigits?BigInt(money.kredi).toString():'0';
-const m={version:C.version,fx:sanitizeFx(raw.fx),fxInitialized:own(raw,'fxInitialized')?raw.fxInitialized===true:!!raw.fx&&typeof raw.fx==='object'&&!Array.isArray(raw.fx),currencies:{kredi,kristal:integer(money.kristal,0,C.limits.maxCurrency),parca:integer(money.parca,0,C.limits.maxCurrency)},archive:{equipment:{},skills:{},equippedWeapon:null,skillSlots:Array(6).fill(null),summonStats:{total:integer(object(a.summonStats).total),sinceTier4:integer(object(a.summonStats).sinceTier4)}},streak:{totalDays:integer(s.totalDays,integer(s.day,0,7)),day:integer(s.day,0,7),lastClaimDay:Number.isSafeInteger(s.lastClaimDay)?s.lastClaimDay:-1,resetAfterMissedDays:C.daily.resetGapDays},offline:{activeAt:timestamp(o.activeAt,now),carryMs:integer(o.carryMs,0,C.offline.hourMs-1),pending:integer(o.pending,0,C.offline.maxPending),cleared:integer(o.cleared),lastClaimId:typeof o.lastClaimId==='string'?o.lastClaimId.slice(0,160):''},returnEvent:{startedAt:timestamp(r.startedAt),endsAt:timestamp(r.endsAt),lastTriggerAt:timestamp(r.lastTriggerAt),lastSeenAt:timestamp(r.lastSeenAt,now),claimed:r.claimed===true,tasks:{},baseline:{}},season:null,passStock:sanitizePassStock(raw.passStock),passCarry:passCarry(raw.passCarry),passSkins:allPassCosmetics.map(c=>c.id).filter(id=>Array.isArray(raw.passSkins)&&raw.passSkins.includes(id)),legacy:legacySnapshot(raw.legacy),ledger:[],receipts:{},waveReceiptThrough:integer(raw.waveReceiptThrough,0,Number.MAX_SAFE_INTEGER),receiptOverflow:raw.receiptOverflow===true||Object.keys(object(raw.receipts)).length>C.limits.receipts,progress:{},seenNotices:{},notice:{dismissedDay:Number.isSafeInteger(object(raw.notice).dismissedDay)?raw.notice.dismissedDay:-1},creditLevel:integer(raw.creditLevel,0,C.creditUpgrade.maxLevel),autoSkills:raw.autoSkills!==false};
+const m={version:C.version,fx:sanitizeFx(raw.fx),fxInitialized:own(raw,'fxInitialized')?raw.fxInitialized===true:!!raw.fx&&typeof raw.fx==='object'&&!Array.isArray(raw.fx),currencies:{kredi,kristal:integer(money.kristal,0,C.limits.maxCurrency),parca:integer(money.parca,0,C.limits.maxCurrency)},archive:{stockVersion:1,equipment:{},skills:{},equippedWeapon:null,skillSlots:Array(6).fill(null),summonStats:{total:integer(object(a.summonStats).total),sinceTier4:integer(object(a.summonStats).sinceTier4)}},streak:{totalDays:integer(s.totalDays,integer(s.day,0,7)),day:integer(s.day,0,7),lastClaimDay:Number.isSafeInteger(s.lastClaimDay)?s.lastClaimDay:-1,resetAfterMissedDays:C.daily.resetGapDays},offline:{activeAt:timestamp(o.activeAt,now),carryMs:integer(o.carryMs,0,C.offline.hourMs-1),pending:integer(o.pending,0,C.offline.maxPending),cleared:integer(o.cleared),lastClaimId:typeof o.lastClaimId==='string'?o.lastClaimId.slice(0,160):''},returnEvent:{startedAt:timestamp(r.startedAt),endsAt:timestamp(r.endsAt),lastTriggerAt:timestamp(r.lastTriggerAt),lastSeenAt:timestamp(r.lastSeenAt,now),claimed:r.claimed===true,tasks:{},baseline:{}},season:null,passStock:sanitizePassStock(raw.passStock),passCarry:passCarry(raw.passCarry),passSkins:allPassCosmetics.map(c=>c.id).filter(id=>Array.isArray(raw.passSkins)&&raw.passSkins.includes(id)),legacy:legacySnapshot(raw.legacy),ledger:[],receipts:{},waveReceiptThrough:integer(raw.waveReceiptThrough,0,Number.MAX_SAFE_INTEGER),receiptOverflow:raw.receiptOverflow===true||Object.keys(object(raw.receipts)).length>C.limits.receipts,progress:{},seenNotices:{},notice:{dismissedDay:Number.isSafeInteger(object(raw.notice).dismissedDay)?raw.notice.dismissedDay:-1},creditLevel:integer(raw.creditLevel,0,C.creditUpgrade.maxLevel),autoSkills:raw.autoSkills!==false};
 m.season=priorSeason(m,raw.season,now);
+m.permanentRelics=Relics.sanitize(raw.permanentRelics);
+if(Dungeon&&own(raw,'dungeonProgress'))m.dungeonProgress=Dungeon.clean(raw.dungeonProgress);
 const salvage=object(raw.salvage);
 m.salvage={firstDuels:integer(salvage.firstDuels,0,3),
  starterProtocol:C.starterProtocols.includes(salvage.starterProtocol)?salvage.starterProtocol:''};
 for(const id of Object.keys(object(raw.seenNotices)).slice(-128))if(validId(id)&&raw.seenNotices[id]===true)m.seenNotices[id]=true;
 for(const k of ['waves','bosses','summons','fusions','logins']){m.progress[k]=integer(object(raw.progress)[k]);m.returnEvent.baseline[k]=integer(object(r.baseline)[k]);}
 for(let day=1;day<=C.returnEvent.taskDays;day++)for(const task of C.returnEvent.tasks){const k=day+':'+task.id;if(object(r.tasks)[k]===true)m.returnEvent.tasks[k]=true;}
-for(const type of ['equipment','skill']){const src=object(type==='equipment'?a.equipment:a.skills),dst=bucket(m,type);for(const item of catalog(type)){const entry=object(src[item.id]);dst[item.id]={level:integer(entry.level,0,C.fusion.maxLevel),copies:integer(entry.copies),seen:entry.seen===true};}}
+for(const type of ['equipment','skill']){const src=object(type==='equipment'?a.equipment:a.skills),dst=bucket(m,type);for(const item of catalog(type)){const entry=object(src[item.id]);dst[item.id]=type==='equipment'?stockEntry(entry,equipmentStock(entry)):{level:integer(entry.level,0,C.fusion.maxLevel),copies:integer(entry.copies),seen:entry.seen===true};}}
 if(typeof a.equippedWeapon==='string'&&m.archive.equipment[a.equippedWeapon]?.level>0)m.archive.equippedWeapon=a.equippedWeapon;
 const used=new Set();for(let slot=0;slot<6;slot++){const id=Array.isArray(a.skillSlots)?a.skillSlots[slot]:null;if(typeof id==='string'&&m.archive.skills[id]?.level>0&&!used.has(id)&&m.offline.cleared>=C.skillUnlockSectors[slot]){m.archive.skillSlots[slot]=id;used.add(id);}}
 for(const id of Object.keys(object(raw.receipts)).slice(0,C.limits.receipts))if(validId(id)&&raw.receipts[id]===true)rememberReceipt(m,id);
@@ -210,7 +239,7 @@ m.streak={totalDays:l.stamps,day:l.stamps?((l.stamps-1)%7)+1:0,lastClaimDay:clai
 m.returnEvent.lastSeenAt=l.activeAt||now;return m;
 }
 function transaction(meta,id,reason,mutator,now=Date.now()){
-if(!validId(id)||typeof mutator!=='function')return fail('Geçersiz işlem');const draft=sanitizeMeta(meta,now);
+if(!validId(id)||typeof mutator!=='function'||(Relics.unsupported(meta?.permanentRelics)||Dungeon?.unsupported(meta?.dungeonProgress)))return fail('Geçersiz işlem');const draft=sanitizeMeta(meta,now);
 const waveSeq=waveReceiptSequence(id);
 if(own(draft.receipts,id)||(waveSeq>0&&waveSeq<=draft.waveReceiptThrough))return fail('İşlem zaten uygulandı');if(draft.receiptOverflow||Object.keys(draft.receipts).length>=C.limits.receipts)return fail('İşlem kaydı dolu');
 const history=stable({ledger:draft.ledger,receipts:draft.receipts,waveReceiptThrough:draft.waveReceiptThrough,receiptOverflow:draft.receiptOverflow}),before=clone(draft.currencies);
@@ -236,10 +265,32 @@ function drawArchive(m,type,count,rng,isPass){
 const items=catalog(type);if(!items||![1,10].includes(count)||typeof rng!=='function')return fail('Geçersiz çağrı');const cost=isPass?0:C.summon[type][count===1?'one':'ten'];if(m.currencies.kristal<cost)return fail('Yetersiz kristal');
 const draws=[];let since=m.archive.summonStats.sinceTier4;
 for(let i=0;i<count;i++){const roll=rng(),pick=rng();if(!Number.isFinite(roll)||roll<0||roll>=1||!Number.isFinite(pick)||pick<0||pick>=1)return fail('Geçersiz rastgele kaynak');let sum=0,rarity=0;for(const r of C.rarities){sum+=r.probability;if(roll*100<sum){rarity=r.id;break;}}if(C.summon.pityEnabled&&since>=C.summon.pityAfter-1)rarity=Math.max(rarity,C.summon.pityTier);let pool=items.filter(x=>x.rarity===rarity);while(!pool.length&&rarity>0)pool=items.filter(x=>x.rarity===--rarity);const item=pool[Math.floor(pick*pool.length)];draws.push(item.id);since=item.rarity>=C.summon.pityTier?0:since+1;}
-const dst=bucket(m,type),counts={};for(const id of draws)counts[id]=(counts[id]||0)+1;for(const id of Object.keys(counts))if(dst[id].copies+counts[id]>C.limits.maxCounter)return fail('Arşiv dolu');
-if(m.progress.summons>C.limits.maxCounter-count||m.archive.summonStats.total>C.limits.maxCounter-count)return fail('Çağrı sınırı');m.currencies.kristal-=cost;for(const id of draws){const entry=dst[id];if(!entry.level)entry.level=1;else entry.copies++;entry.seen=false;}m.progress.summons+=count;m.archive.summonStats.total+=count;m.archive.summonStats.sinceTier4=since;return {ok:true,message:'Sinyal alındı',items:draws,cost};
+const dst=bucket(m,type),counts={},nextStock={};
+for(const id of draws)counts[id]=(counts[id]||0)+1;
+for(const id of Object.keys(counts)){
+ if(type==='equipment'){
+  nextStock[id]=S.receive(equipmentStock(dst[id]),counts[id],EQUIPMENT_STOCK_CAP);
+  if(!nextStock[id])return fail('Arşiv dolu');
+ }else if(dst[id].copies+counts[id]>C.limits.maxCounter)return fail('Arşiv dolu');
 }
-function fuse(m,type,id=null){const items=catalog(type);if(!items||id!==null&&!items.some(x=>x.id===id))return fail('Geçersiz arşiv öğesi');const dst=bucket(m,type);let upgrades=0,changed=0;for(const item of items){if(id!==null&&item.id!==id)continue;const e=dst[item.id];if(!e.level)continue;const steps=Math.min(Math.floor(e.copies/item.fuseCopies),C.fusion.maxLevel-e.level);if(steps>0){e.copies-=steps*item.fuseCopies;e.level+=steps;upgrades+=steps;changed++;}}if(!upgrades)return fail('Yeterli kopya yok veya son seviye');m.progress.fusions+=upgrades;return {ok:true,message:changed+' eşya yükseldi',upgrades,changed};}
+if(m.progress.summons>C.limits.maxCounter-count||m.archive.summonStats.total>C.limits.maxCounter-count)return fail('Çağrı sınırı');
+m.currencies.kristal-=cost;
+if(type==='equipment'){
+ for(const id of Object.keys(counts))dst[id]=stockEntry({seen:false},nextStock[id]);
+}else for(const id of draws){const entry=dst[id];if(!entry.level)entry.level=1;else entry.copies++;entry.seen=false;}m.progress.summons+=count;m.archive.summonStats.total+=count;m.archive.summonStats.sinceTier4=since;return {ok:true,message:'Sinyal alındı',items:draws,cost};
+}
+function fuseEquipment(m,id,level,expected){
+ const item=C.equipment.find(x=>x.id===id),entry=m.archive.equipment[id];
+ if(!item||!entry||m.progress.fusions>=C.limits.maxCounter)return fail('Geçersiz ekipman işlemi');
+ const result=S.fuseOnce(equipmentStock(entry),item.rarity,level,expected,EQUIPMENT_STOCK_CAP);
+ if(!result)return fail('Kopyaları yeniden kontrol et');
+ m.archive.equipment[id]=stockEntry(entry,result.stock);
+ // Equipped identity stays in the same slot; all combat reads use its real
+ // highest owned level. Fusing a lower stack never downgrades the equipped item.
+ m.progress.fusions++;
+ return {ok:true,message:'Eşya birleştirildi',id,upgrades:1,changed:1,spent:result.spent,level:result.level,newLevel:result.newLevel};
+}
+function fuse(m,type,id=null){if(type==='equipment')return fail('Ekipman için seviye ve onay gerekir');const items=catalog(type);if(!items||id!==null&&!items.some(x=>x.id===id))return fail('Geçersiz arşiv öğesi');const dst=bucket(m,type);let upgrades=0,changed=0;for(const item of items){if(id!==null&&item.id!==id)continue;const e=dst[item.id];if(!e.level)continue;const steps=Math.min(Math.floor(e.copies/item.fuseCopies),C.fusion.maxLevel-e.level);if(steps>0){e.copies-=steps*item.fuseCopies;e.level+=steps;upgrades+=steps;changed++;}}if(!upgrades)return fail('Yeterli kopya yok veya son seviye');m.progress.fusions+=upgrades;return {ok:true,message:changed+' eşya yükseldi',upgrades,changed};}
 function equip(m,type,id,slot=0,sectors=0){const items=catalog(type);if(!items||id!==null&&!items.some(x=>x.id===id))return fail('Geçersiz arşiv öğesi');if(id!==null&&bucket(m,type)[id].level<1)return fail('Öğe kilitli');if(type==='equipment')m.archive.equippedWeapon=id;else{if(!Number.isInteger(slot)||slot<0||slot>=6||integer(sectors)<C.skillUnlockSectors[slot])return fail('Yuva kilitli');if(id!==null&&m.archive.skillSlots.includes(id)&&m.archive.skillSlots[slot]!==id)return fail('Protokol zaten takılı');m.archive.skillSlots[slot]=id;m.offline.cleared=Math.max(m.offline.cleared,integer(sectors));}return ok('Donanım güncellendi');}
 // The two first-sector duel rewards are permanent per save owner, not per run.
 // The comparison and combat use one calculation. A hypothetical item never
@@ -322,6 +373,14 @@ function claimSeason(m,now=Date.now()){
  settlePassCarry(m);
  return {ok:true,message:'Sezon ödülleri alındı',parts,rewards:result.rewards,skins:result.skins};
 }
+// Called inside the existing completed-wave transaction. A full wallet leaves
+// rewards claimable without discarding XP or the wave payout.
+function earnSeasonWave(m,now=Date.now()){
+ if(!addSeasonXp(m,C.waveRewards.xp,now))return null;
+ // The reward collector performs its bounds checks before changing any award.
+ const result=claimSeason(m,now);
+ return result.ok&&result.rewards?{rewards:result.rewards,skins:result.skins}:null;
+}
 // Welcome surfaces derive from saved state, not additional reward claims.
 function welcomeSignals(m, now=Date.now()) {
  const notices=[],day=localDay(now),streak=m?.streak;
@@ -357,5 +416,5 @@ function createNoticeQueue(seen = {},build=2) {
   get pending(){return pending.length;}
  });
 }
-return Object.freeze({sanitizeFx,noticeEligible,createNoticeQueue,welcomeSignals,sanitizeMeta,migrateLegacy,transaction,summon,firstEquipmentCrateReady,fuse,equip,arsenalDamage,equippedItemDamage,weaponAttachment,localDay,claimFirstDuelSignal,starterOptions,claimStarterProtocol,claimDaily,accrueOffline,claimOffline,touchReturn,claimReturn,seasonCalendar,seasonPeriod,needsSeasonSync,rollSeason,addSeasonXp,settlePassCarry,seasonRewardAt,seasonCosmetics,seasonSummary,claimSeason,openPassCrate,activatePassGold,passGoldMultiplier});
+return Object.freeze({seasonRewardCount,earnSeasonWave,sanitizeFx,noticeEligible,createNoticeQueue,welcomeSignals,sanitizeMeta,migrateLegacy,transaction,summon,firstEquipmentCrateReady,fuse,fuseEquipment,equipmentFuseQuotes,equip,arsenalDamage,equippedItemDamage,weaponAttachment,localDay,claimFirstDuelSignal,starterOptions,claimStarterProtocol,claimDaily,accrueOffline,claimOffline,touchReturn,claimReturn,seasonCalendar,seasonPeriod,needsSeasonSync,rollSeason,addSeasonXp,settlePassCarry,seasonRewardAt,seasonCosmetics,seasonSummary,claimSeason,openPassCrate,activatePassGold,passGoldMultiplier});
 });

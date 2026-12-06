@@ -1,0 +1,97 @@
+Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
+01	00:00	repo main/açık PR ve kayıt denetimi	Tamamlandı	30/30 kayıt testi; PROJECT_HANDOVER.md
+02	00:15	iki referans video, önemli kareler	Tamamlandı	İki referans video; REVISION_REFERENCE_AUDIT_TR.md
+03	00:30	27 mevcut ekran denetimi	Tamamlandı	27 satır; Chromium/WebKit, iki boyut; REVISION_SCREEN_AUDIT_TR.md
+04	00:45	sorunları önceliklendir	Tamamlandı	P0–P2 sırası; REVISION_SCREEN_AUDIT_TR.md
+05	01:00	palet, dünya ve nadirlik	Tamamlandı	ART_DIRECTION_TR.md; sanat standardı, ürün entegrasyonu değil
+06	01:15	eşya/düşman/relik çizim standardı	Tamamlandı	ART_DIRECTION_TR.md; sanat standardı, ürün entegrasyonu değil
+07	01:30	tipografi, bileşen, hareket	Tamamlandı	Bileşen/klavye/hareket azaltma standardı; docs/visual-preview
+08	01:45	örnek ekran ve kalite eşiği	Tamamlandı	Gerçek tarayıcı önce/sonra; docs/visual-preview; prova, ürün entegrasyonu değil
+09	02:00	ana menü yerleşimi	Tamamlandı	Gerçek düzen, rota ve kayıtlı dalga; docs/visual-preview/arrival
+10	02:15	özgün logo/arka plan	Tamamlandı	Özgün raster sahne ve anten arması; gerçek pakette decode ve marka başlığı
+11	02:30	buton ve geçişler	Tamamlandı	Odak, dokunma basış durumu, fare hover, 155/110ms ve azaltma; gerçek paket
+12	02:45	mobil test ve önce/sonra	Tamamlandı	568×320 önce/sonra, 4 boyut × 2 tarayıcı; fiziksel cihaz değil
+13	03:00	savaş HUD	Tamamlandı	Gerçek yatay HUD; can/kalkan ve asıl dalga, boss/rövanş doğru; docs/visual-preview/combat
+14	03:15	yükseltme mevcut/yeni/fiyat	Tamamlandı	Gerçek yatay/dikey teklif; x1/x10/MAX, gerçek altın ve stat; docs/visual-preview/combat
+15	03:30	özgün arena düzeni	Tamamlandı	Özgün raster Kör Kum, gerçek oynanış, 8 tarayıcı testi ve fallback; docs/visual-preview/arena
+16	03:45	küçük yatay/dikey ve dokunma	Tamamlandı	Dar yatay Akın kısayolu ve mevcut 44px; 10 dokunma + 6 telsiz/sis senaryosu
+17	04:00	envanter yerleşimi	Tamamlandı	Telefon önce/sonra: 4→6 tam kart, filtre ve alt şerit; docs/visual-preview/archive
+18	04:15	eşya kartları	Tamamlandı	Kart bilgisi ve stok doğrulandı; 60/60 özgün boyalı ikon, gerçek portre/yatay kanıt
+19	04:30	detay ve karşılaştırma	Tamamlandı	Gerçek menzil/hasar takıp çıkarma öngörüsü; docs/visual-preview/archive
+20	04:45	filtre/tak/çıkar testleri	Tamamlandı	6/6 detay dokunma; 6/6 filtre/kayıt/yeniden açma, Chromium/WebKit
+21	05:00	yoldaş ve kozmetik	Tamamlandı	Hangar: takılı/elde/kilitli ayrı; gerçek yoldaş seçimi, güç ve para değişmez; 6/6
+22	05:15	görev/başarımlar	Tamamlandı	Gerçek hazır görev ödülü sayımı ve sıra; 8/8 görev, 8/8 mevcut başarım rotası
+23	05:30	günlük/AFK	Tamamlandı	İkmal bugün/sonra ve AFK bakiye; gerçek kayıt/kararma/tek ödeme; docs/visual-preview/supply
+24	05:45	tutarlılık kontrolü	Tamamlandı	Ortak ödül hiyerarşisi; 568×320 çizelge ve 7→1; 8 tarayıcı
+25	06:00	saldırı eşya çizimleri	Tamamlandı	8/8 düz hasar ikonu boyalı; kalan 5 özgün raster; görsel ve 6/6 tarayıcı
+26	06:15	savunma eşya çizimleri	Tamamlandı	Savunma 18/18; Nova Çiçeği dahil; gerçek Arşiv ve küçük siluet
+27	06:30	hız/menzil çizimleri	Tamamlandı	Menzil 17/17, hız 17/17; gerçek Arşiv ve küçük siluet
+28	06:45	özel eşya ve 60'lık katalog kalite kontrolü	Tamamlandı	60/60 boyalı; görünüm, 32px ayrım, WebP ve sandık sonuç varlığını doğrula
+29	07:00	eşya kopyaları ve migration	Tamamlandı	stockVersion:1, imzalı eski belge yedeği, eski Lv korunur; gerçek yükleme
+30	07:15	nadirliğe göre manuel Fuse	Tamamlandı	Manuel aynı seviye 10/8/6/4/2; stok ve takılı yuva korunur
+31	07:30	Fuse UI ve atlanabilir animasyon	Tamamlandı	Kompakt önizleme ve 520ms atlanabilir sonuç; özgün foley, gerçek video
+32	07:45	güvenlik/kayıt ve 12 vaka	Tamamlandı	İki motor uçtan uca; çift tık, max, kota, rollback ve hesap/revizyon kontrolü
+33	08:00	özgün sandık çizimleri	Tamamlandı	İki gerçek kasa türüne dört özgün yerel raster (kapalı/açık)
+34	08:15	kilit, kapak, nadirlik animasyonu	Tamamlandı	Kısa fiziksel geçiş; gerçek nadirlik, atla ve azaltılmış hareket
+35	08:30	tekli ve 10'lu sonuç	Tamamlandı	568×320 ilk görünümde 10 gerçek kart; yeni/kopya, fiş, gerçek video
+36	08:45	ödül/ekonomi/kayıt testleri	Tamamlandı	İki motor, normal/Pass/skip/reload ve deterministik 12.000 oyuncu simülasyonu
+37	09:00	kalıcı relik modeli ve özgün etkiler	Tamamlandı	Dört kalıcı etki ve tek yuva; imzalı Operations alt şeması
+38	09:15	relik çizimleri	Tamamlandı	Dört farklı boyalı 192px varlık, 32/37px oyun içinde doğrulandı
+39	09:30	koleksiyon/geliştirme	Tamamlandı	Arşiv Relikler: kilitli/kazanılmış, kaynak, mevcut ve sonraki bedel
+40	09:45	denge ve kayıt testleri	Tamamlandı	Altı paket senaryosu; dört etki, Hikâye izolasyonu, stale ve yeniden açma
+41	10:00	eski zindan denetimi	Tamamlandı	Eski prova, üç oda/tek itki, route ve kayıt sınırı denetlendi; referans kesitleri tekrar incelendi
+42	10:15	izole tam ekran mimari	Tamamlandı	İzole tam ekran rota, ayrı 20 ms Canvas savaşı ve Android geri/odak testi
+43	10:30	zindan seçimi/giriş	Tamamlandı	Telefon boyutunda özgün boyalı tek rota ve açıkça ödülsüz prova dosyası
+44	10:45	zorluk/ödül modeli	Kısmen tamamlandı	Aynı Kör Röle karşılaşmasında doğrulanmış ilk zaferle Gömülü kat; ilk iki derinliğin 22/34 Parça kaydı. Denge ve fiziksel kabul açık
+45	11:00	özgün ilk zindan ortamı	Tamamlandı	Üç özgün boyalı ortam gerçek savaşta, 568×320 kanıt
+46	11:15	düşman rolleri	Kısmen tamamlandı	Aynı hattaki Siperli–Kesici formasyonu, 820 ms tek baskı ve Kırıcı sonrası 240/480 ms atılma; özgün pozlar ve iki tarayıcı. Ürün/cihaz kabulü açık
+47	11:30	savaş etkileşimi	Kısmen tamamlandı	Önceki kompozisyon reddedildi; idle karşılaşma, Siper/Kırıcı ve gerçek karar testi prototipte
+48	11:45	boss karşılaşması	Kısmen tamamlandı	Üç ayrı uyarı ve saldırı, derin kat çift darbe ile başlar; gerçek 44+12 iki isabet için boyalı gövde tepkisi. Ürün/cihaz açık
+49	12:00	tam ekran HUD	Kısmen tamamlandı	Tek karşılaşmada ilk 9 tehdit, canlı saldırı/açık çekirdek süresi, 44 px etkileşim ve 568/844 kanıtı; görsel ürün ve fiziksel cihaz kabulü yok
+50	12:15	özel saldırı ve animasyon	Kısmen tamamlandı	Darbe, baskı ve sıyrılma için ayrı boyalı pozlar; Kırıcı ve Mekik gerçek iki isabet için farklı iz/ses. Ürün/cihaz kabulü açık
+51	12:30	zafer/yenilgi/ödül	Kısmen tamamlandı	Gerçek 22/34 Parça ve ilk-zafer makbuzu, kayıpta son hasar ve ölçülen aşama; aynı zorlukta rövanş hesabı değiştirmiyor. Ürün/fiziksel kabul açık
+52	12:45	baştan sona tarayıcı testi	Kısmen tamamlandı	Güncel tam video 55,08 sn (15.00), gerçek yerel ödül; iki derinlik ve iki tarayıcı, fiziksel/üretim kabulü açık
+53	13:00	ilk zindan eksiklerini kapat	Bekliyor	
+54	13:15	yalnız eşiği geçerse ikinci ortam	Bekliyor	
+55	13:30	yalnız eşiği geçerse ikinci mekanik	Bekliyor	
+56	13:45	ekonomi/ilerleme	Bekliyor	
+57	14:00	kule çizimleri	Tamamlandı	Ana kule Nöbetçi ve Seramik Röle: 6 özgün boyalı WebP gövde/başlık/namlu, gerçek dönüş, geri tepme ve çoklu atış. İki tarayıcı/telefon+tablet. Diğer koleksiyon skinleri mevcut sanatta.
+58	14:15	düşman çizimleri	Tamamlandı	21/21 düzenli düşmanda farklı boyalı raster gövde, her biri gerçek Canvas, ID/hash ayrımı. Ana oyun çizimlerinin tamamının yeni veya stüdyo onaylı olduğu iddia edilmez.
+59	14:30	hareket/saldırı animasyonu	Tamamlandı	21/21 normal düşman, ayrı 42 boyalı hareket/saldırı pozu. Canlı Canvas 568×320 Chromium/WebKit ve 844×390 Chromium; tüm varlıklar tek oturum yükleme sınırında sınandı. Tam kare dizisi veya fiziksel cihaz değil.
+60	14:45	savaş okunurluğu	Tamamlandı	Dar yatay HUD’da okunur boss tehdidi, can ve Görevler/Akın çakışmaz; aktifte alanı örten tekrar kaldırıldı. İki motor, üç boyut ve son dar ekran kanıtı; fiziksel cihaz ayrı.
+61	15:00	boss çizimi	Tamamlandı	Sonsuz Mod beş boss ailesinin taban rasterleri tümü farklı; Titan boyalı, Hiperiyon ve Kryos yeni şarj/release çizimleri. Yerel oyun kanıtı; diğer giriş/ölüm pozları #63.
+62	15:15	boss saldırısı/uyarı	Tamamlandı	Beş boss ailesinin 7 canlı saldırı uyarısı, gerçek mesafe/şarj ve faz vuruşundan ortak HUD+zemin. Çizim koordinatı, uyarı var/yok ve hasar ritmi ayrı test.
+63	15:30	boss animasyonu	Tamamlandı	Beş Sonsuz Mod bossunda ayrı boyalı giriş, hazırlık, saldırı, isabet ve yenilgi pozları; gerçek saldırı ve ödül geçişi 568×320 Chromium/WebKit 5/5. Kör Röle kapsam dışı.
+64	15:45	yenilgi ve rövanş	Tamamlandı	Sonsuz rövanş işlevi: Dalga 5/10/210, iki dalga geri, kazanılmış güç, oyuncuya bırakılan yeniden deneme, eski mermi temizliği ve kayıt; iki tarayıcı, küçük ekran ve tablet. Cihaz testi ayrı.
+65	16:00	yoldaş çizimleri	Tamamlandı	Beş ana yoldaş rolü ve kartında özgün 36 KB mat raster atlas. Gerçek dövüş çizimi; sahiplik/istatistik/skinler yok sayılmadı, 404 durumunda fallback.
+66	16:15	yoldaş davranışı	Tamamlandı	Beş yoldaş rolü ve göründüğü akış; Buzul hedefsizken beklemez, daha güçlü EMP’yi ezmez; onarım dronu gerçek onarımı ve uygun beklemeyi gösterir. Her iki motor dört boyut.
+67	16:30	eşya/relik/yoldaş dengesi	Tamamlandı	40/150/1000 dalga denge kontrolü: 274’e kadar aynı, sonrası otomatik çarpan 2,5× tavanına yaklaşır. Eşya/relik etkileri korunur; tüm ekonomi ayrı.
+68	16:45	ana ilerleme senaryosu	Tamamlandı	Ana ilerleme tarayıcı senaryosu: doğal ilk dalga/sandık, takılı eşya, Titan ardından protokol ve 3 otomatik sektör, relik etkisi, AFK ödülü; aynı ganimet yeniden verilmez.
+69	17:00	Sezon Geçidi UI	Tamamlandı	Sezon arayüzü: gerçek sıradaki ücretsiz ödül, kademe/XP, ikon, durum, otomatik ödül ve iki yol; küçük yatay/dikey, tablet tarayıcı.
+70	17:15	ücretsiz ve premium	Tamamlandı	Eski Sezon 1 33 hak korunuyor; tarih provasında yayınlanmamış 90 günlük Sezon 2 ücretsiz 30/Premium 100. Premium kilitli, gerçek satın alma #74/#76.
+71	17:30	30/60/100 kozmetikleri	Tamamlandı	30/60/100 setlerinde tema, kule, yoldaş; sahiplik yoksa önizleme, varsa üçü birlikte takılır ve takılı set işaretlenir. Stat/para değişmez, seçim yeniden açılışta korunur.
+72	17:45	sezon ve ödül testleri	Tamamlandı	Çevrimdışı iki tarayıcıda otomatik tek ödeme, Sezon 1→bekleme→Sezon 2, haklar, XP ve kayıt. Gerçek Premium ödeme ve üretim doğrulaması ayrı iş.
+73	18:00	mağaza tasarımı	Tamamlandı	Oyun içi mağaza tasarımı: kristalle sandık rotası, kristal ve Premium satış kapalı ibaresi, kozmetik önizlemesi. Gerçek satın alma ayrı #74. Küçük telefon ve tablet kontrolleri.
+74	18:15	ürün/test altyapısı	Kısmen tamamlandı	71 yerel Play testi + Firestore emülatörü 6/6: eşzamanlı tek hak, kısmi yazma rollback, iptal sonrası eski makbuz engeli. Gerçek Play, Admin/depo ve cihaz entegrasyonu yok.
+75	18:30	ödüllü reklam test altyapısı	Kısmen tamamlandı	28 yerel reklam testi; çevrimdışı yeniden açılma, imzalı tamamlanma, tek hak ve 30 saniye aktif savaş uçtan uca. Gerçek reklam sağlayıcısı ve Android SDK bağlı değil.
+76	18:45	güvenlik ve yayın engelleri	Kısmen tamamlandı	99 ticari test + 6 yerel Firestore işlem testi. Gerçek Play/AdMob ve fiziksel cihaz, imzalı yayın adayı ve dağıtım onayı açık.
+77	19:00	menü animasyonları	Tamamlandı	İkincil menü, Ayarlar, İstasyon ve Hikâye geçişleri kısa ve sabit hedefli; sistem ve oyun ayarında azaltılmış hareket, geri/fokus. Chromium/WebKit.
+78	19:15	savaş efektleri	Tamamlandı	Normal, kritik, zırh, kalkan ve boss farkı malzemeli kısa efekt. Mevcut bütçe ve hareket azaltma; gerçek hasar olayı ve ekran kanıtı. Sonraki stil/cihaz işi ayrı.
+79	19:30	ödül animasyonları	Tamamlandı	İlk dalga ödülü bir kez damgalanır; kısa takip, kasa ve Fuse sonuçları ve atlama/az hareket tarayıcı kontrolleri. Kayıt ve ödeme aynıdır.
+80	19:45	hareket performansı	Tamamlandı	Çöl dekoru 45 stroke yerine 1, kalabalıkta 23 çizgi, az harekette sabit. 48 düşmanda çizim P95 Chromium 13,1→11,5 ms / WebKit 4→3 ms; genel FPS ve cihaz #85/#88.
+81	20:00	lisans doğrula	Tamamlandı	Mevcut gömülü metal efekt paketinin yazarı ve CC0 lisansı kaynak sayfasında doğrulandı; yeni dış kayıt yok ve kaynak zinciri AUDIO_PROVENANCE.md.
+82	20:15	savaş sesleri	Tamamlandı	CC0 metal savaş sesinde hafif, zırh, gerçek kalkan, kritik, normal düşüş, Titan ve boss zaferi. Tek darbe/ölüm, kısık efekt, kapat ve ses yoğunluğu testleri.
+83	20:30	ödül/Fuse/UI sesleri	Tamamlandı	CC0 ödül, sandık, Fuse ve arayüz sesleri: doğru olayda tek tetik, iptal sessiz, atlama tekrar çalmaz. 6 tarayıcı senaryosu; fiziksel dinleme ayrı.
+84	20:45	miks ve görsel bütünlük	Tamamlandı	Uyarı ve ödül sırasında başlamış savaş dokuları ~−12,4 dB yumuşakça azalır, 210 ms’de normale döner; radyo ve UI ayrı. Gerçek WebAudio rampası iki motor, fiziksel hoparlör ayrı.
+85	21:00	FPS ölç	Kısmen tamamlandı	Ölçümler ve yoğun WebKit tekrarları belgelendi; görünürlük dönüşünde eski kare süresiyle savaş atlamaması ayrı regresyon. Gerçek cihaz FPS ölçülmedi.
+86	21:15	yoğun düşman	Tamamlandı	Yoğun sahne test kapsamı: 48 hareketli gerçek düşman, iki tema/iki boyut/iki motor, sekiz canlı 110 kare. WebKit takılmaları kaydedildi; #85 FPS ve gerçek cihaz açık.
+87	21:30	bellek/varlık optimizasyonu	Tamamlandı	Varlık/bellek optimizasyonu: açılışta 7→4 istek, boya için tek temizlenip yeniden kullanılan çalışma tuvali, eski atlas bitimi bırakılır. Fiziksel RAM ölçülmedi.
+88	21:45	mobil/tablet	Kısmen tamamlandı	Döndürme düzeltmesi ve Android/iPad kabul kartı hazır. Arka plandan dönüş ve sekme sahipliği Chromium/WebKit telefon boyutlarında 4/4; önceki sekme yeni kayıtla çakışırsa korunur. Fiziksel cihaz yok.
+89	22:00	eski kayıt uyumu	Tamamlandı	Gerçek offline sayfada eski imzasız kayıt + ham bayt yedeği, kota kesintisinde orijinal korunur; eski ekipman stoğu da ayrı göç testinde korunuyor.
+90	22:15	yeni kayıt regresyonu	Tamamlandı	Bozuk yeni kaydın ham baytları yedeklenir, kota doluyken otomatik yazma ve bulut kuyruğu ertelenir, sonra geçerli imzalı kayıt geri açılır. 4 tarayıcı + Node.
+91	22:30	Firebase/hesap test durumu	Tamamlandı	Test durumunun raporu: 2/2 yerel Auth ve 46/46 aday Firestore kuralı, hesap ayrımı. Üretim Firebase/gerçek Google ve canlı senkron doğrulanmadı, yayın engeli.
+92	22:45	çevrimdışı ve yeniden açılış	Tamamlandı	Gerçek tarayıcı offline/reconnect, oyun içi yükseltme, yeni browser süreci ve eski oturum kilidiyle son kayıt korunur. Native süreç ve canlı senkron ayrı.
+93	23:00	yeni oyuncu	Tamamlandı	Yeni misafir menü → ilk yükseltme → sandık/takma → gerçek ilk dalga ve tek +3 ödül → yeniden açılış: 8/8, Chromium ve WebKit. Gerçek telefon ayrı yayın kapısı.
+94	23:15	ilerlemiş oyuncu	Tamamlandı	İlerlemiş test kaydı: Dalga 210 rövanş kaydı, prestij ve kota, bozuk eski kota onarımı, eski dolu ödül defteri ve tekrar engeli; iki tarayıcı ve tablet boyutu.
+95	23:30	son hata ve regresyonlar	Kısmen tamamlandı	574/574 yerel Node, 6 yerel Firestore ticari test; son paket HUD ve ilk boss/rövanş kontrolleri. Son kaynak SHA için GitHub ve fiziksel cihaz sonuçları ayrı.
+96	23:45	nihai rapor, video, teslim	Kısmen tamamlandı	Devir, APK/web, imzasız AAB, gerçek oyun kayıtları ve 8 yerel TR/EN tanıtım karesi. Nihai toplu teslim ve gerçek cihaz/mağaza engelleri ayrı.

@@ -89,13 +89,11 @@ async function verifyAfkCamp(page){
    const checkpoint=MetaRuntime.getState().offline.activeAt;
    const hiddenStopped=combatFrameRequest===null;
    Date.now=()=>edge+13*MetaConfig.offline.hourMs;
-   window.dispatchEvent(new Event('pagehide'));
+   window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
    const discard=MetaRuntime.getState().offline.activeAt;
-   // The real browser would unload here. Reclaim this fixture's released tab lock
-   // so the same test page can drive the simulated foreground event and claim.
-   if(typeof claimActiveTab==='function')claimActiveTab();
    Object.defineProperty(document,'hidden',{configurable:true,value:false});
    document.dispatchEvent(new Event('visibilitychange'));
+   window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
    return {checkpoint,discard,hiddenStopped,darkStillStopped:combatFrameRequest===null};
   }finally{
    Date.now=original;

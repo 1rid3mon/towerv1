@@ -1,0 +1,163 @@
+:root{color-scheme:dark;font:500 14px/1.25 system-ui,sans-serif;color:#fff0d5;background:#251e15}
+*{box-sizing:border-box}
+html,body{margin:0;min-width:100%;height:100%;overflow:hidden}
+#relay-pilot{position:relative;width:100%;height:100%;width:100dvw;height:100dvh;overflow:hidden;background:#2a241a url("assets/dungeon/field/blind-relay-arena.webp") center 56%/cover}
+#relay-pilot canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.rail{position:absolute;top:max(env(safe-area-inset-top),10px);left:max(env(safe-area-inset-left),14px);right:max(env(safe-area-inset-right),14px);display:grid;grid-template-columns:1fr minmax(110px,45%) 1fr;gap:10px;align-items:start;text-shadow:0 2px 5px #050403}
+.location{display:grid;gap:3px}.location small{font-size:9px;font-weight:800;letter-spacing:.14em;color:#eee1bf}.location strong{font:700 clamp(17px,4vw,27px)/1 Georgia,serif}
+.integrity{grid-column:3;grid-row:1;justify-self:end;display:grid;gap:3px;text-align:right;font-weight:800}.integrity progress{width:clamp(58px,15vw,110px)}
+.enemy{grid-column:2;grid-row:1;text-align:center;display:grid;gap:3px;font-weight:750}.enemy[hidden]{display:none}.enemy progress{width:100%}
+progress{display:block;height:7px;border:1px solid #c3a9705a;border-radius:5px;appearance:none;background:#291b14cc;color:#e4c390}
+progress::-webkit-progress-bar{background:#291b14cc;border-radius:5px}progress::-webkit-progress-value{background:#e4c390;border-radius:5px}progress::-moz-progress-bar{background:#e4c390;border-radius:5px}
+.call{position:absolute;left:9%;right:20%;bottom:8%;text-align:center;text-shadow:0 2px 6px black,0 0 8px #140d07;font-weight:850;font-size:clamp(14px,3vw,20px)}
+.dock{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(11px,env(safe-area-inset-bottom));display:flex;gap:8px}
+button{font:inherit;color:#fff1d4;cursor:pointer;border:1px solid #cbb085;border-radius:7px;background:#352a20ee;min-width:44px;min-height:44px;padding:6px 10px}button:focus-visible{outline:2px solid #ffe5ad;outline-offset:2px}
+.dock button{min-width:54px;min-height:50px;display:grid;place-items:center;border-radius:12px;gap:2px;font-size:10px;box-shadow:0 4px 12px #100c09ba}.dock button:disabled{opacity:.58}.dock span{font:700 18px/1 Georgia,serif}
+.cover{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at 49% 50%,#211b14d9,#17130dbb);padding:12px}.cover>div{max-width:510px}
+.cover h1{font:700 clamp(34px,8vw,64px)/1 Georgia,serif;margin:5px 0 10px}.cover p{margin:6px 0 10px}.cover [data-kicker],.fine{font-size:11px;color:#ecdbb7}.cover button{background:#735032;font-weight:800;padding-inline:24px}
+[data-state="fight"] .cover{display:none}
+@media (orientation:portrait){.rail{grid-template-columns:1fr 1fr}.integrity{grid-column:2}.enemy{grid-row:2;grid-column:1/-1}.call{left:8%;right:8%;bottom:21%}.dock{bottom:10%;right:50%;translate:50% 0}#relay-pilot canvas{object-fit:contain}}
+.dock button[data-ready=now]{border-color:#f6deb0;background:#51462f;outline:1px solid #d8ab67;outline-offset:2px}
+@media(orientation:landscape){.call{right:26%}}
+.integrity{position:relative;min-width:60px}.audio{position:absolute;right:0;top:29px;padding:2px 5px;font-size:10px;border:0;background:#241c14c2;white-space:nowrap}.cover{z-index:1}
+.dock button{position:relative;padding:4px 7px 6px;background:#2e281fe9;overflow:hidden}
+.dock button::after{content:"";position:absolute;bottom:0;left:0;width:var(--ready-fill,100%);height:2px;background:#c8b385}
+.dock button img{object-fit:contain;filter:drop-shadow(0 2px 1px #080705)}
+[data-charge]{position:absolute;right:3px;top:1px;font:800 10px/1.4 system-ui;color:#fff1cb;background:#654e30;border-radius:8px;padding:0 4px}
+[data-boss-phase]{color:#f9d193;font-size:.78em;margin-left:4px}
+.enemy[data-exposed=yes] progress::-webkit-progress-value{background:#bed5ba}
+.enemy[data-exposed=yes] progress::-moz-progress-bar{background:#bed5ba}
+@keyframes after-action{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
+@keyframes debrief-enter{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){[data-state=lost] .cover{animation:debrief-enter .28s .42s backwards}}
+.depart{position:absolute;z-index:4;top:max(9px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));border:none;background:#21180fc9}.depart[hidden],.trophy[hidden],#relay-pilot [data-retry][hidden]{display:none}
+#relay-pilot:has(.depart:not([hidden])) .integrity{margin-right:52px}
+.trophy{display:flex;align-items:center;justify-content:center;gap:10px;text-align:left;margin:8px auto 12px;color:#ffefcf}.trophy img{object-fit:contain;filter:drop-shadow(0 2px 4px #070505)}.trophy b,.trophy small{display:block}.trophy b{font-size:19px}.trophy small{color:#ded2ad;margin-top:3px}
+[data-state=won] .cover h1{font-size:clamp(31px,7vw,52px)}
+@media (prefers-reduced-motion:no-preference){.trophy:not([hidden]){animation:after-action .35s .14s backwards}}
+[data-state=won] .dock,[data-state=won] .rail,[data-state=lost] .dock,[data-state=lost] .rail{visibility:hidden}
+[data-state=won] .cover{background:radial-gradient(ellipse at 50% 50%,#211b14ec,#17130daa)}
+.field-kit:not([hidden]){display:inline-block;padding:3px 8px;border-bottom:1px solid #806844;color:#f2dbb8;font-size:12px;margin:2px 9px 10px 0}
+[data-state=won] .field-kit,[data-state=lost] .field-kit{display:none}
+
+/* Edge HUD: keep the ground plane clear and use one central, timed threat cue. */
+.rail{top:max(8px,env(safe-area-inset-top));gap:9px;pointer-events:none;grid-template-columns:1fr minmax(114px,42%) 1fr}
+.approach,.enemy{grid-area:1/2;min-width:0}
+.approach{display:grid;justify-items:stretch;gap:4px;text-align:center;font-weight:700}
+.approach span,.integrity span{white-space:nowrap;font-size:clamp(10px,2.1vw,13px)}
+.approach b,.integrity b{font-variant-numeric:tabular-nums}
+.approach b{color:#ecd9a8;margin-left:4px}
+.approach progress{width:min(100%,134px);justify-self:center}
+.rail [hidden]{display:none}
+.integrity[data-low=yes] b{color:#ffac86}
+.integrity[data-low=yes] progress::-webkit-progress-value{background:#da9677}
+.integrity[data-low=yes] progress::-moz-progress-bar{background:#da9677}
+.signal{position:absolute;bottom:max(17px,env(safe-area-inset-bottom));left:max(75px,env(safe-area-inset-left));right:max(133px,env(safe-area-inset-right));display:grid;justify-items:center;gap:4px;pointer-events:none;text-align:center}
+.call{position:static;font-size:clamp(12px,2.35vw,18px);line-height:1.2}
+.signal-window{width:min(100%,154px);height:4px;background:#201911c9;border-radius:4px;visibility:hidden;overflow:hidden}
+.signal[data-window=incoming] .signal-window,.signal[data-window=opening] .signal-window{visibility:visible}
+.signal-window i{display:block;height:100%;width:var(--window,0%);background:#ebb080;border-radius:4px}
+.signal[data-window=opening] .signal-window i{background:#c5d7ac}
+.audio{top:auto;right:auto;left:max(12px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));background:#221d1776;min-width:58px}
+#relay-pilot:not([data-state=fight]) .audio{visibility:hidden}
+.cover{overflow:auto;place-items:safe center;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.cover>div{min-width:0}
+@media (orientation:portrait){
+ #relay-pilot[data-state=fight]{background:radial-gradient(ellipse at center,#393126,#181912 65%)}
+ .rail{grid-template-columns:1fr 1fr}
+ .approach,.enemy{grid-column:1/-1;grid-row:2}
+ .enemy progress{width:min(100%,270px);justify-self:center}
+ .integrity{grid-column:2}
+ .signal{left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:23%}
+ .dock{bottom:max(10%,env(safe-area-inset-bottom))}
+}
+.actions{display:flex;justify-content:center;align-items:stretch;gap:8px;flex-wrap:wrap}
+.actions [hidden],.field-unlock[hidden]{display:none}
+.actions [data-next]{background:#d3b582;color:#241c13;border-color:#e4c79a}
+.actions:has([data-next]:not([hidden])) [data-start]{background:#362c21}
+.cover .field-unlock{font-size:12px;color:#e8d7ae;margin:7px 0}
+
+.cover .field-record{font-size:12px;color:#eedab2;margin:3px 0 10px;font-variant-numeric:tabular-nums}
+.cover .brief{list-style:none;text-align:left;display:grid;gap:5px;margin:10px auto 12px;padding:0;max-width:370px;font-size:clamp(11px,2.25vw,13px);color:#ede2c8}
+.brief li{display:grid;grid-template-columns:48px 1fr;gap:9px;align-items:baseline}
+.brief b{color:#f1cd93}
+#relay-pilot:not([data-state=ready]) .brief{display:none}
+
+/* Debrief: a single reward or a useful defeat readout, not a wall of stats. */
+.field-report[hidden]{display:none}
+.field-report{display:grid;align-content:center;gap:6px;min-width:126px;text-align:left;padding:9px 0 9px 14px;border-left:1px solid #baa08080;color:#f0dcc1}
+.field-report span{font-size:11px;letter-spacing:.03em}
+.field-report b{font:700 clamp(17px,3.8vw,28px)/1.12 Georgia,serif}
+.field-report progress{width:100%;max-width:136px}
+#relay-pilot:is([data-state=won],[data-state=lost]) .cover{background:linear-gradient(90deg,#14120def,#1a160eb6 65%,#1d180d84)}
+#relay-pilot:is([data-state=won],[data-state=lost]) .cover>div{width:min(100%,510px)}
+#relay-pilot:is([data-state=won],[data-state=lost]) .cover h1{font-size:clamp(33px,8vw,53px);margin:4px 0 7px}
+#relay-pilot:is([data-state=won],[data-state=lost]) .cover [data-kicker]{letter-spacing:.18em;font-size:10px;font-weight:800;color:#e5cda1}
+#relay-pilot:is([data-state=won],[data-state=lost]) .cover [data-copy]{font-size:clamp(12px,2.6vw,17px);font-weight:600}
+.trophy b{font:700 clamp(22px,4.4vw,32px)/1.13 Georgia,serif}
+.trophy small:first-child{font-size:9px;letter-spacing:.11em;color:#f0d4a1;font-weight:800;margin:0 0 2px}
+.trophy img{width:clamp(58px,14vw,83px);height:auto;aspect-ratio:1;filter:drop-shadow(0 5px 4px #050402)}
+@media(orientation:landscape) and (min-width:480px){
+ #relay-pilot:is([data-state=won],[data-state=lost]) .cover>div:has(:is(.trophy,.field-report):not([hidden])){
+  display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);column-gap:20px;align-items:center;text-align:left;
+ }
+ #relay-pilot:is([data-state=won],[data-state=lost]) .cover>div:has(:is(.trophy,.field-report):not([hidden]))>:is([data-kicker],h1,[data-copy],[data-battle-time]){grid-column:1;margin:3px 0}
+ #relay-pilot:is([data-state=won],[data-state=lost]) .cover>div:has(:is(.trophy,.field-report):not([hidden]))>:is(.actions,[data-unlock],.fine,[data-retry]){grid-column:1/-1;justify-self:start}
+ #relay-pilot:is([data-state=won],[data-state=lost]) .cover .actions{margin-top:14px}
+ #relay-pilot:is([data-state=won],[data-state=lost]) .cover>div>:is(.trophy,.field-report):not([hidden]){grid-column:2;grid-row:1/5;justify-self:stretch}
+ .trophy:not([hidden]){margin:0}
+}
+@media(orientation:portrait), (max-width:479px){
+ .field-report{width:min(216px,100%);margin:8px auto;border-left:0;border-block:1px solid #baa08060;justify-items:center;text-align:center;padding-inline:4px}
+}
+@media(orientation:landscape) and (min-width:700px){
+ #relay-pilot:is([data-state=won],[data-state=lost]) .cover>div{width:min(100%,566px)}
+ #relay-pilot:is([data-state=won],[data-state=lost]) .cover h1{font-size:clamp(34px,6vw,48px)}
+ .trophy b{font-size:27px}
+}
+
+/* Loadout receipts sit by the location, never in the timed threat line. */
+.kit-cue[hidden]{display:none}
+.kit-cue{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(54px,calc(env(safe-area-inset-top) + 44px));display:flex;align-items:center;gap:6px;pointer-events:none;max-width:195px;color:#fff0d4;text-shadow:0 1px 3px #130f0a}
+.kit-cue img{flex:none;object-fit:contain;filter:drop-shadow(0 2px 3px #0f0c08)}
+.kit-cue span{min-width:0;display:grid;gap:2px;padding:3px 7px 3px 0;border-bottom:1px solid #d5be8270;background:linear-gradient(90deg,#211b14e8,#211b1466);line-height:1.2}
+.kit-cue b{font-size:11px;overflow-wrap:anywhere}.kit-cue small{font-size:10px;color:#e5d8ad}
+@media(orientation:portrait){.kit-cue{top:max(83px,calc(env(safe-area-inset-top) + 76px))}}
+
+/* After-action report: keep the field visible and lead with the result. */
+#relay-pilot:is([data-state=won],[data-state=lost]) .cover {
+  --report-accent:#c9dbb6;
+  background:linear-gradient(90deg,#171f20 0%,#192222f2 42%,#19222284 74%,#19222240);
+  color:#f5ead8;
+}
+#relay-pilot[data-state=lost] .cover {--report-accent:#e2ab91}
+#relay-pilot:is([data-state=won],[data-state=lost]) .cover [data-kicker] {
+  width:max-content;max-width:100%;border-bottom:2px solid var(--report-accent);padding:0 0 5px;
+  color:var(--report-accent);letter-spacing:.09em;font-size:11px;
+}
+#relay-pilot:is([data-state=won],[data-state=lost]) .cover h1 {
+  line-height:.98;max-width:16ch;text-wrap:balance;
+}
+#relay-pilot[data-state=won] .trophy:not([hidden]) {
+  justify-content:flex-start;width:fit-content;max-width:100%;margin:10px 0;
+  border:0;border-bottom:1px solid #a8b4986b;border-radius:0;background:none;
+  padding:0 14px 5px 0;
+}
+#relay-pilot[data-state=won] .trophy img {width:78px;height:78px}
+#relay-pilot[data-state=won] .trophy b {color:#f4e5c4;font-size:clamp(17px,2.5vw,24px)}
+#relay-pilot:is([data-state=won],[data-state=lost]) .cover .actions {justify-content:flex-start}
+#relay-pilot:is([data-state=won],[data-state=lost]) .cover button[data-start] {
+  background:#486056;border-color:#a1b999;color:#fff8e8;
+}
+@media (orientation:landscape) {
+  #relay-pilot:is([data-state=won],[data-state=lost]) .cover {
+    place-items:safe center start;text-align:left;
+    padding-inline:max(22px,calc(6vw + env(safe-area-inset-left))) max(14px,env(safe-area-inset-right));
+  }
+  #relay-pilot:is([data-state=won],[data-state=lost]) .cover>div {width:min(100%,490px)}
+}
+@media (orientation:portrait) {
+  #relay-pilot:is([data-state=won],[data-state=lost]) .cover [data-kicker],
+  #relay-pilot[data-state=won] .trophy:not([hidden]) {margin-inline:auto}
+  #relay-pilot:is([data-state=won],[data-state=lost]) .cover .actions {justify-content:center}
+}

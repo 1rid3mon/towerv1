@@ -4,7 +4,7 @@
 const C=window.MetaConfig,M=window.MetaModel;
 // Capture pre-account device preferences once; switching accounts must not copy the previous account.
 let legacyFx;try{legacyFx=M.sanitizeFx(JSON.parse(localStorage.getItem('lostSignal:fx')));}catch{legacyFx=M.sanitizeFx(null);} 
-let ready=false,preparing=false,lastOwner='',cooldowns={},barrier=0,barrierTime=0;
+let ready=false,preparing=false,lastOwner='',cooldowns={},barrier=0,barrierTime=0,relicBattleKey='',relicPrimed=0;
 const owner=()=>typeof currentUser!=='undefined'&&currentUser?.uid||'guest';
 const allowed=()=>document.getElementById('story-mode-screen')?.getAttribute('aria-hidden')!=='false'&&document.body.dataset.gameMode!=='story'&&!window.GameModeRuntime?.isStoryActive()&&!(typeof isDuplicateTab!=='undefined'&&isDuplicateTab);
 const legacy=()=>window.EndlessOperations.read();
@@ -32,8 +32,32 @@ function action(name,args={}){
  case 'fxPreference':{const result=change(name,null,d=>{d.fx=M.sanitizeFx({...d.fx,...args});d.fxInitialized=true;return {ok:true};});if(result.ok)applyFxPreferences();return result;}
  case 'summon':return change(name,null,d=>M.summon(d,type,args.count));
  case 'fuse':return change(name,null,d=>M.fuse(d,type,args.id??null));
+ case 'fuseEquipment':{
+  const q=args.quote,current=legacy();
+  if(!q||q.owner!==owner()||q.revision!==current.revision||
+    q.id!==args.id||q.level!==args.level)return {ok:false,message:'Arşiv değişti. Yeniden incele.'};
+  return change(name,null,d=>M.fuseEquipment(d,args.id,args.level,q));
+ }
  case 'equip':return change(name,null,d=>M.equip(d,type,args.id??null,args.slot??0,legacy().cleared));
  case 'seen':return change(name,null,d=>{const b=type==='equipment'?d.archive.equipment:d.archive.skills;if(!b[args.id])return {ok:false,message:'Sinyal bulunamadı.'};b[args.id].seen=true;return {ok:true};});
+ case 'relicUnlock':return change(name,'relic-unlock:'+args.id,d=>{
+  d.offline.cleared=Math.max(d.offline.cleared,legacy().cleared||0);
+  const result=window.RelicCatalog.unlock(d,args.id);
+  return {...result,message:result.ok?'Relik koleksiyona eklendi.':'Önce gereken sektörü tamamla.'};
+ });
+ case 'relicEquip':return change(name,null,d=>{
+  const result=window.RelicCatalog.equip(d,args.id??null);
+  if(result.ok){relicPrimed=0;relicBattleKey='';}
+  return {...result,message:result.ok?'Relik yuvası güncellendi.':'Relik henüz keşfedilmedi.'};
+ });
+ case 'relicUpgrade':{
+  const q=args.quote,current=legacy();
+  if(!q||q.owner!==owner()||q.revision!==current.revision||q.id!==args.id)return {ok:false,message:'Koleksiyon değişti. Yeniden incele.'};
+  return change(name,null,d=>{
+   const result=window.RelicCatalog.upgrade(d,args.id,q);
+   return {...result,message:result.ok?'Relik güçlendi.':'Seviyeyi ve parça bakiyesini kontrol et.'};
+  });
+ }
  case 'starterProtocol':return change(name,'starter-protocol',d=>M.claimStarterProtocol(d,args.id,legacy().cleared));
  case 'daily':return change(name,'daily:'+M.localDay(now),d=>M.claimDaily(d,now));
  case 'offline':return change(name,'offline:'+s.offline.activeAt,d=>{const r=M.claimOffline(d);if(r.ok)d.offline.lastClaimId='offline:'+s.offline.activeAt;return r;});
@@ -70,9 +94,13 @@ function action(name,args={}){
  default:return {ok:false,message:'Bu işlem kullanılamıyor.'};
  }
 }
+function equipmentFuseQuotes(id){
+ const current=legacy(),uid=owner();
+ return M.equipmentFuseQuotes(current.meta,id).map(q=>({...q,id,owner:uid,revision:current.revision}));
+}
 function prepare(){
  if(!allowed()||preparing||(ready&&owner()===lastOwner))return;
- preparing=true;lastOwner=owner();cooldowns={};barrier=0;barrierTime=0;
+ preparing=true;lastOwner=owner();cooldowns={};barrier=0;barrierTime=0;relicBattleKey='';relicPrimed=0;
  const r=change('session',null,d=>{if(!d.fxInitialized){d.fx={...legacyFx};d.fxInitialized=true;}M.rollSeason(d,Date.now());M.settlePassCarry(d);M.touchReturn(d);M.accrueOffline(d,Date.now(),legacy().cleared);return {ok:true};});
  if(r.ok){
   applyFxPreferences();
@@ -109,9 +137,30 @@ function wave(waveNumber,bossWon=false){
   d.progress.waves++;if(bossWon===true)d.progress.bosses++;
   d.currencies.kristal+=C.waveRewards.kristal;d.currencies.kredi=(BigInt(d.currencies.kredi)+BigInt(C.waveRewards.kredi)).toString();
   const salvage=M.claimFirstDuelSignal(d,waveNumber,bossWon);
-  M.addSeasonXp(d,C.waveRewards.xp,Date.now());d.offline.cleared=legacy().cleared;
-  d.offline.activeAt=Math.max(d.offline.activeAt,Date.now());d.returnEvent.lastSeenAt=Math.max(d.returnEvent.lastSeenAt,Date.now());return {ok:true,salvage};
+  const now=Date.now();
+  M.earnSeasonWave(d,now);d.offline.cleared=legacy().cleared;
+  d.offline.activeAt=Math.max(d.offline.activeAt,now);d.returnEvent.lastSeenAt=Math.max(d.returnEvent.lastSeenAt,now);return {ok:true,salvage};
  });
+}
+function relicQuote(id){
+ const current=legacy(),m=current.meta;
+ const q=window.RelicCatalog.quote({...m,offline:{cleared:Math.max(m.offline.cleared,current.cleared||0)}},id);
+ return q?{...q,owner:owner(),revision:current.revision}:null;
+}
+function relicBonus(effect){
+ return ready&&inEndlessBattle()?window.RelicCatalog.bonus(state(),effect):0;
+}
+function relicEcho(foes,source,base){
+ const amount=relicBonus('echoBounce');
+ if(!amount||source?.type==='boss'||!Number.isFinite(base)||base<=0)return null;
+ const key=owner()+':'+game.wave;
+ if(relicBattleKey!==key){relicBattleKey=key;relicPrimed=0;}
+ relicPrimed=Math.min(4,relicPrimed+1);
+ if(relicPrimed<4)return null;
+ const target=window.RelicCatalog.echoTarget(foes,source);
+ if(!target)return null;
+ relicPrimed=0;
+ return {target,damage:Math.max(1,Math.round(base*amount))};
 }
 function bonus(stat){
  if(!allowed()||!ready)return 0;
@@ -123,7 +172,7 @@ function bonus(stat){
 function compareWeapon(id) {
  if(!allowed()||!ready||typeof getTowerDamage!=='function')return null;
  const m=state(), target=C.equipment.find(item=>item.id===id);
- if(!target||!m.archive.equipment[id]?.level)return null;
+ if(id!==null&&(!target||!m.archive.equipment[id]?.level))return null;
  const active=m.archive.equippedWeapon,current=M.arsenalDamage(m),newGear=M.arsenalDamage(m,id);
  // The collection bonus stays owned either way; only the equipped contribution changes.
  const diff=newGear.equipped-current.equipped;
@@ -137,7 +186,7 @@ function compareWeapon(id) {
   attachmentStats.push({stat,before:getter(),after:getter(undefined,nextAmount-currentAmount)});
  }
  return {id,active,activeName:C.equipment.find(item=>item.id===active)?.name||'',
-  name:target.name,currentDamage:getTowerDamage(),nextDamage:getTowerDamage(undefined,diff),
+  name:target?.name||'',currentDamage:getTowerDamage(),nextDamage:getTowerDamage(undefined,diff),
   currentBonus:current.equipped,nextBonus:newGear.equipped,delta:diff,
   currentAttachment,nextAttachment,attachmentStats};
 }
@@ -179,6 +228,6 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden)seen();else {change('resume',null,d=>{M.rollSeason(d,Date.now());M.settlePassCarry(d);M.touchReturn(d);M.accrueOffline(d,Date.now(),legacy().cleared);return {ok:true};});action('daily');window.MetaUI?.refresh();}
 });
 window.addEventListener('pagehide',seen);
-window.MetaRuntime=Object.freeze({getState:()=>JSON.parse(JSON.stringify(state())),getLegacy:()=>JSON.parse(JSON.stringify(legacy())),passGold, inEndlessBattle,prepare,action,ownedPassSkins:()=>[...(state().passSkins||[])],ownsPassCosmetic:id=>state().passSkins?.includes(id)===true,creditCost,route,eventBriefing:()=>window.EndlessOperations.eventBriefing(),startEvent,wave,bonus,compareWeapon,useSkill,tick,absorb,cooldown:slot=>cooldowns[state().archive.skillSlots[slot]]||0,pending:()=>[]});
+window.MetaRuntime=Object.freeze({getState:()=>JSON.parse(JSON.stringify(state())),getLegacy:()=>JSON.parse(JSON.stringify(legacy())),passGold, inEndlessBattle,relicBonus,relicQuote,relicEcho,prepare,action,ownedPassSkins:()=>[...(state().passSkins||[])],ownsPassCosmetic:id=>state().passSkins?.includes(id)===true,creditCost,route,equipmentFuseQuotes,eventBriefing:()=>window.EndlessOperations.eventBriefing(),startEvent,wave,bonus,compareWeapon,useSkill,tick,absorb,cooldown:slot=>cooldowns[state().archive.skillSlots[slot]]||0,pending:()=>[]});
 window.addEventListener('load',prepare);
 })();
