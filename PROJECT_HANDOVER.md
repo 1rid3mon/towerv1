@@ -196,3 +196,6 @@ Yeni yoldaş yalnız Kör Röle pilotunda. Kırıcı'nın eski 56 boss hasarın�
 
 ### 6 Aralık 15.00 turu — Kesici’nin sıyrılması
 - Kırıcı sonrası korunan Kesici aynı hat içinde yana açılıp özgün iki pozla hızlanıyor. Ek otomatik hasar yok; [iki oyun karesi ve denge rakamları](docs/visual-preview/dungeon/pilot/README.md). Siperli’nin telegraph duruşuyla karışmaz. Sıradaki iş, parçacık sayısını artırmadan Nöbetçi ve Mekik’in bu hamleye verdiği fiziksel ve işitsel tepkiyi ayırmak.
+
+### 6 Aralık 15.30 turu — Kör Röle çekirdeğinin isabet tepkisi
+- Kırıcı ile takip eden Mekik ayrı okunuyor; gerçek ikinci temas olmadan efekt yok. [Kare ve mevcut değerler](docs/visual-preview/dungeon/pilot/README.md). Yalnız zindan örneği sürüyor. Asıl Sonsuz Mod 61–64 bekliyor: çizim, saldırı/uyarı, animasyon, iki dalga geri/rövanş bütünlüğü ayrı modda ele alınmalı.

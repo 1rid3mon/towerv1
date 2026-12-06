@@ -47,6 +47,7 @@
   ui:[.001+.033,0.036,[['snap',0,1.64,1]]],
   collect:[0+.058,0.044,[['latch',0,1.52,1]]],
   crystal:[0+.118,0.055,[['snap',0,1.26,0.5],['latch',0.031,1.52,0.88]]],
+  mekikPulse:[.147,0.107,[['latch',0,1.86,.55],['hit',.038,1.57,.80],['snap',.060,1.60,.44]]],
   consoleConfirm:[.012+.096,0.059,[['snap',0,1.3,0.72],['latch',0.035,1.31,0.56]]],
   consoleWarning:[.077+.134,0.076,[['hit',0,0.8,0.77],['plate',0.081,0.9,1]]],
   radioTap:[.009+.068,0.042,[['snap',0,1.13,1]]],
@@ -57,7 +58,7 @@
   forge:[.29,0.090,[['drag',0,1.3,0.24],['latch',0.119,1.08,0.85],['plate',0.176,1.16,0.42]]],
   crateRare:[.24+.30,0.194,[['snap',0,1.01,0.59],['drag',0.071,1.0,0.83],['latch',0.22,0.88,1],['plate',0.35,1.07,0.38]]],
  });
- const weight={impact:0,shot:0,collect:0,crystal:0,ui:0,wave:1,clear:1,reward:1,upgrade:1,
+ const weight={impact:0,shot:0,collect:0,crystal:0,mekikPulse:2,ui:0,wave:1,clear:1,reward:1,upgrade:1,
   consoleConfirm:1,consoleWarning:2,radioTap:0,radioDiscover:1,radioBoss:2,radioClear:1,
   forge:2,towerHit:2,critical:2,criticalWave:2,boss:3,bossKill:3,lootbox:3,crate:3,crateRare:3};
  const materials=new WeakMap(), foleyVoices=new Set();

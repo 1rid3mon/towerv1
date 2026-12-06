@@ -195,3 +195,11 @@ test('forge cue is short recorded foley with isolated opt-in and debounce',()=>{
  assert.ok(Math.max(...sample.map(Math.abs))<.10);
  advance(400);mixer.setEnabled(false);assert.equal(mixer.play('forge'),false);
 });
+
+
+test('Mekik follow-up is its own finite recorded material, not the loot chime',()=>{
+ const cue=makeMaterial('mekikPulse',48000), crystal=makeMaterial('crystal',48000);
+ assert.ok(cue&&cue.length>crystal.length);
+ assert.ok(cue.every(n=>Number.isFinite(n)&&Math.abs(n)<.11));
+ assert.ok(cue.some(n=>Math.abs(n)>.09));assert.equal(cue[0],0);assert.equal(cue.at(-1),0);
+});

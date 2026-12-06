@@ -44,13 +44,13 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 43	10:30	zindan seçimi/giriş	Tamamlandı	Telefon boyutunda özgün boyalı tek rota ve açıkça ödülsüz prova dosyası
 44	10:45	zorluk/ödül modeli	Kısmen tamamlandı	Aynı Kör Röle karşılaşmasında doğrulanmış ilk zaferle Gömülü kat; ilk iki derinliğin 22/34 Parça kaydı. Denge ve fiziksel kabul açık
 45	11:00	özgün ilk zindan ortamı	Tamamlandı	Üç özgün boyalı ortam gerçek savaşta, 568×320 kanıt
-46	11:15	düşman rolleri	Kısmen tamamlandı	Farklı yürüme/isabet/enkaz rasterleri; Siperli aynı hatta eşleştiği Kesici’yi koruyup hızını belirliyor. Cihaz ve ürün kabulü açık
+46	11:15	düşman rolleri	Kısmen tamamlandı	Aynı hattaki Siperli–Kesici formasyonu, 820 ms tek baskı ve Kırıcı sonrası 240/480 ms atılma; özgün pozlar ve iki tarayıcı. Ürün/cihaz kabulü açık
 47	11:30	savaş etkileşimi	Kısmen tamamlandı	Önceki kompozisyon reddedildi; idle karşılaşma, Siper/Kırıcı ve gerçek karar testi prototipte
-48	11:45	boss karşılaşması	Kısmen tamamlandı	Üç farklı gerçek uyarı/saldırı ve çift isabet; Gömülü kat açılışta çift darbe ile başlar. Dört boyalı poz, foley ve çöküş; ürün kabulü açık
+48	11:45	boss karşılaşması	Kısmen tamamlandı	Üç ayrı uyarı ve saldırı, derin kat çift darbe ile başlar; gerçek 44+12 iki isabet için boyalı gövde tepkisi. Ürün/cihaz açık
 49	12:00	tam ekran HUD	Kısmen tamamlandı	Tek karşılaşmada ilk 9 tehdit, canlı saldırı/açık çekirdek süresi, 44 px etkileşim ve 568/844 kanıtı; görsel ürün ve fiziksel cihaz kabulü yok
-50	12:15	özel saldırı ve animasyon	Kısmen tamamlandı	Röle üç saldırı ve üç yeni boyalı vuruş/çöküş karesi; Nöbetçi gerçek vuruşla eşzamanlı efekt; ürün/fiziksel kabul açık
+50	12:15	özel saldırı ve animasyon	Kısmen tamamlandı	Darbe, baskı ve sıyrılma için ayrı boyalı pozlar; Kırıcı ve Mekik gerçek iki isabet için farklı iz/ses. Ürün/cihaz kabulü açık
 51	12:30	zafer/yenilgi/ödül	Kısmen tamamlandı	Gerçek 22/34 Parça, kalıcı ilk zafer ve açık Gömülü kat, tekrar ile çift ödeme yok. Ürün/fiziksel kabul açık
-52	12:45	baştan sona tarayıcı testi	Kısmen tamamlandı	Gerçek hızda 54,92 sn ilk savaş ve ödül, iki derinliğin tarayıcı doğrulaması; final ürün klibi ve fiziksel kabul açık
+52	12:45	baştan sona tarayıcı testi	Kısmen tamamlandı	Güncel tam video 55,08 sn (15.00), gerçek yerel ödül; iki derinlik ve iki tarayıcı, fiziksel/üretim kabulü açık
 53	13:00	ilk zindan eksiklerini kapat	Bekliyor	
 54	13:15	yalnız eşiği geçerse ikinci ortam	Bekliyor	
 55	13:30	yalnız eşiği geçerse ikinci mekanik	Bekliyor	
@@ -59,10 +59,10 @@ Tur	TSİ hedef	İş	Durum	Kanıt/sonuç
 58	14:15	düşman çizimleri	Bekliyor	
 59	14:30	hareket/saldırı animasyonu	Bekliyor	
 60	14:45	savaş okunurluğu	Bekliyor	
-61	15:00	boss çizimi	Bekliyor	
-62	15:15	boss saldırısı/uyarı	Bekliyor	
-63	15:30	boss animasyonu	Bekliyor	
-64	15:45	yenilgi ve rövanş	Bekliyor	
+61	15:00	boss çizimi	Bekliyor	Sonsuz Mod işi; Kör Röle çizimi bu göreve sayılmadı
+62	15:15	boss saldırısı/uyarı	Bekliyor	Sonsuz Mod işi; Kör Röle saldırıları bu göreve sayılmadı
+63	15:30	boss animasyonu	Bekliyor	Sonsuz Mod işi; Kör Röle animasyonu bu göreve sayılmadı
+64	15:45	yenilgi ve rövanş	Bekliyor	Sonsuz Mod işi; Kör Röle sonuçları rövanş sisteminin yerine sayılmadı
 65	16:00	yoldaş çizimleri	Bekliyor	
 66	16:15	yoldaş davranışı	Bekliyor	
 67	16:30	eşya/relik/yoldaş dengesi	Bekliyor	
