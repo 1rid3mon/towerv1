@@ -1,0 +1,19 @@
+{
+  "firestore": {
+    "rules": "security-lab/rewarded-staging-emulator.rules"
+  },
+  "emulators": {
+    "auth": {
+      "host": "127.0.0.1",
+      "port": 9096
+    },
+    "firestore": {
+      "host": "127.0.0.1",
+      "port": 8086
+    },
+    "ui": {
+      "enabled": false
+    },
+    "singleProjectMode": true
+  }
+}

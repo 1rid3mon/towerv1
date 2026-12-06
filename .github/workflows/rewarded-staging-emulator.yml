@@ -1,0 +1,27 @@
+name: Rewarded staging Firebase emulator
+on:
+  pull_request:
+    paths:
+      - 'release-backend/**'
+      - 'security-lab/rewarded-staging-*'
+      - 'firebase-rewarded-staging.json'
+      - '.github/workflows/rewarded-staging-emulator.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-auth-and-ledger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install local emulator and pinned Admin SDK
+        run: npm install --prefix security-lab --no-save --package-lock=false --ignore-scripts --no-audit --no-fund firebase-admin@14.5.1
+      - name: Verify authenticated Firestore transaction and deny client access locally
+        run: security-lab/node_modules/.bin/firebase emulators:exec --config firebase-rewarded-staging.json --only auth,firestore --project demo-ls-rewards-staging "node --test security-lab/rewarded-staging-emulator.cjs"
