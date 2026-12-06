@@ -256,10 +256,12 @@
         weapon_52: 'hook-filter'
     });
 
+    const spriteUrl = key => Object.hasOwn(sprites, key) ? `assets/station/foundry/${sprites[key]}.webp` : null;
     function markup(key, options) {
-        if (!Object.hasOwn(sprites, key)) return svg(key, options);
-        return `<img class="station-sprite" data-station-art="${key}" src="assets/station/foundry/${sprites[key]}.webp" alt="" width="192" height="192" decoding="async" draggable="false">`;
+        const src = spriteUrl(key);
+        if (!src) return svg(key, options);
+        return `<img class="station-sprite" data-station-art="${key}" src="${src}" alt="" width="192" height="192" decoding="async" draggable="false">`;
     }
 
-    return Object.freeze({svg, keys, markup});
+    return Object.freeze({svg, keys, markup, spriteUrl});
 });

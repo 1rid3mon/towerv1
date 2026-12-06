@@ -4,6 +4,13 @@ const stage=p.resolve(process.argv[2]),out=process.env.RELAY_REWARD_STILLS,recor
 const base='https://relay-preview.local',k='towerEndlessOperationsV1:relay-qa';
 const kinds={'.html':'text/html','.css':'text/css','.js':'application/javascript','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2'};
 async function run(b,scenario){
+ const relics={
+  gear:['rele-disi','Röle Dişi',/^\+2 çekirdek hasarı$/],
+  'gear-echo':['yorunge-prizmasi','Yörünge Prizması',/^\+2 seken hasar$/],
+  'gear-guard':['yirtik-diyafram','Yırtık Diyafram',/^[12] hasar önlendi$/],
+  'gear-mekik':['yorunge-pusulasi','Yörünge Pusulası',/^\+2 Mekik hasarı$/]
+ };
+ const gear=relics[scenario],witness=new Map();
  const viewport=process.env.RELAY_REWARD_WIDE==='1'?{width:844,height:390}:{width:568,height:320};
  const page=await b.newPage({viewport,hasTouch:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -49,10 +56,10 @@ async function run(b,scenario){
    await page.locator('[data-act=pilot]').tap();
    const shell=page.frameLocator('iframe[title="Kör Röle · Savaş"]');
    await shell.locator('[data-depart]').waitFor();
-   if(scenario==='gear'){
+   if(gear){
     const expected=await page.evaluate(()=>MetaConfig.equipment[0].name);
     a.ok((await shell.locator('[data-kit]').innerText()).includes(expected));
-    a.match(await shell.locator('[data-kit]').innerText(),/Röle Dişi/);
+    a.ok((await shell.locator('[data-kit]').innerText()).includes(gear[1]));
     if(out){fs.mkdirSync(out,{recursive:true});await page.screenshot({path:p.join(out,engine+'-gear.png')});}
    }
    if(scenario==='depth'&&choose==='start')a.equal(await shell.locator('[data-next]').isVisible(),false);
@@ -72,6 +79,23 @@ async function run(b,scenario){
      return [m.dataset.state,now('guard'),now('break'),!m.querySelector('.enemy').hidden];
     },record?null:t);
     if(info[0]!=='fight')return info[0];
+   if(gear||scenario==='win'&&!record){
+    const cue=await live.evaluate(m=>{
+     const n=m.querySelector('[data-kit-cue]');
+     if(n.hidden)return null;
+     const r=n.getBoundingClientRect(),bar=m.querySelector('.signal').getBoundingClientRect(),im=n.querySelector('img');
+     return [n.querySelector('b').textContent,n.querySelector('small').textContent,im.naturalWidth,
+      r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<bar.top];
+    });
+    if(cue){
+     a.ok(gear,'unequipped run showed a bonus');
+     if(cue[2]){
+      a.ok(cue[3],'gear cue must fit above the threat line');
+      if(out&&!witness.has(cue[0])){fs.mkdirSync(out,{recursive:true});await page.screenshot({path:p.join(out,engine+'-'+scenario+'-cue-'+witness.size+'.png')});}
+      witness.set(cue[0],cue[1]);
+     }
+    }
+   }
     if((policy==='play'||policy==='no-boss-input'&&!info[3])&&(info[1]||info[2]))await shell.locator('[data-skill='+(info[1]?'guard':'break')+']').tap();
    }
    throw Error('no terminal');
@@ -79,12 +103,12 @@ async function run(b,scenario){
   await boot();
   // Initialize the exact native signed local account envelope before measurements.
   await page.evaluate(()=>EndlessOperations.read());
-  if(scenario==='gear')a.equal(await page.evaluate(()=>EndlessOperations.transactMeta('relay-qa-gear','fixture',m=>{
+  if(gear)a.equal(await page.evaluate(relic=>EndlessOperations.transactMeta('relay-qa-gear','fixture',m=>{
    const id=MetaConfig.equipment[0].id;
    m.archive.equipment[id]={level:3,copies:0,seen:true,stock:{3:1}};m.archive.equippedWeapon=id;
-   m.offline.cleared=1;m.permanentRelics.owned['rele-disi']=3;m.permanentRelics.active='rele-disi';
+   m.offline.cleared=4;m.permanentRelics.owned[relic]=3;m.permanentRelics.active=relic;
    return {ok:true};
-  }).ok),true);
+  }).ok,gear[0]),true);
   if(scenario==='full')a.equal(await page.evaluate(()=>EndlessOperations.transactMeta('relay-qa-full','fixture',m=>{m.currencies.parca=MetaConfig.limits.maxCurrency;return {ok:true};}).ok),true);
   if(scenario==='future'){
    await page.evaluate(key=>{const doc=JSON.parse(localStorage.getItem(key));doc.meta.dungeonProgress={version:2,raw:{keep:'future'}};doc._sig=_generateSaveSignature(doc);localStorage.setItem(key,JSON.stringify(doc));},k);
@@ -111,6 +135,12 @@ async function run(b,scenario){
   if(scenario==='switch')await page.evaluate(()=>{currentUser={uid:'relay-qa',username:'New login',isCloud:false};});
   if(scenario==='quota')await page.evaluate(key=>{const write=Storage.prototype.setItem;window.restoreRelayStore=()=>{Storage.prototype.setItem=write;};Storage.prototype.setItem=function(k,v){if(k===key)throw new DOMException('QA','QuotaExceededError');return write.call(this,k,v);};},k);
   const end=await play(shell,scenario==='lose'?'idle':scenario==='boss-lose'?'no-boss-input':'play');
+  if(gear){
+   a.equal(witness.size,2);
+   a.match(witness.get(gear[1]),gear[2]);
+   const weapon=await page.evaluate(()=>MetaConfig.equipment[0].name);
+   a.match(witness.get(weapon),/^\+[12] atış hasarı$/);
+  }
   if(scenario==='lose'||scenario==='boss-lose'){
    a.equal(end,'lost');a.equal(await get(),before);
    a.equal(await shell.locator('[data-trophy]').isVisible(),false);

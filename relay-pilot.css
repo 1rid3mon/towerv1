@@ -115,3 +115,11 @@ button{font:inherit;color:#fff1d4;cursor:pointer;border:1px solid #cbb085;border
  #relay-pilot:is([data-state=won],[data-state=lost]) .cover h1{font-size:clamp(34px,6vw,48px)}
  .trophy b{font-size:27px}
 }
+
+/* Loadout receipts sit by the location, never in the timed threat line. */
+.kit-cue[hidden]{display:none}
+.kit-cue{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(54px,calc(env(safe-area-inset-top) + 44px));display:flex;align-items:center;gap:6px;pointer-events:none;max-width:195px;color:#fff0d4;text-shadow:0 1px 3px #130f0a}
+.kit-cue img{flex:none;object-fit:contain;filter:drop-shadow(0 2px 3px #0f0c08)}
+.kit-cue span{min-width:0;display:grid;gap:2px;padding:3px 7px 3px 0;border-bottom:1px solid #d5be8270;background:linear-gradient(90deg,#211b14e8,#211b1466);line-height:1.2}
+.kit-cue b{font-size:11px;overflow-wrap:anywhere}.kit-cue small{font-size:10px;color:#e5d8ad}
+@media(orientation:portrait){.kit-cue{top:max(83px,calc(env(safe-area-inset-top) + 76px))}}

@@ -295,6 +295,37 @@
 
   }
  }
+ const relicCue={
+  bossImpact:['rele-disi','çekirdek hasarı'],echoBounce:['yorunge-prizmasi','seken hasar'],
+  impactGuard:['yirtik-diyafram','hasar önlendi'],companion:['yorunge-pusulasi','Mekik hasarı']
+ };
+ const kitCue=q('[data-kit-cue]');
+ let kit=null,gearEvent=null,gearQueue=[],gearUntil=0,seenGear=new Set();
+ function gearFeedback(s,active){
+  const start=s.events.indexOf(gearEvent)+1;
+  gearEvent=s.events.at(-1)||null;
+  for(let i=start;active&&i<s.events.length;i++){
+   const e=s.events[i],aura=s.gear.aura,config=relicCue[aura];
+   if(s.time-e.time>.25)continue;
+   const bonus=config?({bossImpact:e.relicBonus,echoBounce:e.type==='relic-echo'&&e.damage,
+    impactGuard:e.type==='guard-relief'&&e.damage,companion:e.type==='support-pulse'&&e.bonus})[aura]:0;
+   if(e.weaponBonus&&kit?.weaponLabel&&!seenGear.has('weapon')){
+    seenGear.add('weapon');gearQueue.push([kit.weaponLabel,kit.weaponIcon,'+'+e.weaponBonus+' atış hasarı']);
+   }
+   if(bonus&&kit?.relicLabel&&!seenGear.has(aura)){
+    seenGear.add(aura);gearQueue.push([kit.relicLabel,'assets/station/relics/'+config[0]+'.webp',(aura==='impactGuard'?bonus:'+'+bonus)+' '+config[1]]);
+   }
+  }
+  if(!active){kitCue.hidden=true;return;}
+  if(s.time<gearUntil)return;
+  const next=gearQueue.shift();
+  kitCue.hidden=!next;
+  if(next){
+   const [title,icon,detail]=next;gearUntil=s.time+1.55;
+   kitCue.querySelector('img').src=icon;
+   updateText('[data-kit-cue] b',title);updateText('[data-kit-cue] small',detail);
+  }
+ }
  const cues={sweep:'Tarama',rupture:'Zemin çatlağı',surge:'Çift darbe'};
  const progress={threat:q('.approach progress'),enemy:q('.enemy progress'),hp:q('.integrity progress')};
  progress.threat.max=g.threatCount;
@@ -323,6 +354,7 @@
   gauge(progress.hp,s.hp);updateText('[data-hp]',s.hp+'%');
   q('.integrity').dataset.low=s.hp<=29?'yes':'';
   const tell=b?.state==='tell',active=f==='waves'||f==='boss';
+  gearFeedback(s,active);
   const prompt=g.prompts(s),actGuard=prompt.guard,actBreak=prompt.break;
   const readEvent=(kind,span)=>s.events.findLast(e=>e.type===kind&&s.time-e.time<span);
   const absorb=readEvent('deflect',.92),broke=readEvent('shatter',.75);
@@ -422,7 +454,8 @@
   if(m.dataset.state==='fight')return;
   if(runDepth!==1&&!bridge?.choice(runDepth)?.unlocked)return;
   depth=runDepth;
-  cancelAnimationFrame(raf);state=g.create(showKit(),depth);lastCue=null;m.dataset.state='fight';
+  cancelAnimationFrame(raf);kit=showKit();gearEvent=null;gearQueue=[];gearUntil=0;seenGear=new Set();
+  state=g.create(kit,depth);lastCue=null;m.dataset.state='fight';
   progress.threat.max=state.mode.count;
   updateText('.location small',depth===1?'KARANTİNA · 07':'GÖMÜLÜ KAT · 07');
   q('[data-next]').hidden=true;q('[data-unlock]').hidden=true;

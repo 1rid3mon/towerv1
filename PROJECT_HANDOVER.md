@@ -203,3 +203,6 @@ Yeni yoldaş yalnız Kör Röle pilotunda. Kırıcı'nın eski 56 boss hasarın�
 ### 6 Aralık 16.00 turu — Zindan sonuçları ve ayrı Sonsuz Mod denetimi
 - Kör Röle zaferinde ilk ödül ayrı büyük görsel; tekrar zaferde yeniden ödeme yok. Yenilgide son darbe ve o denemedeki aşama, boss'a ulaşıldıysa kalan gövde, ardından doğrudan aynı zorlukta rövanş. Kayıt şekli değişmedi. [Sonuç akışı ve kanıt](docs/visual-preview/dungeon/pilot/README.md).
 - **Sonsuz Mod'un mevcut davranışı, kod değişikliği değil:** `engine.js` içindeki `recoverFromDefeat()` geçerli boss yenilgisini iki dalga geriye, hazırlık moduna alır; `retrySectorBoss()` iki dalga iyileşme sonrası aynı bossu çağırır. Yükseltmeler korunur, hazırlık yenilgisi geri dönüşü tekrar aşağı itmez; `security-lab/overhaul-engine.test.js` bu vakaları doğrular. Bu tur ana modda 61–64 için yeni görsel/oynanış teslimi olarak sayılmaz.
+
+### 6 Aralık 16.30 turu — Takılı donanımın gerçek savaş katkısı
+- Kör Röle'de takılı silah ve seçili dört kalıcı relik kendi gerçek tetiklenme anında kısa bir bilgi gösterir. Siper zamanlaması ve boss uyarısıyla aynı alanı kullanmaz; eşyasız savaşta görünmez. Mevcut küçük hasar sınırları, kayıt ve ödüller değişmedi. Bu sadece pilot için; bütün oyun dengesi (67), yoldaş ilerlemesi ve gerçek cihaz incelemesi açık. [Uygulama ve test](docs/visual-preview/dungeon/pilot/README.md).

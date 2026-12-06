@@ -41,7 +41,7 @@
     const weapon=lvl>0?Math.min(2,Math.max(1,Math.ceil(window.MetaModel.equippedItemDamage(item,lvl)*5))):0;
     const relic=window.RelicCatalog?.quote(meta,meta.permanentRelics?.active);
     return Object.freeze({
-     weapon,weaponLabel:weapon?item.name:'',
+     weapon,weaponLabel:weapon?item.name:'',weaponIcon:weapon?(window.StationArt?.spriteUrl(item.id)||'assets/station/foundry/copper-trident.webp'):'',
      aura:relic?.active&&relic.level?relic.effect:null,
      relic:relic?.active&&relic.level?Math.ceil(relic.level/2):0,
      relicLabel:relic?.active&&relic.level?relic.label:''

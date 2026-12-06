@@ -96,10 +96,11 @@ test('Permanent gear is bounded, no damage ceiling bypass on closed boss, all fo
   const gear={weapon:99,aura,relic:99},trial=play('active',gear),{s,timeline:t}=trial;
   a.deepEqual(s.gear,{weapon:2,aura,relic:3});a.equal(s.phase,'won');
   a.ok(s.time>=36&&s.time<88);
-  a.ok(t.ricochet.filter(o=>o.target==='relay').every(o=>o.damage===5));
-  if(aura==='bossImpact')a.ok(t['weak-hit'].some(o=>o.damage===30&&o.enhanced));
-  if(aura==='impactGuard')a.ok(t['guard-relief'].length>0);
-  if(aura==='companion')a.ok(t['support-pulse'].some(o=>o.damage===15&&o.enchanted));
+  a.ok(t.ricochet.filter(o=>o.target==='relay').every(o=>o.damage===5&&!o.weaponBonus&&!o.relicBonus));
+  a.ok(t.bolt.every(o=>o.weaponBonus===2&&o.damage===15));
+  if(aura==='bossImpact')a.ok(t['weak-hit'].some(o=>o.damage===30&&o.enhanced&&o.weaponBonus===2&&o.relicBonus===3));
+  if(aura==='impactGuard')a.ok(t['guard-relief'].every(o=>o.damage>=1&&o.damage<=3));
+  if(aura==='companion')a.ok(t['support-pulse'].some(o=>o.damage===15&&o.enchanted&&o.bonus===3));
  }
  const s=g.create({aura:'invalid',weapon:-1,relic:50});
  a.deepEqual(s.gear,{weapon:0,aura:null,relic:0});

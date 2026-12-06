@@ -64,7 +64,7 @@
   if(!target||target.hp<=0)return;
   const power=gearPower(s,'companion');
   const damage=(turn.target==='relay'?12:8)+power;
-  target.hp-=damage;log(s,'support-pulse',{target:turn.target,damage,enchanted:power>0});
+  target.hp-=damage;log(s,'support-pulse',{target:turn.target,damage,enchanted:power>0,bonus:power});
  }
  // Input hints, not automated actions. First-time players get .18 s more
  // warning; this stays inside one legal guard even for the second surge hit.
@@ -105,7 +105,8 @@
   if(saved){const prior=s.charge;if(recharge)s.charge=Math.min(2,s.charge+1);log(s,'deflect',{source,chargeGained:s.charge-prior});}
   const shield=gearPower(s,'impactGuard');
   const dealt=saved?Math.max(1,Math.min(guardCap,damage)-shield):damage;
-  if(saved&&shield)log(s,'guard-relief',{source});
+  const relief=Math.min(guardCap,damage)-dealt;
+  if(saved&&relief>0)log(s,'guard-relief',{source,damage:relief});
   s.hp=Math.max(0,s.hp-dealt);s.enemyLastHit=source;log(s,'hurt',{dealt,source});
   if(!s.hp){s.phase='lost';log(s,'lost',{source});}
  }
@@ -152,7 +153,7 @@
     s.nextShot=s.time+.56;s.aim=t.id;track(s,t.lane);
     const cover=covering(s,t), struck=cover||t;
     const n=struck.shield?3:13+s.gear.weapon;struck.hp-=n;
-    log(s,struck.shield?'ricochet':'bolt',{target:struck.id,damage:n,stance:s.stance,enhanced:!struck.shield&&s.gear.weapon>0,...(cover?{covered:t.id}:{})});
+    log(s,struck.shield?'ricochet':'bolt',{target:struck.id,damage:n,stance:s.stance,enhanced:!struck.shield&&s.gear.weapon>0,weaponBonus:struck.shield?0:s.gear.weapon,...(cover?{covered:t.id}:{})});
     const echo=gearPower(s,'echoBounce');
     if(echo&&!struck.shield){
      const other=s.targets.find(e=>e!==t&&e.hp>0&&!e.shield&&!covering(s,e)&&Math.abs(t.range-e.range)<.18);
@@ -163,7 +164,7 @@
    const b=s.boss,open=b.state==='open';
    const relic=gearPower(s,'bossImpact');s.nextShot=s.time+.49;s.aim='relay';
    const n=open?25+s.gear.weapon+relic:5;b.hp-=n;
-   log(s,open?'weak-hit':'ricochet',{target:'relay',damage:n,stance:s.stance,enhanced:open&&(relic+s.gear.weapon)>0});
+   log(s,open?'weak-hit':'ricochet',{target:'relay',damage:n,stance:s.stance,enhanced:open&&(relic+s.gear.weapon)>0,weaponBonus:open?s.gear.weapon:0,relicBonus:open?relic:0});
   }
  }
  function step(s,input){
