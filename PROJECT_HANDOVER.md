@@ -214,3 +214,7 @@ Yeni yoldaş yalnız Kör Röle pilotunda. Kırıcı'nın eski 56 boss hasarın�
 ### 6 Aralık 17.30 — 30 ücretsiz Sezon 2 kademesi, eski haklar aynı
 - Hâlen önizlemedeki eski Sezon 1’in 33 kademesi ve unclaimed kazançları değişmedi. Yayın tarihi girilmemiş Sezon 2, 30 ücretsiz ve 100 Premium kademe: 37 kristali → 51 (60 kristal), 62 takviyesi → 65 (2 kullanım), 92 sandığı → 100 (2 sandık). Kaynak toplamları ve 30'daki ücretsiz kule aynı. 30/60/100'deki Premium setler ve önceki kozmetik sahipliği korunur. Tarih, ödeme veya yayın etkinleştirilmedi.
 - UI ve kayıt aynı katalogdan okur. Önceki Mobile meta acceptance hatası (11 px otomatik ödül metni) 12 px yapıldı; kontrolün eşiği değiştirilmedi. Mevcut önizleme grafikleri ve ödeme test kapıları bundan bağımsızdır.
+
+### 6 Aralık 18.00 — Satın alma karar çekirdeği taslakta
+- Önceden ayrı yama olarak duran sunucuya özel iki kalıcı ürün çekirdeği bu dala taşındı: Sezon 1 Premium ve sadece alt bandı kaldırma. Güvenilir Play/kimlik/transaction adaptörleri takılana kadar çalıştırılan ağ yolu yok; istemci/Android QA varlıklarına ve Vercel girdisine eklenmez. 14/14 bellek içi test geçti, gerçek sağlayıcı/lisans test cihazı henüz yok. [Kurulum ve canlıya geçmeme koşulları](release-backend/README.md).
+- Bir önceki Mobile meta hatasının nedeni ortak testte dalgadan kazanılmış mevcut sandık adedini sıfır saymaktı. Gerçek ödül miktarı azaltılmadı; test önceki stoğa tam artış ve ikinci tahsilatta sıfır farkı kontrol eder. 33 eski / 30 yeni sezon planı değişmedi.
