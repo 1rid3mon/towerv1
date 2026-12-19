@@ -18,6 +18,7 @@
   frame.title='Kör Röle · Savaş';frame.style.cssText='width:100%;height:100%;border:0;display:block';
   const entry={owner,uid:owner.uid,dialog:dlg,frame};live=entry;
   dlg.addEventListener('close',()=>{if(live===entry)live=null;dlg.remove();onClose?.();},{once:true});
+  dlg.addEventListener('cancel',event=>{event.preventDefault();back();});
   frame.src='relay-pilot.html';
   dlg.append(frame);document.body.append(dlg);dlg.showModal();
   return true;
@@ -58,11 +59,10 @@
      if(settled)return settled;
      if(!stillOpen(entry)||entry.attempt!==attempt)return unavailable();
      const finish=readTerminal();
-     if(finish?.phase!=='won'||finish.foesDown!==spec.count||finish.bossDown!==true||
-        !Number.isSafeInteger(finish.timeMs)||finish.timeMs<spec.minMs||finish.timeMs>=spec.maxMs)return unavailable();
-     const proof={phase:'won',stage:'blind-relay',depth,timeMs:finish.timeMs};
+     const proof={phase:finish?.phase,stage:'blind-relay',depth,timeMs:finish?.timeMs,
+      foesDown:finish?.foesDown,bossDown:finish?.bossDown};
      const ops=window.EndlessOperations,model=window.DungeonProgress,limits=window.MetaConfig?.limits;
-     if(!ops||!model||!limits)return unavailable();
+     if(!ops||!model?.terminalMatches(proof,spec)||!limits)return unavailable();
      const tx=ops.transactMeta('dungeon:blind-relay:'+depth+':'+nonce,'dungeon-first-clear',draft=>{
       if(!stillOpen(entry))return {ok:false,message:unavailable().notice};
       const result=model.settle(draft,proof,limits.maxCurrency);
@@ -77,6 +77,10 @@
    }
   });
  }
- function back(){if(!live?.dialog.open)return false;live.dialog.close();return true;}
+ function back(){
+  if(!live?.dialog.open)return false;
+  if(live.frame.contentWindow?.RelayPilotBack?.())return true;
+  live.dialog.close();return true;
+ }
  window.RelayRewardPreview=Object.freeze({connect,open,back,available:()=>locale()==='tr'&&!!account()});
 })();

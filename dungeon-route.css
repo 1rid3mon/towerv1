@@ -29,3 +29,7 @@
 @media(orientation:landscape) and (max-height:400px){#dungeon-route section{padding:10px}#dungeon-route .dr-body{padding-top:8px;padding-bottom:8px}}
 #dungeon-route .dr-old{color:#382d20;background:transparent;border-color:#807051}
 #dungeon-route [data-act=back]{order:2}
+
+#dungeon-route[data-pilot=ready] .dr-actions [data-act=pilot]{order:-2;background:#3e5749;color:#fff3da;border-color:#48695a}
+#dungeon-route[data-pilot=ready] .dr-actions [data-act=field]{order:-1;background:transparent;color:#382d20;border-color:#807051}
+#dungeon-route[data-pilot=ready] .dr-preview-note{border-inline-start:2px solid #806242;padding-inline-start:6px;font-size:12px;color:#433b2a}
