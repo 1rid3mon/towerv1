@@ -9,6 +9,7 @@ function qaSave() {
 function qaBack() {
     const el = id => document.getElementById(id);
     const shown = id => { const node = el(id); return node && getComputedStyle(node).display !== 'none'; };
+    if (window.KumFeneriTutorial?.skip()) return true;
     if (el('dungeon-trial')?.open) el('dungeon-trial').close();
     else if (window.RelayRewardPreview?.back() || window.DungeonField?.back() || window.DungeonRoute?.back()) {}
     else if (el('story-preview')?.open) el('story-preview').close();
